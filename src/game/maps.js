@@ -245,3 +245,18 @@ export const FLOORS = {
     cams: [],   // 旧館には監視カメラがない
   },
 };
+
+// 第12章（2027年9月の昼）：同じ本社。いる人と、行ける階だけが違う
+export const ELEVATOR_STOPS12 = ['f38', 'f22', 'f14', 'f9'];
+export const FLOORS12 = {
+  f38: { ...FLOORS.f38, npcs: [{ id: 'lowe', x: 24, y: 6, dir: 'up', look: 'lowe' }] },
+  f22: FLOORS.f22,
+  f14: FLOORS.f14,
+  f9: {
+    ...FLOORS.f9,
+    npcs: [
+      { id: 'okafor', x: 22, y: 11, dir: 'up', look: 'okafor' },
+      { id: 'noah', x: 8, y: 7, dir: 'down', look: 'noah' },
+    ],
+  },
+};

@@ -1,17 +1,17 @@
 // 会話の進行。体験版のエンジンを移したもの。
 // 表示は2種類：マップの上に出る下の窓（panel）と、画面全体を使う場面（cinema）。
-import { SC, getState, record, NODES } from '../story/ch14.js';
+import { getState, record } from '../story/state.js';
+import { chapter } from '../story/registry.js';
 import { fmt, store, QS } from '../story/common.js';
 import { ART } from '../story/art.js';
 import { sfx, ambient } from '../audio/sound.js';
 
-// 場面に合わせて鳴らす音
-const SOUND_BY_SCENE = { intro2: 'buzz', kane1: 'ring', ult1: 'buzz', testRes: 'buzz' };
-const AMBIENT_BY_SCENE = { prologue: 'eve', intro1: 'eve' };
+// 場面の中身と、場面に合わせて鳴らす音は、章ごとに src/story/chapters.js にある
+const SC = () => chapter().SC;
 
 const DEV = import.meta.env.DEV || QS.has('debug');
 // その場面で出す一枚絵のキー（場所などで絵が変わる場面もある）
-const artFor = (id, S) => Object.keys(ART).find(key => ART[key].scene === id && (!ART[key].when || ART[key].when(S)));
+const artFor = (id, S) => Object.keys(ART).find(key => (ART[key].chapter || 'ch14') === chapter().id && ART[key].scene === id && (!ART[key].when || ART[key].when(S)));
 
 // 一枚絵。画像がなければ消す（開発中だけ予定地を出す）
 function artFigure(key) {
@@ -41,7 +41,7 @@ const WHO = {
   ai: () => 'ヴェスパー　Vesper-4',
   m: L => 'MESSAGE　' + L.s,
   s: L => L.s,
-  you: () => 'ヴォス',
+  you: () => chapter().pov,
   era: L => L.d,
   sys: () => 'NOTE',
 };
@@ -89,7 +89,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     const S = getState();
     if (id === 'hub') { close(); onHub(); return; }
     if (id === '__end') { close(); onEnd(); return; }
-    const sc = SC[id];
+    const sc = SC()[id];
     if (!sc) { console.error('scene not found:', id); close(); onHub(); return; }
     const prev = S.clock;
     cur = id;
@@ -97,8 +97,9 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     setMode(sc.mode || 'panel');
     open = true;
     stopTimer();
-    if (SOUND_BY_SCENE[id]) sfx(SOUND_BY_SCENE[id]);
-    if (mode === 'cinema') ambient(AMBIENT_BY_SCENE[id] || 'committee');
+    const ch = chapter();
+    if (ch.sounds[id]) sfx(ch.sounds[id]);
+    if (mode === 'cinema') ambient(ch.sceneAmbient[id] || ch.cinemaAmbient);
     const place = typeof sc.place === 'function' ? sc.place(S) : (sc.place || '');
     hud.update(prev, mode === 'cinema' ? place : null);
 
@@ -113,7 +114,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
       if (art) C.log.append(artFigure(art));
       C.log.append(mk('p', 'ln-date', sc.dateline || `${fmt(S.clock)}　${place}`));
       if (S.echo) {
-        const e = mk('div', 'ln ln-s you'); e.append(mk('span', 'who', 'ヴォス'), mk('p', 'txt', S.echo)); C.log.append(e);
+        const e = mk('div', 'ln ln-s you'); e.append(mk('span', 'who', ch.pov), mk('p', 'txt', S.echo)); C.log.append(e);
       }
       C.scroller.scrollTop = 0;
     } else {
@@ -203,7 +204,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     const more = C.log.querySelector('.more'); if (more) more.remove();
     choicesUp = true;
     const S = getState();
-    const sc = SC[cur];
+    const sc = SC()[cur];
     if (sc.custom === 'tally') { renderTally(() => continueBtn(sc)); return; }
     const ch = typeof sc.choices === 'function' ? sc.choices(S) : sc.choices;
     if (!ch) { continueBtn(sc); return; }
@@ -251,10 +252,10 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     const S = getState();
     S.last = c.id || null;
     S.echo = c.noEcho ? null : (c.say || c.label);
-    if (c.id && NODES[c.id]) record(c.id);
+    if (c.id) record(c.id);
     if (c.fx) c.fx(S);
     hud.night();
-    const sc = SC[cur];
+    const sc = SC()[cur];
     const nx = c.next || (typeof sc.next === 'function' ? sc.next(S) : sc.next);
     setTimeout(() => { busy = false; go(nx); }, 140);
   }

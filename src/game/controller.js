@@ -1,44 +1,11 @@
 // マップと物語のつなぎ役。
-// 誰に話しかけると何が起き、どれだけ時間が進むか。会話のあとに割り込む電話や、午前2時の委員会もここで決める。
-import { SC, fresh, setState, getState } from '../story/ch14.js';
-import { WORLD } from '../story/ch14-world.js';
-import { DEADLINE, durJ } from '../story/common.js';
-import { FLOORS } from './maps.js';
+// 誰に話しかけると何が起き、どれだけ時間が進むか。会話のあとに割り込む電話や、締め切りの場面もここで決める。
+// 章ごとの中身（本筋の会話、時間、割り込み）は src/story/chapters.js にある。
+import { durJ } from '../story/common.js';
+import { chapter } from '../story/registry.js';
+import { useChapter } from '../story/chapters.js';
+import { getState, setState } from '../story/state.js';
 import { sfx, ambient } from '../audio/sound.js';
-
-Object.assign(SC, WORLD);
-
-// 本筋の会話。体験版の「行き先」ごとの時間から、移動の分を引いたもの
-const MAIN = {
-  ramirez: { key: 'iso', cost: 15, scene: 'iso1', who: 'ramirez' },
-  okafor: { key: 'hayase', cost: 105, scene: 'hay1', who: 'okafor' },
-  gideon: { key: 'gideon', cost: 50, scene: 'gid1', who: 'gideon' },
-  terminal: { key: 'sion', cost: 65, scene: 'sion1', who: 'vesper' },
-};
-
-const LABELS = {
-  elevator: 'エレベーターに乗る',
-  desk: '机を調べる',
-  boardroom: '会議室を調べる',
-  annexTable: '会議机を調べる',
-  toAnnex: '旧館へ',
-  toLobby: '本社へ戻る',
-  tv: 'テレビを見る',
-  whiteboard: 'ホワイトボードを見る',
-  assistant: '天井を見る',
-  okaforDesk: '机を調べる',
-  terminal: 'ヴェスパーと話す',
-  bookshelf: '本棚を見る',
-  coffee: 'コーヒーメーカー',
-  cooler: 'ウォーターサーバー',
-  poster: 'ポスターを見る',
-  logo: 'ロゴを見る',
-  printer: 'プリンター',
-  labshelf: '棚を調べる',
-  monitors: '監視モニター',
-  umbrella: '傘立て',
-  fusebox: '配電盤',
-};
 
 export function createController({ dialogue, hud, screens, promptEl, bannerEl, touch }) {
   let map = null;
@@ -60,20 +27,12 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
     bannerTimer = setTimeout(() => { bannerEl.hidden = true; }, 1900);
   }
 
-  // 会話のあと、マップに戻る前に割り込むもの（体験版の hubRoute と同じ順番）
-  function route(S) {
-    if (S.pend) { S.clock += S.pend; S.pend = 0; }
-    if (S.visited.hayase && !S.f.ultDone && S.hayase <= -2) return 'ult1';
-    if (S.clock >= DEADLINE) return 'w_deadline';
-    if (S.testStart !== null && !S.testShown && S.clock >= S.testStart + 120) return 'testRes';
-    if (!S.f.kaneCalled && S.clock >= 22 * 60 + 30) return 'kane1';
-    return null;
-  }
-
   const ctl = {
     state: getState,
     uiBlocked: () => screens.glossOpen(),
     touch: touch.state,
+    floors: () => chapter().floors,
+    light: () => chapter().light,
 
     // マップが操作できる間だけ、スマホの操作ボタンを出す
     mapActive(active) {
@@ -85,21 +44,25 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
       readyResolve();
     },
 
-    async newGame(skipPrologue) {
+    // 章を始める。skip でプロローグを飛ばし、carry で前の章の結果を受け取る
+    async newGame(id, { skip = false, carry = null } = {}) {
       await ready;
-      setState(fresh());
+      const ch = useChapter(id);
+      setState(ch.fresh(carry));
       const S = getState();
-      S.floor = 'f38';
-      map.loadFloor('f38', 'start');
+      S.floor = ch.startFloor;
+      hud.configure(ch);
+      map.loadFloor(ch.startFloor, ch.startArrive);
       map.pause();
       hud.show();
-      hud.setPlace(FLOORS.f38.name);
+      hud.setPlace(ch.floors[ch.startFloor].name);
       hud.update(null);
-      dialogue.start(skipPrologue ? 'intro1' : 'prologue');
+      dialogue.start(ch.start(skip));
     },
 
     // 会話の 'hub'（＝マップに戻る）から呼ばれる
     backToMap() {
+      const ch = chapter();
       const S = getState();
       const prev = S.clock;
       if (S.travel) {
@@ -107,15 +70,15 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
         S.travel = null;
         S.floor = t.to;
         map.loadFloor(t.to, t.arrive);
-        banner(FLOORS[t.to].name);
+        banner(ch.floors[t.to].name);
         sfx(t.arrive === 'elevator' ? 'elevator' : 'door');
       } else {
         map.refreshNpcs();
       }
-      ambient(S.floor);
+      ambient(ch.ambientFor(S.floor));
       map.updateNight();
-      const next = route(S);
-      hud.setPlace(FLOORS[S.floor].name);
+      const next = ch.route(S);
+      hud.setPlace(ch.floors[S.floor].name);
       hud.update(prev);
       if (next) dialogue.start(next);
       else map.resume();
@@ -124,36 +87,38 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
     end() {
       map.pause();
       hud.hide();
-      if (!getState().tally) sfx('verdict');   // 投票がなかった結末（解任）でも、締めの音を鳴らす
+      if (!getState().tally) sfx('verdict');   // 投票のない結末でも、締めの音を鳴らす
       screens.showEnd();
     },
 
     interact(target) {
+      const ch = chapter();
       const S = getState();
       map.pause();
       sfx('open');
-      const main = MAIN[target.id];
+      const main = ch.main[target.id];
       if (main) {
         if (S.visited[main.key]) return dialogue.start('after_' + main.who);
-        if (S.clock + main.cost > DEADLINE) return dialogue.start('late_' + main.who);
+        if (S.clock + main.cost > ch.deadline) return dialogue.start('late_' + main.who);
         S.visited[main.key] = true;
         S.pend += main.cost;
         hud.night();
         return dialogue.start(main.scene);
       }
       const id = 'w_' + target.id;
-      if (SC[id]) return dialogue.start(id);
+      if (ch.SC[id]) return dialogue.start(id);
       map.resume();
     },
 
     // マップで向いている相手に応じて、画面下の案内を出す
     prompt(target) {
       if (!target) { promptEl.hidden = true; return; }
+      const ch = chapter();
       const S = getState();
-      const main = MAIN[target.id];
-      let label = LABELS[target.id] || (target.kind === 'npc' ? '話す' : '調べる');
+      const main = ch.main[target.id];
+      const label = ch.labels[target.id] || (target.kind === 'npc' ? '話す' : '調べる');
       let time = '';
-      if (main && !S.visited[main.key]) time = S.clock + main.cost > DEADLINE ? '時間が足りない' : durJ(main.cost);
+      if (main && !S.visited[main.key]) time = S.clock + main.cost > ch.deadline ? '時間が足りない' : durJ(main.cost);
       promptEl.querySelector('.p-label').textContent = label;
       promptEl.querySelector('.p-time').textContent = time;
       promptEl.querySelector('.p-time').hidden = !time;

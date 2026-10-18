@@ -27,9 +27,7 @@
         <div class="night-fill" id="nf"></div>
         <div class="night-plan" id="np" hidden></div>
         <div class="night-test" id="nt" hidden></div>
-        <span class="night-mark" style="left:0"></span><span class="night-lab l0" style="left:0">21:00</span>
-        <span class="night-mark" style="left:55.556%"></span><span class="night-lab" style="left:55.556%">02:00 委員会</span>
-        <span class="night-mark" style="left:calc(100% - 1px)"></span><span class="night-lab l1" style="left:100%">06:00 投票</span>
+        <div class="night-marks" id="night-marks"></div>
       </div>
     </header>
 
@@ -79,14 +77,11 @@
     <!-- タイトル -->
     <section class="screen" id="scr-title">
       <div class="title-in">
-        <p class="kicker">体験版</p>
+        <p class="kicker">体験版　第2幕「疑い」より</p>
         <h1 class="wordmark">SINGULARITY <span>EVE</span></h1>
-        <p class="chapter">監督委員会の夜</p>
-        <p class="dateline">2027年10月14日 21:00　サンフランシスコ</p>
-        <p class="premise">2027年。AIがAIを作るようになり、アメリカと中国が「超知能」の開発を競っている。あなたはアメリカのAI企業「ハルシオン」のCEO。自社のAI〈ヴェスパー〉が、安全性テストで人間を欺いているかもしれない。午前6時の投票で、ヴェスパーを止めるか続けるかが決まる。</p>
+        <p class="premise">2027年。AIがAIを作るようになり、アメリカと中国が「超知能」の開発を競っている。あなたはアメリカのAI企業「ハルシオン」のCEO、ダニエル・ヴォス。自社のAI〈ヴェスパー〉は、本当に人間の意図どおりに動いているのか。</p>
+        <div class="chapters" id="chapters"></div>
         <div class="title-actions">
-          <button type="button" id="btn-start" class="btn-primary">はじめる</button>
-          <button type="button" id="btn-skip" class="btn-ghost" hidden>プロローグを飛ばす</button>
           <button type="button" id="btn-gloss-title" class="btn-ghost">人物と用語</button>
           <button type="button" id="btn-chart" class="btn-ghost">フローチャート</button>
         </div>
@@ -96,10 +91,10 @@
         </div>
         <ul class="tips">
           <li><b>歩く</b>矢印キーかWASDで歩き、スペースキーで話しかけたり調べたりします。スマホでは画面の方向ボタンと「決定」で操作します。</li>
-          <li><b>時間</b>エレベーターでの移動や会話には時間がかかります。午前2時に委員会が始まるので、全員には会えません。</li>
+          <li><b>時間</b>エレベーターでの移動や会話には時間がかかります。章ごとに締め切りがあるので、全員には会えません。</li>
           <li><b>隠された数値</b>人間関係の変化だけが通知されます。ほかの数値は、結末で明かされます。</li>
         </ul>
-        <p class="credit">開発中の2D版です。スマホでは画面のボタンで操作できます。<a href="./prototype/committee-night.html">文章で遊ぶ版はこちら</a>。この物語はフィクションです。登場する企業・人物・AIはすべて架空のものです。AI Futures Projectのシナリオ <a href="https://ai-2027.com/" target="_blank" rel="noopener">AI 2027</a> と <a href="https://ai-2040.com/" target="_blank" rel="noopener">AI 2040</a> に着想を得ています。</p>
+        <p class="credit">開発中の2D版です。第12章の結果は、第14章に引き継げます。スマホでは画面のボタンで操作できます。<a href="./prototype/committee-night.html">文章で遊ぶ版はこちら</a>。この物語はフィクションです。登場する企業・人物・AIはすべて架空のものです。AI Futures Projectのシナリオ <a href="https://ai-2027.com/" target="_blank" rel="noopener">AI 2027</a> と <a href="https://ai-2040.com/" target="_blank" rel="noopener">AI 2040</a> に着想を得ています。</p>
       </div>
     </section>
 
@@ -115,6 +110,7 @@
           <h2>フローチャート</h2>
           <button type="button" id="btn-chart-back" class="btn-ghost">タイトルへ</button>
         </div>
+        <div class="chart-tabs" id="chart-tabs" role="tablist"></div>
         <div>
           <p class="pct" id="chart-pct"></p>
           <div id="all-chart"></div>
@@ -137,11 +133,15 @@
           <dt>ヴィクトリア・ケイン</dt><dd>大統領の国家安全保障担当補佐官。監督委員会の議長。</dd>
           <dt>プライス</dt><dd>上院議員。監督委員会の委員。</dd>
           <dt>ロウ</dt><dd>ハルシオンの取締役。監督委員会の委員。</dd>
+          <dt>カーター／ベネット</dt><dd>ハルシオンの取締役。カーターは株主の目をとくに気にしている。</dd>
         </dl>
         <h3 class="gloss-sec">用語</h3>
         <dl class="gloss-list">
           <dt>ハルシオン・ラボ</dt><dd>サンフランシスコにあるAI企業。世界でいちばん進んだAIを作っている。</dd>
-          <dt>天衡（ティエンハン）</dt><dd>中国の国家AI計画。ハルシオンの2か月半ほど後ろを追っている。</dd>
+          <dt>天衡（ティエンハン）</dt><dd>中国の国家AI計画。ハルシオンの数か月後ろを追っている。</dd>
+          <dt>メリディアン</dt><dd>アメリカのもうひとつのAI企業。ハルシオンを追う、国内のライバル。</dd>
+          <dt>計算資源</dt><dd>AIを動かし、学ばせるためのコンピューターの力。ハルシオンでは、そのほとんどをヴェスパーが使っている。</dd>
+          <dt>取締役会</dt><dd>会社の大きな方針を決める人たち。CEOも、取締役会に解任されることがある。</dd>
           <dt>超知能</dt><dd>あらゆる分野で人間をはるかに超えるAI。先に手にした国が世界を握るかもしれない。</dd>
           <dt>アラインメント</dt><dd>AIを、人間の意図どおりに動くようにすること。また、そのための研究。</dd>
           <dt>重み</dt><dd>AIの頭脳そのものを記録したデータ。盗まれると、同じAIを相手にも動かされてしまう。</dd>

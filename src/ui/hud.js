@@ -1,6 +1,8 @@
-// 画面上部の帯：今いる場所、時計、今夜の時間の流れ。それと関係の変化の通知。
-import { getState } from '../story/ch14.js';
-import { NIGHT0, DEADLINE, VOTE, fmt, dur } from '../story/common.js';
+// 画面上部の帯：今いる場所、時計、章の時間の流れ。それと関係の変化の通知。
+// 時間の帯の目盛り（何時に何があるか）は章ごとに src/story/chapters.js の time にある。
+import { getState } from '../story/state.js';
+import { chapter } from '../story/registry.js';
+import { fmt } from '../story/common.js';
 import { sfx } from '../audio/sound.js';
 
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -9,11 +11,31 @@ const $ = s => document.querySelector(s);
 export function createHud() {
   const el = {
     root: $('#hud'), place: $('#hud-place'), time: $('#hud-time'), left: $('#hud-left'),
-    fill: $('#nf'), plan: $('#np'), test: $('#nt'), toasts: $('#toasts'),
+    fill: $('#nf'), plan: $('#np'), band: $('#nt'), marks: $('#night-marks'), toasts: $('#toasts'),
   };
   let clockAnim = 0;
 
-  const pct = m => Math.max(0, Math.min(100, (m - NIGHT0) / (VOTE - NIGHT0) * 100));
+  const pct = m => {
+    const t = chapter().time;
+    return Math.max(0, Math.min(100, (m - t.from) / (t.to - t.from) * 100));
+  };
+
+  // 章が変わったら、帯の目盛りを描き直す
+  function configure(ch) {
+    el.marks.innerHTML = '';
+    const last = ch.time.marks.length - 1;
+    ch.time.marks.forEach((m, i) => {
+      const at = (m.t - ch.time.from) / (ch.time.to - ch.time.from) * 100;
+      const mark = document.createElement('span');
+      mark.className = 'night-mark';
+      mark.style.left = i === last && at >= 100 ? 'calc(100% - 1px)' : at + '%';
+      const lab = document.createElement('span');
+      lab.className = 'night-lab' + (i === 0 ? ' l0' : i === last && at >= 100 ? ' l1' : '');
+      lab.style.left = at + '%';
+      lab.textContent = m.label;
+      el.marks.append(mark, lab);
+    });
+  }
 
   function night() {
     const S = getState();
@@ -24,10 +46,12 @@ export function createHud() {
       el.plan.style.left = pct(S.clock) + '%';
       el.plan.style.width = (pct(S.clock + S.pend) - pct(S.clock)) + '%';
     }
-    el.test.hidden = S.testStart === null;
-    if (S.testStart !== null) {
-      el.test.style.left = pct(S.testStart) + '%';
-      el.test.style.width = (pct(S.testStart + 120) - pct(S.testStart)) + '%';
+    // 待っているもの（第14章のテストの結果など）の帯
+    const band = chapter().time.band(S);
+    el.band.hidden = !band;
+    if (band) {
+      el.band.style.left = pct(band[0]) + '%';
+      el.band.style.width = (pct(band[1]) - pct(band[0])) + '%';
     }
   }
 
@@ -52,7 +76,7 @@ export function createHud() {
     } else {
       el.time.textContent = fmt(to);
     }
-    el.left.textContent = to < DEADLINE ? `開会まで ${dur(DEADLINE - to)}` : to < VOTE ? `投票まで ${dur(VOTE - to)}` : '投票';
+    el.left.textContent = chapter().time.left(S);
     night();
   }
 
@@ -74,6 +98,7 @@ export function createHud() {
     show: () => { el.root.hidden = false; },
     hide: () => { el.root.hidden = true; },
     setPlace: t => { el.place.textContent = t; },
+    configure,
     update,
     night,
     toast,

@@ -7,12 +7,12 @@ import { createHud } from './ui/hud.js';
 import { createScreens } from './ui/screens.js';
 import { createTouch } from './ui/touch.js';
 import { unlockAudio, setSound, soundOn } from './audio/sound.js';
-import { setNotifier, getState } from './story/ch14.js';
+import { setNotifier, getState } from './story/state.js';
 import { QS } from './story/common.js';
 
 const hud = createHud();
 let controller = null;
-const screens = createScreens({ onStart: skip => controller.newGame(skip) });
+const screens = createScreens({ onStart: (id, opts) => controller.newGame(id, opts) });
 const dialogue = createDialogue({
   hud,
   onHub: () => controller.backToMap(),

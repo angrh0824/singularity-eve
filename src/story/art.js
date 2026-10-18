@@ -3,7 +3,9 @@
 // when があるものは、その条件のときだけ使う（同じ場面に2通りの絵を用意するとき）。
 // 画像を作るための指示書：docs/art-brief-ch14.md
 // 絵の方向：写実寄り、夜、ナトリウム灯のオレンジとカワセミの青。人物は米国と中国の人物だけ。
+// chapter がないものは第14章の絵。
 export const ART = {
+  'audit-graph': { chapter: 'ch12', scene: 'a_intro', desc: '昼の安全性ラボ。画面のグラフの点のうち、安全性の分野だけが低く沈んでいる' },
   'eve-skyline': { scene: 'prologue', desc: '2027年10月、雨の夜のサンフランシスコ。高層ビルの上層階だけが明るい' },
   'leak-news': { scene: 'intro1', desc: '内部メモの流出を伝えるニュース画面と、それを見るCEOの背中' },
   'committee': { scene: 'com0', when: S => !S.f.isolated, desc: '午前2時、38階の役員会議室。長い机を10人が囲み、奥のケインの後ろでスクリーンが青く光る' },

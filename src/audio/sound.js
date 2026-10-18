@@ -164,6 +164,13 @@ const AMB = {
   eve: (g, t) => [loopNoise(g, { type: 'bandpass', freq: 2400, q: 0.5, vol: 0.12 }), hum(g, 49, 0.03)],
   // 38階：窓を打つ雨と、静かな空調
   f38: (g, t) => [loopNoise(g, { type: 'highpass', freq: 900, vol: 0.14 }), loopNoise(g, { freq: 220, vol: 0.12 }), hum(g, 55, 0.02)],
+  // 38階の昼：雨はなく、空調だけ
+  f38day: (g, t) => [loopNoise(g, { freq: 220, vol: 0.12 }), hum(g, 55, 0.02)],
+  // 14階の昼：人はいるのに静か。ときどき誰かがキーを叩く
+  f14day: (g, t) => {
+    every(t, 2500, 6000, () => { const n = 2 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) burst({ dur: 0.02, vol: 0.03, type: 'highpass', freq: 2500, delay: i * (0.08 + Math.random() * 0.08), bus: ambBus }); });
+    return [loopNoise(g, { freq: 260, vol: 0.16 }), loopNoise(g, { type: 'bandpass', freq: 600, q: 0.8, vol: 0.05, rate: 0.6 })];
+  },
   // 22階：サーバーのうなりとファン
   f22: (g, t) => [loopNoise(g, { freq: 420, vol: 0.35, rate: 1.4 }), hum(g, 60, 0.05), hum(g, 120.5, 0.02)],
   // 14階：空調と、ときどきキーボード

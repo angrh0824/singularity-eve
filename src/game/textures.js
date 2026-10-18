@@ -77,6 +77,20 @@ function drawWindow(ctx, seed) {
   rect(ctx, '#1a2133', 0, TILE - 5, TILE, 5);
 }
 
+// 昼の窓：霧の残る空と、遠くのビル
+function drawWindowDay(ctx, seed) {
+  rect(ctx, '#26304a', 0, 0, TILE, TILE);
+  rect(ctx, '#a9c4d6', 2, 3, TILE - 4, TILE - 9);
+  rect(ctx, '#c6d8e3', 2, 3, TILE - 4, 6);
+  const r = rng(seed);
+  for (let x = 2; x < TILE - 2; x += 5) {
+    const h = 6 + Math.floor(r() * 12);
+    rect(ctx, '#7f98ab', x, TILE - 6 - h, 4, h);
+    for (let y = TILE - 6 - h + 2; y < TILE - 7; y += 3) if (r() < 0.3) rect(ctx, '#b7cbd8', x + 1 + Math.floor(r() * 2), y, 1, 1);
+  }
+  rect(ctx, '#1a2133', 0, TILE - 5, TILE, 5);
+}
+
 function drawElevator(ctx) {
   rect(ctx, '#26304a', 0, 0, TILE, TILE);
   rect(ctx, '#3b4354', 3, 6, TILE - 6, TILE - 11);
@@ -370,6 +384,7 @@ export const LOOKS = {
   res2: { h: '#5b5b5b', s: '#e8c3a6', e: '#1a1410', t: '#7a5a3a', a: '#dfe3ea', b: '#2b3140', f: '#0e0f12', style: 'short' },
   guard: { h: '#3a2a1a', s: '#c58c63', e: '#1a1410', t: '#2a3a5a', a: '#dfe3ea', b: '#1a2234', f: '#0e0f12', style: 'short' },
   sysadmin: { h: '#1f1a16', s: '#d6a985', e: '#1a1410', t: '#2f4f4f', a: '#6fdc8c', b: '#2b3140', f: '#0e0f12', style: 'long' },
+  lowe: { h: '#c4c0b8', s: '#e8c3a6', e: '#1a1410', t: '#1f2430', a: '#8c95a9', b: '#1f2430', f: '#0e0f12', style: 'short' },
 };
 
 function setAt(rows, y, x, c) {
@@ -450,6 +465,7 @@ export function makeTextures(scene) {
   canvasTex(scene, 'wall_annex', TILE, TILE, ctx => drawWall(ctx, true));
   for (let i = 0; i < 3; i++) {
     canvasTex(scene, `window_${i}`, TILE, TILE, ctx => drawWindow(ctx, 11 + i * 17));
+    canvasTex(scene, `windowday_${i}`, TILE, TILE, ctx => drawWindowDay(ctx, 11 + i * 17));
     canvasTex(scene, `board_${i}`, TILE, TILE, ctx => drawWhiteboard(ctx, 5 + i * 13));
   }
   canvasTex(scene, 'elevator', TILE, TILE, drawElevator);

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { TILE, COLS, ROWS, FLOORS, SOLID, DECALS } from './maps.js';
+import { TILE, COLS, ROWS, SOLID, DECALS } from './maps.js';
 import { makeTextures } from './textures.js';
 import { sfx } from '../audio/sound.js';
 
@@ -7,6 +7,9 @@ const HARD_FLOORS = new Set(['f22', 'f9', 'f1', 'annex']);   // 足音が硬く�
 
 // 夜の暗さ。階ごとの基本の暗さに、夜が更けるほど少しずつ足していく
 const DARKNESS = { f38: 0.3, f22: 0.36, f14: 0.28, f9: 0.24, f1: 0.32, annex: 0.48 };
+// 昼（第12章）は暗くするかわりに、部屋全体を少し明るく持ち上げる。端末室だけは昼でも薄暗い
+const DAY_LIFT = { f22: 0.03 };
+const DAY_GLOW = 0.35;   // 昼は家具の明かりを弱める
 
 // 明かりを置く家具と、その色・大きさ・明るさ
 const LIGHTS = {
@@ -84,8 +87,9 @@ export class MapScene extends Phaser.Scene {
     this.moving = false;
     this.npcs = [];
     this.cams = [];
-    const f = FLOORS[id];
+    const f = this.ctrl.floors()[id];
     this.floor = f;
+    this.day = this.ctrl.light() === 'day';
     this.floorId = id;
     const S = this.ctrl.state();
 
@@ -98,7 +102,7 @@ export class MapScene extends Phaser.Scene {
         let furn = null;
         switch (ch) {
           case '#': key = f.style === 'annex' ? 'wall_annex' : 'wall'; break;
-          case 'W': key = `window_${(x * 7 + y * 3) % 3}`; break;
+          case 'W': key = `${this.day ? 'windowday' : 'window'}_${(x * 7 + y * 3) % 3}`; break;
           case 'E': key = 'elevator'; break;
           case 'H': key = `board_${x % 3}`; break;
           case 'V': key = 'tv'; break;
@@ -164,11 +168,13 @@ export class MapScene extends Phaser.Scene {
     const H = ROWS * TILE;
     const add = o => { this.fx.push(o); return o; };
 
-    // 全体を少し暗くして、その上に明かりを重ねる
-    this.dark = add(this.add.rectangle(W / 2, H / 2, W, H, 0x03060d).setDepth(8));
+    // 全体を少し暗くして、その上に明かりを重ねる（昼は逆に、白っぽい光を薄く重ねる）
+    this.dark = add(this.add.rectangle(W / 2, H / 2, W, H, this.day ? 0xb8cadb : 0x03060d).setDepth(8));
+    if (this.day) this.dark.setBlendMode(Phaser.BlendModes.ADD);
     this.updateNight();
 
-    const light = (x, y, l) => add(this.add.image(x, y, 'light').setBlendMode(Phaser.BlendModes.ADD).setTint(l.color).setAlpha(l.alpha).setScale(l.scale).setDepth(9));
+    const glow = this.day ? DAY_GLOW : 1;
+    const light = (x, y, l) => add(this.add.image(x, y, 'light').setBlendMode(Phaser.BlendModes.ADD).setTint(l.color).setAlpha(l.alpha * glow).setScale(l.scale).setDepth(9));
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
         const ch = f.rows[y][x];
@@ -177,7 +183,11 @@ export class MapScene extends Phaser.Scene {
         const l = LIGHTS[ch];
         // 横に続く家具は、1つおきに明かりを置く
         if (l && !((ch === 'V' || ch === 'I' || ch === 'E' || ch === 'K') && x % 2)) light(px, py + l.dy, l);
-        if (ch === 'W' && x % 3 === 0) light(px, py + 6, { color: 0x2f5677, scale: 0.6, alpha: 0.14 });
+        // 窓の明かり。夜は街の灯り、昼は差しこむ日の光
+        if (ch === 'W' && x % 3 === 0) {
+          if (this.day) add(this.add.image(px, py + 30, 'light').setBlendMode(Phaser.BlendModes.ADD).setTint(0xdcecf7).setAlpha(0.2).setScale(1.1, 0.8).setDepth(9));
+          else light(px, py + 6, { color: 0x2f5677, scale: 0.6, alpha: 0.14 });
+        }
         // サーバーの小さなランプ
         if (ch === 'S') {
           for (let i = 0; i < 2; i++) {
@@ -187,13 +197,14 @@ export class MapScene extends Phaser.Scene {
         }
       }
     }
-    const ceil = CEILING[f.style];
+    const ceil = this.day ? null : CEILING[f.style];
     for (const b of ceil ? ceil.at : []) {
       const bulb = light(b.x * TILE + TILE / 2, b.y * TILE + TILE / 2, ceil);
       if (ceil.flicker) this.tweens.add({ targets: bulb, alpha: { from: ceil.alpha, to: ceil.alpha * 0.75 }, duration: 90, yoyo: true, repeat: -1, repeatDelay: 2500 + b.x * 211 });
     }
 
-    // 窓に雨が流れる
+    // 窓に雨が流れる（夜だけ。9月の昼は晴れている）
+    if (this.day) return;
     let start = -1;
     const rows = f.rows[1];
     for (let x = 0; x <= COLS; x++) {
@@ -219,6 +230,7 @@ export class MapScene extends Phaser.Scene {
   updateNight() {
     const S = this.ctrl.state();
     if (!this.dark || !S || !this.floor) return;
+    if (this.day) { this.dark.setAlpha(DAY_LIFT[this.floor.style] ?? 0.12); return; }
     const t = Phaser.Math.Clamp((S.clock - 21 * 60) / (5 * 60), 0, 1);
     this.dark.setAlpha(DARKNESS[this.floor.style] + 0.14 * t);
   }

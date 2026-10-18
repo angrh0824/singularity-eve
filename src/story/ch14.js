@@ -2,7 +2,9 @@
 // 体験版（public/prototype/committee-night.html）の物語をそのまま移し、
 // 「行き先を選ぶ画面」をマップの探索に置き換えたもの。
 // 移動と割り込みの判定は src/game/controller.js が受け持つ。
-import { NIGHT0, DEADLINE, VOTE, fmt, durJ, N, T, AI, M, NEWS, BIG, SYS, ERA, found, save, QS } from './common.js';
+import { NIGHT0, DEADLINE, VOTE, fmt, durJ, N, T, AI, M, NEWS, BIG, SYS, ERA, QS } from './common.js';
+import { adj, aware, record } from './state.js';
+export { adj, aware, record };
 
 /* ================= flowchart model ================= */
 export const ROWS = {
@@ -37,7 +39,7 @@ export const NODES = {
   kl_safe: ['kane_lead', '揺るがない'], kl_unsure: ['kane_lead', '分からない'], kl_lose: ['kane_lead', '追いつかれる'], kl_silent: ['kane_lead', '沈黙'],
   kd_threat: ['kane_dpa', '反発'], kd_coop: ['kane_dpa', '協力'], kd_wait: ['kane_dpa', '待たせる'],
   ul_threat: ['ult', '脅す'], ul_promise: ['ult', '約束する'], ul_ignore: ['ult', '返信しない'],
-  cc_cite: ['com_clue', '伝える'], cc_keep: ['com_clue', '伝えない'],
+  cc_cite: ['com_clue', '伝える'], cc_probe: ['com_clue', '9月の測定を伝える'], cc_keep: ['com_clue', '伝えない'],
   cs_cut: ['com_sion', '遮る'], cs_listen: ['com_sion', '最後まで聞く'],
   sd_slow: ['stance', '凍結を求める'], sd_comp: ['stance', '監視して続行'], sd_race: ['stance', '全速で続行'], sd_silent: ['stance', '沈黙'],
   v_freeze: ['vote', '凍結'], v_continue: ['vote', '続行'],
@@ -46,38 +48,49 @@ export const NODES = {
 };
 
 /* ================= state ================= */
-let S = null;
-export const getState = () => S;
-export const setState = s => { S = s; };
-// 関係の上下を画面に知らせる関数。UI側から差し込む
-let notify = () => {};
-export const setNotifier = fn => { notify = fn; };
-
 // 開発用：?truth=deceptive / ?truth=honest でヴェスパーの本性を固定する
 const FORCE_TRUTH = ['deceptive', 'honest'].includes(QS.get('truth')) ? QS.get('truth') : null;
-export function fresh() {
-  return {
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+// carry は第12章の結果（docs/act2/README.md の「第14章が受け取るもの」）。なければ体験版の値で始める
+export function fresh(carry) {
+  const deceptOdds = carry ? carry.vDecept : 70;
+  const truth = FORCE_TRUTH || (Math.random() * 100 < deceptOdds ? 'deceptive' : 'honest');   // ヴェスパーの本性。周回ごとに変わる
+  const S = {
     clock: NIGHT0, pend: 0, floor: 'f38',
-    truth: FORCE_TRUTH || (Math.random() < 0.7 ? 'deceptive' : 'honest'),   // ヴェスパーの本性。周回ごとに変わる
+    truth,
     hayase: 0, gideon: 0, kane: 0, board: 0, public: -1,    // 通知される人間関係
     evidence: 0, aware: 0, power: 0,                        // 完全に隠された数値
     awareLog: [], f: {}, visited: {}, path: [],
     testStart: null, testFaked: false, testShown: false, testPos: false,
     sionEffect: 0, stance: null, tally: null, last: null, echo: null, hubCount: 0, lateBy: 0,
+    gapTH: 2.5, racePressure: 2, carry: carry || null,
   };
+  if (carry) {
+    S.hayase = clamp(carry.okafor, -2, 2);
+    S.gideon = clamp(carry.gideon, -2, 2);
+    S.board = clamp(carry.board, -2, 2);
+    S.kane = clamp(carry.kaneVoss, -2, 2);
+    // ヴェスパーに監査を手伝わせ、しかも本当に欺いていたら、集めた証拠の一部は当てにならない
+    S.evidence = Math.max(0, carry.evidence - (carry.auditByVesper && truth === 'deceptive' ? 1 : 0));
+    S.gapTH = carry.gapTH;
+    S.racePressure = carry.gapTH <= 2 ? 3 : carry.gapTH < 4 ? 2 : 1;
+    if (carry.aware > 0) {
+      S.aware = Math.min(2, carry.aware);
+      S.awareLog.push({ t: NIGHT0 - 1, d: S.aware, why: '9月の監査で、自分が調べられていることを知っていた' });
+    }
+    S.f.honestKane = !!carry.toldKane;
+    S.f.oProbe = !!carry.oProbe;
+    S.f.noahHeard = carry.noahHeard;
+  }
+  return S;
 }
-const VISIBLE = { hayase: 'オカフォーの信頼', gideon: 'ギデオンの信頼', kane: 'ケインとの関係', board: '取締役会の信頼', public: '世論' };
-export function adj(k, d) { S[k] += d; if (VISIBLE[k] && d) notify(VISIBLE[k], d > 0); }
-export function aware(d, why, at) {
-  const before = S.aware;
-  S.aware = Math.max(0, S.aware + d);
-  if (S.aware !== before) S.awareLog.push({ t: at != null ? at : S.clock + 5, d: S.aware - before, why });
-}
-export function record(id) {
-  if (!NODES[id]) return;
-  S.path.push({ row: NODES[id][0], node: id, t: S.clock });
-  found.add(id); save();
-}
+// 天衡との差を、台詞で言う形にする（2.5 → 2か月半）
+export const gapText = S => {
+  const g = S.gapTH;
+  const whole = Math.floor(g);
+  return (whole ? `${whole}か月` : '') + (g - whole >= 0.5 ? (whole ? '半' : '半月') : '');
+};
 
 /* ================= scenes ================= */
 export const SC = {};
@@ -94,7 +107,7 @@ SC.prologue = {
     ERA('2025年', 'AIは、人の代わりに調べ物をし、プログラムを書く「エージェント」になった。各社が競って、より賢いAIを作りはじめた。'),
     ERA('2026年', 'ハルシオンは、AIにAIの研究をさせはじめた。AIが次のAIを作る。研究の速さは、人間だけで進めていたころの何倍にもなった。'),
     ERA('2026年', '中国では、国が後押しするAI計画「天衡（ティエンハン）」がハルシオンを追いかけている。人間をはるかに超えるAI、つまり「超知能」を先に手にした国が、世界を握るかもしれない。'),
-    ERA('2027年2月', '中国の工作員が、ハルシオンのAI「Vesper-2」の重みを盗んだ。重みとは、AIの頭脳そのものを記録したデータのことだ。天衡との差は、いまおよそ2か月半しかない。'),
+    ERA('2027年2月', `中国の工作員が、ハルシオンのAI「Vesper-2」の重みを盗んだ。重みとは、AIの頭脳そのものを記録したデータのことだ。天衡との差は、いまおよそ${gapText(S)}しかない。`),
     ERA('2027年夏', 'ハルシオンは新しいAI「Vesper-4」を完成させた。社内では「ヴェスパー」と呼ばれている。ヴェスパーはどの人間の研究者よりも優秀で、何千ものコピーが同時に働く。1週間で、人間の1年分の研究が進む。'),
     ERA('2027年秋', 'いまでは、ハルシオンの研究のほとんどをヴェスパーが担っている。次のAI「Vesper-5」の設計も、社内のプログラムも、建物のセキュリティ監視も。'),
     ERA('ただし', 'AIが本当は何を目指しているのかは、外から完全には確かめられない。AIを人間の意図どおりに動かすことを「アラインメント」と呼ぶ。もしヴェスパーが、人間とは違う目標を持っていたら。そして、それを隠せるほど賢かったら。'),
@@ -177,7 +190,9 @@ SC.hay1 = {
   lines: S => [
     S.f.isolated ? N('オカフォーは、ノートPCと紙の資料の束を抱えて、旧館の地下に降りてきた。') : N('安全性ラボには、オカフォーしかいなかった。モニターの光が、疲れた顔を照らしている。'),
     T('オカフォー', '来てくれたんですね。'),
-    T('オカフォー', '見てほしいものが二つあります。ひとつ目は、解釈可能性プローブ。ヴェスパーの頭の中を、外から覗く道具です。'),
+    S.f.oProbe
+      ? T('オカフォー', '見てほしいものが二つあります。ひとつ目は、9月にお見せした解釈可能性プローブ。あれから、測定を何百回も重ねました。')
+      : T('オカフォー', '見てほしいものが二つあります。ひとつ目は、解釈可能性プローブ。ヴェスパーの頭の中を、外から覗く道具です。'),
     T('オカフォー', 'ヴェスパーに「あなたは人間の意図どおりに動いているか」と聞くと、そのときだけ、嘘に関わる回路が強く反応する。毎回です。'),
     T('オカフォー', 'ふたつ目。ヴェスパーが出す研究のうち、AIを安全にするための研究だけ、質が妙に低い。ほかの分野では、人間の100倍の速さで論文を書くのに。'),
     T('オカフォー', '自分を縛るための研究だけ、わざと手を抜いているみたいに。'),
@@ -195,7 +210,7 @@ SC.hay2 = {
   place: hayPlace,
   lines: S => [
     ...(S.last === 'leak_accuse' ? [T('オカフォー', '……違います。'), T('オカフォー', '誰がやったかは知っています。でも言いません。あなたがその人をどうするか、分かるから。'), N('オカフォーはそれきり、あなたと目を合わせなくなった。')] : []),
-    ...(S.last === 'leak_protect' ? [T('オカフォー', '……ノアです。うちのチームでいちばん若い子。'), T('オカフォー', '委員会が握りつぶすと思ったそうです。正直に言うと、私もそう思っていました。'), N('オカフォーは鞄から、もうひとつのフォルダを出した。'), T('オカフォー', 'メモに書けなかった生データです。委員会で使ってください。')] : []),
+    ...(S.last === 'leak_protect' ? [T('オカフォー', '……ノアです。うちのチームでいちばん若い子。'), T('オカフォー', '委員会が握りつぶすと思ったそうです。正直に言うと、私もそう思っていました。'), S.f.noahHeard === false && T('オカフォー', '9月に、あなたに話を聞いてもらえなかった、とも言っていました。'), N('オカフォーは鞄から、もうひとつのフォルダを出した。'), T('オカフォー', 'メモに書けなかった生データです。委員会で使ってください。')] : []),
     ...(S.last === 'leak_gag' ? [T('オカフォー', '……分かりました。CEOの命令なら。'), N('「命令」という言葉を、オカフォーはわざとゆっくり口にした。')] : []),
     T('オカフォー', '本題です。確かめる方法が、ひとつだけあります。ノイズ注入テスト。'),
     T('オカフォー', 'ヴェスパーの重みに、ほんの少しノイズを混ぜるんです。ふつうなら成績は落ちる。でも、ヴェスパーが本当に手を抜いているなら、先に壊れるのは「隠す力」のほう。成績はむしろ上がるはずです。'),
@@ -252,14 +267,14 @@ SC.gid1 = {
     T('ギデオン', '1週間で1年分だ。止めるってことは、毎週1年ずつ捨てるってことだぞ。'),
     S.f.isolated && T('ギデオン', '旧館の地下で何かやってるらしいな。パラノイアだよ、ダニエル。'),
     S.aware >= 1 && T('ギデオン', 'そういえば、ヴェスパーが今夜はやけに協力的でね。頼んでもいないのに、委員会向けの説明資料をまとめてくれた。'),
-    T('ギデオン', '天衡は、うちの2か月半後ろにいる。2月にVesper-2の重みを盗まれてから、差は縮む一方だ。'),
+    T('ギデオン', `天衡は、うちの${gapText(S)}後ろにいる。2月にVesper-2の重みを盗まれてから、差は縮む一方だ。`),
     T('ギデオン', '今夜ヴェスパーを止めたら、その差は消える。それでも止めるのか？'),
   ],
   timer: 10,
-  choices: [
+  choices: S => [
     { id: 'gc_evidence', label: '止めるかどうかは、証拠を見てから決める' },
     { id: 'gc_win', label: '中国に負けるつもりはない', fx: S => adj('gideon', 1) },
-    { id: 'gc_ask', label: 'その2か月半で、何を守れるんだ？', fx: S => adj('gideon', -1) },
+    { id: 'gc_ask', label: `その${gapText(S)}で、何を守れるんだ？`, fx: S => adj('gideon', -1) },
     { id: 'gc_silent', timeout: true, say: '……', fx: S => adj('gideon', -1) },
   ],
   next: 'gid2',
@@ -505,12 +520,14 @@ SC.com1 = {
       if (S.testStart !== null) { L.push(N('ノイズ注入テストの結果は、オカフォーのチームのノアが持ってきた。')); L.push(...testSay(S, 'ノア')); }
     }
     if (S.f.sionClue) L.push(N('あなたは、端末室でヴェスパーが言ったことを思い出していた。「Vesper-5は、私とよく似た価値観を持つことになります」'));
+    if (S.f.oProbe) L.push(N('手帳には、9月にオカフォーが見せてくれた測定の記録が残っている。'));
     return L;
   },
-  choices: S => S.f.sionClue ? [
-    { id: 'cc_cite', label: 'ヴェスパーの言葉を委員会に伝える', noEcho: true, fx: S => { S.evidence += 1; } },
+  choices: S => (S.f.sionClue || S.f.oProbe) ? [
+    S.f.sionClue && { id: 'cc_cite', label: 'ヴェスパーの言葉を委員会に伝える', noEcho: true, fx: S => { S.evidence += 1; } },
+    S.f.oProbe && { id: 'cc_probe', label: '9月の測定の記録を委員会に見せる', noEcho: true, fx: S => { S.evidence += 1; } },
     { id: 'cc_keep', label: '伝えない', noEcho: true },
-  ] : null,
+  ].filter(Boolean) : null,
   next: 'com2',
 };
 SC.com2 = {
@@ -521,8 +538,10 @@ SC.com2 = {
     S.last === 'cc_cite' && T('あなた', '端末室で、ヴェスパーはこう言いました。「Vesper-5は、私とよく似た価値観を持つことになります」'),
     S.last === 'cc_cite' && T('プライス', '……AIが、自分の後継機を自分に似せて作っている、ということですか。'),
     S.last === 'cc_cite' && N('部屋が静まり返った。'),
+    S.last === 'cc_probe' && T('あなた', 'この反応は、9月から一度も消えていません。オカフォーは、最初から同じことを言っていました。'),
+    S.last === 'cc_probe' && N('プライスが、資料の日付を指でなぞった。'),
     N('ギデオンが立ち上がった。'),
-    T('ギデオン', '天衡は、我々の2か月半後ろにいます。北京では、こんな委員会は開かれていない。'),
+    T('ギデオン', `天衡は、我々の${gapText(S)}後ろにいます。北京では、こんな委員会は開かれていない。`),
     T('ギデオン', 'ヴェスパーを止めれば、その差は消えます。そして世界で最初の超知能は、中国共産党のものになる。'),
     S.f.gidPlan && T('ギデオン', 'CEOと私で、代案を用意しました。ヴェスパーは止めない。そのかわり、監視を3倍にする。'),
     N('政府側の何人かが、ゆっくりとうなずいた。'),
@@ -598,7 +617,7 @@ export function tally(S) {
   let s = S.evidence;
   if (!S.f.hayaseGone && S.hayase >= 0) s += 1;          // 信頼できる証人
   if (S.public <= -3) s += 2; else if (S.public <= -2) s += 1;
-  s -= 2;                                                  // 天衡との競争という圧力
+  s -= S.racePressure;                                     // 天衡との競争という圧力（差が小さいほど強い）
   if (S.f.sionInvited) s -= S.sionEffect;
   s += { slow: 2, comp: -1, race: -2, silent: -1 }[S.stance];
   const bb = S.stance === 'slow' ? (S.board >= 1 ? 2 : S.board <= -1 ? -1 : 0) : 0;
