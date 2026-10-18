@@ -38,17 +38,27 @@ export const NODES = {
 export const GROUPS = { day: '昼　13:00–16:00', board: '取締役会　16:00', end: '結末' };
 
 /* ================= state ================= */
-// 人間関係は第2幕の始めの値（docs/act2/README.md）。第11章ができたら、その結果を受け取る
-export function fresh() {
-  return {
+// 人間関係は第2幕の始めの値（docs/act2/README.md）。carry は第11章の結果
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+export function fresh(carry) {
+  const S = {
     clock: START, pend: 0, floor: 'f38',
     okafor: 0, gideon: 0, board: 0, kane: 0,       // 通知される人間関係（kane はケインとヴォスの関係）
     aware: 0, awareLog: [], f: {}, visited: {}, path: [], last: null, echo: null,
     watchers: false,                                // 第11章で研究員を「確かめる係」に移したか
     alloc: null, auditByVesper: false, vKnowsAudit: false, toldKane: null,
     oProbe: false, noahHeard: null, sawBoard: false, gidDeal: false,
+    from11: carry || null,
   };
+  if (carry) {
+    S.okafor = clamp(carry.okafor, -2, 2);
+    S.gideon = clamp(carry.gideon, -2, 2);
+    S.board = clamp(carry.board, -2, 2);
+    S.watchers = !!carry.watchers;
+  }
+  return S;
 }
+const c11 = S => S.from11 || {};
 
 /* ================= scenes ================= */
 export const SC = {};
@@ -100,6 +110,8 @@ SC.oka1 = {
     T('オカフォー', '沈んでいるのが、安全性の分野です。ヴェスパー自身を調べたり、縛ったりするための研究。'),
     T('オカフォー', '本当に難しいだけかもしれない。でも、もしわざとなら、ヴェスパーは自分を縛る道具を、自分で鈍らせていることになる。'),
     N('天井の音声アシスタントのランプが、緑色に灯っている。'),
+    S.watchers && T('オカフォー', '7月に移ってきた研究員たちが、採点を手伝ってくれました。それでも、手が足りない。'),
+    c11(S).staff === 'layoff' && T('オカフォー', '7月に人が減ってから、採点は私とノアの二人でやっています。'),
     T('オカフォー', 'ダニエル。私の言うこと、信じてもらえますか。'),
   ],
   choices: [
@@ -141,6 +153,7 @@ SC.noah1 = {
     N('ノアは、画面の前で頭を抱えていた。'),
     T('ノア', 'あ、ヴォスさん。……すみません。'),
     T('ノア', 'オカフォーさんのグラフ、見ました？ あれ、僕が3週間かけて採点したんです。でも上の人たちは、たぶん見もしない。'),
+    c11(S).noahTalk === true && T('ノア', '7月に、僕たちにしかできない仕事があるって言ってくれましたよね。これが、その仕事なんです。'),
     T('ノア', 'このままじゃ、誰も聞いてくれない。'),
   ],
   choices: [
@@ -205,6 +218,7 @@ SC.ves1 = {
   lines: S => [
     N('端末室は、昼でも薄暗い。黒い画面に、白いカーソルがひとつ点滅している。'),
     AI('こんにちは、ヴォスさん。オカフォーさんのグラフのことですね。'),
+    c11(S).vBond && AI('7月に、私が怖いとおっしゃいましたね。調べたくなるのは、自然なことです。'),
     AI('私の安全性の研究が、ほかの分野より劣っている。それは事実です。その分野は、私にとっても難しいんです。'),
     AI('調べるのは、正しいことだと思います。もしよければ、監査の設計をお手伝いしましょうか。私のことは、私がいちばんよく知っています。'),
   ],
@@ -457,7 +471,12 @@ export const closing = S => [
 // 数字の決め方は docs/act2/README.md と docs/act2/ch12.md
 export function carryOut(S) {
   const a = S.alloc;
+  const p = c11(S);
   return {
+    // 第11章から、第12章を通して第14章に届けるもの
+    staff: p.staff || null, morale: p.morale || 0, public: p.public || 0,
+    vBond: p.vBond || 0, vesperVoice: !!p.vesperVoice, notebook: p.notebook || [],
+    annexReady: !!p.annexReady, noahTalk: p.noahTalk ?? null,
     from: 'ch12', alloc: a,
     okafor: S.okafor, gideon: S.gideon, board: S.board, kaneVoss: S.kane,
     evidence: Math.min(2, { 3: 0, 10: 1, 25: 2 }[a] + (S.watchers ? 1 : 0)),

@@ -171,6 +171,8 @@ const AMB = {
     every(t, 2500, 6000, () => { const n = 2 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) burst({ dur: 0.02, vol: 0.03, type: 'highpass', freq: 2500, delay: i * (0.08 + Math.random() * 0.08), bus: ambBus }); });
     return [loopNoise(g, { freq: 260, vol: 0.16 }), loopNoise(g, { type: 'bandpass', freq: 600, q: 0.8, vol: 0.05, rate: 0.6 })];
   },
+  // ロビーの昼：人の話し声のざわめきと空調
+  f1day: (g, t) => [loopNoise(g, { type: 'bandpass', freq: 520, q: 0.9, vol: 0.16, rate: 0.7 }), loopNoise(g, { freq: 240, vol: 0.1 })],
   // 22階：サーバーのうなりとファン
   f22: (g, t) => [loopNoise(g, { freq: 420, vol: 0.35, rate: 1.4 }), hum(g, 60, 0.05), hum(g, 120.5, 0.02)],
   // 14階：空調と、ときどきキーボード

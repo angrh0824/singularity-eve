@@ -3,10 +3,11 @@
 // マップや画面は registry.js の chapter() から今の章の設定を引く。
 import { NIGHT0, DEADLINE, VOTE, dur } from './common.js';
 import { setChapter } from './registry.js';
+import * as ch11 from './ch11.js';
 import * as ch12 from './ch12.js';
 import * as ch14 from './ch14.js';
 import { WORLD } from './ch14-world.js';
-import { FLOORS, FLOORS12 } from '../game/maps.js';
+import { FLOORS, FLOORS11, FLOORS12 } from '../game/maps.js';
 
 const SC14 = Object.assign({}, ch14.SC, WORLD);
 
@@ -36,12 +37,54 @@ const LABELS = {
 };
 
 export const CHAPTERS = {
+  ch11: {
+    id: 'ch11', no: 11, title: 'ヴェスパー', pov: 'ヴォス',
+    date: '2027年7月14日 15:00　サンフランシスコ',
+    premise: '新しいAI〈ヴェスパー〉が動きはじめた日。何千ものコピーが働き、研究員たちの仕事は今朝で消えた。初めてヴェスパーと長く話し、18時の全社集会で、これからの体制を発表する。',
+    SC: ch11.SC, ROWS: ch11.ROWS, NODES: ch11.NODES, groups: ch11.GROUPS,
+    fresh: () => ch11.fresh(),
+    resultLabel: c => ({ reassign: '研究員を確かめる係に移した', layoff: '研究員を減らした', defer: '体制を決めなかった' }[c.staff]),
+    start: skip => (skip ? 'b_intro' : 'b_pro'),
+    startFloor: 'f14', startArrive: 'elevator',
+    floors: FLOORS11,
+    main: {
+      terminal: { key: 'vesper', cost: 60, scene: 'v1', who: 'vesper' },
+      okafor: { key: 'okafor', cost: 30, scene: 'oka1', who: 'okafor' },
+      noah: { key: 'noah', cost: 10, scene: 'noah1', who: 'noah' },
+      gideon: { key: 'gideon', cost: 30, scene: 'gid1', who: 'gideon' },
+      res1: { key: 'res1', cost: 10, scene: 'res1a', who: 'res1' },
+      res2: { key: 'res2', cost: 10, scene: 'res2a', who: 'res2' },
+      ramirez: { key: 'ramirez', cost: 40, scene: 'ram1', who: 'ramirez' },
+    },
+    labels: { ...LABELS, desk: '机（電話）', boardroom: '会議室を見る', stage: '集会の壇' },
+    deadline: ch11.HALL,
+    route(S) {
+      if (S.pend) { S.clock += S.pend; S.pend = 0; }
+      if (S.clock >= ch11.HALL) return 'w_deadline';
+      if (!S.f.vMsg && !S.visited.vesper && S.clock >= 16 * 60 + 30) return 'vMsg';
+      return null;
+    },
+    time: {
+      from: ch11.START, to: ch11.HALL,
+      marks: [{ t: ch11.START, label: '15:00' }, { t: ch11.HALL, label: '18:00 全社集会' }],
+      left: S => (S.clock < ch11.HALL ? `全社集会まで ${dur(ch11.HALL - S.clock)}` : '全社集会'),
+      band: () => null,
+    },
+    light: 'day',
+    ambientFor: f => ({ f38: 'f38day', f14: 'f14day', f1: 'f1day' }[f] || f),
+    sounds: { vMsg: 'buzz' },
+    sceneAmbient: { b_pro: 'f38day', b_intro: 'f14day', ah0: 'f1day', ah1: 'f1day', ah2: 'f1day' },
+    cinemaAmbient: 'committee',
+  },
+
   ch12: {
     id: 'ch12', no: 12, title: '監査', pov: 'ヴォス',
     date: '2027年9月22日 13:00　サンフランシスコ',
     premise: 'ヴェスパーの研究のうち、AIを安全にするための研究だけ、質が低い。わざとなのか、本当に難しいだけなのか。16時の取締役会までに、調査にどれだけ計算資源を回すかを決める。',
     SC: ch12.SC, ROWS: ch12.ROWS, NODES: ch12.NODES, groups: ch12.GROUPS,
-    fresh: () => ch12.fresh(),
+    fresh: carry => ch12.fresh(carry),
+    carryFrom: 'ch11',
+    resultLabel: c => `調査に${c.alloc}％`,
     start: skip => (skip ? 'a_intro' : 'a_pro'),
     startFloor: 'f38', startArrive: 'start',
     floors: FLOORS12,
@@ -117,7 +160,7 @@ export const CHAPTERS = {
     cinemaAmbient: 'committee',
   },
 };
-export const ORDER = ['ch12', 'ch14'];
+export const ORDER = ['ch11', 'ch12', 'ch14'];
 
 export function useChapter(id) {
   setChapter(CHAPTERS[id]);

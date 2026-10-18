@@ -5,6 +5,7 @@
 // 絵の方向：写実寄り、夜、ナトリウム灯のオレンジとカワセミの青。人物は米国と中国の人物だけ。
 // chapter がないものは第14章の絵。
 export const ART = {
+  'research-floor': { chapter: 'ch11', scene: 'b_intro', desc: '昼の研究フロア。画面だけが動き、人間の研究者たちは手を止めて座っている' },
   'audit-graph': { chapter: 'ch12', scene: 'a_intro', desc: '昼の安全性ラボ。画面のグラフの点のうち、安全性の分野だけが低く沈んでいる' },
   'eve-skyline': { scene: 'prologue', desc: '2027年10月、雨の夜のサンフランシスコ。高層ビルの上層階だけが明るい' },
   'leak-news': { scene: 'intro1', desc: '内部メモの流出を伝えるニュース画面と、それを見るCEOの背中' },

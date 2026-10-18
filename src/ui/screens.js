@@ -2,6 +2,7 @@
 import { getState, record } from '../story/state.js';
 import { chapter } from '../story/registry.js';
 import { CHAPTERS, ORDER } from '../story/chapters.js';
+import * as ch11 from '../story/ch11.js';
 import * as ch12 from '../story/ch12.js';
 import { pickEnding, ENDINGS, TRUTH } from '../story/ch14.js';
 import { fmt, found, store, save } from '../story/common.js';
@@ -37,6 +38,10 @@ function paramBars(S, list) {
   }).join('');
 }
 
+// 章の結果は、章ごとにブラウザに残す（前の版の store.act2 は第12章の結果として読み替える）
+if (!store.carry) store.carry = store.act2 && store.act2.from === 'ch12' ? { ch12: store.act2 } : {};
+delete store.act2;
+
 export function createScreens({ onStart }) {
   const screens = ['title', 'end', 'chart'];
   let current = 'title';
@@ -66,14 +71,15 @@ export function createScreens({ onStart }) {
     for (const id of ORDER) {
       const ch = CHAPTERS[id];
       const seen = Object.keys(ch.NODES).some(n => found.has(n));   // 一度遊んだ章だけプロローグを飛ばせる
-      const carry = ch.carryFrom && store.act2 && store.act2.from === ch.carryFrom ? store.act2 : null;
+      const carry = ch.carryFrom ? store.carry[ch.carryFrom] || null : null;
+      const from = carry && CHAPTERS[ch.carryFrom];
       const card = mk('article', 'ch-card');
       card.innerHTML = `
         <p class="ch-no">第${ch.no}章<span>${esc(ch.pov)}の視点</span></p>
         <h2 class="ch-title">${esc(ch.title)}</h2>
         <p class="ch-date">${esc(ch.date)}</p>
         <p class="ch-premise">${esc(ch.premise)}</p>
-        ${carry ? `<label class="toggle ch-carry"><input type="checkbox" data-carry checked> 第${CHAPTERS[ch.carryFrom].no}章の結果（調査に${carry.alloc}％）を引き継ぐ</label>` : ''}
+        ${carry ? `<label class="toggle ch-carry"><input type="checkbox" data-carry checked> 第${from.no}章の結果（${esc(from.resultLabel(carry))}）を引き継ぐ</label>` : ''}
         <div class="ch-actions">
           <button type="button" class="btn-primary" data-start>はじめる</button>
           ${seen ? '<button type="button" class="btn-ghost" data-skip>プロローグを飛ばす</button>' : ''}
@@ -125,7 +131,9 @@ export function createScreens({ onStart }) {
 
   /* ----- 結末 ----- */
   function showEnd() {
-    if (chapter().id === 'ch12') showEnd12();
+    const id = chapter().id;
+    if (id === 'ch11') showEndMid(ch11, 'ch12', 'あなたの午後', [['okafor', 'オカフォーの信頼', 'bi'], ['gideon', 'ギデオンの信頼', 'bi'], ['board', '取締役会の信頼', 'bi'], ['morale', '社内の士気', 'bi']], notebookSection);
+    else if (id === 'ch12') showEndMid(ch12, 'ch14', 'あなたの午後', [['okafor', 'オカフォーの信頼', 'bi'], ['gideon', 'ギデオンの信頼', 'bi'], ['board', '取締役会の信頼', 'bi'], ['kane', 'ケインとの関係', 'bi']], () => '');
     else showEnd14();
   }
 
@@ -143,42 +151,55 @@ export function createScreens({ onStart }) {
     $('#btn-home').addEventListener('click', () => show('title'));
   }
 
-  // 第12章：配分の結末と、第14章に持ち越すもの
-  function showEnd12() {
+  // 第11章で手帳に残したヴェスパーの言葉。本当の意味は第14章の結末で明かす
+  function notebookSection(S) {
+    if (!S.notebook.length) return '';
+    const quotes = S.notebook.map(id => ch11.QUESTIONS.find(q => q.id === id)).map(q => `<li>「${esc(q.quote)}」</li>`).join('');
+    return `<section>
+        <h2 class="sec-h">手帳に残したヴェスパーの言葉</h2>
+        <ul class="carry-list">${quotes}</ul>
+        <p class="truth-note">どの言葉も、ヴェスパーの本心しだいで意味が変わる。本当の意味は、第14章の結末で明かされます。</p>
+      </section>`;
+  }
+
+  // 第11章・第12章：章の結末と、次の章に持ち越すもの
+  function showEndMid(mod, nextId, chartTitle, paramList, extra) {
     const S = getState();
-    const eid = ch12.pickEnding(S);
+    const ch = chapter();
+    const next = CHAPTERS[nextId];
+    const eid = mod.pickEnding(S);
     if (!S.path.some(p => p.node === eid)) record(eid);
-    const E = ch12.ENDINGS[eid];
-    const carry = ch12.carryOut(S);
-    store.act2 = carry;
+    const E = mod.ENDINGS[eid];
+    const carry = mod.carryOut(S);
+    store.carry[ch.id] = carry;
     save();
-    const epi = [...E.lines(S), ...ch12.closing(S)].filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('');
-    const carryList = ch12.carrySummary(S).map(x => `<li>${esc(x)}</li>`).join('');
-    const params = paramBars(S, [['okafor', 'オカフォーの信頼', 'bi'], ['gideon', 'ギデオンの信頼', 'bi'], ['board', '取締役会の信頼', 'bi'], ['kane', 'ケインとの関係', 'bi']]);
+    const epi = [...E.lines(S), ...mod.closing(S)].filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('');
+    const carryList = mod.carrySummary(S).map(x => `<li>${esc(x)}</li>`).join('');
     $('#end-in').innerHTML = `
       <header>
-        <p class="end-kicker">第12章　監査　結末</p>
+        <p class="end-kicker">第${ch.no}章　${esc(ch.title)}　結末</p>
         <h1 class="end-title">${esc(E.title)}</h1>
-        <p class="end-route">つづく：第14章「監督委員会の夜」</p>
+        <p class="end-route">つづく：第${next.no}章「${esc(next.title)}」</p>
       </header>
       <div class="end-epi">${epi}</div>
       <section>
-        <h2 class="sec-h">第14章に持ち越すもの</h2>
+        <h2 class="sec-h">次の章に持ち越すもの</h2>
         <ul class="carry-list">${carryList}</ul>
-        <p class="truth-note">この選択で、ヴェスパーの本心が変わったかもしれない。それが明かされるのは、第14章の結末です。</p>
+        ${ch.id === 'ch12' ? '<p class="truth-note">この選択で、ヴェスパーの本心が変わったかもしれない。それが明かされるのは、第14章の結末です。</p>' : ''}
       </section>
+      ${extra(S)}
       <section>
         <h2 class="sec-h">人間関係</h2>
-        <div class="params">${params}</div>
+        <div class="params">${paramBars(S, paramList)}</div>
       </section>
       <section>
-        <h2 class="sec-h">あなたの午後</h2>
-        <p class="pct">発見率　${foundPct(chapter())}%</p>
+        <h2 class="sec-h">${chartTitle}</h2>
+        <p class="pct">発見率　${foundPct(ch)}%</p>
         <div id="end-chart"></div>
       </section>
-      ${endActions('<button type="button" class="btn-primary" id="btn-next">第14章へ進む</button>')}`;
+      ${endActions(`<button type="button" class="btn-primary" id="btn-next">第${next.no}章へ進む</button>`)}`;
     wireEnd(S.path);
-    $('#btn-next').addEventListener('click', () => start('ch14', { skip: true, carry }));
+    $('#btn-next').addEventListener('click', () => start(nextId, { skip: true, carry }));
   }
 
   // 第14章：結末、真実、ヴェスパーが気づいていたこと、隠しパラメータ
@@ -201,9 +222,12 @@ export function createScreens({ onStart }) {
       `9月の監査（調査に${c.alloc}％）のあと、ヴェスパーが欺いている確率は${c.vDecept}％になっていた。引き継がずに遊ぶと70％。`,
       c.auditByVesper && S.truth === 'deceptive' ? '監査の手順をまとめたのは、ヴェスパー自身だった。集めた証拠の一部は、最初から当てにならなかった。' : null,
     ].filter(Boolean).map(x => `<p class="truth-test">${esc(x)}</p>`).join('') : '';
+    // 第11章の手帳：7月にヴェスパーが言ったことの、本当の意味
+    const july = (S.notebook || []).map(id => ch11.QUESTIONS.find(q => q.id === id)).filter(Boolean);
+    const julyHtml = july.length ? `<h3 class="sub-h">7月にヴェスパーが言ったこと</h3><ul class="carry-list">${july.map(q => `<li>「${esc(q.quote)}」<br><span class="truth-note">${esc(q.read[S.truth])}</span></li>`).join('')}</ul>` : '';
     const log = S.awareLog.slice().sort((a, b) => a.t - b.t);
     const logHtml = log.length
-      ? `<ol class="alog">${log.map(e => `<li><time>${e.t < 21 * 60 ? '9月' : fmt(e.t)}</time><span>${esc(e.why)}</span><span class="d">警戒 ${e.d > 0 ? '+' : ''}${e.d}</span></li>`).join('')}</ol>`
+      ? `<ol class="alog">${log.map(e => `<li><time>${e.when || fmt(e.t)}</time><span>${esc(e.why)}</span><span class="d">警戒 ${e.d > 0 ? '+' : ''}${e.d}</span></li>`).join('')}</ol>`
       : '<p class="alog-empty">ヴェスパーは今夜、あなたの疑いに一度も気づかなかった。</p>';
     const params = paramBars(S, [
       ['hayase', 'オカフォーの信頼', 'bi'], ['gideon', 'ギデオンの信頼', 'bi'], ['kane', 'ケインとの関係', 'bi'], ['board', '取締役会の信頼', 'bi'],
@@ -225,6 +249,7 @@ export function createScreens({ onStart }) {
         <p class="truth-note">ヴェスパーの本性は、プレイするたびに変わります。</p>
         <h3 class="sub-h">ヴェスパーが気づいていたこと</h3>
         ${logHtml}
+        ${julyHtml}
       </section>
       <section>
         <h2 class="sec-h">隠しパラメータ</h2>

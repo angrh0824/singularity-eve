@@ -260,3 +260,14 @@ export const FLOORS12 = {
     ],
   },
 };
+
+// 第11章（2027年7月の昼）：同じ本社。1階には全社集会の壇があり、旧館の地下にラミレスがいる
+export const ELEVATOR_STOPS11 = ['f38', 'f22', 'f14', 'f9', 'f1'];
+export const FLOORS11 = {
+  f38: { ...FLOORS.f38, npcs: [] },
+  f22: FLOORS.f22,
+  f14: FLOORS.f14,
+  f9: FLOORS12.f9,
+  f1: { ...FLOORS.f1, objects: [...FLOORS.f1.objects, { id: 'stage', x: 11, y: 6, w: 6 }] },
+  annex: { ...FLOORS.annex, npcs: [{ id: 'ramirez', x: 10, y: 6, dir: 'down', look: 'ramirez' }] },
+};

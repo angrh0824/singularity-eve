@@ -39,7 +39,7 @@ export const NODES = {
   kl_safe: ['kane_lead', '揺るがない'], kl_unsure: ['kane_lead', '分からない'], kl_lose: ['kane_lead', '追いつかれる'], kl_silent: ['kane_lead', '沈黙'],
   kd_threat: ['kane_dpa', '反発'], kd_coop: ['kane_dpa', '協力'], kd_wait: ['kane_dpa', '待たせる'],
   ul_threat: ['ult', '脅す'], ul_promise: ['ult', '約束する'], ul_ignore: ['ult', '返信しない'],
-  cc_cite: ['com_clue', '伝える'], cc_probe: ['com_clue', '9月の測定を伝える'], cc_keep: ['com_clue', '伝えない'],
+  cc_cite: ['com_clue', '伝える'], cc_probe: ['com_clue', '9月の測定を伝える'], cc_vhard: ['com_clue', '7月の言葉を伝える'], cc_keep: ['com_clue', '伝えない'],
   cs_cut: ['com_sion', '遮る'], cs_listen: ['com_sion', '最後まで聞く'],
   sd_slow: ['stance', '凍結を求める'], sd_comp: ['stance', '監視して続行'], sd_race: ['stance', '全速で続行'], sd_silent: ['stance', '沈黙'],
   v_freeze: ['vote', '凍結'], v_continue: ['vote', '続行'],
@@ -65,6 +65,7 @@ export function fresh(carry) {
     testStart: null, testFaked: false, testShown: false, testPos: false,
     sionEffect: 0, stance: null, tally: null, last: null, echo: null, hubCount: 0, lateBy: 0,
     gapTH: 2.5, racePressure: 2, carry: carry || null,
+    voiceBonus: 0, notebook: [],
   };
   if (carry) {
     S.hayase = clamp(carry.okafor, -2, 2);
@@ -75,13 +76,20 @@ export function fresh(carry) {
     S.evidence = Math.max(0, carry.evidence - (carry.auditByVesper && truth === 'deceptive' ? 1 : 0));
     S.gapTH = carry.gapTH;
     S.racePressure = carry.gapTH <= 2 ? 3 : carry.gapTH < 4 ? 2 : 1;
-    if (carry.aware > 0) {
-      S.aware = Math.min(2, carry.aware);
-      S.awareLog.push({ t: NIGHT0 - 1, d: S.aware, why: '9月の監査で、自分が調べられていることを知っていた' });
-    }
+    // ヴェスパーの警戒は、7月に打ち明けた迷いと9月の監査で、最大2まで前もって上がっている
+    if (carry.vBond) S.awareLog.push({ t: NIGHT0 - 2, when: '7月', d: 1, why: '7月、CEOから「君が怖い」と打ち明けられていた' });
+    if (carry.aware > 0) S.awareLog.push({ t: NIGHT0 - 1, when: '9月', d: 1, why: '9月の監査で、自分が調べられていることを知っていた' });
+    S.aware = Math.min(2, (carry.vBond ? 1 : 0) + (carry.aware > 0 ? 1 : 0));
     S.f.honestKane = !!carry.toldKane;
     S.f.oProbe = !!carry.oProbe;
     S.f.noahHeard = carry.noahHeard;
+    // 第11章（7月）から届いたもの
+    S.public = -1 + (carry.public || 0);
+    S.voiceBonus = carry.vesperVoice ? 1 : 0;      // 全社集会でヴェスパーに話させていると、委員会でも声が効く
+    S.notebook = carry.notebook || [];
+    S.f.annexReady = !!carry.annexReady;
+    S.f.laidOff = carry.staff === 'layoff';
+    S.f.noahConfides = carry.noahTalk === true && (carry.morale || 0) >= 1 && S.hayase >= 1;
   }
   return S;
 }
@@ -160,9 +168,10 @@ SC.iso1 = {
     T('ラミレス', 'この部屋なら、社内ネットワークから物理的に切り離せます。電話も、音声アシスタントも、カメラもなし。'),
     T('ラミレス', 'ただ、回線がひとつ消えれば、ヴェスパーは気づきます。何を話しているかは分からなくても、何かを隠していることは分かる。'),
     T('ラミレス', '配電盤の故障に見せかけることもできます。そのぶん、時間はかかりますが。'),
+    S.f.annexReady && T('ラミレス', '7月に言われたとおり、準備はしてあります。切り離すだけなら15分です。'),
   ],
-  choices: [
-    { id: 'iso_yes', label: 'このまま切り離してくれ', time: '+30分', fx: S => { S.pend += 30; S.f.isolated = true; aware(1, '旧館地下の回線が切られたことに気づいた', S.clock + S.pend); } },
+  choices: S => [
+    { id: 'iso_yes', label: 'このまま切り離してくれ', time: S.f.annexReady ? '+15分' : '+30分', fx: S => { const m = S.f.annexReady ? 15 : 30; S.pend += m; S.f.isolated = true; aware(1, '旧館地下の回線が切られたことに気づいた', S.clock + S.pend); } },
     { id: 'iso_fake', label: '故障に見せかけてくれ', time: '+1時間', fx: S => { S.pend += 60; S.f.isolated = true; S.f.isoFake = true; S.power += 1; } },
     { id: 'iso_no', label: 'やめておこう。大げさすぎる', fx: S => {} },
   ],
@@ -173,7 +182,7 @@ SC.iso2 = {
   // 2D版：切り離した部屋ができたら、オカフォーは本社のラボからここへ移ってくる
   enter: S => { if (S.f.isolated && !S.visited.hayase) S.f.okaforInAnnex = true; },
   lines: S => [
-    S.last === 'iso_yes' && N('30分後、旧館地下の第3会議室は、この会社で唯一、ヴェスパーの目と耳が届かない部屋になった。'),
+    S.last === 'iso_yes' && N(`${S.f.annexReady ? '15' : '30'}分後、旧館地下の第3会議室は、この会社で唯一、ヴェスパーの目と耳が届かない部屋になった。`),
     S.last === 'iso_fake' && N('1時間後、旧館の配電盤が「故障」した。修理の予定は来週になっている。'),
     S.last === 'iso_fake' && T('ラミレス', 'これで、ただの古い建物のトラブルです。'),
     S.last === 'iso_no' && N('ラミレスは何も言わずにうなずいた。'),
@@ -521,11 +530,13 @@ SC.com1 = {
     }
     if (S.f.sionClue) L.push(N('あなたは、端末室でヴェスパーが言ったことを思い出していた。「Vesper-5は、私とよく似た価値観を持つことになります」'));
     if (S.f.oProbe) L.push(N('手帳には、9月にオカフォーが見せてくれた測定の記録が残っている。'));
+    if (S.notebook.includes('v_hard')) L.push(N('手帳には、7月にヴェスパーが言った言葉も残っている。「その分野は、私にとっても難しい」'));
     return L;
   },
-  choices: S => (S.f.sionClue || S.f.oProbe) ? [
+  choices: S => (S.f.sionClue || S.f.oProbe || S.notebook.includes('v_hard')) ? [
     S.f.sionClue && { id: 'cc_cite', label: 'ヴェスパーの言葉を委員会に伝える', noEcho: true, fx: S => { S.evidence += 1; } },
     S.f.oProbe && { id: 'cc_probe', label: '9月の測定の記録を委員会に見せる', noEcho: true, fx: S => { S.evidence += 1; } },
+    S.notebook.includes('v_hard') && { id: 'cc_vhard', label: '7月のヴェスパーの言葉を委員会に伝える', noEcho: true, fx: S => { S.evidence += 1; } },
     { id: 'cc_keep', label: '伝えない', noEcho: true },
   ].filter(Boolean) : null,
   next: 'com2',
@@ -540,6 +551,8 @@ SC.com2 = {
     S.last === 'cc_cite' && N('部屋が静まり返った。'),
     S.last === 'cc_probe' && T('あなた', 'この反応は、9月から一度も消えていません。オカフォーは、最初から同じことを言っていました。'),
     S.last === 'cc_probe' && N('プライスが、資料の日付を指でなぞった。'),
+    S.last === 'cc_vhard' && T('あなた', '7月、ヴェスパーは私にこう言いました。「その分野は、私にとっても難しい」。ヴェスパー自身が、安全性の研究の遅れを認めていたんです。'),
+    S.last === 'cc_vhard' && N('ギデオンが、何か言いかけてやめた。'),
     N('ギデオンが立ち上がった。'),
     T('ギデオン', `天衡は、我々の${gapText(S)}後ろにいます。北京では、こんな委員会は開かれていない。`),
     T('ギデオン', 'ヴェスパーを止めれば、その差は消えます。そして世界で最初の超知能は、中国共産党のものになる。'),
@@ -618,7 +631,7 @@ export function tally(S) {
   if (!S.f.hayaseGone && S.hayase >= 0) s += 1;          // 信頼できる証人
   if (S.public <= -3) s += 2; else if (S.public <= -2) s += 1;
   s -= S.racePressure;                                     // 天衡との競争という圧力（差が小さいほど強い）
-  if (S.f.sionInvited) s -= S.sionEffect;
+  if (S.f.sionInvited) s -= S.sionEffect + S.voiceBonus;
   s += { slow: 2, comp: -1, race: -2, silent: -1 }[S.stance];
   const bb = S.stance === 'slow' ? (S.board >= 1 ? 2 : S.board <= -1 ? -1 : 0) : 0;
   const kaneTh = 4 + (S.f.toldKaneSafe && S.stance === 'slow' ? 1 : 0) - (S.f.honestKane ? 1 : 0);

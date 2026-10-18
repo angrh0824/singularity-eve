@@ -89,7 +89,7 @@ export class MapScene extends Phaser.Scene {
     this.cams = [];
     const f = this.ctrl.floors()[id];
     this.floor = f;
-    this.day = this.ctrl.light() === 'day';
+    this.day = this.ctrl.light() === 'day' && f.style !== 'annex';   // 旧館の地下は、昼でも裸電球の明かり
     this.floorId = id;
     const S = this.ctrl.state();
 
