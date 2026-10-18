@@ -1,0 +1,31 @@
+// 物語のデータとUIで共有する、時刻・セリフ・保存まわりの小さな道具
+
+export const NIGHT0 = 21 * 60;   // 21:00
+export const DEADLINE = 26 * 60; // 翌02:00 委員会の開会
+export const VOTE = 30 * 60;     // 翌06:00 投票
+
+export const fmt = m => { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+export const dur = m => { m = Math.max(0, m); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
+export const durJ = m => { m = Math.max(0, m); const h = Math.floor(m / 60), mm = m % 60; return ((h ? h + '時間' : '') + (mm ? mm + '分' : '')) || '0分'; };
+
+// セリフの種類。k で表示のしかたが変わる
+export const N = t => ({ k: 'n', t });                 // 地の文
+export const T = (s, t) => ({ k: 's', s, t });         // 人物のセリフ
+export const AI = t => ({ k: 'ai', t });               // ヴェスパー
+export const M = (s, t) => ({ k: 'm', s, t });         // スマートフォンのメッセージ
+export const NEWS = (t, sub) => ({ k: 'news', t, sub });
+export const BIG = t => ({ k: 'big', t });
+export const SYS = t => ({ k: 'sys', t });             // 操作の案内
+export const ERA = (d, t) => ({ k: 'era', d, t });     // プロローグの年表
+
+// 見つけた分岐と設定は、その人のブラウザにだけ保存する（なくても遊べる）
+const KEY = 'singularity-eve.ch14-2d.v1';
+export const store = (() => {
+  try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
+})();
+export const found = new Set(Array.isArray(store.found) ? store.found : []);
+export function save() {
+  try { store.found = [...found]; localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
+}
+
+export const QS = new URLSearchParams(location.search);

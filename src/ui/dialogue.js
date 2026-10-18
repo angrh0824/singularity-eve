@@ -1,0 +1,304 @@
+// 会話の進行。体験版のエンジンを移したもの。
+// 表示は2種類：マップの上に出る下の窓（panel）と、画面全体を使う場面（cinema）。
+import { SC, getState, record, NODES } from '../story/ch14.js';
+import { fmt, store } from '../story/common.js';
+
+const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = s => document.querySelector(s);
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const WHO = {
+  ai: () => 'ヴェスパー　Vesper-4',
+  m: L => 'MESSAGE　' + L.s,
+  s: L => L.s,
+  you: () => 'ヴォス',
+  era: L => L.d,
+  sys: () => 'NOTE',
+};
+
+export function createDialogue({ hud, onHub, onEnd, paused }) {
+  const P = {
+    root: $('#dlg'), box: $('#dlg-box'), who: $('#dlg-who'), text: $('#dlg-text'), next: $('#dlg-next'),
+    choices: $('#dlg-choices'), timer: $('#dlg-timer'), bar: $('#dlg-timer-bar'), n: $('#dlg-timer-n'),
+  };
+  const C = {
+    root: $('#cinema'), scroller: $('#cin-scroll'), log: $('#cin-log'),
+    choices: $('#cin-choices'), timer: $('#cin-timer'), bar: $('#cin-timer-bar'), n: $('#cin-timer-n'),
+  };
+
+  let cur = null;
+  let mode = null;
+  let open = false;
+  let Q = [];
+  let qi = 0;
+  let typing = null;
+  let choicesUp = false;
+  let shown = null;
+  let contBtn = null;
+  let busy = false;
+  let tmr = null;
+
+  const R = () => (mode === 'cinema' ? C : P);
+
+  function setMode(m) {
+    mode = m;
+    P.root.hidden = m !== 'panel';
+    C.root.hidden = m !== 'cinema';
+  }
+
+  function close() {
+    stopTimer();
+    open = false;
+    typing = null;
+    P.root.hidden = true;
+    C.root.hidden = true;
+    mode = null;
+  }
+
+  function go(id) {
+    const S = getState();
+    if (id === 'hub') { close(); onHub(); return; }
+    if (id === '__end') { close(); onEnd(); return; }
+    const sc = SC[id];
+    if (!sc) { console.error('scene not found:', id); close(); onHub(); return; }
+    const prev = S.clock;
+    cur = id;
+    if (sc.enter) sc.enter(S);
+    setMode(sc.mode || 'panel');
+    open = true;
+    stopTimer();
+    const place = typeof sc.place === 'function' ? sc.place(S) : (sc.place || '');
+    hud.update(prev, mode === 'cinema' ? place : null);
+
+    contBtn = null; shown = null; choicesUp = false;
+    P.choices.innerHTML = ''; C.choices.innerHTML = '';
+    Q = (sc.lines ? sc.lines(S) : []).filter(Boolean);
+    qi = 0;
+
+    if (mode === 'cinema') {
+      C.log.innerHTML = '';
+      C.log.append(mk('p', 'ln-date', sc.dateline || `${fmt(S.clock)}　${place}`));
+      if (S.echo) {
+        const e = mk('div', 'ln ln-s you'); e.append(mk('span', 'who', 'ヴォス'), mk('p', 'txt', S.echo)); C.log.append(e);
+      }
+      C.scroller.scrollTop = 0;
+    } else {
+      if (S.echo) Q.unshift({ k: 'you', t: S.echo });
+      P.who.textContent = '';
+      P.text.textContent = '';
+      P.next.hidden = true;
+    }
+    S.echo = null;
+    advance();
+  }
+
+  function advance() {
+    if (!open) return;
+    if (choicesUp) { if (contBtn) contBtn.click(); return; }
+    if (typing) { typing.finish(); return; }
+    P.next.hidden = true;
+    const more = C.log.querySelector('.more'); if (more) more.remove();
+    if (qi < Q.length) {
+      const L = Q[qi++];
+      render(L, () => { if (qi >= Q.length) showChoices(); else showMore(); });
+    } else showChoices();
+  }
+
+  function showMore() {
+    if (mode === 'cinema') { C.log.append(mk('p', 'more', 'スペースキーかクリックで進む ▾')); scrollLog(); }
+    else P.next.hidden = false;
+  }
+
+  function scrollLog() { C.scroller.scrollTop = C.scroller.scrollHeight; }
+
+  /* ----- 1行を描く ----- */
+
+  function render(L, done) {
+    if (mode === 'cinema') return renderCinema(L, done);
+    P.box.className = 'dlg-box k-' + L.k;
+    P.who.textContent = WHO[L.k] ? WHO[L.k](L) : '';
+    if (L.k === 'news') {
+      P.text.innerHTML = `<span class="news-h">${esc(L.t)}</span><span class="news-sub">${esc(L.sub)}</span>`;
+      done();
+      return;
+    }
+    const speed = L.k === 'you' || L.k === 'sys' ? 0 : L.k === 'ai' ? 26 : L.k === 'big' ? 45 : 16;
+    typeInto(P.text, L.t, REDUCE ? 0 : speed, done);
+  }
+
+  function renderCinema(L, done) {
+    let el;
+    let txt;
+    let speed = 16;
+    switch (L.k) {
+      case 's': el = mk('div', 'ln ln-s' + (L.s === 'あなた' ? ' you' : '')); el.append(mk('span', 'who', L.s)); txt = mk('p', 'txt'); el.append(txt); break;
+      case 'ai': el = mk('div', 'ln ln-ai'); el.append(mk('span', 'who', 'ヴェスパー　Vesper-4')); txt = mk('p', 'txt'); el.append(txt); speed = 26; break;
+      case 'm': el = mk('div', 'ln ln-m'); el.append(mk('span', 'who', 'MESSAGE　' + L.s)); txt = mk('p', 'txt'); el.append(txt); break;
+      case 'news': el = mk('div', 'ln ln-news'); el.append(mk('p', 'h', L.t), mk('p', 'sub', L.sub)); C.log.append(el); scrollLog(); done(); return;
+      case 'big': el = mk('p', 'ln ln-big'); txt = el; speed = 55; break;
+      case 'sys': el = mk('p', 'ln ln-sys'); txt = el; speed = 0; break;
+      case 'era': el = mk('div', 'ln ln-era'); el.append(mk('span', 'd', L.d)); txt = mk('p', 'txt'); el.append(txt); break;
+      default: el = mk('p', 'ln ln-n'); txt = el;
+    }
+    C.log.append(el);
+    scrollLog();
+    typeInto(txt, L.t, REDUCE ? 0 : speed, () => { scrollLog(); done(); });
+  }
+
+  function typeInto(el, text, speed, done) {
+    if (!speed) { el.textContent = text; done(); return; }
+    const chars = [...text];
+    let i = 0;
+    el.classList.add('typing');
+    const end = () => { clearInterval(iv); typing = null; el.textContent = text; el.classList.remove('typing'); done(); };
+    const iv = setInterval(() => {
+      i++;
+      el.textContent = chars.slice(0, i).join('');
+      if (mode === 'cinema' && i % 8 === 0) scrollLog();
+      if (i >= chars.length) end();
+    }, speed);
+    typing = { finish: end };
+  }
+
+  /* ----- 選択肢 ----- */
+
+  function showChoices() {
+    P.next.hidden = true;
+    const more = C.log.querySelector('.more'); if (more) more.remove();
+    choicesUp = true;
+    const S = getState();
+    const sc = SC[cur];
+    if (sc.custom === 'tally') { renderTally(() => continueBtn(sc)); return; }
+    const ch = typeof sc.choices === 'function' ? sc.choices(S) : sc.choices;
+    if (!ch) { continueBtn(sc); return; }
+    const box = R().choices;
+    box.innerHTML = '';
+    const vis = ch.filter(c => !c.timeout);
+    const onTimeout = ch.find(c => c.timeout) || ch.find(c => c.def);
+    vis.forEach((c, i) => {
+      const b = mk('button', 'choice');
+      b.type = 'button';
+      b.innerHTML = `<span class="k">${i + 1}</span><span class="lab">${esc(c.label)}${c.sub ? `<span class="sub">${esc(c.sub)}</span>` : ''}</span><span class="tm">${c.time ? esc(c.time) : ''}</span>`;
+      if (c.disabled) b.disabled = true;
+      b.addEventListener('click', e => { e.stopPropagation(); pick(c); });
+      box.append(b);
+    });
+    shown = vis;
+    if (sc.timer && store.timers !== false && onTimeout) {
+      const at = cur;
+      startTimer(sc.timer, () => { if (cur === at && choicesUp) pick(onTimeout); });
+    }
+  }
+
+  function continueBtn(sc) {
+    const target = typeof sc.next === 'function' ? sc.next(getState()) : sc.next;
+    if (mode === 'cinema') {
+      C.choices.innerHTML = '';
+      const b = mk('button', 'continue', target === '__end' ? '結末へ' : '続ける');
+      b.type = 'button';
+      b.addEventListener('click', e => { e.stopPropagation(); if (!busy) go(target); });
+      C.choices.append(b);
+      contBtn = b;
+    } else {
+      // 下の窓では、右下の ▼ が「続ける」を兼ねる
+      P.next.hidden = false;
+      contBtn = { click: () => { if (!busy) go(target); } };
+    }
+    shown = null;
+  }
+
+  function pick(c) {
+    if (busy || c.disabled) return;
+    busy = true;
+    stopTimer();
+    const S = getState();
+    S.last = c.id || null;
+    S.echo = c.noEcho ? null : (c.say || c.label);
+    if (c.id && NODES[c.id]) record(c.id);
+    if (c.fx) c.fx(S);
+    hud.night();
+    const sc = SC[cur];
+    const nx = c.next || (typeof sc.next === 'function' ? sc.next(S) : sc.next);
+    setTimeout(() => { busy = false; go(nx); }, 140);
+  }
+
+  /* ----- 制限時間 ----- */
+
+  function startTimer(sec, onEnd) {
+    stopTimer();
+    const r = R();
+    r.timer.hidden = false;
+    let left = sec * 1000;
+    let last = performance.now();
+    const step = () => {
+      const now = performance.now();
+      if (!document.hidden && !paused()) left -= Math.min(250, now - last);
+      last = now;
+      r.bar.style.transform = `scaleX(${Math.max(0, left / (sec * 1000))})`;
+      r.n.textContent = (Math.max(0, left) / 1000).toFixed(1);
+      r.timer.classList.toggle('is-low', left < 3000);
+      if (left <= 0) { stopTimer(); onEnd(); }
+    };
+    step();
+    tmr = setInterval(step, 50);
+  }
+
+  function stopTimer() {
+    if (tmr) clearInterval(tmr);
+    tmr = null;
+    P.timer.hidden = true;
+    C.timer.hidden = true;
+  }
+
+  /* ----- 投票の開票 ----- */
+
+  function renderTally(done) {
+    const t = getState().tally;
+    const box = mk('div', 'tally');
+    C.log.append(box);
+    let i = 0;
+    const step = () => {
+      if (i >= t.members.length) {
+        const sum = mk('div', 'tally-sum');
+        sum.append(mk('span', 'f', `凍結 ${t.freeze}`), mk('span', 'sep', '—'), mk('span', 'c', `続行 ${t.cont}`));
+        box.append(sum);
+        C.log.append(mk('p', 'ln ln-big', t.result === 'freeze' ? 'ヴェスパーの凍結が決まった。' : 'ヴェスパーの続行が決まった。'));
+        scrollLog();
+        done();
+        return;
+      }
+      const [nm, rl, v] = t.members[i++];
+      const row = mk('div', 'tally-row');
+      const who = mk('span', 'nm', nm);
+      who.append(mk('span', 'rl', rl));
+      row.append(who, mk('span', 'vchip ' + (v === true ? 'f' : v === false ? 'c' : 'a'), v === true ? '凍結' : v === false ? '続行' : '棄権'));
+      box.append(row);
+      scrollLog();
+      setTimeout(step, REDUCE ? 0 : 520);
+    };
+    step();
+  }
+
+  /* ----- 入力 ----- */
+
+  P.box.addEventListener('click', () => advance());
+  C.scroller.addEventListener('click', () => advance());
+
+  function key(e) {
+    if (!open) return false;
+    if (/^[1-9]$/.test(e.key) && shown) {
+      const c = shown[+e.key - 1];
+      if (c) pick(c);
+      return true;
+    }
+    if (e.key === ' ' || e.key === 'Enter' || e.key === 'z' || e.key === 'Z') {
+      if (e.target.closest && e.target.closest('button')) return false;
+      advance();
+      return true;
+    }
+    return false;
+  }
+
+  return { start: go, isOpen: () => open, key };
+}

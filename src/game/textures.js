@@ -1,0 +1,339 @@
+// 仮のドット絵をコードで描く。本番の絵ができたら、同じキー名の画像に差し替えればよい。
+import { TILE } from './maps.js';
+
+function canvasTex(scene, key, w, h, draw) {
+  if (scene.textures.exists(key)) return;
+  const t = scene.textures.createCanvas(key, w, h);
+  const ctx = t.getContext();
+  ctx.imageSmoothingEnabled = false;
+  draw(ctx);
+  t.refresh();
+}
+
+// 毎回同じ模様になる乱数
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+
+const rect = (ctx, c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+
+/* ---------- 床と壁 ---------- */
+
+const FLOOR = {
+  f38: { base: '#1b2334', mark: '#222c40' },
+  f22: { base: '#141920', mark: '#1c2330' },
+  f14: { base: '#1c2535', mark: '#232d40' },
+  f9: { base: '#242e3d', mark: '#2c3749' },
+  f1: { base: '#2a303b', mark: '#333a47' },
+  annex: { base: '#24262b', mark: '#2e3137' },
+};
+
+function drawFloor(ctx, style) {
+  const p = FLOOR[style];
+  rect(ctx, p.base, 0, 0, TILE, TILE);
+  if (style === 'f22' || style === 'f9') {
+    // タイル張り
+    rect(ctx, p.mark, 0, 0, TILE, 1);
+    rect(ctx, p.mark, 0, 0, 1, TILE);
+  } else if (style === 'f1') {
+    // 大理石の筋
+    ctx.fillStyle = p.mark;
+    for (let i = 0; i < TILE; i++) ctx.fillRect(i, Math.round(10 + Math.sin(i / 5) * 4), 1, 1);
+  } else if (style === 'annex') {
+    const r = rng(7);
+    ctx.fillStyle = p.mark;
+    for (let i = 0; i < 14; i++) ctx.fillRect(Math.floor(r() * TILE), Math.floor(r() * TILE), 2, 1);
+  } else {
+    // じゅうたん
+    ctx.fillStyle = p.mark;
+    for (let y = 2; y < TILE; y += 8) for (let x = (y / 8) % 2 ? 6 : 2; x < TILE; x += 8) ctx.fillRect(x, y, 2, 2);
+  }
+}
+
+function drawWall(ctx, annex) {
+  if (annex) {
+    rect(ctx, '#34373d', 0, 0, TILE, TILE);
+    rect(ctx, '#3d4047', 0, 0, TILE, 4);
+    rect(ctx, '#2a2c31', 0, TILE - 5, TILE, 5);
+    rect(ctx, '#4a4038', 0, 12, TILE, 3);   // 古い配管
+  } else {
+    rect(ctx, '#26304a', 0, 0, TILE, TILE);
+    rect(ctx, '#2f3a57', 0, 0, TILE, 4);
+    rect(ctx, '#1a2133', 0, TILE - 5, TILE, 5);
+  }
+}
+
+function drawWindow(ctx, seed) {
+  rect(ctx, '#26304a', 0, 0, TILE, TILE);
+  rect(ctx, '#0a1120', 2, 3, TILE - 4, TILE - 9);
+  const r = rng(seed);
+  // ビルの影と灯り
+  for (let x = 2; x < TILE - 2; x += 5) {
+    const h = 6 + Math.floor(r() * 12);
+    rect(ctx, '#111a2d', x, TILE - 6 - h, 4, h);
+    for (let y = TILE - 6 - h + 2; y < TILE - 7; y += 3) if (r() < 0.35) rect(ctx, r() < 0.7 ? '#f1a646' : '#e8e4da', x + 1 + Math.floor(r() * 2), y, 1, 1);
+  }
+  rect(ctx, '#1a2133', 0, TILE - 5, TILE, 5);
+}
+
+function drawElevator(ctx) {
+  rect(ctx, '#26304a', 0, 0, TILE, TILE);
+  rect(ctx, '#3b4354', 3, 6, TILE - 6, TILE - 11);
+  rect(ctx, '#1b2130', TILE / 2 - 1, 6, 2, TILE - 11);
+  rect(ctx, '#f1a646', TILE / 2 - 2, 2, 4, 2);
+  rect(ctx, '#1a2133', 0, TILE - 5, TILE, 5);
+}
+
+function drawWhiteboard(ctx, seed) {
+  drawWall(ctx, false);
+  rect(ctx, '#d7dce5', 2, 5, TILE - 4, TILE - 12);
+  const r = rng(seed);
+  const inks = ['#45b4df', '#e7796c', '#2a3550'];
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = inks[i % 3];
+    const y = 8 + i * 4;
+    const len = 6 + Math.floor(r() * 16);
+    ctx.fillRect(4 + Math.floor(r() * 6), y, len, 1);
+  }
+}
+
+function drawTv(ctx) {
+  drawWall(ctx, false);
+  rect(ctx, '#0f2a3f', 2, 5, TILE - 4, TILE - 12);
+  rect(ctx, '#f1a646', 2, TILE - 11, TILE - 4, 3);
+  rect(ctx, '#e7796c', 4, 7, 2, 2);
+}
+
+function drawAssistant(ctx) {
+  drawWall(ctx, false);
+  rect(ctx, '#3b4354', 10, 8, 12, 8);
+  rect(ctx, '#6fdc8c', 15, 11, 2, 2);
+}
+
+/* ---------- 家具（床の上に重ねる。背景は透明） ---------- */
+
+function drawFurniture(ctx, ch, style) {
+  switch (ch) {
+    case 'D':
+      rect(ctx, '#25242e', 1, 8, 30, 20);
+      rect(ctx, '#3a3946', 1, 6, 30, 18);
+      rect(ctx, '#0d1b29', 10, 7, 12, 8);
+      rect(ctx, '#45b4df', 11, 8, 10, 1);
+      rect(ctx, '#2a5b72', 11, 10, 7, 1);
+      break;
+    case 'G':
+      rect(ctx, '#2b2833', 0, 2, 32, 28);
+      rect(ctx, '#3a3644', 0, 6, 32, 1);
+      break;
+    case 'S': {
+      rect(ctx, '#10141b', 3, 2, 26, 28);
+      rect(ctx, '#1c222c', 3, 2, 26, 2);
+      const r = rng(ch.charCodeAt(0));
+      for (let y = 6; y < 28; y += 4) {
+        rect(ctx, '#232a35', 6, y, 20, 2);
+        rect(ctx, r() < 0.6 ? '#45b4df' : '#6fdc8c', 22, y, 2, 1);
+      }
+      break;
+    }
+    case 'B':
+      rect(ctx, '#8e96a5', 1, 10, 30, 18);
+      rect(ctx, '#c7ccd6', 1, 8, 30, 14);
+      rect(ctx, '#6a7385', 5, 4, 8, 8);
+      rect(ctx, '#45b4df', 6, 5, 6, 2);
+      rect(ctx, '#6a7385', 20, 6, 6, 6);
+      break;
+    case 'P':
+      rect(ctx, '#6b4f3a', 11, 20, 10, 10);
+      ctx.fillStyle = '#3f7a52';
+      ctx.beginPath(); ctx.arc(16, 13, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4f9466';
+      ctx.beginPath(); ctx.arc(13, 11, 4, 0, Math.PI * 2); ctx.fill();
+      break;
+    case '=':
+      rect(ctx, '#2c3145', 2, 8, 28, 20);
+      rect(ctx, '#39405a', 2, 6, 28, 14);
+      break;
+    case 'R':
+      rect(ctx, '#252b38', 0, 6, 32, 24);
+      rect(ctx, '#4a5368', 0, 6, 32, 3);
+      break;
+    case 'X':
+      if (style === 'annex') {
+        // 階段
+        rect(ctx, '#15171b', 0, 0, 32, 32);
+        for (let y = 4; y < 30; y += 5) rect(ctx, '#2a2c31', 2, y, 28, 2);
+      } else {
+        rect(ctx, '#1f3a52', 0, 0, 32, 32);
+        rect(ctx, '#2f5677', 4, 2, 2, 28);
+        rect(ctx, '#2f5677', 26, 2, 2, 28);
+        rect(ctx, '#6fdc8c', 12, 1, 8, 2);
+      }
+      break;
+    case 'T':
+      rect(ctx, '#25242e', 0, 12, 32, 18);
+      rect(ctx, '#3a3946', 0, 12, 32, 6);
+      rect(ctx, '#0a1924', 3, 1, 26, 14);
+      rect(ctx, '#45b4df', 5, 4, 14, 1);
+      rect(ctx, '#45b4df', 5, 7, 20, 1);
+      rect(ctx, '#45b4df', 5, 10, 9, 1);
+      break;
+    case 'Q':
+      rect(ctx, '#6e5536', 4, 8, 24, 22);
+      rect(ctx, '#8a6a44', 4, 6, 24, 18);
+      rect(ctx, '#b08a5a', 14, 6, 4, 18);
+      break;
+    case 'C':
+      rect(ctx, '#2b2f3a', 9, 6, 14, 18);
+      rect(ctx, '#363b48', 9, 6, 14, 4);
+      break;
+  }
+}
+
+/* ---------- 人物 ---------- */
+
+// 16×16 の型を2倍で描く。h=髪 s=肌 e=目 t=上着 a=差し色 b=下 f=靴
+const DOWN = [
+  '................',
+  '......hhhh......',
+  '.....hhhhhh.....',
+  '.....hhhhhh.....',
+  '.....hssssh.....',
+  '.....sesses.....',
+  '.....ssssss.....',
+  '......ssss......',
+  '.....tttttt.....',
+  '....ttaaaatt....',
+  '....tttaattt....',
+  '....s.tttt.s....',
+  '......bbbb......',
+  '......bbbb......',
+  '......b..b......',
+  '......f..f......',
+];
+const UP = [
+  '................',
+  '......hhhh......',
+  '.....hhhhhh.....',
+  '.....hhhhhh.....',
+  '.....hhhhhh.....',
+  '.....hhhhhh.....',
+  '.....shhhhs.....',
+  '......ssss......',
+  '.....tttttt.....',
+  '....tttttttt....',
+  '....tttttttt....',
+  '....s.tttt.s....',
+  '......bbbb......',
+  '......bbbb......',
+  '......b..b......',
+  '......f..f......',
+];
+const LEFT = [
+  '................',
+  '......hhhh......',
+  '.....hhhhhh.....',
+  '.....hhhhhh.....',
+  '.....sshhhh.....',
+  '....sesshhh.....',
+  '.....ssshhh.....',
+  '......sss.......',
+  '......tttt......',
+  '.....tttatt.....',
+  '.....tttatt.....',
+  '......stt.......',
+  '......bbb.......',
+  '......bbb.......',
+  '......b.b.......',
+  '.....ff.ff......',
+];
+const LEGS_FRONT_STEP = ['......bbbb......', '.....bb..bb.....', '.....b....b.....', '.....f....f.....'];
+const LEGS_SIDE_STEP = ['......bbb.......', '.....bb.bb......', '.....b...b......', '....ff...ff.....'];
+
+export const LOOKS = {
+  voss: { h: '#3b2a20', s: '#e2b896', e: '#1a1410', t: '#2b3140', a: '#f1a646', b: '#1f2430', f: '#0e0f12', style: 'short' },
+  okafor: { h: '#16110d', s: '#7a4a2e', e: '#120c08', t: '#dfe3ea', a: '#45b4df', b: '#2b3140', f: '#0e0f12', style: 'puff' },
+  gideon: { h: '#c9a25a', s: '#e8c3a6', e: '#1a1410', t: '#5a6170', a: '#8c95a9', b: '#2e4a6b', f: '#0e0f12', style: 'short' },
+  ramirez: { h: '#221a15', s: '#b07a55', e: '#120c08', t: '#1f2d4a', a: '#f1a646', b: '#1a2234', f: '#0e0f12', style: 'short' },
+  noah: { h: '#8a4b2a', s: '#f0c8aa', e: '#1a1410', t: '#3f6b4f', a: '#dfe3ea', b: '#2b3140', f: '#0e0f12', style: 'short' },
+  res1: { h: '#2a1d14', s: '#d9a77f', e: '#1a1410', t: '#6b4f7a', a: '#dfe3ea', b: '#2b3140', f: '#0e0f12', style: 'long' },
+  res2: { h: '#5b5b5b', s: '#e8c3a6', e: '#1a1410', t: '#7a5a3a', a: '#dfe3ea', b: '#2b3140', f: '#0e0f12', style: 'short' },
+  guard: { h: '#3a2a1a', s: '#c58c63', e: '#1a1410', t: '#2a3a5a', a: '#dfe3ea', b: '#1a2234', f: '#0e0f12', style: 'short' },
+  sysadmin: { h: '#1f1a16', s: '#d6a985', e: '#1a1410', t: '#2f4f4f', a: '#6fdc8c', b: '#2b3140', f: '#0e0f12', style: 'long' },
+};
+
+function setAt(rows, y, x, c) {
+  const r = [...rows[y]];
+  if (r[x] === '.') r[x] = c;
+  rows[y] = r.join('');
+}
+function fill(rows, y, x0, x1, c) { for (let x = x0; x <= x1; x++) setAt(rows, y, x, c); }
+
+function styled(base, dir, style) {
+  const rows = [...base];
+  if (style === 'long') {
+    if (dir === 'down') for (let y = 4; y <= 8; y++) { setAt(rows, y, 4, 'h'); setAt(rows, y, 11, 'h'); }
+    if (dir === 'up') for (let y = 6; y <= 8; y++) { fill(rows, y, 4, 11, 'h'); }
+    if (dir === 'left') for (let y = 4; y <= 8; y++) { setAt(rows, y, 11, 'h'); setAt(rows, y, 12, 'h'); }
+  }
+  if (style === 'puff') {
+    if (dir === 'left') { fill(rows, 1, 5, 11, 'h'); fill(rows, 2, 4, 12, 'h'); fill(rows, 3, 4, 12, 'h'); setAt(rows, 4, 12, 'h'); }
+    else { fill(rows, 1, 4, 11, 'h'); fill(rows, 2, 3, 12, 'h'); fill(rows, 3, 3, 12, 'h'); setAt(rows, 4, 4, 'h'); setAt(rows, 4, 11, 'h'); }
+  }
+  return rows;
+}
+
+function drawPerson(ctx, rows, pal, mirror) {
+  ctx.save();
+  if (mirror) { ctx.translate(TILE, 0); ctx.scale(-1, 1); }
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath(); ctx.ellipse(16, 30, 9, 3, 0, 0, Math.PI * 2); ctx.fill();
+  rows.forEach((row, y) => [...row].forEach((c, x) => {
+    if (c === '.') return;
+    ctx.fillStyle = pal[c];
+    ctx.fillRect(x * 2, y * 2, 2, 2);
+  }));
+  ctx.restore();
+}
+
+export function makeCharacter(scene, look) {
+  const pal = LOOKS[look];
+  const sets = {
+    down: [DOWN, [...DOWN.slice(0, 12), ...LEGS_FRONT_STEP]],
+    up: [UP, [...UP.slice(0, 12), ...LEGS_FRONT_STEP]],
+    left: [LEFT, [...LEFT.slice(0, 12), ...LEGS_SIDE_STEP]],
+  };
+  for (const [dir, frames] of Object.entries(sets)) {
+    frames.forEach((base, i) => {
+      const rows = styled(base, dir, pal.style);
+      canvasTex(scene, `${look}_${dir}_${i}`, TILE, TILE, ctx => drawPerson(ctx, rows, pal, false));
+      if (dir === 'left') canvasTex(scene, `${look}_right_${i}`, TILE, TILE, ctx => drawPerson(ctx, styled(base, 'left', pal.style), pal, true));
+    });
+  }
+}
+
+/* ---------- まとめて作る ---------- */
+
+export function makeTextures(scene) {
+  for (const style of Object.keys(FLOOR)) {
+    canvasTex(scene, `floor_${style}`, TILE, TILE, ctx => drawFloor(ctx, style));
+    for (const ch of ['D', 'G', 'S', 'B', 'P', '=', 'R', 'X', 'T', 'Q', 'C']) {
+      canvasTex(scene, `furn_${style}_${ch}`, TILE, TILE, ctx => drawFurniture(ctx, ch, style));
+    }
+  }
+  canvasTex(scene, 'wall', TILE, TILE, ctx => drawWall(ctx, false));
+  canvasTex(scene, 'wall_annex', TILE, TILE, ctx => drawWall(ctx, true));
+  for (let i = 0; i < 3; i++) {
+    canvasTex(scene, `window_${i}`, TILE, TILE, ctx => drawWindow(ctx, 11 + i * 17));
+    canvasTex(scene, `board_${i}`, TILE, TILE, ctx => drawWhiteboard(ctx, 5 + i * 13));
+  }
+  canvasTex(scene, 'elevator', TILE, TILE, drawElevator);
+  canvasTex(scene, 'tv', TILE, TILE, drawTv);
+  canvasTex(scene, 'assistant', TILE, TILE, drawAssistant);
+  canvasTex(scene, 'cam', 14, 10, ctx => {
+    rect(ctx, '#1a1f29', 0, 0, 12, 10);
+    rect(ctx, '#0b0e13', 10, 3, 4, 4);
+    rect(ctx, '#e7796c', 2, 2, 2, 2);
+  });
+  for (const look of Object.keys(LOOKS)) makeCharacter(scene, look);
+}

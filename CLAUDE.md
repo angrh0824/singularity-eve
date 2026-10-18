@@ -49,7 +49,15 @@
 ## 開発
 
 - `npm install` → `npm run dev`（http://localhost:5173）→ `npm run build`（`dist/` に出力）
-- 今の2D版は、土台が動くかを確かめる仮の部屋だけ（`src/scenes/TestRoomScene.js`）。
+- 2D版（第14章「監督委員会の夜」）のつくり：
+  - `src/story/ch14.js`：物語の本筋。体験版の場面・選択肢・結末をそのまま移したもの。`mode: 'cinema'` の場面は画面全体で見せる
+  - `src/story/ch14-world.js`：2D版で増えた会話（エレベーター、机、すれ違う社員など）
+  - `src/game/maps.js`：各階のマップ（1文字1マスの文字列）。`src/game/textures.js`：仮のドット絵をコードで描く
+  - `src/game/MapScene.js`：歩く・話しかける。`src/game/controller.js`：誰と話すと何分かかるか、電話の割り込み、午前2時の委員会
+  - `src/ui/`：会話の窓、上の帯、タイトル・結末・フローチャートの画面
+- 時間が進むのは、会話・エレベーター（3分）・旧館への移動（10分）・テスト結果を待つときだけ。歩くだけでは進まない。
+- 動作確認用のURLパラメータ：`?loop=timeout`（ブラウザの画面が隠れていてもゲームを動かす）。開発中は `window.__singularityEve` から状態・マップ・会話を操作できる。
+- 今は操作がキーボードだけ。スマホのタッチ操作は未対応。
 - 体験版は `public/` に置いてあるので、ビルドでそのまま `dist/prototype/` にコピーされる。
   開発用のURLパラメータ：`?truth=deceptive` / `?truth=honest`（AIの本心を固定）、`?debug`（`window.__singularityEve` で状態を見る）。
 - 体験版のアーティファクトを更新するときは、`committee-night.html` から doctype・html・head・body の行と charset・viewport の meta を取り除いたものを公開する。

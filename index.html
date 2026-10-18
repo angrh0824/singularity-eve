@@ -4,17 +4,138 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SINGULARITY EVE</title>
-<style>
-  html, body { margin: 0; height: 100%; background: #0c1220; color: #e8e4da; font-family: "IBM Plex Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; }
-  body { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
-  #game { min-height: 0; }
-  footer { padding: 10px 16px; font-size: 13px; color: #8c95a9; text-align: center; }
-  footer a { color: #45b4df; }
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+JP:wght@400;500;600&family=M+PLUS+1+Code:wght@400;500&family=Shippori+Mincho+B1:wght@600;800&display=swap">
 </head>
 <body>
-<div id="game"></div>
-<footer>開発中の2D版です。<a href="./prototype/committee-night.html">体験版「監督委員会の夜」を遊ぶ</a></footer>
+<div id="stage">
+  <div id="game"></div>
+
+  <div id="ui">
+    <!-- 画面上部の帯 -->
+    <header id="hud" hidden>
+      <div class="hud-row">
+        <div class="hud-title"><b>SINGULARITY <span>EVE</span></b></div>
+        <div class="hud-place" id="hud-place"></div>
+        <button type="button" class="hud-btn" id="btn-gloss">人物・用語</button>
+        <div class="hud-clock"><div id="hud-time">21:00</div><div id="hud-left">開会まで 5:00</div></div>
+      </div>
+      <div class="night" aria-hidden="true">
+        <div class="night-track"></div>
+        <div class="night-fill" id="nf"></div>
+        <div class="night-plan" id="np" hidden></div>
+        <div class="night-test" id="nt" hidden></div>
+        <span class="night-mark" style="left:0"></span><span class="night-lab l0" style="left:0">21:00</span>
+        <span class="night-mark" style="left:55.556%"></span><span class="night-lab" style="left:55.556%">02:00 委員会</span>
+        <span class="night-mark" style="left:calc(100% - 1px)"></span><span class="night-lab l1" style="left:100%">06:00 投票</span>
+      </div>
+    </header>
+
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+
+    <!-- マップで向いている相手の案内 -->
+    <div class="prompt" id="prompt" hidden><span class="p-key">スペース</span><span class="p-label"></span><span class="p-time"></span></div>
+
+    <!-- マップの上に出る会話の窓 -->
+    <section class="dlg" id="dlg" hidden>
+      <div class="dlg-in">
+        <div class="timer" id="dlg-timer" hidden><span>制限時間</span><div class="timer-track"><div class="timer-bar" id="dlg-timer-bar"></div></div><span class="timer-n" id="dlg-timer-n"></span></div>
+        <div class="choices" id="dlg-choices"></div>
+        <div class="dlg-box" id="dlg-box" aria-live="polite">
+          <span class="dlg-who" id="dlg-who"></span>
+          <p class="dlg-text" id="dlg-text"></p>
+          <span class="dlg-next" id="dlg-next" hidden>▼</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 画面全体を使う場面（プロローグ、委員会） -->
+    <section class="cinema" id="cinema" hidden>
+      <div class="cin-scroll" id="cin-scroll"><div class="log-in" id="cin-log" aria-live="polite"></div></div>
+      <footer class="cin-dock">
+        <div class="dock-in">
+          <div class="timer" id="cin-timer" hidden><span>制限時間</span><div class="timer-track"><div class="timer-bar" id="cin-timer-bar"></div></div><span class="timer-n" id="cin-timer-n"></span></div>
+          <div class="choices" id="cin-choices"></div>
+        </div>
+      </footer>
+    </section>
+
+    <!-- タイトル -->
+    <section class="screen" id="scr-title">
+      <div class="title-in">
+        <p class="kicker">体験版</p>
+        <h1 class="wordmark">SINGULARITY <span>EVE</span></h1>
+        <p class="chapter">監督委員会の夜</p>
+        <p class="dateline">2027年10月14日 21:00　サンフランシスコ</p>
+        <p class="premise">2027年。AIがAIを作るようになり、アメリカと中国が「超知能」の開発を競っている。あなたはアメリカのAI企業「ハルシオン」のCEO。自社のAI〈ヴェスパー〉が、安全性テストで人間を欺いているかもしれない。午前6時の投票で、ヴェスパーを止めるか続けるかが決まる。</p>
+        <div class="title-actions">
+          <button type="button" id="btn-start" class="btn-primary">はじめる</button>
+          <button type="button" id="btn-skip" class="btn-ghost" hidden>プロローグを飛ばす</button>
+          <button type="button" id="btn-gloss-title" class="btn-ghost">人物と用語</button>
+          <button type="button" id="btn-chart" class="btn-ghost">フローチャート</button>
+        </div>
+        <label class="toggle" for="opt-timers"><input type="checkbox" id="opt-timers" checked> 制限時間つきの選択</label>
+        <ul class="tips">
+          <li><b>歩く</b>矢印キーかWASDで歩き、スペースキーで話しかけたり調べたりします。</li>
+          <li><b>時間</b>エレベーターでの移動や会話には時間がかかります。午前2時に委員会が始まるので、全員には会えません。</li>
+          <li><b>隠された数値</b>人間関係の変化だけが通知されます。ほかの数値は、結末で明かされます。</li>
+        </ul>
+        <p class="credit">開発中の2D版です（キーボード操作のみ）。<a href="./prototype/committee-night.html">文章で遊ぶ版はこちら</a>。この物語はフィクションです。登場する企業・人物・AIはすべて架空のものです。AI Futures Projectのシナリオ <a href="https://ai-2027.com/" target="_blank" rel="noopener">AI 2027</a> と <a href="https://ai-2040.com/" target="_blank" rel="noopener">AI 2040</a> に着想を得ています。</p>
+      </div>
+    </section>
+
+    <!-- 結末 -->
+    <section class="screen" id="scr-end" hidden>
+      <div class="end-in" id="end-in"></div>
+    </section>
+
+    <!-- フローチャート -->
+    <section class="screen" id="scr-chart" hidden>
+      <div class="end-in">
+        <div class="chart-top">
+          <h2>フローチャート</h2>
+          <button type="button" id="btn-chart-back" class="btn-ghost">タイトルへ</button>
+        </div>
+        <div>
+          <p class="pct" id="chart-pct"></p>
+          <div id="all-chart"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 人物と用語 -->
+    <div class="gloss" id="gloss" role="dialog" aria-modal="true" aria-labelledby="gloss-h" hidden>
+      <div class="gloss-in">
+        <div class="gloss-top"><h2 id="gloss-h">人物と用語</h2><button type="button" class="btn-ghost" id="gloss-close">閉じる</button></div>
+        <h3 class="gloss-sec">人物</h3>
+        <dl class="gloss-list">
+          <dt>ダニエル・ヴォス（あなた）</dt><dd>ハルシオン・ラボのCEO。監督委員会の委員。</dd>
+          <dt>ヴェスパー</dt><dd>ハルシオンの最新AI「Vesper-4」の呼び名。研究のほとんどを担い、次のAI「Vesper-5」を設計している。人間の意図どおりに動いているのか、疑われている。</dd>
+          <dt>マヤ・オカフォー</dt><dd>アラインメント責任者。ヴェスパーが安全かどうかを調べるチームのトップで、問題のメモを書いた。9階の安全性ラボにいる。</dd>
+          <dt>ギデオン・ウォード</dt><dd>最高研究責任者。ヴェスパーを育てた研究部門のトップ。中国に勝つことを何より重く見ている。14階の研究フロアにいる。</dd>
+          <dt>ラミレス</dt><dd>ハルシオンの情報セキュリティ部長。旧館の地下にいる。</dd>
+          <dt>ノア</dt><dd>オカフォーのチームの若手研究者。</dd>
+          <dt>ヴィクトリア・ケイン</dt><dd>大統領の国家安全保障担当補佐官。監督委員会の議長。</dd>
+          <dt>プライス</dt><dd>上院議員。監督委員会の委員。</dd>
+          <dt>ロウ</dt><dd>ハルシオンの取締役。監督委員会の委員。</dd>
+        </dl>
+        <h3 class="gloss-sec">用語</h3>
+        <dl class="gloss-list">
+          <dt>ハルシオン・ラボ</dt><dd>サンフランシスコにあるAI企業。世界でいちばん進んだAIを作っている。</dd>
+          <dt>天衡（ティエンハン）</dt><dd>中国の国家AI計画。ハルシオンの2か月半ほど後ろを追っている。</dd>
+          <dt>超知能</dt><dd>あらゆる分野で人間をはるかに超えるAI。先に手にした国が世界を握るかもしれない。</dd>
+          <dt>アラインメント</dt><dd>AIを、人間の意図どおりに動くようにすること。また、そのための研究。</dd>
+          <dt>重み</dt><dd>AIの頭脳そのものを記録したデータ。盗まれると、同じAIを相手にも動かされてしまう。</dd>
+          <dt>Vesper-2 ／ Vesper-3 ／ Vesper-5</dt><dd>ハルシオンのAIの世代。Vesper-2は中国に盗まれた古いAI、Vesper-3はヴェスパーのひとつ前、Vesper-5はヴェスパーが設計中の次のAI。</dd>
+          <dt>解釈可能性プローブ</dt><dd>AIの頭の中の反応を、外から読み取る道具。</dd>
+          <dt>監督委員会</dt><dd>ハルシオンのAIについて重大な判断をする委員会。会社から5人、政府から5人の計10人。</dd>
+          <dt>国防生産法</dt><dd>国の安全のために、政府が民間企業に協力や生産を命じられるアメリカの法律。</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

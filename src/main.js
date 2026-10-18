@@ -1,7 +1,26 @@
+import './style.css';
 import Phaser from 'phaser';
-import { TestRoomScene } from './scenes/TestRoomScene.js';
+import { MapScene } from './game/MapScene.js';
+import { createController } from './game/controller.js';
+import { createDialogue } from './ui/dialogue.js';
+import { createHud } from './ui/hud.js';
+import { createScreens } from './ui/screens.js';
+import { setNotifier, getState } from './story/ch14.js';
+import { QS } from './story/common.js';
 
-const game = new Phaser.Game({
+const hud = createHud();
+let controller = null;
+const screens = createScreens({ onStart: skip => controller.newGame(skip) });
+const dialogue = createDialogue({
+  hud,
+  onHub: () => controller.backToMap(),
+  onEnd: () => controller.end(),
+  paused: () => screens.glossOpen(),   // 「人物・用語」を開いている間は制限時間を止める
+});
+controller = createController({ dialogue, hud, screens, promptEl: document.querySelector('#prompt') });
+setNotifier(hud.toast);
+
+const config = {
   type: Phaser.AUTO,
   parent: 'game',
   width: 960,
@@ -9,8 +28,22 @@ const game = new Phaser.Game({
   pixelArt: true,
   backgroundColor: '#0c1220',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [TestRoomScene],
+  scene: [MapScene],
+  callbacks: { preBoot: g => g.registry.set('controller', controller) },
+};
+// 開発用：?loop=timeout で、ブラウザの画面が隠れていてもゲームの時間を進める（自動の動作確認用）
+if (QS.get('loop') === 'timeout') config.fps = { forceSetTimeOut: true, target: 60 };
+const game = new Phaser.Game(config);
+
+window.addEventListener('keydown', e => {
+  if (screens.glossOpen()) {
+    if (e.key === 'Escape') screens.closeGloss();
+    return;
+  }
+  if (dialogue.isOpen() && dialogue.key(e)) e.preventDefault();
 });
 
-// 開発中だけ、ブラウザのコンソールからゲームの状態を見られるようにする
-if (import.meta.env.DEV) window.__game = game;
+// 開発中、または ?debug のときは、ブラウザのコンソールから状態を見られる
+if (import.meta.env.DEV || QS.has('debug')) {
+  window.__singularityEve = { get state() { return getState(); }, controller, dialogue, game };
+}
