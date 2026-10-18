@@ -5,6 +5,7 @@ import { createController } from './game/controller.js';
 import { createDialogue } from './ui/dialogue.js';
 import { createHud } from './ui/hud.js';
 import { createScreens } from './ui/screens.js';
+import { createTouch } from './ui/touch.js';
 import { setNotifier, getState } from './story/ch14.js';
 import { QS } from './story/common.js';
 
@@ -17,7 +18,14 @@ const dialogue = createDialogue({
   onEnd: () => controller.end(),
   paused: () => screens.glossOpen(),   // 「人物・用語」を開いている間は制限時間を止める
 });
-controller = createController({ dialogue, hud, screens, promptEl: document.querySelector('#prompt') });
+controller = createController({
+  dialogue,
+  hud,
+  screens,
+  touch: createTouch(),
+  promptEl: document.querySelector('#prompt'),
+  bannerEl: document.querySelector('#floor-banner'),
+});
 setNotifier(hud.toast);
 
 const config = {

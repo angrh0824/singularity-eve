@@ -35,7 +35,21 @@
     <div class="toasts" id="toasts" aria-live="polite"></div>
 
     <!-- マップで向いている相手の案内 -->
-    <div class="prompt" id="prompt" hidden><span class="p-key">スペース</span><span class="p-label"></span><span class="p-time"></span></div>
+    <button type="button" class="prompt" id="prompt" hidden><span class="p-key">スペース</span><span class="p-label"></span><span class="p-time"></span></button>
+
+    <!-- 階を移ったときの表示 -->
+    <div class="floor-banner" id="floor-banner" hidden></div>
+
+    <!-- スマホ用の操作ボタン -->
+    <div class="touch" id="touch" hidden>
+      <div class="dpad">
+        <button type="button" class="dp up" data-dir="up" aria-label="上へ歩く">▲</button>
+        <button type="button" class="dp left" data-dir="left" aria-label="左へ歩く">◀</button>
+        <button type="button" class="dp right" data-dir="right" aria-label="右へ歩く">▶</button>
+        <button type="button" class="dp down" data-dir="down" aria-label="下へ歩く">▼</button>
+      </div>
+      <button type="button" class="abtn" id="touch-a">決定</button>
+    </div>
 
     <!-- マップの上に出る会話の窓 -->
     <section class="dlg" id="dlg" hidden>
@@ -77,11 +91,11 @@
         </div>
         <label class="toggle" for="opt-timers"><input type="checkbox" id="opt-timers" checked> 制限時間つきの選択</label>
         <ul class="tips">
-          <li><b>歩く</b>矢印キーかWASDで歩き、スペースキーで話しかけたり調べたりします。</li>
+          <li><b>歩く</b>矢印キーかWASDで歩き、スペースキーで話しかけたり調べたりします。スマホでは画面の方向ボタンと「決定」で操作します。</li>
           <li><b>時間</b>エレベーターでの移動や会話には時間がかかります。午前2時に委員会が始まるので、全員には会えません。</li>
           <li><b>隠された数値</b>人間関係の変化だけが通知されます。ほかの数値は、結末で明かされます。</li>
         </ul>
-        <p class="credit">開発中の2D版です（キーボード操作のみ）。<a href="./prototype/committee-night.html">文章で遊ぶ版はこちら</a>。この物語はフィクションです。登場する企業・人物・AIはすべて架空のものです。AI Futures Projectのシナリオ <a href="https://ai-2027.com/" target="_blank" rel="noopener">AI 2027</a> と <a href="https://ai-2040.com/" target="_blank" rel="noopener">AI 2040</a> に着想を得ています。</p>
+        <p class="credit">開発中の2D版です。スマホでは画面のボタンで操作できます。<a href="./prototype/committee-night.html">文章で遊ぶ版はこちら</a>。この物語はフィクションです。登場する企業・人物・AIはすべて架空のものです。AI Futures Projectのシナリオ <a href="https://ai-2027.com/" target="_blank" rel="noopener">AI 2027</a> と <a href="https://ai-2040.com/" target="_blank" rel="noopener">AI 2040</a> に着想を得ています。</p>
       </div>
     </section>
 

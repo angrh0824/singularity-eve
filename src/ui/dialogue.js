@@ -1,7 +1,30 @@
 // 会話の進行。体験版のエンジンを移したもの。
 // 表示は2種類：マップの上に出る下の窓（panel）と、画面全体を使う場面（cinema）。
 import { SC, getState, record, NODES } from '../story/ch14.js';
-import { fmt, store } from '../story/common.js';
+import { fmt, store, QS } from '../story/common.js';
+import { ART } from '../story/art.js';
+
+const DEV = import.meta.env.DEV || QS.has('debug');
+const ART_BY_SCENE = Object.fromEntries(Object.entries(ART).map(([key, a]) => [a.scene, key]));
+
+// 一枚絵。画像がなければ消す（開発中だけ予定地を出す）
+function artFigure(key) {
+  const fig = document.createElement('figure');
+  fig.className = 'art';
+  const img = new Image();
+  img.alt = '';
+  img.onerror = () => {
+    img.remove();
+    if (!DEV) { fig.remove(); return; }
+    fig.classList.add('is-empty');
+    const cap = document.createElement('figcaption');
+    cap.textContent = `一枚絵の予定地（public/art/${key}.webp）：${ART[key].desc}`;
+    fig.append(cap);
+  };
+  img.src = `./art/${key}.webp`;
+  fig.append(img);
+  return fig;
+}
 
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = s => document.querySelector(s);
@@ -78,6 +101,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
 
     if (mode === 'cinema') {
       C.log.innerHTML = '';
+      if (ART_BY_SCENE[id]) C.log.append(artFigure(ART_BY_SCENE[id]));
       C.log.append(mk('p', 'ln-date', sc.dateline || `${fmt(S.clock)}　${place}`));
       if (S.echo) {
         const e = mk('div', 'ln ln-s you'); e.append(mk('span', 'who', 'ヴォス'), mk('p', 'txt', S.echo)); C.log.append(e);

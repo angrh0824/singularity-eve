@@ -29,10 +29,25 @@ const LABELS = {
   terminal: 'ヴェスパーと話す',
 };
 
-export function createController({ dialogue, hud, screens, promptEl }) {
+export function createController({ dialogue, hud, screens, promptEl, bannerEl, touch }) {
   let map = null;
   let readyResolve;
   const ready = new Promise(r => { readyResolve = r; });
+
+  // 案内をクリック（タップ）しても話しかけられる
+  promptEl.addEventListener('click', () => { touch.state.action = true; });
+  promptEl.querySelector('.p-key').textContent = touch.enabled ? '決定' : 'スペース';
+  promptEl.classList.toggle('lifted', touch.enabled);
+
+  let bannerTimer = null;
+  function banner(text) {
+    bannerEl.hidden = true;
+    void bannerEl.offsetWidth;   // アニメーションを最初からやり直す
+    bannerEl.textContent = text;
+    bannerEl.hidden = false;
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => { bannerEl.hidden = true; }, 1900);
+  }
 
   // 会話のあと、マップに戻る前に割り込むもの（体験版の hubRoute と同じ順番）
   function route(S) {
@@ -47,6 +62,12 @@ export function createController({ dialogue, hud, screens, promptEl }) {
   const ctl = {
     state: getState,
     uiBlocked: () => screens.glossOpen(),
+    touch: touch.state,
+
+    // マップが操作できる間だけ、スマホの操作ボタンを出す
+    mapActive(active) {
+      touch.show(active);
+    },
 
     attachMap(m) {
       map = m;
@@ -75,6 +96,7 @@ export function createController({ dialogue, hud, screens, promptEl }) {
         S.travel = null;
         S.floor = t.to;
         map.loadFloor(t.to, t.arrive);
+        banner(FLOORS[t.to].name);
       } else {
         map.refreshNpcs();
       }

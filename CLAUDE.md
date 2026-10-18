@@ -56,8 +56,9 @@
   - `src/game/MapScene.js`：歩く・話しかける。`src/game/controller.js`：誰と話すと何分かかるか、電話の割り込み、午前2時の委員会
   - `src/ui/`：会話の窓、上の帯、タイトル・結末・フローチャートの画面
 - 時間が進むのは、会話・エレベーター（3分）・旧館への移動（10分）・テスト結果を待つときだけ。歩くだけでは進まない。
-- 動作確認用のURLパラメータ：`?loop=timeout`（ブラウザの画面が隠れていてもゲームを動かす）。開発中は `window.__singularityEve` から状態・マップ・会話を操作できる。
-- 今は操作がキーボードだけ。スマホのタッチ操作は未対応。
+- 動作確認用のURLパラメータ：`?loop=timeout`（ブラウザの画面が隠れていてもゲームを動かす）、`?touch`（パソコンでもスマホ用のボタンを出す）。開発中は `window.__singularityEve` から状態・マップ・会話を操作できる。
+- スマホ：指で触れる端末では方向ボタンと「決定」を出す。縦長の画面では階の半分を大きく映し、カメラがヴォスを追う。
+- 一枚絵：`src/story/art.js` に入れる場所と内容の説明がある。`public/art/<キー>.webp` を置けば、その場面で表示される。開発中だけ、画像がない場所に予定地の枠が出る。
 - 体験版は `public/` に置いてあるので、ビルドでそのまま `dist/prototype/` にコピーされる。
   開発用のURLパラメータ：`?truth=deceptive` / `?truth=honest`（AIの本心を固定）、`?debug`（`window.__singularityEve` で状態を見る）。
 - 体験版のアーティファクトを更新するときは、`committee-night.html` から doctype・html・head・body の行と charset・viewport の meta を取り除いたものを公開する。
