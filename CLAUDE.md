@@ -10,8 +10,11 @@
 
 - 企画書（Claude Docs）：https://claude.ai/artifact/7DKLKMQvALgQ9rcmwkkAAe
   章立て（5幕・32章）、結末一覧（世界の結末19通り＋主人公の結末13通り）、分岐の仕組みは企画書が正。
-- 一枚絵の指示書（Claude Docs）：https://claude.ai/code/artifact/2c9c3220-6ce8-4c41-ad20-84df98db667d
-  第14章の5枚（eve-skyline / leak-news / committee / committee-annex / vote）の構図と、画像を作るAIに渡す英語の指示文。
+- 一枚絵の指示書：`docs/art-brief-ch14.md`（こちらが正。Geminiなど他のAIに添付して使う）
+  第14章の5枚（eve-skyline / leak-news / committee / committee-annex / vote）の構図、画像を作るAIに渡す英語の指示文、Geminiへの頼み方。
+  同じ内容の Claude Docs 版（https://claude.ai/code/artifact/2c9c3220-6ce8-4c41-ad20-84df98db667d）は最初の版で、更新していない。
+- 第2幕の設計：`docs/act2/`（README.md が全体、ch09〜ch15 が各章）
+  章をまたぐ数値、各章の行き先・山場・選択ごとの変化、第14章が前の章から受け取る値。
 - 体験版「監督委員会の夜」（本編の第14章）：`public/prototype/committee-night.html`
   公開版：https://claude.ai/artifact/4dnpzuuimzskFzb28Bt4Cx
 
