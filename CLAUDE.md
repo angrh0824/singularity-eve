@@ -75,6 +75,7 @@
 - スマホ：指で触れる端末では方向ボタンと「決定」を出す。縦長の画面では階の半分を大きく映し、カメラがヴォスを追う。
 - 一枚絵：`src/story/art.js` に入れる場所と内容の説明がある。`public/art/<キー>.webp` を置けば、その場面で表示される。開発中だけ、画像がない場所に予定地の枠が出る。`when` で、同じ場面に2通りの絵を出し分けられる（委員会の開会は、本社なら committee、旧館なら committee-annex）。
   ユーザーが作った元の画像は `art-src/` に置いてもらう（GitHub には上げない）。WebP に変換して軽くしてから `public/art/` に入れる。
+  変換は `python tools/art_webp.py <キー>=<元のファイル名> [--blur <キー>:x0,y0,x1,y1]`（Pillow が要る）。1600×900、1枚100KB前後になる。どの候補を採用したかは `docs/art-brief-ch14.md` の「採用した絵」に書く。
 - 体験版は `public/` に置いてあるので、ビルドでそのまま `dist/prototype/` にコピーされる。
   開発用のURLパラメータ：`?truth=deceptive` / `?truth=honest`（AIの本心を固定）、`?debug`（`window.__singularityEve` で状態を見る）。
 - 体験版のアーティファクトを更新するときは、`committee-night.html` から doctype・html・head・body の行と charset・viewport の meta を取り除いたものを公開する。
