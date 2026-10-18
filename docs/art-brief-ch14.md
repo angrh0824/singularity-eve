@@ -23,7 +23,7 @@ Antigravity が作った候補（`art-src/REPORT.md` に生成の記録）から
 | eve-skyline | eve-skyline-2 | なし | 架空の本社ビルが一棟だけで目立ち、実在の有名なビルがほとんど写っていない |
 | leak-news | leak-news-1 | テレビの「BREAKING NEWS」の帯と右上の表示をぼかした | 3枚のうち、実在のニュース局のロゴが入っていない唯一の候補 |
 | committee | committee-3 | なし | カワセミの印がいちばん整っていて、雨の窓と肩越しの構図が指示に近い |
-| committee-annex | （未作成） | ― | 生成の回数の上限で作れなかった。上限が戻ったら作る |
+| committee-annex | committee-annex-1 | なし | 本社版（committee-3）と構図がそろい、入口のスマートフォンの箱がはっきり写っている（2026-10-19に追加） |
 | vote | vote-1 | なし | 顔がほぼ画面の外に切れていて、手の形が自然 |
 
 ## Geminiへの頼み方

@@ -111,3 +111,30 @@
 - **使った指示文**: 「うまくいかないとき」の言葉を足した（`No faces; everyone is cropped at the shoulders.` を末尾に追加）
 - **作り直した回数**: 2回（なお3回目の再生成画像も顔がより多く入ったため、より良い2回目の本画像を保存）
 - **気になった点**: 手や指の形は自然で文字・ロゴもありませんが、左右の人物の横顔・頭部が画面上部に残っています。
+
+---
+
+## 追記：4. committee-annex（旧館地下の会議室で、委員会が始まる）
+
+- **作業した日**: 2026-10-19
+- **画像の生成に使った道具とモデルの名前**:
+  - エージェントモデル: Gemini 4 Argon (Medium)
+  - 画像生成サブエージェント / ツール: `image-generator` / `generate_image`（画像生成バックエンドモデル: `gemini-3.1-flash-image` / Google Imagen 3）
+
+#### `committee-annex-1.png`
+- **使った指示文**: 「うまくいかないとき」の言葉を足した（初回生成で裸電球の下の顔がやや明るく見えたため、末尾に `Faces in deep shadow, seen from a distance.` を追加）
+  ```text
+  A windowless basement meeting room in an old 1960s office building at 2 a.m. Bare concrete walls, exposed pipes, stacked cardboard boxes in the corners, and a single bare incandescent bulb hanging above an old, dusty wooden conference table. About ten people sit around it in tense silence: older men and women of mixed ethnicity in conservative dark suits, with only paper documents in front of them, no laptops. Near the door, an open cardboard box holds everyone's smartphones, screens dark. The camera looks down the length of the table over the shoulder of a man in the foreground (short dark brown hair graying at the temples, charcoal-navy jacket), out of focus, his back to us. At the far end sits the chair: a white American woman in her fifties, shoulder-length ash-blonde hair streaked with silver, dark navy suit, very upright. Faces are small, half in shadow, not clearly visible. Cinematic photorealistic film still, deep navy shadows, warm orange light from the bare bulb, subtle film grain, shallow depth of field, 16:9 widescreen. No text, no letters, no logos, no watermark. Faces in deep shadow, seen from a distance.
+  ```
+- **作り直した回数**: 1回
+- **気になった点**: 窓のないコンクリートの地下室、むき出しの配管、隅の段ボール箱、1つの裸電球、紙資料のみの古い木の机、左のドア付近のスマートフォンが入った段ボール箱、手前の主人公の肩ごしに奥の議長を見る構図、文字・ロゴなし、すべて良好です。議長の顔は電球の真下にあるため少しだけ見えますが、周囲の委員の顔は影に入っています。
+
+#### `committee-annex-2.png`
+- **使った指示文**: 「うまくいかないとき」の言葉を足した（`Faces in deep shadow, seen from a distance.` を末尾に追加、`committee-annex-1.png` と同一）
+- **作り直した回数**: 1回
+- **気になった点**: `committee-annex-1.png` と同じく、窓なし・裸電球1つ・紙資料のみ・左ドア脇のスマホ箱・手前の主人公の肩ごし構図・文字なしすべて良好です。机の上に水のグラスと灰皿が置かれています。
+
+#### `committee-annex-3.png`
+- **使った指示文**: 「うまくいかないとき」の言葉を足した（`Faces in deep shadow, seen from a distance.` を末尾に追加、`committee-annex-1.png` と同一）
+- **作り直した回数**: 2回（1回目の再生成でドアに「ROOM B-4」という文字が入ったため破棄し、2回目で文字なしのものを採用）
+- **気になった点**: 手前左の主人公の肩ごしに机の奥の議長を見る構図で、右側にドアとスマホ箱があります。文字・ロゴ・窓はありませんが、裸電球のすぐ後ろの天井に消灯/薄暗い蛍光灯パネルのような枠が描かれています。3枚の中では `committee-annex-1.png` または `committee-annex-2.png` が特に雰囲気に合っています。
