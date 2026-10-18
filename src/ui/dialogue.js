@@ -10,7 +10,8 @@ const SOUND_BY_SCENE = { intro2: 'buzz', kane1: 'ring', ult1: 'buzz', testRes: '
 const AMBIENT_BY_SCENE = { prologue: 'eve', intro1: 'eve' };
 
 const DEV = import.meta.env.DEV || QS.has('debug');
-const ART_BY_SCENE = Object.fromEntries(Object.entries(ART).map(([key, a]) => [a.scene, key]));
+// その場面で出す一枚絵のキー（場所などで絵が変わる場面もある）
+const artFor = (id, S) => Object.keys(ART).find(key => ART[key].scene === id && (!ART[key].when || ART[key].when(S)));
 
 // 一枚絵。画像がなければ消す（開発中だけ予定地を出す）
 function artFigure(key) {
@@ -108,7 +109,8 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
 
     if (mode === 'cinema') {
       C.log.innerHTML = '';
-      if (ART_BY_SCENE[id]) C.log.append(artFigure(ART_BY_SCENE[id]));
+      const art = artFor(id, S);
+      if (art) C.log.append(artFigure(art));
       C.log.append(mk('p', 'ln-date', sc.dateline || `${fmt(S.clock)}　${place}`));
       if (S.echo) {
         const e = mk('div', 'ln ln-s you'); e.append(mk('span', 'who', 'ヴォス'), mk('p', 'txt', S.echo)); C.log.append(e);

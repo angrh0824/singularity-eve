@@ -10,6 +10,8 @@
 
 - 企画書（Claude Docs）：https://claude.ai/artifact/7DKLKMQvALgQ9rcmwkkAAe
   章立て（5幕・32章）、結末一覧（世界の結末19通り＋主人公の結末13通り）、分岐の仕組みは企画書が正。
+- 一枚絵の指示書（Claude Docs）：https://claude.ai/code/artifact/2c9c3220-6ce8-4c41-ad20-84df98db667d
+  第14章の5枚（eve-skyline / leak-news / committee / committee-annex / vote）の構図と、画像を作るAIに渡す英語の指示文。
 - 体験版「監督委員会の夜」（本編の第14章）：`public/prototype/committee-night.html`
   公開版：https://claude.ai/artifact/4dnpzuuimzskFzb28Bt4Cx
 
@@ -61,7 +63,8 @@
 - 時間が進むのは、会話・エレベーター（3分）・旧館への移動（10分）・テスト結果を待つときだけ。歩くだけでは進まない。
 - 動作確認用のURLパラメータ：`?loop=timeout`（ブラウザの画面が隠れていてもゲームを動かす）、`?touch`（パソコンでもスマホ用のボタンを出す）。開発中は `window.__singularityEve` から状態・マップ・会話を操作できる。
 - スマホ：指で触れる端末では方向ボタンと「決定」を出す。縦長の画面では階の半分を大きく映し、カメラがヴォスを追う。
-- 一枚絵：`src/story/art.js` に入れる場所と内容の説明がある。`public/art/<キー>.webp` を置けば、その場面で表示される。開発中だけ、画像がない場所に予定地の枠が出る。
+- 一枚絵：`src/story/art.js` に入れる場所と内容の説明がある。`public/art/<キー>.webp` を置けば、その場面で表示される。開発中だけ、画像がない場所に予定地の枠が出る。`when` で、同じ場面に2通りの絵を出し分けられる（委員会の開会は、本社なら committee、旧館なら committee-annex）。
+  ユーザーが作った元の画像は `art-src/` に置いてもらう（GitHub には上げない）。WebP に変換して軽くしてから `public/art/` に入れる。
 - 体験版は `public/` に置いてあるので、ビルドでそのまま `dist/prototype/` にコピーされる。
   開発用のURLパラメータ：`?truth=deceptive` / `?truth=honest`（AIの本心を固定）、`?debug`（`window.__singularityEve` で状態を見る）。
 - 体験版のアーティファクトを更新するときは、`committee-night.html` から doctype・html・head・body の行と charset・viewport の meta を取り除いたものを公開する。
