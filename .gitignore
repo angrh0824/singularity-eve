@@ -12,5 +12,6 @@ desktop.ini
 # Claude Code local settings
 .claude/settings.local.json
 
-# 一枚絵・動画の元ファイル（ゲームには軽くしたものを public/art/ に置く）
-art-src/
+# 一枚絵・動画の元ファイル（ゲームには軽くしたものを public/art/ に置く）。作業指示と報告の .md だけは残す
+art-src/*
+!art-src/*.md

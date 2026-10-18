@@ -12,6 +12,7 @@
   章立て（5幕・32章）、結末一覧（世界の結末19通り＋主人公の結末13通り）、分岐の仕組みは企画書が正。
 - 一枚絵の指示書：`docs/art-brief-ch14.md`（こちらが正。Geminiなど他のAIに添付して使う）
   第14章の5枚（eve-skyline / leak-news / committee / committee-annex / vote）の構図、画像を作るAIに渡す英語の指示文、Geminiへの頼み方。
+  Antigravity に絵と動画を作らせるための作業指示は `art-src/ANTIGRAVITY.md`（指示文を両方に持っているので、変えるときは両方直す）。作業の記録は同じフォルダの `REPORT.md` に残る。
   同じ内容の Claude Docs 版（https://claude.ai/code/artifact/2c9c3220-6ce8-4c41-ad20-84df98db667d）は最初の版で、更新していない。
 - 第2幕の設計：`docs/act2/`（README.md が全体、ch09〜ch15 が各章）
   章をまたぐ数値、各章の行き先・山場・選択ごとの変化、第14章が前の章から受け取る値。
