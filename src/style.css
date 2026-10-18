@@ -192,7 +192,8 @@ a { color: var(--halcyon); }
 .dateline { font-family: var(--f-mono); font-size: 12.5px; color: var(--sodium); margin: 8px 0 0; letter-spacing: 0.04em; }
 .premise { max-width: 36em; margin: 22px 0 0; }
 .title-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
-.toggle { display: flex; align-items: center; gap: 8px; margin-top: 18px; font-size: 13.5px; color: var(--dim); cursor: pointer; width: max-content; max-width: 100%; }
+.toggles { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 18px; }
+.toggle { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--dim); cursor: pointer; width: max-content; max-width: 100%; }
 .toggle input { accent-color: var(--sodium); width: 16px; height: 16px; margin: 0; }
 .tips { list-style: none; margin: 32px 0 0; padding: 20px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 28px; border-top: 1px solid var(--rule); }
 .tips li { font-size: 13.5px; color: var(--dim); line-height: 1.7; }

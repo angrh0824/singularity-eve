@@ -3,6 +3,11 @@
 import { SC, getState, record, NODES } from '../story/ch14.js';
 import { fmt, store, QS } from '../story/common.js';
 import { ART } from '../story/art.js';
+import { sfx, ambient } from '../audio/sound.js';
+
+// 場面に合わせて鳴らす音
+const SOUND_BY_SCENE = { intro2: 'buzz', kane1: 'ring', ult1: 'buzz', testRes: 'buzz' };
+const AMBIENT_BY_SCENE = { prologue: 'eve', intro1: 'eve' };
 
 const DEV = import.meta.env.DEV || QS.has('debug');
 const ART_BY_SCENE = Object.fromEntries(Object.entries(ART).map(([key, a]) => [a.scene, key]));
@@ -91,6 +96,8 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     setMode(sc.mode || 'panel');
     open = true;
     stopTimer();
+    if (SOUND_BY_SCENE[id]) sfx(SOUND_BY_SCENE[id]);
+    if (mode === 'cinema') ambient(AMBIENT_BY_SCENE[id] || 'committee');
     const place = typeof sc.place === 'function' ? sc.place(S) : (sc.place || '');
     hud.update(prev, mode === 'cinema' ? place : null);
 
@@ -148,7 +155,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
       return;
     }
     const speed = L.k === 'you' || L.k === 'sys' ? 0 : L.k === 'ai' ? 26 : L.k === 'big' ? 45 : 16;
-    typeInto(P.text, L.t, REDUCE ? 0 : speed, done);
+    typeInto(P.text, L.t, REDUCE ? 0 : speed, done, L.k === 'ai' ? 'blipAi' : 'blip');
   }
 
   function renderCinema(L, done) {
@@ -167,10 +174,11 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     }
     C.log.append(el);
     scrollLog();
-    typeInto(txt, L.t, REDUCE ? 0 : speed, () => { scrollLog(); done(); });
+    typeInto(txt, L.t, REDUCE ? 0 : speed, () => { scrollLog(); done(); }, L.k === 'ai' ? 'blipAi' : null);
   }
 
-  function typeInto(el, text, speed, done) {
+  // 1文字ずつ出す。blip を渡すと、数文字ごとに小さな音を鳴らす
+  function typeInto(el, text, speed, done, blip) {
     if (!speed) { el.textContent = text; done(); return; }
     const chars = [...text];
     let i = 0;
@@ -179,6 +187,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     const iv = setInterval(() => {
       i++;
       el.textContent = chars.slice(0, i).join('');
+      if (blip && i % 3 === 1 && chars[i - 1].trim()) sfx(blip);
       if (mode === 'cinema' && i % 8 === 0) scrollLog();
       if (i >= chars.length) end();
     }, speed);
@@ -236,6 +245,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     if (busy || c.disabled) return;
     busy = true;
     stopTimer();
+    sfx('confirm');
     const S = getState();
     S.last = c.id || null;
     S.echo = c.noEcho ? null : (c.say || c.label);
@@ -255,10 +265,13 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     r.timer.hidden = false;
     let left = sec * 1000;
     let last = performance.now();
+    let lastSec = Math.ceil(left / 1000);
     const step = () => {
       const now = performance.now();
       if (!document.hidden && !paused()) left -= Math.min(250, now - last);
       last = now;
+      const s = Math.ceil(left / 1000);
+      if (s !== lastSec && s > 0) { lastSec = s; sfx(s <= 3 ? 'tickHot' : 'tick'); }
       r.bar.style.transform = `scaleX(${Math.max(0, left / (sec * 1000))})`;
       r.n.textContent = (Math.max(0, left) / 1000).toFixed(1);
       r.timer.classList.toggle('is-low', left < 3000);
@@ -288,10 +301,12 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
         sum.append(mk('span', 'f', `凍結 ${t.freeze}`), mk('span', 'sep', '—'), mk('span', 'c', `続行 ${t.cont}`));
         box.append(sum);
         C.log.append(mk('p', 'ln ln-big', t.result === 'freeze' ? 'ヴェスパーの凍結が決まった。' : 'ヴェスパーの続行が決まった。'));
+        sfx('verdict');
         scrollLog();
         done();
         return;
       }
+      sfx('vote');
       const [nm, rl, v] = t.members[i++];
       const row = mk('div', 'tally-row');
       const who = mk('span', 'nm', nm);

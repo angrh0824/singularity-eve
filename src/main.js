@@ -6,6 +6,7 @@ import { createDialogue } from './ui/dialogue.js';
 import { createHud } from './ui/hud.js';
 import { createScreens } from './ui/screens.js';
 import { createTouch } from './ui/touch.js';
+import { unlockAudio, setSound, soundOn } from './audio/sound.js';
 import { setNotifier, getState } from './story/ch14.js';
 import { QS } from './story/common.js';
 
@@ -42,6 +43,20 @@ const config = {
 // 開発用：?loop=timeout で、ブラウザの画面が隠れていてもゲームの時間を進める（自動の動作確認用）
 if (QS.get('loop') === 'timeout') config.fps = { forceSetTimeOut: true, target: 60 };
 const game = new Phaser.Game(config);
+
+// 音：最初のクリックかキー入力で鳴らせるようになる。タイトルと上の帯で切り替えられる
+window.addEventListener('pointerdown', unlockAudio, { capture: true });
+window.addEventListener('keydown', unlockAudio, { capture: true });
+const soundBox = document.querySelector('#opt-sound');
+const soundBtn = document.querySelector('#btn-sound');
+function showSound() {
+  soundBox.checked = soundOn();
+  soundBtn.textContent = soundOn() ? '音：オン' : '音：オフ';
+  soundBtn.setAttribute('aria-pressed', String(soundOn()));
+}
+soundBox.addEventListener('change', () => { setSound(soundBox.checked); showSound(); });
+soundBtn.addEventListener('click', e => { e.stopPropagation(); setSound(!soundOn()); showSound(); });
+showSound();
 
 window.addEventListener('keydown', e => {
   if (screens.glossOpen()) {

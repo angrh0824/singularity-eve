@@ -1,6 +1,7 @@
 // 画面上部の帯：今いる場所、時計、今夜の時間の流れ。それと関係の変化の通知。
 import { getState } from '../story/ch14.js';
 import { NIGHT0, DEADLINE, VOTE, fmt, dur } from '../story/common.js';
+import { sfx } from '../audio/sound.js';
 
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = s => document.querySelector(s);
@@ -56,6 +57,7 @@ export function createHud() {
   }
 
   function toast(label, up) {
+    sfx(up ? 'up' : 'down');
     const t = document.createElement('div');
     t.className = 'toast';
     const ar = document.createElement('span');

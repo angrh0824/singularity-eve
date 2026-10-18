@@ -4,6 +4,7 @@ import { SC, fresh, setState, getState } from '../story/ch14.js';
 import { WORLD } from '../story/ch14-world.js';
 import { DEADLINE, durJ } from '../story/common.js';
 import { FLOORS } from './maps.js';
+import { sfx, ambient } from '../audio/sound.js';
 
 Object.assign(SC, WORLD);
 
@@ -27,6 +28,16 @@ const LABELS = {
   assistant: '天井を見る',
   okaforDesk: '机を調べる',
   terminal: 'ヴェスパーと話す',
+  bookshelf: '本棚を見る',
+  coffee: 'コーヒーメーカー',
+  cooler: 'ウォーターサーバー',
+  poster: 'ポスターを見る',
+  logo: 'ロゴを見る',
+  printer: 'プリンター',
+  labshelf: '棚を調べる',
+  monitors: '監視モニター',
+  umbrella: '傘立て',
+  fusebox: '配電盤',
 };
 
 export function createController({ dialogue, hud, screens, promptEl, bannerEl, touch }) {
@@ -97,9 +108,12 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
         S.floor = t.to;
         map.loadFloor(t.to, t.arrive);
         banner(FLOORS[t.to].name);
+        sfx(t.arrive === 'elevator' ? 'elevator' : 'door');
       } else {
         map.refreshNpcs();
       }
+      ambient(S.floor);
+      map.updateNight();
       const next = route(S);
       hud.setPlace(FLOORS[S.floor].name);
       hud.update(prev);
@@ -110,18 +124,20 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
     end() {
       map.pause();
       hud.hide();
+      if (!getState().tally) sfx('verdict');   // 投票がなかった結末（解任）でも、締めの音を鳴らす
       screens.showEnd();
     },
 
     interact(target) {
       const S = getState();
       map.pause();
+      sfx('open');
       const main = MAIN[target.id];
       if (main) {
         if (S.visited[main.key]) return dialogue.start('after_' + main.who);
         if (S.clock + main.cost > DEADLINE) return dialogue.start('late_' + main.who);
         S.visited[main.key] = true;
-        S.pend = main.cost;
+        S.pend += main.cost;
         hud.night();
         return dialogue.start(main.scene);
       }

@@ -1,6 +1,7 @@
 // 全画面の画面：タイトル、結末と真実、フローチャート、人物と用語。
 import { getState, record, pickEnding, ENDINGS, TRUTH, ROWS, NODES } from '../story/ch14.js';
 import { fmt, found, store, save } from '../story/common.js';
+import { ambient } from '../audio/sound.js';
 
 const $ = s => document.querySelector(s);
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -16,7 +17,10 @@ export function createScreens({ onStart }) {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     current = name;
     for (const id of screens) $('#scr-' + id).hidden = id !== name;
-    if (name === 'title') $('#btn-skip').hidden = found.size === 0;   // 一度遊んだ人だけプロローグを飛ばせる
+    if (name === 'title') {
+      $('#btn-skip').hidden = found.size === 0;   // 一度遊んだ人だけプロローグを飛ばせる
+      ambient(null);
+    }
   }
 
   /* ----- タイトル ----- */

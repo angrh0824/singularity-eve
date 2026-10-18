@@ -187,7 +187,117 @@ function drawFurniture(ctx, ch, style) {
       rect(ctx, '#2b2f3a', 9, 6, 14, 18);
       rect(ctx, '#363b48', 9, 6, 14, 4);
       break;
+    case 'K':
+      // 給湯スペースとコーヒーメーカー
+      rect(ctx, '#2a2f3b', 0, 8, 32, 22);
+      rect(ctx, '#454c5c', 0, 8, 32, 3);
+      rect(ctx, '#15181f', 8, 2, 12, 16);
+      rect(ctx, '#f1a646', 10, 5, 2, 2);
+      rect(ctx, '#e8e4da', 22, 12, 5, 6);
+      break;
+    case 'L': {
+      // 本棚
+      rect(ctx, '#3a2d24', 1, 1, 30, 30);
+      const colors = ['#6b4f7a', '#2f5677', '#8a6a44', '#3f6b4f', '#7a3b3b', '#c9cfd8'];
+      for (let shelf = 0; shelf < 3; shelf++) {
+        const y = 3 + shelf * 9;
+        rect(ctx, '#271e18', 2, y + 7, 28, 2);
+        for (let x = 3; x < 29; x += 3) rect(ctx, colors[(x + shelf * 2) % colors.length], x, y + 1, 2, 6);
+      }
+      break;
+    }
+    case 'F':
+      rect(ctx, '#c7ccd6', 9, 10, 14, 20);
+      rect(ctx, '#45b4df', 10, 1, 12, 11);
+      rect(ctx, '#7fd0ee', 12, 3, 3, 6);
+      break;
+    case 'M':
+      rect(ctx, '#3b4354', 3, 8, 26, 20);
+      rect(ctx, '#565f72', 3, 8, 26, 4);
+      rect(ctx, '#e8e4da', 8, 4, 16, 6);
+      rect(ctx, '#6fdc8c', 24, 14, 2, 2);
+      break;
+    case 'U':
+      rect(ctx, '#3b4354', 9, 14, 14, 16);
+      rect(ctx, '#2f5677', 11, 4, 2, 12);
+      rect(ctx, '#7a3b3b', 15, 2, 2, 14);
+      rect(ctx, '#3f6b4f', 19, 5, 2, 11);
+      break;
   }
+}
+
+// 床の上の飾り（上を歩ける）
+function drawDecal(ctx, ch) {
+  switch (ch) {
+    case 'r':
+      rect(ctx, '#2d2a3d', 0, 0, 32, 32);
+      rect(ctx, '#3a3550', 2, 2, 28, 28);
+      rect(ctx, '#2d2a3d', 4, 4, 24, 24);
+      break;
+    case 'p':
+      ctx.save();
+      ctx.translate(16, 16); ctx.rotate(0.3);
+      rect(ctx, '#d7dce5', -8, -6, 12, 9);
+      ctx.rotate(-0.7);
+      rect(ctx, '#c7ccd6', -2, -2, 11, 8);
+      rect(ctx, '#8c95a9', 0, 1, 7, 1);
+      ctx.restore();
+      break;
+    case 'w':
+      ctx.fillStyle = 'rgba(69,180,223,0.18)';
+      ctx.beginPath(); ctx.ellipse(16, 18, 12, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(232,228,218,0.18)';
+      ctx.fillRect(10, 15, 5, 1);
+      break;
+    case 'k':
+      ctx.fillStyle = '#0b0e13';
+      for (let x = 0; x < 32; x++) ctx.fillRect(x, 14 + Math.round(Math.sin(x / 4) * 2), 1, 2);
+      ctx.fillStyle = '#1f3a52';
+      for (let x = 0; x < 32; x++) ctx.fillRect(x, 19 + Math.round(Math.cos(x / 5) * 2), 1, 2);
+      break;
+  }
+}
+
+function drawMonitors(ctx, seed) {
+  drawWall(ctx, false);
+  const r = rng(seed);
+  for (let i = 0; i < 2; i++) {
+    const x = 2 + i * 15;
+    rect(ctx, '#0b0e13', x, 5, 13, 11);
+    rect(ctx, '#1d3546', x + 1, 6, 11, 9);
+    // 監視カメラの映像（廊下と人影）
+    rect(ctx, '#2a4a5e', x + 1, 12, 11, 3);
+    if (r() < 0.6) rect(ctx, '#e8e4da', x + 4 + Math.floor(r() * 4), 9, 2, 4);
+    rect(ctx, '#e7796c', x + 10, 7, 1, 1);
+  }
+}
+
+function drawPoster(ctx) {
+  drawWall(ctx, false);
+  rect(ctx, '#e8e4da', 7, 4, 18, 18);
+  rect(ctx, '#45b4df', 9, 6, 14, 8);
+  rect(ctx, '#f1a646', 13, 9, 6, 3);
+  rect(ctx, '#2a3550', 9, 16, 14, 1);
+  rect(ctx, '#2a3550', 9, 18, 10, 1);
+}
+
+// ハルシオンのロゴ（カワセミ）
+function drawLogo(ctx) {
+  drawWall(ctx, false);
+  ctx.fillStyle = '#45b4df';
+  ctx.beginPath(); ctx.ellipse(14, 13, 8, 5, -0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f1a646';
+  ctx.beginPath(); ctx.ellipse(13, 16, 5, 3, -0.3, 0, Math.PI * 2); ctx.fill();
+  rect(ctx, '#e8e4da', 20, 9, 7, 2);   // くちばし
+  rect(ctx, '#0b0e13', 17, 10, 2, 2);  // 目
+}
+
+function drawFusebox(ctx) {
+  drawWall(ctx, true);
+  rect(ctx, '#4a4f58', 8, 3, 16, 20);
+  rect(ctx, '#2a2c31', 10, 6, 12, 14);
+  for (let y = 8; y < 18; y += 4) rect(ctx, '#8c95a9', 12, y, 8, 2);
+  rect(ctx, '#e7796c', 21, 4, 2, 2);
 }
 
 /* ---------- 人物 ---------- */
@@ -317,10 +427,25 @@ export function makeCharacter(scene, look) {
 export function makeTextures(scene) {
   for (const style of Object.keys(FLOOR)) {
     canvasTex(scene, `floor_${style}`, TILE, TILE, ctx => drawFloor(ctx, style));
-    for (const ch of ['D', 'G', 'S', 'B', 'P', '=', 'R', 'X', 'T', 'Q', 'C']) {
+    for (const ch of ['D', 'G', 'S', 'B', 'P', '=', 'R', 'X', 'T', 'Q', 'C', 'K', 'L', 'F', 'M', 'U']) {
       canvasTex(scene, `furn_${style}_${ch}`, TILE, TILE, ctx => drawFurniture(ctx, ch, style));
     }
   }
+  for (const ch of ['r', 'p', 'w', 'k']) canvasTex(scene, `decal_${ch}`, TILE, TILE, ctx => drawDecal(ctx, ch));
+  for (let i = 0; i < 2; i++) canvasTex(scene, `monitors_${i}`, TILE, TILE, ctx => drawMonitors(ctx, 3 + i * 29));
+  canvasTex(scene, 'poster', TILE, TILE, drawPoster);
+  canvasTex(scene, 'logo', TILE, TILE, drawLogo);
+  canvasTex(scene, 'fusebox', TILE, TILE, drawFusebox);
+  // 雨のしずくと、明かりの丸い光
+  canvasTex(scene, 'raindrop', 2, 8, ctx => { rect(ctx, 'rgba(200,225,255,0.9)', 0, 0, 1, 8); rect(ctx, 'rgba(200,225,255,0.5)', 1, 2, 1, 6); });
+  canvasTex(scene, 'light', 128, 128, ctx => {
+    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.4, 'rgba(255,255,255,0.35)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+  });
   canvasTex(scene, 'wall', TILE, TILE, ctx => drawWall(ctx, false));
   canvasTex(scene, 'wall_annex', TILE, TILE, ctx => drawWall(ctx, true));
   for (let i = 0; i < 3; i++) {

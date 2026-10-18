@@ -1,6 +1,32 @@
 import Phaser from 'phaser';
-import { TILE, COLS, ROWS, FLOORS, SOLID } from './maps.js';
+import { TILE, COLS, ROWS, FLOORS, SOLID, DECALS } from './maps.js';
 import { makeTextures } from './textures.js';
+import { sfx } from '../audio/sound.js';
+
+const HARD_FLOORS = new Set(['f22', 'f9', 'f1', 'annex']);   // 足音が硬く響く床
+
+// 夜の暗さ。階ごとの基本の暗さに、夜が更けるほど少しずつ足していく
+const DARKNESS = { f38: 0.3, f22: 0.36, f14: 0.28, f9: 0.24, f1: 0.32, annex: 0.48 };
+
+// 明かりを置く家具と、その色・大きさ・明るさ
+const LIGHTS = {
+  D: { color: 0x45b4df, scale: 0.5, alpha: 0.22, dy: -6 },
+  T: { color: 0x45b4df, scale: 1.2, alpha: 0.45, dy: -8 },
+  B: { color: 0xdfe8ff, scale: 0.6, alpha: 0.16, dy: 0 },
+  R: { color: 0xf1a646, scale: 0.9, alpha: 0.22, dy: 0 },
+  K: { color: 0xf1c27a, scale: 0.55, alpha: 0.26, dy: -4 },
+  V: { color: 0x7fb2d9, scale: 0.9, alpha: 0.3, dy: 10 },
+  E: { color: 0xf1a646, scale: 0.45, alpha: 0.3, dy: 8 },
+  M: { color: 0x6fdc8c, scale: 0.3, alpha: 0.25, dy: 0 },
+  I: { color: 0x45b4df, scale: 0.65, alpha: 0.32, dy: 10 },
+  F: { color: 0x7fd0ee, scale: 0.35, alpha: 0.22, dy: -4 },
+  N: { color: 0x45b4df, scale: 0.5, alpha: 0.2, dy: 10 },
+};
+// 天井の明かり。旧館の地下は裸電球で、ときどきちらつく
+const CEILING = {
+  f1: { color: 0xf1d3a0, scale: 1.5, alpha: 0.13, at: [{ x: 6, y: 5 }, { x: 23, y: 5 }, { x: 6, y: 11 }, { x: 23, y: 11 }, { x: 14, y: 13 }] },
+  annex: { color: 0xffd59a, scale: 1.7, alpha: 0.32, flicker: true, at: [{ x: 12, y: 7 }, { x: 5, y: 3 }, { x: 22, y: 11 }, { x: 6, y: 13 }] },
+};
 
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' };
@@ -19,7 +45,8 @@ export class MapScene extends Phaser.Scene {
     this.ctrl = this.game.registry.get('controller');
     this.keys = this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,W,A,S,D,SPACE,ENTER,Z');
     this.world = this.add.container(0, 0);
-    this.player = this.add.image(0, 0, 'voss_down_0').setDepth(10);
+    this.fx = [];   // 暗さ・明かり・雨など、階を移るときに消すもの
+    this.player = this.add.image(0, 0, 'voss_down_0').setDepth(6);
     this.player.setVisible(false);
     this.dir = 'down';
     this.cell = { x: 0, y: 0 };
@@ -52,6 +79,8 @@ export class MapScene extends Phaser.Scene {
   loadFloor(id, arriveKey) {
     this.world.removeAll(true);
     this.tweens.killAll();
+    for (const o of this.fx) o.destroy();
+    this.fx = [];
     this.moving = false;
     this.npcs = [];
     this.cams = [];
@@ -74,9 +103,13 @@ export class MapScene extends Phaser.Scene {
           case 'H': key = `board_${x % 3}`; break;
           case 'V': key = 'tv'; break;
           case 'A': key = 'assistant'; break;
+          case 'I': key = `monitors_${x % 2}`; break;
+          case 'N': key = f.style === 'f1' ? 'logo' : 'poster'; break;
+          case 'J': key = 'fusebox'; break;
           default:
             key = `floor_${f.style}`;
-            if (ch !== '.') furn = `furn_${f.style}_${ch}`;
+            if (DECALS.has(ch)) furn = `decal_${ch}`;
+            else if (ch !== '.') furn = `furn_${f.style}_${ch}`;
         }
         this.world.add(this.add.image(px, py, key));
         if (furn) this.world.add(this.add.image(px, py, furn));
@@ -94,20 +127,23 @@ export class MapScene extends Phaser.Scene {
 
     this.refreshNpcs();
 
+    this.buildNight(f);
+
     // 監視カメラと、その視界。ヴェスパーが警戒するほど視界が赤く濃くなる
     for (const c of f.cams) {
       const x = c.x * TILE + TILE / 2;
       const y = c.y * TILE + 4;
-      const cone = this.add.graphics({ x, y });
+      const cone = this.add.graphics({ x, y }).setDepth(9);
       cone.fillStyle(0xe7796c, 1);
       cone.fillTriangle(0, 0, 120, -34, 120, 34);
       cone.setAlpha(0.05);
       cone.setBlendMode(Phaser.BlendModes.ADD);
       const cam = this.add.image(x, y, 'cam').setOrigin(0.15, 0.5);
-      const led = this.add.rectangle(x - 1, y - 2, 3, 3, 0xe7796c);
+      const led = this.add.rectangle(x - 1, y - 2, 3, 3, 0xe7796c).setDepth(9);
       this.tweens.add({ targets: led, alpha: { from: 1, to: 0.15 }, duration: 700, yoyo: true, repeat: -1, delay: (c.x * 97) % 700 });
       cam.rotation = cone.rotation = Math.PI / 2;
-      this.world.add([cone, cam, led]);
+      this.world.add(cam);
+      this.fx.push(cone, led);
       this.cams.push({ cam, cone });
     }
 
@@ -119,6 +155,72 @@ export class MapScene extends Phaser.Scene {
     this.setPlayerFrame(0);
     this.cameras.main.fadeIn(280, 12, 18, 32);
     this.refreshPrompt();
+  }
+
+  /* ---------- 夜の明かり ---------- */
+
+  buildNight(f) {
+    const W = COLS * TILE;
+    const H = ROWS * TILE;
+    const add = o => { this.fx.push(o); return o; };
+
+    // 全体を少し暗くして、その上に明かりを重ねる
+    this.dark = add(this.add.rectangle(W / 2, H / 2, W, H, 0x03060d).setDepth(8));
+    this.updateNight();
+
+    const light = (x, y, l) => add(this.add.image(x, y, 'light').setBlendMode(Phaser.BlendModes.ADD).setTint(l.color).setAlpha(l.alpha).setScale(l.scale).setDepth(9));
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        const ch = f.rows[y][x];
+        const px = x * TILE + TILE / 2;
+        const py = y * TILE + TILE / 2;
+        const l = LIGHTS[ch];
+        // 横に続く家具は、1つおきに明かりを置く
+        if (l && !((ch === 'V' || ch === 'I' || ch === 'E' || ch === 'K') && x % 2)) light(px, py + l.dy, l);
+        if (ch === 'W' && x % 3 === 0) light(px, py + 6, { color: 0x2f5677, scale: 0.6, alpha: 0.14 });
+        // サーバーの小さなランプ
+        if (ch === 'S') {
+          for (let i = 0; i < 2; i++) {
+            const led = add(this.add.rectangle(px - 6 + i * 9, py - 8 + ((x * 7 + i * 5) % 14), 2, 2, (x + i) % 3 ? 0x45b4df : 0x6fdc8c).setDepth(9));
+            this.tweens.add({ targets: led, alpha: { from: 1, to: 0.1 }, duration: 300 + ((x * 131 + y * 71 + i * 53) % 900), yoyo: true, repeat: -1, delay: (x * 37 + i * 211) % 800 });
+          }
+        }
+      }
+    }
+    const ceil = CEILING[f.style];
+    for (const b of ceil ? ceil.at : []) {
+      const bulb = light(b.x * TILE + TILE / 2, b.y * TILE + TILE / 2, ceil);
+      if (ceil.flicker) this.tweens.add({ targets: bulb, alpha: { from: ceil.alpha, to: ceil.alpha * 0.75 }, duration: 90, yoyo: true, repeat: -1, repeatDelay: 2500 + b.x * 211 });
+    }
+
+    // 窓に雨が流れる
+    let start = -1;
+    const rows = f.rows[1];
+    for (let x = 0; x <= COLS; x++) {
+      const isWin = x < COLS && rows[x] === 'W';
+      if (isWin && start < 0) start = x;
+      if (!isWin && start >= 0) {
+        const rain = this.add.particles(0, 0, 'raindrop', {
+          x: { min: start * TILE + 3, max: x * TILE - 3 },
+          y: { min: TILE + 3, max: TILE + 12 },
+          speedY: { min: 40, max: 75 },
+          lifespan: { min: 180, max: 380 },
+          alpha: { start: 0.5, end: 0 },
+          frequency: Math.max(18, 160 / (x - start)),
+          blendMode: 'ADD',
+        }).setDepth(9);
+        add(rain);
+        start = -1;
+      }
+    }
+  }
+
+  // 夜が更けるほど暗くなる（21:00 から 02:00 にかけて）
+  updateNight() {
+    const S = this.ctrl.state();
+    if (!this.dark || !S || !this.floor) return;
+    const t = Phaser.Math.Clamp((S.clock - 21 * 60) / (5 * 60), 0, 1);
+    this.dark.setAlpha(DARKNESS[this.floor.style] + 0.14 * t);
   }
 
   // 会話の結果で人が移動することがあるので（例：オカフォーが旧館へ）、いる人を置き直す
@@ -242,6 +344,7 @@ export class MapScene extends Phaser.Scene {
     this.moving = true;
     this.setPlayerFrame(1);
     this.ctrl.prompt(null);
+    sfx(HARD_FLOORS.has(this.floor.style) ? 'stepHard' : 'step');
     this.tweens.add({
       targets: this.player,
       x: nx * TILE + TILE / 2,
