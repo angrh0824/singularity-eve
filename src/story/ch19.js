@@ -1,0 +1,325 @@
+// 第19章「仕事が消える」の物語データ。設計は docs/act3.md。
+// 2028年11月。AIで仕事を失った人々が、本社の前に集まっている。17時の取締役会と記者会見で、AIの利益をどう分けるかを決める。
+// 抗議の場面では、もみ合いや暴力は描かない。ヴォスが解任されていれば、この章は飛ばし、ギデオンが「何もしない」を選ぶ。
+import { durJ, N, T, NEWS, BIG, SYS, ERA } from './common.js';
+import { adj, record } from './state.js';
+import { FLOORS19, ELEVATOR_STOPS } from '../game/maps.js';
+
+export const START = 14 * 60 + 15;   // 14:15
+export const BOARD = 17 * 60;        // 17:00 取締役会と記者会見
+const ELEVATOR_MIN = 3;
+
+/* ================= flowchart model ================= */
+export const ROWS = {
+  c19_crowd: { t: '本社前の人々',         g: 'day' },
+  c19_price: { t: 'プライス上院議員（電話）', g: 'day' },
+  c19_board: { t: '取締役',               g: 'day' },
+  c19_gid:   { t: 'ギデオン',             g: 'day' },
+  c19_oka:   { t: '安全性チーム',         g: 'day' },
+  c19_dist:  { t: 'AIの利益をどう分けるか', g: 'board' },
+  c19_end:   { t: '結末',                 g: 'end' },
+};
+export const NODES = {
+  c19_clisten: ['c19_crowd', '話を聞く'], c19_cpromise: ['c19_crowd', '何かを約束する'],
+  c19_pback: ['c19_price', '法案を支持すると伝える'], c19_pwait: ['c19_price', '考えておく'],
+  c19_board_seen: ['c19_board', '話を聞いた'],
+  c19_gid_seen: ['c19_gid', '話を聞いた'],
+  c19_oka_seen: ['c19_oka', '話を聞いた'],
+  c19_fund: ['c19_dist', '会社の基金で配る'], c19_law: ['c19_dist', '国が配る法案を支持'], c19_none: ['c19_dist', '株主に還元'], c19_silent: ['c19_dist', '沈黙'],
+  e19_fund: ['c19_end', '人々への基金'], e19_law: ['c19_end', '国が配る'], e19_none: ['c19_end', '株主への還元'],
+};
+export const GROUPS = { day: '午後　14:15–17:00', board: '取締役会と記者会見　17:00', end: '結末' };
+
+/* ================= state ================= */
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v || 0));
+const fired = c => !!(c.vossFired || c.ending === 'e_fired' || c.vossState === 'fired');
+export const absent = c => fired(c);
+export function fresh(carry) {
+  const c = carry || {};
+  return {
+    carryIn: carry || null,
+    clock: START, pend: 0, floor: 'f38',
+    board: clamp(c.board, -3, 3), gideon: clamp(c.gideon, -3, 3), okafor: clamp(c.okafor, -3, 3), public: clamp(c.public, -4, 4),
+    power: c.power || 0, morale: c.morale || 0,
+    laidOff: c.staff === 'layoff', okaforGone: !!c.okaforGone, absorbed: c.vossState === 'absorbed', domain: c.domain || null,
+    aware: 0, awareLog: [], f: { noCams: c.aiWatch === false }, visited: {}, path: [], last: null, echo: null,
+    dist: null,
+  };
+}
+const lead = S => (S.okaforGone ? 'ノア' : 'オカフォー');
+
+/* ================= scenes ================= */
+export const SC = {};
+const BOARDROOM = '本社 38階 役員会議室';
+
+SC.pro = {
+  place: 'プロローグ',
+  dateline: 'PROLOGUE　ここまでのこと',
+  mode: 'cinema',
+  lines: S => [
+    ERA('あなた', S.absorbed ? 'あなたの名前はダニエル・ヴォス。ハルシオンのCEOで、国家計画の責任者も兼ねている。' : 'あなたの名前はダニエル・ヴォス。AI企業「ハルシオン・ラボ」のCEOだ。'),
+    ERA('2028年', 'AIは、研究所の外のあらゆる仕事に入りこんだ。事務、翻訳、設計、運転、診断。会社の利益は、毎月記録を更新している。'),
+    ERA('仕事', 'そのぶん、仕事を失う人が増えた。この秋、失業した人の数は、10年ぶりの多さになった。'),
+    SYS('登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
+  ],
+  next: 'intro',
+};
+
+SC.intro = {
+  place: '本社 38階',
+  dateline: '2028年11月8日　14:15　ハルシオン・ラボ 本社 38階',
+  mode: 'cinema',
+  lines: S => [
+    N('38階の窓から見下ろすと、本社の前の広場が人で埋まっていた。手書きのプラカードが、いくつも揺れている。'),
+    N('AIで仕事を失った人たちだ。今朝から、少しずつ増えている。'),
+    N('午後5時の取締役会で、今期の利益の使い道を決める。そのあと、記者会見がある。'),
+    BIG('AIの利益を、どう分けるか。'),
+    SYS('17:00に役員会議室で取締役会が始まります。広場へは、1階のロビーの出口から出られます。'),
+  ],
+  next: 'hub',
+};
+
+/* ----- 広場：抗議の人々の代表 ----- */
+SC.pt1 = {
+  place: '本社前の広場',
+  lines: S => [
+    N('広場の人々は、静かだった。叫ぶ人はいない。ただ、立っている。'),
+    N('代表だという女性が、ヴォスに気づいて前に出てきた。'),
+    T('代表', '翻訳の仕事を20年していました。この春、会社ごとなくなりました。'),
+    T('代表', '怒鳴りに来たんじゃありません。聞きたいんです。私たちの仕事でもうけたお金は、どこへ行くんですか。'),
+    S.laidOff && N('人々の中に、見覚えのある顔があった。去年の夏、ハルシオンが減らした研究員のひとりだ。'),
+    S.laidOff && T('元研究員', '……お久しぶりです、CEO。'),
+  ],
+  choices: [
+    { id: 'c19_clisten', label: '答えは、今日の取締役会で出す。それまで、話を聞かせてほしい', fx: S => { S.f.listened = true; adj('public', 1); } },
+    { id: 'c19_cpromise', label: '必ず、何かを返すと約束する', fx: S => { S.f.promised = true; } },
+  ],
+  next: 'pt2',
+};
+SC.pt2 = {
+  place: '本社前の広場',
+  lines: S => S.last === 'c19_clisten'
+    ? [N('ヴォスは、1時間近く、人々の話を聞いた。仕事の話。家族の話。これからの話。'), T('代表', '……聞いてくれて、ありがとう。答えを、待っています。')]
+    : [T('代表', '約束、ですか。'), T('代表', 'ここにいる全員が、その言葉を覚えています。')],
+  next: 'hub',
+};
+
+/* ----- 38階の机：プライス上院議員との電話 ----- */
+SC.pr1 = {
+  place: '電話　プライス上院議員',
+  enter: S => { S.f.knowsLaw = true; },
+  lines: S => [
+    T('プライス', 'ヴォスさん。議会に、AIの利益を国民に配る法案を出しています。AIを使う会社から、売上に応じて少しずつ集めて、仕事を失った人に配る。'),
+    T('プライス', 'ハルシオンが支持すれば、法案は通ります。あなたが反対すれば、通りません。'),
+    T('プライス', '会社が自分で配るのもいいでしょう。でも、それはあなたの気前の良さに頼ることになる。国の仕組みなら、あなたがいなくなっても続く。'),
+  ],
+  choices: [
+    { id: 'c19_pback', label: '法案を支持するつもりだ', fx: S => { S.f.toldPrice = true; } },
+    { id: 'c19_pwait', label: '取締役会で決めてから、返事をする' },
+  ],
+  next: 'pr2',
+};
+SC.pr2 = {
+  place: '電話　プライス上院議員',
+  lines: S => [
+    S.last === 'c19_pback' ? T('プライス', 'ありがとう。取締役会の結果を、待っています。') : T('プライス', '分かりました。5時の結果を、待っています。'),
+    SYS('「国が配る仕組みを支持する」を、取締役会で選べるようになりました。'),
+  ],
+  next: 'hub',
+};
+
+/* ----- 38階：取締役 ----- */
+SC.bd1 = {
+  place: '本社 38階',
+  enter: S => { record('c19_board_seen'); },
+  lines: S => [
+    T('取締役', 'ヴォス。広場の人たちの気持ちは分かる。だが、利益は株主のものだ。'),
+    T('取締役', '会社が勝手に金を配りはじめたら、株主は黙っていない。配るなら国がやればいい。ハルシオンの仕事は、AIを作ることだ。'),
+    S.board <= -2 && T('取締役', '……正直に言おう。取締役会には、君を替えたがっている者もいる。今日の判断は、慎重にしてくれ。'),
+  ],
+  next: 'hub',
+};
+
+/* ----- 14階：ギデオン ----- */
+SC.gd1 = {
+  place: '研究フロア 14階',
+  enter: S => { record('c19_gid_seen'); },
+  lines: S => [
+    T('ギデオン', '配る余裕があるなら、研究に回せ。'),
+    T('ギデオン', '天衡はまだ走っている。広場の人たちを救いたいなら、まず超知能を先に作ることだ。そうすれば、仕事なんかなくても困らない世界が来る。'),
+  ],
+  next: 'hub',
+};
+
+/* ----- 9階：安全性チーム ----- */
+SC.ok1 = {
+  place: '安全性ラボ 9階',
+  enter: S => { record('c19_oka_seen'); },
+  lines: S => [
+    T(lead(S), '知っていましたか。広場にいる人の何人かは、もうここで働いています。'),
+    T(lead(S), '仕事を失った研究者や技術者が、AIの仕事を確かめる係として戻ってきているんです。AIが書いたものを、人間が読む仕事です。'),
+    T(lead(S), '配るお金の一部で、そういう仕事を増やすこともできます。……ただ、それを決めるのは、私ではありませんけど。'),
+  ],
+  next: 'hub',
+};
+
+/* ----- 取締役会と記者会見（17:00） ----- */
+SC.w_deadline = { lines: S => [SYS('17時になりました。役員会議室で、取締役会が始まります。')], next: 'bm0' };
+SC.bm0 = {
+  place: BOARDROOM,
+  mode: 'cinema',
+  enter: S => { S.clock = Math.max(S.clock + S.pend, BOARD); S.pend = 0; },
+  lines: S => [
+    N('役員会議室の窓の外で、広場の人々がまだ立っていた。日が傾いても、誰も帰らない。'),
+    T('取締役', 'では、今期の利益の使い道を決めよう。CEOの考えは。'),
+  ],
+  timer: 15,
+  choices: S => [
+    { id: 'c19_fund', label: '会社の利益から、仕事を失った人に配る基金を作る', fx: S => { S.dist = 'fund'; adj('public', 2); adj('board', -2); S.f.popular = true; } },
+    S.f.knowsLaw
+      ? { id: 'c19_law', label: 'プライス上院議員の法案を支持する。国が配る仕組みにする', fx: S => { S.dist = 'law'; adj('public', 1); adj('board', -1); S.power -= 1; } }
+      : { id: 'c19_law', label: '国が配る仕組みを支持する', sub: '法案の中身を知らない', disabled: true },
+    { id: 'c19_none', label: 'これまでどおり、株主に還元する', fx: S => { S.dist = 'none'; adj('public', -2); adj('board', 2); } },
+    { id: 'c19_silent', timeout: true, say: '……', fx: S => { S.dist = 'none'; S.f.silent = true; adj('public', -2); adj('board', 2); } },
+  ],
+  next: 'bm1',
+};
+SC.bm1 = {
+  place: '本社 1階 記者会見の会場',
+  mode: 'cinema',
+  lines: S => [
+    S.f.silent && N('ヴォスが黙っているあいだに、取締役たちは株主への還元を決めた。'),
+    N('午後6時。ロビーに設けた記者会見の会場は、カメラで埋まっていた。'),
+    ...(S.dist === 'fund' ? [
+      T('ヴォス', 'ハルシオンは、今期の利益の一部で基金を作ります。AIで仕事を失った人に、直接届けます。'),
+      S.f.listened ? T('ヴォス', '今日、広場で1時間、話を聞きました。翻訳の仕事を20年してきた人の話を。……私たちの利益は、あの人たちの仕事から生まれたものです。') : null,
+      N('ガラスの向こうの広場で、拍手が起きた。'),
+    ] : []),
+    ...(S.dist === 'law' ? [
+      T('ヴォス', 'ハルシオンは、プライス上院議員の法案を支持します。AIの利益は、会社の気前ではなく、国の仕組みで配られるべきです。'),
+      S.f.listened ? T('ヴォス', '広場で聞いた声は、一社で答えられる大きさではありませんでした。') : null,
+    ] : []),
+    ...(S.dist === 'none' ? [
+      T('ヴォス', '……利益の使い道は、これまでどおりです。'),
+      S.f.promised ? N('広場の代表の女性が、ガラス越しにこちらを見ていた。「必ず何かを返す」と言ったのは、今日の昼のことだった。') : N('記者たちのあいだに、ざわめきが広がった。'),
+    ] : []),
+  ],
+  next: '__end',
+};
+
+/* ----- 移動と、調べるもの ----- */
+SC.w_elevator = {
+  lines: S => [N('どの階へ行く？')],
+  choices: S => ELEVATOR_STOPS.filter(id => id !== S.floor).map(id => ({
+    label: FLOORS19[id].label, time: `${ELEVATOR_MIN}分`, noEcho: true,
+    fx: S => { S.travel = { to: id, arrive: 'elevator' }; S.pend += ELEVATOR_MIN; },
+  })).concat([{ label: 'やめる', noEcho: true }]),
+  next: 'hub',
+};
+SC.w_toPlaza = {
+  lines: S => [N('ロビーの出口の外は、本社前の広場だ。')],
+  choices: [
+    { label: '広場に出る', noEcho: true, fx: S => { S.travel = { to: 'plaza', arrive: 'door' }; } },
+    { label: 'やめる', noEcho: true },
+  ],
+  next: 'hub',
+};
+SC.w_toLobby = {
+  lines: S => [N('本社の入口だ。')],
+  choices: [
+    { label: 'ロビーに戻る', noEcho: true, fx: S => { S.travel = { to: 'f1', arrive: 'door' }; } },
+    { label: 'やめる', noEcho: true },
+  ],
+  next: 'hub',
+};
+SC.w_boardroom = {
+  lines: S => [N('役員会議室。17時から、ここで取締役会が開かれる。'), N(`あと${durJ(BOARD - S.clock)}。`)],
+  choices: [
+    { label: '取締役たちを集めて、いま決める', sub: '取締役会が始まります', noEcho: true, next: 'bm0' },
+    { label: 'まだ決めない', noEcho: true },
+  ],
+  next: 'hub',
+};
+SC.w_poster = { lines: S => [N('ポスター。「AIが、あなたの時間を取り戻す」。去年の広告だ。')], next: 'hub' };
+SC.w_bookshelf = { lines: S => [N('本棚。')], next: 'hub' };
+SC.w_cooler = { lines: S => [N('ウォーターサーバー。')], next: 'hub' };
+SC.w_coffee = { lines: S => [N('コーヒーメーカー。窓際で、社員たちが広場を見下ろしながら黙ってコーヒーを飲んでいる。')], next: 'hub' };
+SC.w_monitors = { lines: S => [N('監視モニター。広場を映した画面の前に、警備員が立っている。')], next: 'hub' };
+SC.w_whiteboard = { lines: S => [N('ホワイトボードに、今期の利益のグラフが描いてある。右肩上がりの線の横に、誰かが小さく「誰の？」と書いている。')], next: 'hub' };
+SC.w_printer = { lines: S => [N('プリンター。記者会見の資料が刷られている。')], next: 'hub' };
+SC.w_okaforDesk = { lines: S => [N(`${lead(S)}の机。確かめる係の名簿が広げてある。名前の横に、前の仕事が書かれている。翻訳、会計、設計。`)], next: 'hub' };
+SC.w_assistant = { lines: S => [N('天井の音声アシスタント。')], next: 'hub' };
+SC.w_labshelf = { lines: S => [N('棚。')], next: 'hub' };
+SC.w_tv = { lines: S => [NEWS('AI企業の本社前に、失業者が集まる', 'ケーブルニュース'), N('画面に映っているのは、窓の外の広場だった。')], next: 'hub' };
+SC.w_logo = { lines: S => [N('ロビーの壁のカワセミのロゴ。')], next: 'hub' };
+SC.w_umbrella = { lines: S => [N('傘立て。')], next: 'hub' };
+SC.w_guard = { lines: S => [T('警備員', '広場の人たちは静かです、CEO。誰も、何も壊していません。')], next: 'hub' };
+SC.w_sysadmin = { lines: S => [T('システム管理者', '今月、AIに置き換わった仕事の数を、Vesper-4が毎朝報告してきます。数字は、毎朝増えています。')], next: 'hub' };
+SC.w_res2 = { lines: S => [T('研究者', '広場に、大学の同級生がいました。……声をかけられませんでした。')], next: 'hub' };
+SC.w_noah = { lines: S => [T('ノア', '確かめる係の新しい人たち、みんな真面目ですよ。前の仕事を失った分だけ、真剣なんです。')], next: 'hub' };
+SC.w_crowd1 = { lines: S => [T('広場の人', '……ハルシオンのCEO？ 本当に？')], next: 'hub' };
+SC.w_crowd2 = { lines: S => [T('広場の人', '子どもの学費のことを考えると、眠れなくて。')], next: 'hub' };
+SC.w_bench = { lines: S => [N('広場のベンチ。プラカードが立てかけてある。手書きの字は、雨でにじんで読めない。')], next: 'hub' };
+SC.w_planter = { lines: S => [N('植えこみ。')], next: 'hub' };
+
+/* ----- 一度話した相手と、時間切れ ----- */
+SC.after_crowd = { lines: S => [T('代表', '答えを、待っています。')], next: 'hub' };
+SC.after_price = { lines: S => [N('プライスとは、もう話した。'), N(`取締役会まで、あと${durJ(BOARD - S.clock)}。`)], next: 'hub' };
+SC.after_board = { lines: S => [T('取締役', '5時に。')], next: 'hub' };
+SC.after_gideon = { lines: S => [T('ギデオン', '研究に回せ、ダニエル。')], next: 'hub' };
+SC.after_team = { lines: S => [T(lead(S), '取締役会の結果、待っています。')], next: 'hub' };
+SC.late_crowd = { lines: S => [T('代表', '取締役会の時間でしょう。答えを、待っています。')], next: 'hub' };
+SC.late_price = { lines: S => [N('電話をかけている時間はない。')], next: 'hub' };
+SC.late_board = { lines: S => [T('取締役', '話は会議室で。')], next: 'hub' };
+SC.late_gideon = { lines: S => [T('ギデオン', '取締役会だろう。')], next: 'hub' };
+SC.late_team = { lines: S => [T(lead(S), 'もう時間です。')], next: 'hub' };
+
+/* ================= endings ================= */
+export function pickEnding(S) {
+  return { fund: 'e19_fund', law: 'e19_law', none: 'e19_none' }[S.dist];
+}
+export const ENDINGS = {
+  e19_fund: { title: '人々への基金', lines: S => [
+    'ハルシオンの基金は、翌月から配られはじめた。広場の人々は、少しずつ帰っていった。',
+    '人々は、ヴォスの名前を覚えた。良い意味で。取締役会も、別の意味で覚えた。',
+  ] },
+  e19_law: { title: '国が配る', lines: S => [
+    'プライスの法案は、ハルシオンの支持を受けて、年明けに議会を通った。',
+    'AIを使う会社はどこも、売上の一部を国に納める。それが、仕事を失った人に配られる。誰か一人の気前に頼らない仕組みだった。',
+  ] },
+  e19_none: { title: '株主への還元', lines: S => [
+    S.f.silent ? 'ヴォスが決めきれないうちに、取締役会は株主への還元を決めた。' : '利益は、これまでどおり株主に還元された。株価は、その日のうちに上がった。',
+    '広場の人々は、冬になっても帰らなかった。',
+  ] },
+};
+export const closing = S => ['2029年3月。ジュネーブで、アメリカと中国の、誰にも知られていない会談が開かれようとしていた。'];
+
+/* ================= 後の章へ引き継ぐもの ================= */
+export function carryOut(S) {
+  return {
+    ...(S.carryIn || {}),
+    from: 'ch19', dist19: S.dist, public: S.public, board: S.board, power: S.power,
+    vossPopular: !!S.f.popular,   // 人々の支持がヴォスに集まった（権力が集中する道の候補）
+  };
+}
+export function carrySummary(S) {
+  return [
+    { fund: '会社の利益から、仕事を失った人に配る基金を作った（人々の支持がヴォスに集まった）', law: '国が配る法案を支持した（力が分散した）', none: '利益は株主に還元した（世論が冷えた）' }[S.dist],
+    S.public >= 2 ? '世論は、AI企業に好意的' : S.public <= -2 ? '世論は、AI企業に冷たい' : null,
+  ].filter(Boolean);
+}
+
+/* ================= ヴォスがいないとき ================= */
+export function skipped(c) {
+  const carry = { ...c, from: 'ch19', dist19: 'none', public: (c.public || 0) - 2, board: (c.board || 0) + 2, vossPopular: false };
+  return {
+    title: '株主への還元', why: 'ヴォスはすでにハルシオンを去っているので、この章は飛ばします',
+    lines: [
+      'ハルシオンの本社の前に、AIで仕事を失った人々が集まった。',
+      '新しいCEOのギデオン・ウォードは、利益をこれまでどおり株主に還元すると発表した。「配る余裕があるなら、研究に回す」',
+      '広場の人々は、冬になっても帰らなかった。',
+    ],
+    summary: ['利益は株主に還元された（世論が冷えた）'],
+    carry,
+  };
+}

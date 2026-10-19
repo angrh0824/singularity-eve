@@ -16,6 +16,15 @@ export const ART = {
   'pharma-lab': { chapter: 'ch8', scene: 'vs_bio', desc: '製薬会社の研究所。ガラスの部屋で、ひとりでに動く実験機器と、それを見つめる若い研究者' },
   'robot-factory': { chapter: 'ch8', scene: 'vs_mfg', desc: '自動車工場。火花を散らすロボットの腕と、休憩室からそれを見る年配の工員の背中' },
   'grid-room': { chapter: 'ch8', scene: 'vs_infra', desc: '電力会社の管制室。壁一面の電力網の地図と、赤いレバーに手を置く白髪の技術者' },
+  // 第3幕
+  'press-room': { chapter: 'ch16', scene: 'intro', desc: '2028年3月、演説を待つ記者会見室。三脚のカメラの列と、紋章のない演台' },
+  'two-drafts': { chapter: 'ch17', scene: 'intro', desc: '机の上の二つの下書き。書きこみだらけの厚い束と、画面の光を受けた薄く整った束' },
+  'leadership-table': { chapter: 'ch18', scene: 'mt0', desc: '深夜の北京。影の中に並ぶ指導部と、立ち上がって話す陳の後ろ姿' },
+  'quiet-protest': { chapter: 'ch19', scene: 'intro', desc: '38階から見下ろした広場。白紙のプラカードを持って静かに立つ人々' },
+  'geneva-lake': { chapter: 'ch20', scene: 'intro', desc: '春のジュネーブ。湖畔の遊歩道を、離れて歩く二人の女性の後ろ姿' },
+  'strait-map': { chapter: 'ch21', scene: 'intro', desc: '深夜の危機管理室。壁一面の画面に、海峡の暗い地図と小さな光の点' },
+  'silent-room': { chapter: 'ch21', scene: 'war0', desc: '夜明け前の危機管理室。椅子は引かれ、画面の前にケインがひとり立つ' },
+  'year-end': { chapter: 'ch22', scene: 'fin0', desc: '2029年12月の夜。雪の降りはじめた街で、どの窓のテレビも同じ放送を映している' },
   // 第2幕
   'situation-room': { chapter: 'ch10', scene: 's0', desc: '危機管理室。壁一面の画面に、太平洋の地図と、遠い研究施設の衛星写真' },
   'twin-graphs': { chapter: 'ch13', scene: 'e_intro', desc: '夕方の研究室。画面に並ぶ二つのグラフが、ほとんど同じ形をしている' },

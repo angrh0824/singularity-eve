@@ -840,3 +840,222 @@ export const FLOORS18 = {
     cams: [],
   },
 };
+
+// 第19章（2028年11月の午後）：本社と、本社前の広場。広場には、AIで仕事を失った人々が静かに立っている
+const PLAZA = {
+  name: '本社前の広場',
+  label: '本社前の広場',
+  style: 'plaza',
+  rows: [
+    '##############################',
+    '##############XX##############',
+    '#............................#',
+    '#..P......................P..#',
+    '#............................#',
+    '#.....=..............=.......#',
+    '#............................#',
+    '#............................#',
+    '#............................#',
+    '#..P......................P..#',
+    '#............................#',
+    '#............................#',
+    '#.....=..............=.......#',
+    '#............................#',
+    '#..P......................P..#',
+    '##############################',
+    '##############################',
+  ],
+  arrive: { door: { x: 14, y: 2, dir: 'down' } },
+  objects: [
+    { id: 'toLobby', x: 14, y: 1, w: 2 },
+    { id: 'bench', x: 6, y: 5 }, { id: 'bench', x: 21, y: 5 }, { id: 'bench', x: 6, y: 12 }, { id: 'bench', x: 21, y: 12 },
+    { id: 'planter', x: 3, y: 3 }, { id: 'planter', x: 26, y: 3 }, { id: 'planter', x: 3, y: 9 }, { id: 'planter', x: 26, y: 9 }, { id: 'planter', x: 3, y: 14 }, { id: 'planter', x: 26, y: 14 },
+  ],
+  npcs: [
+    { id: 'guard', x: 17, y: 2, dir: 'down', look: 'guard' },
+    { id: 'crowd', x: 14, y: 8, dir: 'up', look: 'protester' },
+    { id: 'crowd1', x: 9, y: 7, dir: 'up', look: 'res2' },
+    { id: 'crowd2', x: 19, y: 9, dir: 'up', look: 'acct' },
+    { id: 'crowd1', x: 11, y: 10, dir: 'up', look: 'analyst' },
+    { id: 'crowd2', x: 17, y: 6, dir: 'up', look: 'whitfield' },
+    { id: 'crowd1', x: 7, y: 9, dir: 'up', look: 'nkosi' },
+    { id: 'crowd2', x: 22, y: 7, dir: 'up', look: 'cos' },
+    { id: 'crowd1', x: 12, y: 8, dir: 'up', look: 'res1', when: S => S.laidOff },
+  ],
+  cams: [],
+};
+export const FLOORS19 = {
+  f38: { ...FLOORS12.f38 },
+  f22: FLOORS.f22,
+  f14: { ...FLOORS.f14, npcs: [{ id: 'gideon', x: 4, y: 2, dir: 'up', look: 'gideon' }, { id: 'res2', x: 23, y: 10, dir: 'up', look: 'res2' }] },
+  f9: FLOORS17.f9,
+  f1: { ...FLOORS.f1, label: '1階　ロビー（広場への出口）', objects: FLOORS.f1.objects.map(o => (o.id === 'toAnnex' ? { ...o, id: 'toPlaza' } : o)) },
+  plaza: PLAZA,
+};
+
+// 第20章（2029年3月、ジュネーブ）：湖のほとりのホテルと、湖畔の遊歩道。
+// gv：上は左からケインの部屋・廊下・陳の部屋、下はラウンジ。下の左の扉（XX）が大広間、右の扉が湖畔への出口
+const GV = {
+  name: 'ジュネーブ ホテル',
+  label: 'ホテル',
+  style: 'gv',
+  rows: [
+    '##############################',
+    '#WWWWWWWW#WWWWWWWWWW#WWWWWWWW#',
+    '#........#..........#........#',
+    '#.DD..==.#..........#.==..DD.#',
+    '#..C.....#..........#.....C..#',
+    '#........#..........#........#',
+    '#P......L#P........P#L......P#',
+    '####..####..........####..####',
+    '#............................#',
+    '#............................#',
+    '#............................#',
+    '#.==..==..............==..==.#',
+    '#............................#',
+    '#............................#',
+    '#P............KK............P#',
+    '#######XX############XX#######',
+    '##############################',
+  ],
+  arrive: { start: { x: 5, y: 5, dir: 'down' }, chenroom: { x: 24, y: 5, dir: 'down' }, lakeDoor: { x: 21, y: 14, dir: 'up' } },
+  objects: [
+    { id: 'kdesk', x: 2, y: 3, w: 2 },
+    { id: 'bed', x: 6, y: 3, w: 2 },
+    { id: 'bed', x: 22, y: 3, w: 2 },
+    { id: 'liphone', x: 26, y: 3, when: S => S.half === 'chen' },
+    { id: 'cdesk', x: 26, y: 3, when: S => S.half !== 'chen' },
+    { id: 'zmsg', x: 27, y: 3, when: S => S.half === 'chen' && !S.zhouGone },
+    { id: 'cdesk', x: 27, y: 3, when: S => !(S.half === 'chen' && !S.zhouGone) },
+    { id: 'shelf', x: 8, y: 6 },
+    { id: 'shelf', x: 21, y: 6 },
+    { id: 'bar', x: 14, y: 14, w: 2 },
+    { id: 'hallDoor', x: 7, y: 15, w: 2 },
+    { id: 'toLake', x: 21, y: 15, w: 2 },
+  ],
+  npcs: [
+    { id: 'neg', x: 5, y: 12, dir: 'up', look: 'diplomat', when: S => S.half === 'kane' },
+    { id: 'nkosi', x: 21, y: 8, dir: 'down', look: 'nkosi', when: S => S.half === 'kane' },
+    { id: 'cnaide2', x: 24, y: 8, dir: 'down', look: 'cndiplomat', when: S => S.half === 'kane' },
+    { id: 'cnaide', x: 24, y: 12, dir: 'up', look: 'cndiplomat', when: S => S.half === 'chen' },
+    { id: 'usaide', x: 5, y: 9, dir: 'down', look: 'diplomat', when: S => S.half === 'chen' },
+  ],
+  cams: [],
+};
+const LAKESIDE = {
+  name: 'ジュネーブ 湖畔',
+  label: '湖畔',
+  style: 'lake',
+  rows: [
+    '##############XX##############',
+    '#............................#',
+    '#..P.....P.....P.....P....P..#',
+    '#............................#',
+    '#....=.........=........=....#',
+    '#............................#',
+    '#............................#',
+    '#............................#',
+    '#~~~~~~~~~~~~~~~~~~~~~~~~~~~~#',
+    '#~~~~~~~~~~~~~~~~~~~~~~~~~~~~#',
+    '#~~~~~~~~~~~~~~~~~~~~~~~~~~~~#',
+    '#~~~~~~~~~~~~~~~~~~~~~~~~~~~~#',
+    '#~~~~~~~~~~~~~~~~~~~~~~~~~~~~#',
+    '#~~~~~~~~~~~~~~~~~~~~~~~~~~~~#',
+    '#~~~~~~~~~~~~~~~~~~~~~~~~~~~~#',
+    '##############################',
+    '##############################',
+  ],
+  arrive: { gate: { x: 14, y: 1, dir: 'down' } },
+  objects: [
+    { id: 'toHotel', x: 14, y: 0, w: 2 },
+    { id: 'lbench', x: 5, y: 4 }, { id: 'lbench', x: 15, y: 4 }, { id: 'lbench', x: 24, y: 4 },
+    { id: 'water', x: 1, y: 8, w: 28 },
+  ],
+  npcs: [
+    { id: 'chenwalk', x: 18, y: 6, dir: 'down', look: 'chen', when: S => S.half === 'kane' && S.chenPlays && !S.f.lakeMet },
+    { id: 'kanewalk', x: 15, y: 5, dir: 'down', look: 'kane', when: S => S.half === 'chen' && S.kanePlays && !S.f.lakeMet },
+  ],
+  cams: [],
+};
+export const FLOORS20 = { gv: GV, lake: LAKESIDE };
+
+// 第21章（2029年7月の深夜）：ホワイトハウスの危機管理室。西棟と同じ木の内装（ww）。窓はない。
+// 上は壁一面の画面と長い机、下は左から統合参謀本部の説明の席・大統領の席・通話室とンコシの席
+export const FLOORS21 = {
+  sit: {
+    name: 'ホワイトハウス 危機管理室',
+    label: '危機管理室',
+    style: 'ww',
+    rows: [
+      '##############################',
+      '##IIIIIIIIIIIIIIIIIIIIIIIIII##',
+      '#............................#',
+      '#....GGGGGGGGGGGGGGGGGGGG....#',
+      '#....GGGGGGGGGGGGGGGGGGGG....#',
+      '#............................#',
+      '#............................#',
+      '####..########..#######..#####',
+      '#........#..........#........#',
+      '#.GGGG...#..==..==..#.T....D.#',
+      '#........#..........#........#',
+      '#........#..........#........#',
+      '#P......L#P...D....P#L......P#',
+      '#........#..........#........#',
+      '#P......P#P........P#P......P#',
+      '##############################',
+      '##############################',
+    ],
+    arrive: { start: { x: 14, y: 6, dir: 'up' } },
+    objects: [
+      { id: 'screens', x: 2, y: 1, w: 26 },
+      { id: 'table', x: 5, y: 3, w: 20, h: 2 },
+      { id: 'jtable', x: 2, y: 9, w: 4 },
+      { id: 'bjphone', x: 22, y: 9, when: S => S.channel },
+      { id: 'bjphone2', x: 22, y: 9, when: S => !S.channel },
+      { id: 'ndesk', x: 27, y: 9 },
+      { id: 'pdesk', x: 14, y: 12 },
+      { id: 'shelf', x: 8, y: 12 },
+      { id: 'shelf', x: 21, y: 12 },
+    ],
+    npcs: [
+      { id: 'jcs', x: 5, y: 10, dir: 'up', look: 'officer' },
+      { id: 'pres', x: 14, y: 11, dir: 'down', look: 'president' },
+      { id: 'nkosi', x: 26, y: 10, dir: 'up', look: 'nkosi' },
+      { id: 'staff', x: 21, y: 5, dir: 'up', look: 'analyst' },
+    ],
+    cams: [],
+  },
+};
+
+// 第22章（2029年12月の午後）：ケインの西棟、陳の開発区、ヴォスの38階を順に使う
+export const FLOORS22 = {
+  ww: {
+    ...FLOORS10.ww,
+    npcs: [
+      { id: 'cos', x: 23, y: 5, dir: 'down', look: 'cos' },
+      { id: 'secdef', x: 19, y: 9, dir: 'left', look: 'secdef' },
+      { id: 'nkosi', x: 24, y: 13, dir: 'left', look: 'nkosi' },
+      { id: 'press1', x: 12, y: 13, dir: 'down', look: 'res1' },
+      { id: 'press2', x: 16, y: 13, dir: 'down', look: 'res2' },
+    ],
+  },
+  tn: {
+    ...FLOORS9.tn,
+    npcs: [
+      { id: 'liming', x: 24, y: 4, dir: 'down', look: 'liming' },
+      { id: 'zhoulan', x: 4, y: 13, dir: 'down', look: 'zhoulan', when: S => !S.zhouGone },
+      { id: 'labres', x: 7, y: 11, dir: 'down', look: 'cnres1' },
+      { id: 'diners', x: 13, y: 13, dir: 'up', look: 'cnres2' },
+      { id: 'diner2', x: 16, y: 13, dir: 'up', look: 'cnres1' },
+      { id: 'wanghao', x: 24, y: 13, dir: 'up', look: 'wanghao' },
+    ],
+  },
+  f38: {
+    ...FLOORS.f38,
+    npcs: [
+      { id: 'okafor', x: 24, y: 6, dir: 'left', look: 'okafor', when: S => !S.okaforGone },
+      { id: 'noah', x: 24, y: 6, dir: 'left', look: 'noah', when: S => S.okaforGone },
+      { id: 'gideon', x: 6, y: 8, dir: 'right', look: 'gideon' },
+    ],
+  },
+};

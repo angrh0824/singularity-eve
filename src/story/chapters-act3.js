@@ -5,7 +5,11 @@ import { LABELS } from './labels.js';
 import * as ch16 from './ch16.js';
 import * as ch17 from './ch17.js';
 import * as ch18 from './ch18.js';
-import { FLOORS16, FLOORS17, FLOORS18 } from '../game/maps.js';
+import * as ch19 from './ch19.js';
+import * as ch20 from './ch20.js';
+import * as ch21 from './ch21.js';
+import * as ch22 from './ch22.js';
+import { FLOORS16, FLOORS17, FLOORS18, FLOORS19, FLOORS20, FLOORS21, FLOORS22 } from '../game/maps.js';
 
 export const ACT3 = {
   ch16: {
@@ -129,6 +133,171 @@ export const ACT3 = {
     ambientFor: f => 'bj',
     sounds: {},
     sceneAmbient: { pro: 'bj', intro: 'bj' },
+    cinemaAmbient: 'committee',
+  },
+
+  ch19: {
+    id: 'ch19', no: 19, act: 3, title: '仕事が消える', pov: 'ヴォス', aiName: 'ヴェスパー　Vesper-4', mod: ch19,
+    date: '2028年11月8日 14:15　サンフランシスコ',
+    premise: 'AIで仕事を失った人々が、本社の前の広場に集まっている。午後5時の取締役会と記者会見で、AIがもたらした利益をどう分けるかを決める。',
+    SC: ch19.SC, ROWS: ch19.ROWS, NODES: ch19.NODES, groups: ch19.GROUPS,
+    fresh: carry => ch19.fresh(carry), absent: ch19.absent,
+    carryFrom: 'ch18',
+    resultLabel: c => ({ fund: '基金を作った', law: '国が配る法案を支持した', none: '株主に還元した' }[c.dist19]),
+    chartTitle: 'あなたの午後',
+    endParams: [['public', '世論', 'bi'], ['board', '取締役会の信頼', 'bi'], ['gideon', 'ギデオンの信頼', 'bi'], ['power', '権力の集中', 'bi', true]],
+    start: skip => (skip ? 'intro' : 'pro'),
+    startFloor: 'f38', startArrive: 'start',
+    floors: FLOORS19,
+    main: {
+      crowd: { key: 'crowd', cost: 60, scene: 'pt1', who: 'crowd' },
+      desk: { key: 'price', cost: 30, scene: 'pr1', who: 'price' },
+      lowe: { key: 'board', cost: 30, scene: 'bd1', who: 'board' },
+      gideon: { key: 'gideon', cost: 20, scene: 'gd1', who: 'gideon' },
+      okafor: { key: 'team', cost: 20, scene: 'ok1', who: 'team' },
+      noah: { key: 'team', cost: 20, scene: 'ok1', who: 'team' },
+    },
+    labels: { ...LABELS, desk: 'プライスに電話する', boardroom: '会議室に入る', toPlaza: '広場へ出る', toLobby: 'ロビーへ戻る', bench: 'ベンチ', planter: '植えこみ' },
+    deadline: ch19.BOARD,
+    route(S) {
+      if (S.pend) { S.clock += S.pend; S.pend = 0; }
+      if (S.clock >= ch19.BOARD) return 'w_deadline';
+      return null;
+    },
+    time: {
+      from: ch19.START, to: ch19.BOARD,
+      marks: [{ t: ch19.START, label: '14:15' }, { t: ch19.BOARD, label: '17:00 取締役会' }],
+      left: S => (S.clock < ch19.BOARD ? `取締役会まで ${dur(ch19.BOARD - S.clock)}` : '取締役会'),
+      band: () => null,
+    },
+    light: 'day',
+    ambientFor: f => ({ f38: 'f38day', f14: 'f14day', f1: 'f1day', plaza: 'f1day' }[f] || f),
+    sounds: {},
+    sceneAmbient: { pro: 'f38day', intro: 'f38day', bm1: 'f1day' },
+    cinemaAmbient: 'committee',
+  },
+  ch20: {
+    id: 'ch20', no: 20, act: 3, title: 'ジュネーブ', pov: 'ケイン', look: 'kane', mod: ch20,
+    povFor: ch20.povFor, lookFor: ch20.lookFor,
+    date: '2029年3月12日 15:30　ジュネーブ',
+    premise: 'アメリカと中国の、誰にも知られていない会談。1日目はケイン、2日目は陳として動く。2日目の夜、互いの研究所に相手の国の検査役を受け入れるかを、二人が順に答える。',
+    SC: ch20.SC, ROWS: ch20.ROWS, NODES: ch20.NODES, groups: ch20.GROUPS,
+    fresh: carry => ch20.fresh(carry), absent: ch20.absent,
+    carryFrom: 'ch19',
+    resultLabel: c => ({ agreed: '検証に合意した', partial: '片側だけが受け入れた', broken: '決裂した', none: '会談は見送られた' }[c.geneva]),
+    chartTitle: 'ジュネーブの二日間',
+    endParams: [['kanePC', 'ケインの持ち点', 'ev'], ['chenLi', '李明の信頼', 'bi'], ['tension', '米中の緊張', 'aw', true]],
+    start: skip => (skip ? 'intro' : 'pro'),
+    startFloor: 'gv', startArrive: 'start',
+    floors: FLOORS20,
+    main: {
+      neg: { key: 'neg', cost: 40, scene: 'ng1', who: 'neg' },
+      nkosi: { key: 'nkosi', cost: 30, scene: 'nk1', who: 'nkosi' },
+      chenwalk: { key: 'lake', cost: 45, scene: 'lk1', who: 'lake' },
+      kanewalk: { key: 'lake', cost: 45, scene: 'lk2', who: 'lake' },
+      liphone: { key: 'liphone', cost: 30, scene: 'lp1', who: 'liphone' },
+      cnaide: { key: 'cnaide', cost: 20, scene: 'ca1', who: 'cnaide' },
+      zmsg: { key: 'zmsg', cost: 20, scene: 'zm1', who: 'zmsg' },
+    },
+    labels: { ...LABELS, kdesk: '机を見る', cdesk: '机を見る', bed: 'ベッド', liphone: '李明に電話する', zmsg: '端末を見る', shelf: '棚を見る', bar: 'バー', hallDoor: '大広間の扉', toLake: '湖畔へ', toHotel: 'ホテルへ戻る', lbench: 'ベンチ', water: '湖を見る', chenwalk: '話しかける', kanewalk: '話しかける' },
+    deadline: ch20.HALF_END,
+    route(S) {
+      if (S.pend) { S.clock += S.pend; S.pend = 0; }
+      if (S.clock >= ch20.HALF_END) return S.half === 'kane' ? 'sw0' : 'w_deadline';
+      return null;
+    },
+    time: {
+      from: ch20.START, to: ch20.HALF_END,
+      marks: [{ t: ch20.START, label: '15:30' }, { t: ch20.HALF_END, label: '17:30 その日の終わり' }],
+      left: S => `${S.day}日目　${S.clock < ch20.HALF_END ? `あと ${dur(ch20.HALF_END - S.clock)}` : '夜'}${S.half === 'kane' ? `　持ち点 ${S.kanePC}` : ''}`,
+      band: () => null,
+    },
+    light: 'day',
+    ambientFor: f => ({ gv: 'f38day', lake: 'whroof' }[f] || f),
+    sounds: {},
+    sceneAmbient: { pro: 'f38day', intro: 'f38day', sw0: 'f38', sw1: 'f38day' },
+    cinemaAmbient: 'committee',
+  },
+  ch21: {
+    id: 'ch21', no: 21, act: 3, title: '海峡', pov: 'ケイン', look: 'kane', mod: ch21,
+    date: '2029年7月19日 1:30　ワシントン',
+    premise: '半導体の工場が集まる海峡で、米中の軍事的な緊張が高まっている。深夜の危機管理室。午前3時、大統領に進言する。緩めるか、押し返すか。',
+    SC: ch21.SC, ROWS: ch21.ROWS, NODES: ch21.NODES, groups: ch21.GROUPS,
+    fresh: carry => ch21.fresh(carry), absent: ch21.absent,
+    carryFrom: 'ch20',
+    resultLabel: c => (c.war ? '戦争が始まった' : { ease: '同時に引いた', push: '押し返した', mil: '軍に任せた' }[c.advice21]),
+    chartTitle: 'あなたの夜',
+    endParams: [['kanePC', '政治的な持ち点', 'ev'], ['tension', '米中の緊張', 'aw', true]],
+    start: skip => (skip ? 'intro' : 'pro'),
+    startFloor: 'sit', startArrive: 'start',
+    floors: FLOORS21,
+    main: {
+      jcs: { key: 'jcs', cost: 30, scene: 'jc1', who: 'jcs' },
+      bjphone: { key: 'bjphone', cost: 30, scene: 'bj1', who: 'bjphone' },
+      nkosi: { key: 'nkosi', cost: 20, scene: 'nk1', who: 'nkosi' },
+      pres: { key: 'pres', cost: 20, scene: 'ps1', who: 'pres' },
+    },
+    labels: { ...LABELS, screens: '画面を見る', table: '長い机', jtable: '机を見る', bjphone: '北京に電話する（持ち点 −1）', bjphone2: '電話', ndesk: '机を見る', pdesk: '机を見る', shelf: '棚を見る' },
+    deadline: ch21.DECIDE,
+    route(S) {
+      if (S.pend) { S.clock += S.pend; S.pend = 0; }
+      if (S.clock >= ch21.DECIDE) return 'w_deadline';
+      return null;
+    },
+    time: {
+      from: ch21.START, to: 28 * 60,
+      marks: [{ t: ch21.START, label: '1:30' }, { t: ch21.DECIDE, label: '3:00 進言' }, { t: 28 * 60, label: '4:00 命令' }],
+      left: S => `${S.clock < ch21.DECIDE ? `進言まで ${dur(ch21.DECIDE - S.clock)}` : '進言'}　持ち点 ${S.kanePC}`,
+      band: () => null,
+    },
+    light: 'night', weather: 'clear',
+    ambientFor: f => 'committee',
+    sounds: {},
+    sceneAmbient: { pro: 'committee', intro: 'committee' },
+    cinemaAmbient: 'committee',
+  },
+  ch22: {
+    id: 'ch22', no: 22, act: 3, title: '2029年の岐路', pov: 'ケイン', look: 'kane', mod: ch22,
+    povFor: ch22.povFor, lookFor: ch22.lookFor, aiNameFor: ch22.aiNameFor,
+    date: '2029年12月11日 15:00　ワシントン／開発区／サンフランシスコ',
+    premise: '超知能が目前に迫った12月。ケイン、陳、ヴォスの3人を順に動かし、それぞれの持ち場で決める。3人の決定が重なって、2030年からの5つの道のどれに進むかが決まる。',
+    SC: ch22.SC, ROWS: ch22.ROWS, NODES: ch22.NODES, groups: ch22.GROUPS,
+    fresh: carry => ch22.fresh(carry), absent: ch22.absent,
+    carryFrom: 'ch21',
+    resultLabel: c => (c.plan ? { S: 'Plan S　大停止', A: 'Plan A　2040年の引き渡し', B: 'Plan B　アメリカの世紀', C: 'Plan C　薄氷の安全', D: 'Plan D　競争は続く' }[c.plan] : '岐路は来なかった'),
+    chartTitle: '3人の午後',
+    endParams: [['kanePC', 'ケインの持ち点', 'ev'], ['chenLi', '李明の信頼', 'bi'], ['board', '取締役会の信頼', 'bi']],
+    afterText: 'つづく：第4幕「変容」（準備中）',
+    start: skip => (skip ? 'intro' : 'pro'),
+    startFloor: 'ww', startArrive: 'start',
+    floors: FLOORS22,
+    main: {
+      nkosi: { key: 'knk', cost: 50, scene: 'k_nk', who: 'knk' },
+      secdef: { key: 'kdef', cost: 45, scene: 'k_def', who: 'kdef' },
+      zhoulan: { key: 'czhou', cost: 50, scene: 'c_zhou', who: 'czhou' },
+      wanghao: { key: 'cwang', cost: 45, scene: 'c_wang', who: 'cwang' },
+      liming: { key: 'cli', cost: 45, scene: 'c_li', who: 'cli' },
+      okafor: { key: 'voka', cost: 50, scene: 'v_oka', who: 'voka' },
+      noah: { key: 'voka', cost: 50, scene: 'v_oka', who: 'voka' },
+      gideon: { key: 'vgid', cost: 45, scene: 'v_gid', who: 'vgid' },
+    },
+    labels: { ...LABELS, kdesk: '机（いま決める）', cdesk: '机（いま決める）', desk: '机（いま決める）', eeob: '向かいのビルへ', sitroom: '危機管理室への階段', rtable: '机を見る', cosdesk: '机を見る', btable: '机を見る', bscreen: '画面を見る', ndesk: '机を見る', shelf: '棚を見る', stairs: '屋上への階段', xuanniao: '玄鳥の端末', ldesk: '机を見る', zbench: '実験台を見る', canteen: '配膳台', servers: 'サーバーを見る', boardroom: '会議室' },
+    deadline: ch22.END,
+    route(S) {
+      if (S.pend) { S.clock += S.pend; S.pend = 0; }
+      if (S.clock >= ch22.END) return 'w_deadline';
+      return null;
+    },
+    time: {
+      from: ch22.START, to: ch22.END,
+      marks: [{ t: ch22.START, label: '15:00' }, { t: ch22.END, label: '16:30 決定' }],
+      left: S => `${S.clock < ch22.END ? `決定まで ${dur(ch22.END - S.clock)}` : '決定'}${S.seg === 'kane' ? `　持ち点 ${S.kanePC}` : ''}`,
+      band: () => null,
+    },
+    light: 'day', weather: 'clear',
+    ambientFor: f => ({ ww: 'f38day', tn: 'tn', f38: 'f38day' }[f] || f),
+    sounds: {},
+    sceneAmbient: { pro: 'committee', intro: 'committee', seg_kane: 'f38day', seg_chen: 'tn', seg_voss: 'f38day' },
     cinemaAmbient: 'committee',
   },
 };

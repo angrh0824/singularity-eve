@@ -33,6 +33,8 @@ const CEILING = {
   annex: { color: 0xffd59a, scale: 1.7, alpha: 0.32, flicker: true, at: [{ x: 12, y: 7 }, { x: 5, y: 3 }, { x: 22, y: 11 }, { x: 6, y: 13 }] },
   tn: { color: 0xdfe8f0, scale: 1.3, alpha: 0.1, at: [{ x: 5, y: 8 }, { x: 14, y: 8 }, { x: 24, y: 8 }] },
   tnroof: { color: 0xf1c27a, scale: 1.6, alpha: 0.22, at: [{ x: 2, y: 2 }, { x: 27, y: 2 }, { x: 2, y: 14 }, { x: 27, y: 14 }, { x: 14, y: 8 }] },
+  // 危機管理室など、西棟の夜：机の上の明かり
+  ww: { color: 0xf1d3a0, scale: 1.4, alpha: 0.14, at: [{ x: 9, y: 3 }, { x: 20, y: 3 }, { x: 4, y: 9 }, { x: 14, y: 10 }, { x: 25, y: 9 }] },
   bj: { color: 0xf1e2c0, scale: 1.3, alpha: 0.11, at: [{ x: 5, y: 8 }, { x: 14, y: 8 }, { x: 24, y: 8 }, { x: 14, y: 4 }] },
   // 発表会場：壇の上のスポットライトと、客席の薄い明かり
   hall: { color: 0xf3ecd8, scale: 2.2, alpha: 0.3, at: [{ x: 10, y: 3 }, { x: 15, y: 3 }, { x: 20, y: 3 }, { x: 6, y: 13 }, { x: 23, y: 13 }] },

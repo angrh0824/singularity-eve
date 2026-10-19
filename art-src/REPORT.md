@@ -138,3 +138,116 @@
 - **使った指示文**: 「うまくいかないとき」の言葉を足した（`Faces in deep shadow, seen from a distance.` を末尾に追加、`committee-annex-1.png` と同一）
 - **作り直した回数**: 2回（1回目の再生成でドアに「ROOM B-4」という文字が入ったため破棄し、2回目で文字なしのものを採用）
 - **気になった点**: 手前左の主人公の肩ごしに机の奥の議長を見る構図で、右側にドアとスマホ箱があります。文字・ロゴ・窓はありませんが、裸電球のすぐ後ろの天井に消灯/薄暗い蛍光灯パネルのような枠が描かれています。3枚の中では `committee-annex-1.png` または `committee-annex-2.png` が特に雰囲気に合っています。
+
+---
+
+## 追記：場面6（snow-zone）〜 場面10（twin-graphs）
+
+- **作業した日**: 2026-10-19
+- **画像の生成に使った道具とモデルの名前**:
+  - エージェントモデル: Gemini 4 Argon (Medium)
+  - 画像生成サブエージェント / ツール: `image-generator` / `generate_image`（画像生成バックエンドモデル: `gemini-3.1-flash-image` / Google Imagen 3）
+- **上限で止まった状況（どこまで作ったか）**:
+  - 未着手の場面6（`snow-zone`）から順に生成を進め、場面6（3枚）・場面7（`situation-room`、3枚）・場面8（`research-floor`、3枚）・場面9（`audit-graph`、3枚）・場面10（`twin-graphs`、1枚目 `twin-graphs-1.png`）までの **計13枚** を作り直しなし（0回）で生成したところで、モデルの利用上限（`429 RESOURCE_EXHAUSTED`、リセットまで約4時間54分）に達したため停止しました。
+  - 次回は場面10の残り2枚（`twin-graphs-2.png`、`twin-graphs-3.png`）および場面11（`dawn-highway`）以降から再開します。
+
+---
+
+### 6. snow-zone（第9章：雪の夜の開発区。窓がひとつだけ灯る研究棟）
+
+#### `snow-zone-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A wide establishing shot of a vast state technology development zone in northern China on a snowy night in February 2027. In the distance, the cooling towers of a power plant rise into low clouds, small red aviation lights blinking on top, steam drifting. In the foreground stands a plain concrete research building, many floors high; every window is dark except one on the top floor, glowing a pale warm light. Snow falls steadily and covers the empty roads and rooftops. No people. Quiet, cold, lonely mood. Cinematic photorealistic film still, deep navy and slate-gray shadows, a single warm window light, cold blue snow light, subtle film grain, shallow depth of field, 16:9 widescreen. No text, no letters, no signs, no logos, no flags, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。構図（雪の夜の開発区、遠くに発電所の冷却塔と赤い航空灯・蒸気、手前のコンクリート研究棟の最上階にひとつだけ灯る暖かい窓、無人）、16:9比率、文字・看板・ロゴ・旗なし、すべて問題ありません。
+
+#### `snow-zone-2.png`
+- **使った指示文**: そのまま（`snow-zone-1.png` と同一）
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。構図・16:9比率・文字なし・人物なしすべて問題ありません（手前右下の別棟の壁面に街灯の明かりが当たっています）。
+
+#### `snow-zone-3.png`
+- **使った指示文**: そのまま（`snow-zone-1.png` と同一）
+- **作り直した回数**: 0回
+- **気になった点**: 正面からの非常に印象的な構図で文字・看板もありませんが、唯一灯っている最上階の窓の中に小さな人影（シルエット）が1人見えています。完全無人をご希望の場合は `snow-zone-1.png` または `snow-zone-2.png` が適しています。
+
+---
+
+### 7. situation-room（第10章：危機管理室。壁一面の画面と、その前に立つ議長）
+
+#### `situation-room-1.png`
+- **使った指示文**: そのまま
+  ```text
+  Inside a windowless, wood-paneled secure conference room in Washington, late afternoon in March 2027. A long dark table with leather chairs; around it sit several senior officials in dark suits, their faces in shadow or turned toward the screens. One whole wall is covered by large screens: a map of the Pacific Ocean, and a blurred, grainy satellite photograph of a distant industrial complex. In the foreground, seen from behind, stands a white American woman in her fifties with shoulder-length ash-blonde hair streaked with silver, in a dark navy suit, very upright, facing the screens. Tense, quiet mood; the room is lit mainly by the cold blue glow of the screens and a few warm desk lamps. Cinematic photorealistic film still, deep navy shadows, warm amber lamp highlights, cold cyan-blue screen light, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no seals, no emblems, no flags, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。木の壁の窓のない会議室、左画面に太平洋の地図・右画面に工業施設の粗い衛星写真、手前中央に後ろ向きで立つケイン議長、両脇の暗いスーツの高官たち、国章・紋章・旗・文字なし、すべて指示どおりです。
+
+#### `situation-room-2.png`
+- **使った指示文**: そのまま（`situation-room-1.png` と同一）
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。2面の大型スクリーン（太平洋の地図と工業施設の衛星写真）と中央のケイン議長の後ろ姿、机上の暖かいランプと青い画面光の対比が綺麗に出ています。右奥の女性高官の顔がややこちらを向いていますが、小さくぼけています。
+
+#### `situation-room-3.png`
+- **使った指示文**: そのまま（`situation-room-1.png` と同一）
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。手前左にケイン議長の後ろ姿、奥の壁一面に太平洋の地図と衛星写真、高官たちは全員画面側を向いており、文字・紋章・旗も一切ありません。
+
+---
+
+### 8. research-floor（第11章：昼の研究フロア。手を止めた研究者たち）
+
+#### `research-floor-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A bright open-plan AI research floor on the 14th floor of a San Francisco tech company, on a summer afternoon in July 2027. Warm sunlight pours through tall windows across long rows of desks. On every monitor, lines of code scroll by too fast to read. The human researchers sit still at their desks: hands resting away from their keyboards, some leaning back in their chairs, some staring at the screens, one looking out of the window. On the far wall, a large display shows a single graph line climbing almost straight up, with no numbers or labels. A quiet, strange stillness. Faces are small or turned away. Cinematic photorealistic film still, soft natural daylight, gentle warm highlights, cool blue screen glow, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no letters, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 構図（高い窓から差す夏の午後の光、読めないコードが流れるモニター群、キーボードから手を離して背もたれに寄りかかる研究者たち、奥の壁の数字のない急上昇グラフ）は非常に良好です。左奥の通路の天井近くに小さくぼやけた緑色の非常口表示のような光があります（文字は潰れて読めません）。
+
+#### `research-floor-2.png`
+- **使った指示文**: そのまま（`research-floor-1.png` と同一）
+- **作り直した回数**: 0回
+- **気になった点**: 窓の外を見つめる研究者や手を離して画面を見つめる研究者、右上の壁の数字・ラベルなしの急上昇グラフ、読めないコード画面など構図は非常に良好ですが、中景右寄りの男性研究者の顔がやや正面〜斜め向きで描かれています。
+
+#### `research-floor-3.png`
+- **使った指示文**: そのまま（`research-floor-1.png` と同一）
+- **作り直した回数**: 0回
+- **気になった点**: 広い研究フロア全体の俯瞰と大きな青い急上昇グラフが印象的ですが、手前左端の1名だけキーボードの上に手を置いているように見えます。3枚の中では `research-floor-1.png` または `research-floor-2.png` が特に場面描写に合っています。
+
+---
+
+### 9. audit-graph（第12章：安全性ラボ。ひとかたまりだけ沈んだグラフ）
+
+#### `audit-graph-1.png`
+- **使った指示文**: そのまま
+  ```text
+  Inside a modern AI safety lab on a September afternoon in 2027, soft daylight through the windows. A large wall screen shows a scatter plot of hundreds of small dots: almost all of them cluster high near the top, but one separate cluster, colored warm orange, sits far below the rest, sunk near the bottom. In front of the screen, seen from behind, stands a Nigerian-American woman in her late thirties with natural black hair in a high puff, a light gray shirt and a blue ID lanyard, arms folded, studying the low cluster. Lab benches with stacked hard drives and laptops. Calm but uneasy mood. Cinematic photorealistic film still, soft natural daylight, cool blue screen light, one warm orange accent, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no numbers, no axis labels, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 散布図（上部の青い点群と、下部に沈んだオレンジ色の点群、文字・数字・軸ラベルなし）と腕を組んで後ろ向きに立つオカフォー（高いパフの黒髪・薄灰色のシャツ・青いストラップ）、机上のHDDの束とノートPCの構図は非常に良好です。ただし左側の外部モニター背面に小さく丸いメーカーロゴ風の印が見えるため、ロゴが一切ない `audit-graph-2.png` または `audit-graph-3.png` を推奨します。
+
+#### `audit-graph-2.png`
+- **使った指示文**: そのまま（`audit-graph-1.png` と同一）
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。暗い紺色の画面に浮かぶ上部の点群と下部オレンジの点群の対比、後ろ向きのオカフォー、積まれたHDDとノートPC、文字・数字・ロゴなし、すべて完璧です。
+
+#### `audit-graph-3.png`
+- **使った指示文**: そのまま（`audit-graph-1.png` と同一）
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。壁の大型スクリーンと後ろ向きのオカフォー、両脇の実験机・HDD・ノートPC、文字・数字・ロゴなし、すべて良好です。
+
+---
+
+### 10. twin-graphs（第13章：夕方の研究室。そっくりな二つのグラフ）
+
+#### `twin-graphs-1.png`
+- **使った指示文**: そのまま
+  ```text
+  Inside a research lab in a technology development zone in northern China, at dusk in late September 2027. Two large monitors stand side by side on a desk; each shows a line chart, and the two charts have almost exactly the same shape: high and steady, except for one section that drops sharply low. Between the monitors, seen from behind and slightly to the side, stands a Chinese woman in her thirties with long black hair tied back, wearing a white lab coat, one hand on the desk. Through the window behind the monitors, the last orange light of the evening outlines distant power-plant cooling towers. Quiet, uneasy mood. Cinematic photorealistic film still, deep slate-blue shadows, warm orange dusk light, cold cyan-blue screen light, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no numbers, no labels, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。並んだ2台のモニターに描かれたほぼ同じ形の折れ線グラフ（高く安定した線が1か所で鋭く落ち込む、文字・数字・ラベルなし）、白衣を着て机に片手を置く周蘭の斜め後ろ姿（顔は見えない）、窓の外の夕焼けと冷却塔のシルエットまで指示どおりに再現されています。
+- **未作成の候補**: `twin-graphs-2.png`、`twin-graphs-3.png` はクォータ上限到達のため次回作成します。

@@ -194,6 +194,7 @@ CHAPTERS.ch15 = {
   SC: ch15.SC, ROWS: ch15.ROWS, NODES: ch15.NODES, groups: ch15.GROUPS,
   fresh: carry => ch15.fresh(carry),
   carryFrom: 'ch14',
+  resultLabel: c => ({ e15_pause: '全面停止', e15_md: 'メリディアンの朝', e15_watch: '監視つきの競争', e15_race: '止まらない競争', e15_nation: '国家プロジェクト', e15_mutual: '同時停止' }[c.ending15] || '第2幕の終わり'),
   start: skip => (skip ? 'c_intro' : 'c_pro'),
   startFloor: 'f38', startArrive: 'kane',
   floors: FLOORS15,

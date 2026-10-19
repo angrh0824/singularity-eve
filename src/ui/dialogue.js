@@ -226,9 +226,10 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
       box.append(b);
     });
     shown = vis;
-    if (sc.timer && store.timers !== false && onTimeout) {
+    const tsec = typeof sc.timer === 'function' ? sc.timer(S) : sc.timer;   // 制限時間は、場面の状態で変えられる
+    if (tsec && store.timers !== false && onTimeout) {
       const at = cur;
-      startTimer(sc.timer, () => { if (cur === at && choicesUp) pick(onTimeout); });
+      startTimer(tsec, () => { if (cur === at && choicesUp) pick(onTimeout); });
     }
   }
 

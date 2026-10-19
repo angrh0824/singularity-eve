@@ -532,6 +532,7 @@ export const LOOKS = {
   officer: { h: '#2a1d14', s: '#c58c63', e: '#1a1410', t: '#2a3a5a', a: '#c9b458', b: '#1a2234', f: '#0e0f12', style: 'short' },  // 国防総省の担当者
   commerce: { h: '#4a3a2a', s: '#ecc9ad', e: '#1a1410', t: '#5a4a6b', a: '#dfe3ea', b: '#2b3140', f: '#0e0f12', style: 'long' },  // 商務省の担当者
   secdef: { h: '#b8b8b8', s: '#e2b896', e: '#1a1410', t: '#232b38', a: '#c9b458', b: '#232b38', f: '#0e0f12', style: 'short' },   // 国防長官
+  president: { h: '#d0ccc4', s: '#ecc9ad', e: '#1a1410', t: '#1d2433', a: '#b83a3a', b: '#1d2433', f: '#0e0f12', style: 'short' }, // 大統領
   elder: { h: '#e0e0e0', s: '#d9b08a', e: '#120c08', t: '#3a3a3a', a: '#dfe3ea', b: '#3a3a3a', f: '#0e0f12', style: 'short' },     // 引退した党の長老
   protester: { h: '#4a2a1a', s: '#c58c63', e: '#1a1410', t: '#7a3b3b', a: '#e8e4da', b: '#2b3140', f: '#0e0f12', style: 'long' }, // 抗議の人々
   diplomat: { h: '#3a2a20', s: '#e8c3a6', e: '#1a1410', t: '#2a3a4a', a: '#c9cfd8', b: '#2a3a4a', f: '#0e0f12', style: 'short' },  // 国務省の交渉官

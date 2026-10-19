@@ -46,6 +46,14 @@
 | 19 | pharma-lab | 第8章 | 製薬会社の研究所。ひとりでに動く実験機器 | 未着手 |
 | 20 | robot-factory | 第8章 | 自動車工場。火花を散らすロボットの腕 | 未着手 |
 | 21 | grid-room | 第8章 | 電力会社の管制室。赤いレバーに置かれた手 | 未着手 |
+| 22 | press-room | 第16章 | 演説を待つ記者会見室 | 未着手 |
+| 23 | two-drafts | 第17章 | 机の上の二つの下書き | 未着手 |
+| 24 | leadership-table | 第18章 | 影の中の指導部と、話す陳の後ろ姿 | 未着手 |
+| 25 | quiet-protest | 第19章 | 38階から見下ろす、静かな広場の人々 | 未着手 |
+| 26 | geneva-lake | 第20章 | 春の湖畔を、離れて歩く二人 | 未着手 |
+| 27 | strait-map | 第21章 | 危機管理室の、海峡の暗い地図 | 未着手 |
+| 28 | silent-room | 第21章 | 夜明け前の危機管理室に、ひとり立つケイン | 未着手 |
+| 29 | year-end | 第22章 | 雪の降りはじめた年末の街と、窓のテレビ | 未着手 |
 
 保存するファイル名は `<キー>-1.png`、`<キー>-2.png`、`<キー>-3.png`。
 
@@ -239,6 +247,86 @@ A power-grid control room in December 2026. One whole wall is a huge illuminated
 ```
 
 うまくいかないとき：地図に文字や数字が出たら `The map has no text or numbers, only lines and lights.`。レバーが赤くなければ `The lever is painted bright red.`
+
+### 22. press-room（第16章）
+
+構図：2028年3月の夕方、ワシントンの政府の建物の記者会見室。空いた椅子の列、紋章のない演台、後ろに三脚のテレビカメラが並ぶ。床にケーブル。記者が数人、小さく、ぼやけて待っている。大きな演説の前の空気。
+
+```text
+The press briefing room of a government building in Washington, late afternoon in March 2028. Rows of empty chairs face a plain wooden podium with no emblem; at the back, television cameras on tripods stand in a line, and cables run across the floor. A few reporters wait, small and blurred in the background. The quiet anticipation before a major national address. Cinematic photorealistic film still, warm amber light, deep navy shadows, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no seals, no emblems, no flags, no logos, no watermark.
+```
+
+うまくいかないとき：紋章や旗が出たら `Remove any seal, emblem or flag.`。人が大きすぎたら `People are small and out of focus.`
+
+### 23. two-drafts（第17章）
+
+構図：2028年6月の夕方、38階の机の上。二つの下書きが並ぶ。左は、赤い書きこみと色とりどりの付箋でいっぱいの、厚くて乱れた紙の束。右は、近くの画面の冷たい光を受けた、薄くてきちんと整った一束。そのあいだに、男の手（ヴォス。紺の上着の袖）が置かれている。
+
+```text
+A desk on the 38th floor of a San Francisco office tower at golden hour in June 2028. Two drafts lie side by side. On the left, a thick, messy stack of printed pages covered in red handwritten corrections and colorful sticky notes. On the right, a single thin, perfectly neat stack of pages, lit by the cold blue glow of a nearby screen. Between them rests a man's hand, the sleeve of a charcoal-navy jacket visible. Quiet, uneasy mood of an important choice. Cinematic photorealistic film still, warm golden window light on the left, cold cyan-blue screen light on the right, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no letters, no logos, no watermark.
+```
+
+うまくいかないとき：紙の字が読めたら `All writing on the pages is blurred and unreadable.`
+
+### 24. leadership-table（第18章）
+
+構図：2028年9月の深夜、北京の格式ある建物の長い会議机。向こう側に年配の高官たちが並ぶが、顔は深い影の中で、机の明かりに手と茶碗だけが照らされている。手前に、立ち上がって話す陳静の後ろ姿。
+
+```text
+A long meeting table in a formal government building in Beijing, late at night in September 2028. A row of older officials sits along the far side; their faces are lost in deep shadow, and only their hands and porcelain tea cups are lit by small desk lamps. In the foreground, seen from behind, a Chinese woman in her mid-forties with a chin-length straight black bob, wearing a charcoal gray suit and a deep red silk scarf, stands to speak. Tense, solemn mood. Cinematic photorealistic film still, deep navy and black shadows, warm amber lamp light, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no flags, no emblems, no portraits, no logos, no watermark.
+```
+
+うまくいかないとき：旗や紋章、肖像画が出たら `Remove any flag, emblem or portrait from the walls.`。顔がはっきりしたら `All faces in deep shadow.`
+
+### 25. quiet-protest（第19章）
+
+構図：2028年11月の曇った午後。ガラスの高層ビルの38階から真下の広場を見下ろす。何百人もの人が、手作りの白紙のプラカードを持って静かに立っている。叫ぶ人も、争う人もいない。窓ガラスに、男の姿がうっすら映る。
+
+```text
+Seen from the 38th floor of a glass office tower in San Francisco, looking almost straight down at the plaza below on a gray, overcast November afternoon in 2028. Hundreds of people stand quietly in the plaza, many holding blank handmade signs. Nobody is shouting, nobody is pushing; it is calm and peaceful, a silent gathering. The faint reflection of a man in a dark jacket appears in the window glass. Somber, thoughtful mood. Cinematic photorealistic film still, soft gray daylight, muted colors, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no writing on the signs, no logos, no watermark.
+```
+
+うまくいかないとき：プラカードに文字が出たら `All signs are completely blank.`。争う様子が出たら `Everyone is standing still and calm.`
+
+### 26. geneva-lake（第20章）
+
+構図：2029年3月の春の午後、ジュネーブの古い湖畔のホテルのそば。静かな湖に沿った遊歩道、芽吹きはじめた木々、遠くに雪をかぶった山。二人の女性が離れて歩いている（小さく、後ろ姿）。ひとりは肩までの灰色がかった金髪に紺のコート（ケイン）、もうひとりはあご丈の黒いボブに深い赤のスカーフ（陳）。
+
+```text
+A quiet promenade along a calm lake beside an old hotel in Geneva on a spring afternoon in March 2029. Bare trees are just beginning to bud; snow-capped mountains rise in the far distance across the water. Two women walk separately along the promenade, a few steps apart, small in the frame and seen from behind: one, a white American woman with shoulder-length ash-blonde hair streaked with silver, in a dark navy coat; the other, a Chinese woman with a chin-length straight black bob and a deep red silk scarf. Calm, cautious mood. Cinematic photorealistic film still, soft pale spring light, cool blue water, gentle warm highlights, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no signs, no flags, no logos, no watermark.
+```
+
+うまくいかないとき：看板や旗が出たら `Remove all signs and flags.`。顔が見えたら `Both women are seen from behind.`
+
+### 27. strait-map（第21章）
+
+構図：2029年7月の深夜、窓のない政府の危機管理室。壁一面の画面に、二つの海岸にはさまれた海峡の暗い地図。小さな光の点と、薄い線がいくつも動いている（文字はない）。長い木の机に並ぶ高官たちの顔は影の中で、画面の冷たい青だけに照らされている。
+
+```text
+A windowless, wood-paneled government situation room late at night in July 2029. One whole wall of screens shows a dark map of a sea strait between two coastlines, scattered with many small glowing dots and faint thin lines, and no labels. Officials sit along a long wooden table, their faces in shadow, lit only by the cold blue glow of the screens. Tense, silent mood. Cinematic photorealistic film still, deep navy shadows, cold cyan-blue screen light, a few warm amber desk lamps, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no numbers, no labels, no seals, no flags, no logos, no watermark.
+```
+
+うまくいかないとき：地図に文字や数字が出たら `The map has no text or numbers, only coastlines, dots and lines.`。武器や兵器が出たら `No weapons, no ships, no aircraft are shown, only abstract dots.`
+
+### 28. silent-room（第21章）
+
+構図：同じ危機管理室の、夜明け前。椅子は机から引かれたまま、紙コップと散らばった書類。壁の画面は、まだ暗い地図を青く映している。画面の前に、ヴィクトリア・ケインがひとり、後ろ向きに立っている。重い静けさ。（戦争が始まった章の終わりの絵。戦いそのものは描かない）
+
+```text
+The same windowless, wood-paneled government situation room just before dawn, now almost empty. Chairs are pushed back from the long wooden table; paper cups and scattered papers are left behind. The wall of screens still glows cold blue with a dark, abstract map. A single white American woman in her fifties with shoulder-length ash-blonde hair streaked with silver, in a dark navy suit, stands alone facing the screens, seen from behind, completely still. Heavy silence. Cinematic photorealistic film still, deep navy shadows, cold cyan-blue screen light, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no numbers, no weapons, no explosions, no seals, no flags, no logos, no watermark.
+```
+
+うまくいかないとき：爆発や兵器、炎が出たら `Nothing violent is shown; only a quiet room and an abstract map.`。顔が見えたら `Seen from behind, face not visible.`
+
+### 29. year-end（第22章）
+
+構図：2029年12月の夜、高い窓から見た街。明かりの上に雪が降りはじめている。たくさんの部屋の窓で、テレビが同じ放送の光を放っている。10年の変わり目の、静かで先の見えない空気。
+
+```text
+A large city at night in December 2029, seen from a high window. Snow is just beginning to fall over the city lights. In many apartment windows across the street, televisions glow with the same broadcast, small rectangles of identical cool light. Quiet, uncertain mood at the turn of a decade. No people visible in detail. Cinematic photorealistic film still, deep navy night, warm window lights, cool blue television glow, soft falling snow, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no logos, no watermark.
+```
+
+うまくいかないとき：テレビの画面に文字が出たら `The television screens show only soft light, no text.`
 
 ## 報告
 
