@@ -2,7 +2,7 @@
 // 3人それぞれの、短い最後の場面（全画面の文章と一枚絵）。どの結末になるかは、それまでの章で決まっている（finale.js の fates）。
 // 各場面で選べるのは、最後の言葉だけ。結末は変わらず、そのあとの一行だけが変わる。退場した主人公も、ここで結末が確定する。
 // 滅びの世界でも、何が起きたかは時の言葉だけで示し、手段や経過は描かない。
-import { N, T, AI, NEWS, BIG, SYS, ERA } from './common.js';
+import { N, T, AI, NEWS, BIG, SYS, ERA, TH } from './common.js';
 import { record } from './state.js';
 import { worldEnding, fates, FATES, kaneWins } from './finale.js';
 import { tieOf, closeness } from './personal.js';
@@ -61,11 +61,14 @@ const near = (S, k) => closeness(tieOf(S, k));
 function kaneMom(S) {
   if (yearOf(S) >= 2038) {
     const handed = tieOf(S, 'momHanded', null);
-    return [handed === true ? N('母は、2037年の冬に亡くなった。最後の何か月か、母のことを決めていたのは、見守りのAIだった。苦しまなかった、と記録には書いてあった。')
-      : handed === false ? N('母は、2037年の冬に亡くなった。最後の何か月か、夜中の電話は何度も鳴った。ケインは、そのたびに起きて、決めた。')
-        : N('母は、2037年の冬に亡くなった。')];
+    return [
+      handed === true ? N('母は、2037年の冬に亡くなった。最後の何か月か、母のことを決めていたのは、見守りのAIだった。苦しまなかった、と記録には書いてあった。')
+        : handed === false ? N('母は、2037年の冬に亡くなった。最後の何か月か、夜中の電話は何度も鳴った。ケインは、そのたびに起きて、決めた。')
+          : N('母は、2037年の冬に亡くなった。'),
+      near(S, 'kaneTie') !== 'far' && N('最後の夜、母は、父の船乗りの歌を三番まで歌ったという。'),
+    ];
   }
-  return [near(S, 'kaneTie') === 'close' ? N('母は、まだ生きている。もうケインを娘とは呼ばない。それでも、ケインが来る日曜日を覚えている。') : N('母の施設には、もう何か月も行けていない。')];
+  return [near(S, 'kaneTie') === 'close' ? N('母は、まだ生きている。もうケインを娘とは呼ばない。それでも、ケインが来る日曜日を覚えていて、船乗りの歌を一緒に歌う。') : N('母の施設には、もう何か月も行けていない。')];
 }
 // 陳の娘
 const DAUGHTER = {
@@ -75,13 +78,14 @@ const DAUGHTER = {
     near(S, 'chenTie') === 'close' ? N('客席の真ん中で、娘が小さく手を振っていた。') : N('娘は、北京の画面で、この式典を見ているはずだった。'),
     tieOf(S, 'kaneChen') && (S.fate.kane === 'face' || S.fate.kane === 'run') && N('式典のあと、ケインが言った。「ジュネーブの夜に写真で見た子ね。目のあたりが、そっくり」'),
   ],
+  scarf: S => tieOf(S, 'scarf') && near(S, 'chenTie') !== 'far' && N('首には、今も、あの夏の赤いスカーフを巻いている。色は、少し褪せた。'),
   center: S => [near(S, 'chenTie') === 'close'
     ? (tieOf(S, 'daughterPath') === 'safety' ? N('娘は、今も玄鳥を確かめるチームにいる。指導部が玄鳥の案を承認するたびに、娘のチームの報告書が一枚、添えられる。') : N('週末には、娘が食事に来る。仕事の話は、しない約束だ。'))
     : N('娘とは、もう何か月も話していない。')],
 };
 // ヴォスの妹クレア
 const CLAIRE = {
-  fired: S => [{ close: N('週末には、クレアがオハイオから来る。二人で海を見ながら、母さんのパイを焼く。'), some: N('クレアとは、ときどき電話で話す。図書館の子どもたちの話を、ヴォスは黙って聞く。'), far: N('クレアとは、年に一度、母の命日に短い電話をするだけだった。') }[near(S, 'vossTie')]],
+  fired: S => [{ close: N('週末には、クレアがオハイオから来る。二人で海を見ながら、母さんのパイを焼く。年老いたガリレオは、今もヴォスのセーターで寝る。'), some: N('クレアとは、ときどき電話で話す。図書館の子どもたちの話を、ヴォスは黙って聞く。'), far: N('クレアとは、年に一度、母の命日に短い電話をするだけだった。') }[near(S, 'vossTie')]],
   dies: S => (near(S, 'vossTie') === 'far'
     ? [N('クレアへのメッセージを、ヴォスは書きかけて、送らなかった。')]
     : [N('最後に、ヴォスはクレアにメッセージを送った。「母さんのパイ、まだ焼けるか」'), N('返事は、すぐに来た。「焼けるよ。兄さんの分も」')]),
@@ -89,7 +93,23 @@ const CLAIRE = {
   absorbed: S => [near(S, 'vossTie') !== 'far' && N('発表の前の晩、クレアから電話があった。「テレビで見るよ。兄さんの言葉で話してね」')],
   hero: S => [near(S, 'vossTie') === 'close' ? N('講堂のいちばん後ろの席に、クレアがいた。') : near(S, 'vossTie') === 'far' ? N('講堂に、クレアの姿はなかった。') : null, N(`倉庫の旧本社で、最初の約束をした日から、${yearOf(S) - 2025}年がたっていた。`)],
 };
-const PERSONAL = { kane: () => kaneMom, chen: id => DAUGHTER[id], voss: id => CLAIRE[id] };
+const PERSONAL = { kane: () => kaneMom, chen: id => S => [...DAUGHTER[id](S), DAUGHTER.scarf(S)], voss: id => CLAIRE[id] };
+// 最後の言葉を選ぶ前の、心の声（結末の場面ごとに一行）
+const THINK = {
+  kane_trial: '守りたかったものは、何だったのだろう。',
+  kane_dismissed: 'あの部屋に、私はまだ必要だっただろうか。',
+  kane_run: 'もう一度だけ。',
+  kane_face: 'この国は、まだ自分で決めているだろうか。',
+  chen_purged: '玄鳥は今も、誰かの問いに答えているのだろうか。',
+  chen_exiled: '帰る場所は、まだあるだろうか。',
+  chen_peace: 'あの湖畔で、こんな日が来るとは思わなかった。',
+  chen_center: '判を押す手が、少しだけ重かった。',
+  voss_fired: 'あの夜、別の答えを出していたら。',
+  voss_dies: '……やはり、そうだったのか。',
+  voss_ruler: '誰も止めない。誰も、止められない。',
+  voss_absorbed: '自分の言葉で話したのは、いつが最後だっただろう。',
+  voss_hero: '英雄、か。',
+};
 
 /* ================= scenes ================= */
 export const SC = {};
@@ -125,7 +145,7 @@ function fate(who, id, def) {
     dateline: S => `${def.year ? def.year(S) : yearOf(S)}年　${def.place}`,
     mode: 'cinema',
     enter: S => { S.seg = who; record(`f31_${who}_${id}`); },
-    lines: def.lines,
+    lines: S => [...def.lines(S), THINK[`${who}_${id}`] && TH(THINK[`${who}_${id}`])],
     choices: S => {
       const w = typeof def.words === 'function' ? def.words(S) : def.words;
       return [

@@ -242,6 +242,8 @@ export const ACT3 = {
     route(S) {
       if (S.pend) { S.clock += S.pend; S.pend = 0; }
       if (S.clock >= ch21.DECIDE) return 'w_deadline';
+      // 午前2時、母の施設から電話が来る（personal.js の個人的な糸）
+      if (!S.f.momRang && S.clock >= 26 * 60 && S.clock + 15 <= ch21.DECIDE) return 'mom1';
       return null;
     },
     time: {

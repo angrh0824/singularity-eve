@@ -105,6 +105,8 @@ a { color: var(--halcyon); }
 .dlg-box.k-you .dlg-text { color: var(--dim); }
 .dlg-box.k-sys .dlg-who { font-family: var(--f-mono); color: var(--sodium); font-size: 11px; }
 .dlg-box.k-sys .dlg-text { font-size: 14.5px; color: var(--dim); }
+.dlg-box.k-th .dlg-who { color: var(--sodium); }
+.dlg-box.k-th .dlg-text { font-family: var(--f-display); color: var(--sodium); }
 .dlg-box.k-big .dlg-text { font-family: var(--f-display); font-weight: 800; font-size: 26px; line-height: 1.5; }
 .dlg-box.k-news .news-h { display: block; font-family: var(--f-display); font-weight: 800; font-size: 21px; line-height: 1.5; }
 .dlg-box.k-news .news-sub { display: block; font-family: var(--f-mono); font-size: 11px; color: var(--dim); margin-top: 4px; }
@@ -120,6 +122,8 @@ a { color: var(--halcyon); }
 @keyframes rise { from { opacity: 0.35; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 .ln-date { margin: 0 0 2px; font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.12em; color: var(--dim); }
 .ln-n { font-size: 16.5px; line-height: 1.9; }
+/* 主人公の心の声：明朝体で、名前と同じ橙の線を左に引く */
+.ln-th { font-family: var(--f-display); font-size: 17px; line-height: 1.9; color: var(--sodium); padding-left: 12px; border-left: 2px solid var(--sodium); opacity: 0.92; }
 .ln-s .who, .ln-ai .who, .ln-m .who { display: block; font-size: 11.5px; letter-spacing: 0.14em; color: var(--dim); margin-bottom: 2px; }
 .ln-s .txt { margin: 0; font-size: 16.5px; line-height: 1.9; }
 .ln-s.you .who { color: var(--sodium); }

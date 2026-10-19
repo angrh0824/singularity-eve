@@ -48,6 +48,7 @@ const WHO = {
   you: () => povName(),
   era: L => L.d,
   sys: () => 'NOTE',
+  th: () => povName(),
 };
 
 export function createDialogue({ hud, onHub, onEnd, paused }) {
@@ -162,7 +163,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
       done();
       return;
     }
-    const speed = L.k === 'you' || L.k === 'sys' ? 0 : L.k === 'ai' ? 26 : L.k === 'big' ? 45 : 16;
+    const speed = L.k === 'you' || L.k === 'sys' ? 0 : L.k === 'ai' ? 26 : L.k === 'big' ? 45 : L.k === 'th' ? 24 : 16;
     typeInto(P.text, L.t, REDUCE ? 0 : speed, done, L.k === 'ai' ? 'blipAi' : 'blip');
   }
 
@@ -177,6 +178,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
       case 'news': el = mk('div', 'ln ln-news'); el.append(mk('p', 'h', L.t), mk('p', 'sub', L.sub)); C.log.append(el); scrollLog(); done(); return;
       case 'big': el = mk('p', 'ln ln-big'); txt = el; speed = 55; break;
       case 'sys': el = mk('p', 'ln ln-sys'); txt = el; speed = 0; break;
+      case 'th': el = mk('p', 'ln ln-th'); txt = el; speed = 24; break;
       case 'era': el = mk('div', 'ln ln-era'); el.append(mk('span', 'd', L.d)); txt = mk('p', 'txt'); el.append(txt); break;
       default: el = mk('p', 'ln ln-n'); txt = el;
     }

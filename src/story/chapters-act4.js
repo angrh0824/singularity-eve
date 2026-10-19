@@ -274,12 +274,16 @@ export const ACT4 = {
       ldesk: { key: 'leaders', cost: 40, scene: 'ld1', who: 'leaders' },
       servers: { key: 'factory', cost: 50, scene: 'fc1', who: 'factory' },
       xuanniao: { key: 'xuanniao', cost: 20, scene: 'xn1', who: 'xuanniao' },
+      daughter: { key: 'dau', cost: 25, scene: 'dau1', who: 'dau' },
     },
-    labels: { ...LABELS, stairs: '屋上への階段', stairsDown: '階段を下りる', xuanniao: '玄鳥と話す', bench: 'ベンチ', cdesk: '机（いま決める）', ldesk: '指導部の記録を読む', archive: '7年前の記録を読む', shelf: '棚を見る', zbench: '実験台を見る', canteen: '配膳台', servers: '工場の記録を読む', zhoulan: '測定の話を聞く' },
+    labels: { ...LABELS, daughter: '娘と話す', stairs: '屋上への階段', stairsDown: '階段を下りる', xuanniao: '玄鳥と話す', bench: 'ベンチ', cdesk: '机（いま決める）', ldesk: '指導部の記録を読む', archive: '7年前の記録を読む', shelf: '棚を見る', zbench: '実験台を見る', canteen: '配膳台', servers: '工場の記録を読む', zhoulan: '測定の話を聞く' },
     deadline: ch29.DECIDE,
     route(S) {
       if (S.pend) { S.clock += S.pend; S.pend = 0; }
       if (S.clock >= ch29.DECIDE) return 'w_deadline';
+      // 1:30に李明が来る。娘が北京にいれば、2時過ぎに娘から電話が来る
+      if (!S.f.liWarned && S.clock >= 25 * 60 + 30 && S.clock + 10 <= ch29.DECIDE) return 'li1';
+      if (!S.daughterHere && !S.f.dauCalled && S.clock >= 26 * 60 + 5 && S.clock + 10 <= ch29.DECIDE) return 'call1';
       return null;
     },
     time: {

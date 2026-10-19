@@ -2,7 +2,7 @@
 // 使い方：node tools/sim-endings.mjs [回数] [方針]
 //   方針：careful（よく人と話し、黙らず、「おそれがある」と書かれた選択をたいてい避ける）／ random（何も避けない）
 // 環境変数：PREFER=選択肢のid,...（あれば必ずそれを選ぶ。狙った結末に届くかを見る）、CH=章（その章の結末の割合）、
-//   AT=章 KEYS=値,...（その章に入るときの値の分布）、STAT="(carry, world) => キー"（自由な集計）
+//   AT=章 KEYS=値,...（その章に入るときの値の分布）、SCENES=章:場面,...（場面に来た割合）、STAT="(carry, world) => キー"（自由な集計）
 const mem = {};
 globalThis.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
 globalThis.location = { search: '' };
@@ -20,6 +20,8 @@ const MOD = id => CHAPTERS[id].mod || { ch14, ch15 }[id];
 const N_RUNS = +(process.argv[2] || 2000);
 const MODE = process.argv[3] || 'random';
 const PREFER = (process.env.PREFER || '').split(',').filter(Boolean);
+const SCENES = (process.env.SCENES || '').split(',').filter(Boolean);   // 章:場面 を数える（例 ch14:cl1）
+const sceneSeen = {};
 const rnd = a => a[Math.floor(Math.random() * a.length)];
 const val = (v, S) => (typeof v === 'function' ? v(S) : v);
 const errors = new Map();
@@ -85,6 +87,7 @@ function playChapter(chId, carry) {
     const sc = ch.SC[id];
     if (!sc) throw new Error('missing scene ' + id);
     S.cur = id;
+    if (SCENES.includes(chId + ':' + id)) inc(sceneSeen, chId + ':' + id);
     if (sc.enter) sc.enter(S);
     (sc.lines ? sc.lines(S) : []).filter(Boolean).forEach(L => { if (!L.k) throw new Error('bad line in ' + id); });
     val(sc.dateline, S); val(sc.place, S);
@@ -156,5 +159,6 @@ for (const k of ['kane', 'chen', 'voss']) { console.log('--- ' + k); console.log
 for (const k of Object.keys(ties)) { console.log('--- ' + k); console.log(pct(ties[k], done)); }
 if (process.env.CH) console.log(Object.entries(chEnd).filter(([k]) => k.startsWith(process.env.CH + ':')).map(([k, v]) => `${k} ${(v / done * 100).toFixed(1)}%`).join('\n'));
 if (process.env.AT) for (const [k, o] of Object.entries(diag)) { console.log('--- at ' + process.env.AT + ' ' + k); console.log(pct(o, done)); }
+if (SCENES.length) { console.log('--- scenes'); console.log(pct(sceneSeen, done)); }
 if (process.env.STAT) { console.log('--- stat'); console.log(pct(stat, done)); }
 if (errors.size) { console.log('--- errors'); for (const [k, v] of errors) console.log(k, '\n   ', v); }

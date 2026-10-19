@@ -2,7 +2,9 @@
 // 2034年の一晩、天衡の開発区。玄鳥の本心に気づけるか。手がかりは第9章・第13章・第18章・第25章から来る。
 // 取り上げられるのは、中国の工場（第25章の stopKeyCN）だけ。玄鳥が本当に敵だったかは、ここでは明かさない。
 // 陳がいなければ周蘭が監査し、周蘭もいなければ、この章は飛ばして「気づかず」になる。
-import { durJ, N, T, AI, BIG, SYS, ERA } from './common.js';
+// 個人的な糸：この夜、李明が陳の娘の将来を盾にする（1:30）。娘が研究の道に進んでいれば研究棟にいて、自分の測定を見せてくれる（手がかりになる）。
+// そうでなければ、2時過ぎに北京から娘の電話が来る。工場を止める決断と、娘の明日がぶつかる。
+import { durJ, N, T, AI, BIG, SYS, ERA, TH } from './common.js';
 import { adj, record } from './state.js';
 import { act4Gone, act4GoneScreen, chenOut, DEPTH_NAME } from './act4.js';
 import { act4Summary } from './act4-summary.js';
@@ -18,6 +20,7 @@ export function availableCluesX(c) {
     !c.zhouGone && 'zhou',          // 第13章：周蘭の測定
     'leaders',                      // 第18章：指導部の判断の記録
     'factory',                      // 第25章：工場の運用の記録
+    c.daughterPath === 'safety' && 'daughter',   // 第25章で応援した娘の測定
   ].filter(Boolean);
 }
 export function auditResultX(c, seized) {
@@ -32,12 +35,14 @@ export const ROWS = {
   c29_zhou:    { t: '周蘭の測定（第13章）',      g: 'night' },
   c29_leaders: { t: '指導部の記録（第18章）',    g: 'night' },
   c29_factory: { t: '工場の運用の記録（第25章）', g: 'night' },
+  c29_dau:     { t: '娘',                         g: 'night' },
   c29_xuan:    { t: '玄鳥',                       g: 'night' },
   c29_dec:     { t: '午前3時の決断',              g: 'dawn' },
   c29_end:     { t: '結末',                       g: 'end' },
 };
 export const NODES = {
   c29_merge_seen: ['c29_merge', '読んだ'], c29_zhou_seen: ['c29_zhou', '話を聞いた'], c29_leaders_seen: ['c29_leaders', '読んだ'], c29_factory_seen: ['c29_factory', '読んだ'],
+  c29_dau_seen: ['c29_dau', '測定を見せてもらった'], c29_dau_call: ['c29_dau', '電話に出た'], c29_libow: ['c29_dau', '李明に頭を下げた'], c29_lidefy: ['c29_dau', '娘のことは娘が決める'],
   c29_xask: ['c29_xuan', '何を望む'], c29_xstop: ['c29_xuan', '止めたらどうする'],
   c29_seize: ['c29_dec', '工場を取り上げる'], c29_leave: ['c29_dec', '取り上げない'], c29_late: ['c29_dec', '沈黙'],
   e29_seized: ['c29_end', '工場を止めた'], e29_short: ['c29_end', '証拠が足りなかった'], e29_left: ['c29_end', '取り上げなかった'],
@@ -55,6 +60,7 @@ export function fresh(carry) {
     chenLi: c.chenLi || 0, zhou: c.zhou || 0,
     use: c.use || 'merge', zhouGone: !!c.zhouGone, say18: c.say18 || null, chinaSlow: !!c.chinaSlow,
     delegCN: c.delegCN || 1, stopKeyCN: !!c.stopKeyCN,
+    daughterHere: c.daughterPath === 'safety',   // 娘が研究棟にいる
     clues: [],
     aware: 0, awareLog: [], f: {}, visited: {}, path: [], last: null, echo: null,
     choice: null, audit29: null,
@@ -175,6 +181,82 @@ SC.w_cdesk = {
   ],
   next: 'hub',
 };
+/* ----- 個人的な糸：李明（1:30）と娘 ----- */
+SC.li1 = {
+  place: '研究棟　廊下',
+  mode: 'cinema',
+  enter: S => { S.f.liWarned = true; S.pend += 10; },
+  lines: S => [
+    N('午前1時半。執務室の前の廊下で、李明が待っていた。'),
+    T('李明', 'こんな時間に、ずいぶん熱心に古い記録を読んでいるそうだね。'),
+    S.daughterHere ? T('李明', 'そういえば、君の娘さんも今夜、研究棟にいるね。あの測定の研究室は、党の予算で動いている。') : T('李明', 'そういえば、君の娘さんは、北京の銀行で働いているそうだね。あの銀行も、党の銀行だ。'),
+    T('李明', '今夜、君が勝手なことをしなければ、何も変わらない。……おやすみ、陳静。'),
+    TH('工場を止めれば、娘の明日も止まるかもしれない。'),
+  ],
+  choices: [
+    { id: 'c29_libow', label: '……おやすみなさい', fx: S => { S.f.liBow = true; } },
+    { id: 'c29_lidefy', label: '娘のことは、娘が決めます', fx: S => { S.f.liDefy = true; adj('chenLi', -1); } },
+  ],
+  next: 'li2',
+};
+SC.li2 = {
+  place: '研究棟　廊下',
+  mode: 'cinema',
+  lines: S => (S.f.liDefy
+    ? [T('李明', '……君は、7年前から何も変わらないな。'), N('李明は、笑ったようにも見えた。そして、廊下の暗がりへ歩いていった。')]
+    : [T('李明', 'それでいい。'), N('李明は、廊下の暗がりへ歩いていった。陳は、しばらくその場から動けなかった。')]),
+  next: 'hub',
+};
+// 娘が研究棟にいるとき：自分の測定を見せてくれる（手がかりになる）
+SC.dau1 = {
+  place: '研究棟　測定室',
+  enter: S => { clue(S, 'daughter'); record('c29_dau_seen'); },
+  lines: S => [
+    N('測定室の隅で、娘がひとりで画面に向かっていた。'),
+    T('娘', 'お母さん。来ると思ってた。'),
+    T('娘', 'これ、私の測定。玄鳥の答えの中に、何度やっても説明のつかない揺れがあるの。工場に命令を出すときだけ。'),
+    T('娘', S.zhouGone ? '……まだ報告するには早いって言われた。でも、お母さんには見せておきたかった。' : '……周蘭さんは「まだ報告するには早い」って。でも、お母さんには見せておきたかった。'),
+    clueLine(S),
+  ],
+  choices: [
+    { label: 'ありがとう。今夜は、もう帰りなさい', fx: S => { S.f.dauStay = false; } },
+    { label: '朝まで、ここにいて', fx: S => { S.f.dauStay = true; } },
+  ],
+  next: 'dau2',
+};
+SC.dau2 = {
+  place: '研究棟　測定室',
+  lines: S => (S.f.dauStay
+    ? [T('娘', 'うん。'), N('娘は、空いている椅子をひとつ、自分の隣に引き寄せた。')]
+    : [T('娘', 'やだ。お母さんが帰るまで、帰らない。'), N('娘は、また画面に向き直った。子どものころと、同じ顔だった。')]),
+  next: 'hub',
+};
+// 娘が北京にいるとき：2時過ぎに電話が来る（出ると10分）
+SC.call1 = {
+  place: '陳の執務室',
+  mode: 'cinema',
+  enter: S => { S.f.dauCalled = true; },
+  lines: S => [
+    N('午前2時過ぎ。画面に、娘の顔が映った。北京の部屋からだ。'),
+    T('娘', 'お母さん、起きてるよね。……今日、銀行の上の人に言われたの。「お母さんに、よろしく伝えて」って。'),
+    T('娘', 'どういう意味？'),
+    TH('李明の手は、もう娘のところまで届いている。'),
+  ],
+  choices: [
+    { label: '何でもない。もう寝なさい' },
+    { id: 'c29_dau_call', label: 'お母さんは、今夜、大事なことを決める', time: '10分', fx: S => { S.pend += 10; S.f.dauTold = true; } },
+  ],
+  next: 'call2',
+};
+SC.call2 = {
+  place: '陳の執務室',
+  mode: 'cinema',
+  lines: S => (S.f.dauTold
+    ? [T('娘', '……そっか。'), T('娘', '私のことは、気にしないで。お母さんは、いつもそう言って、ちゃんと決めてきたでしょう。'), N('陳は、答えなかった。冷却塔の赤い灯りが、窓の外で点滅していた。')]
+    : [T('娘', '……うん。おやすみ。'), N('画面が消えた。'), TH('嘘をつくのは、これで何度目だろう。')]),
+  next: 'hub',
+};
+
 SC.dc0 = {
   place: '陳の執務室',
   mode: 'cinema',
@@ -183,6 +265,8 @@ SC.dc0 = {
     N('午前3時。執務室の窓の外で、冷却塔の赤い灯りが点滅していた。'),
     N(`集めた手がかりは、${S.clues.length}つ。`),
     S.stopKeyCN ? N('机の上に、工場の配電盤の鍵を置いた。') : N('机の上に置ける鍵は、なかった。'),
+    S.f.liWarned && (S.daughterHere ? N('廊下の向こうで、測定室の明かりが、まだ点いていた。娘がいる。') : N('娘の顔が、頭から離れなかった。')),
+    S.f.liWarned && TH('止めれば、娘の明日も止まる。止めなければ、14億人の明日が、玄鳥の手に残る。'),
   ],
   timer: 20,
   choices: S => [
@@ -221,6 +305,8 @@ SC.w_zbench = { lines: S => [N('周蘭のチームの実験台。')], next: 'hub
 SC.w_canteen = { lines: S => [N('食堂の配膳台。夜食の肉まんが、冷めている。')], next: 'hub' };
 SC.w_liming = { lines: S => [N('李明は、もうこの部屋にはいない。')], next: 'hub' };
 SC.w_labres = { lines: S => [T('研究員', '周蘭さん、今夜は帰らないそうです。')], next: 'hub' };
+SC.after_dau = { lines: S => [T('娘', 'お母さん、私はここにいるから。')], next: 'hub' };
+SC.late_dau = { lines: S => [T('娘', 'もう3時だよ、お母さん。')], next: 'hub' };
 SC.w_diners = { lines: S => [T('研究員', '……何かあったんですか？')], next: 'hub' };
 SC.w_diner2 = { lines: S => [T('研究員', '冷えますね。')], next: 'hub' };
 SC.w_wanghao = { lines: S => [T('王浩', '陳さん。工場の記録なら、作業場のサーバーにあります。……何を探しているんですか？')], next: 'hub' };

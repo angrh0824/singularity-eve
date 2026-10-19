@@ -1201,14 +1201,15 @@ export const FLOORS28 = {
   f1: FLOORS.f1,
 };
 
-// 第29章（2034年の夜）：天衡の研究棟。陳の執務室の棚に、7年前の作業の記録がある
+// 第29章（2034年の夜）：天衡の研究棟。陳の執務室の棚に、7年前の作業の記録がある。娘が研究の道に進んでいれば、測定室にいる
 export const FLOORS29 = {
   tn: {
     ...FLOORS9.tn,
     objects: FLOORS9.tn.objects.map(o => (o.id === 'shelf' && o.x === 1 ? { ...o, id: 'archive' } : o)),
     npcs: [
       { id: 'zhoulan', x: 4, y: 13, dir: 'down', look: 'zhoulan', when: S => !S.zhouGone },
-      { id: 'labres', x: 7, y: 11, dir: 'down', look: 'cnres1' },
+      { id: 'daughter', x: 7, y: 11, dir: 'down', look: 'daughter', when: S => S.daughterHere },
+      { id: 'labres', x: 7, y: 11, dir: 'down', look: 'cnres1', when: S => !S.daughterHere },
       { id: 'diners', x: 13, y: 13, dir: 'up', look: 'cnres2' },
       { id: 'wanghao', x: 24, y: 13, dir: 'up', look: 'wanghao' },
     ],

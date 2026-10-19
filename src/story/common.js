@@ -21,6 +21,7 @@ export const NEWS = (t, sub) => ({ k: 'news', t, sub });
 export const BIG = t => ({ k: 'big', t });
 export const SYS = t => ({ k: 'sys', t });             // 操作の案内
 export const ERA = (d, t) => ({ k: 'era', d, t });     // プロローグの年表
+export const TH = t => ({ k: 'th', t });               // 主人公の心の声（声には出さない）
 
 // 見つけた分岐と設定は、その人のブラウザにだけ保存する（なくても遊べる）
 const KEY = 'singularity-eve.ch14-2d.v1';
