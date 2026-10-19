@@ -20,7 +20,8 @@
   第1幕 `docs/act1.md`、第2幕 `docs/act2/`（章ごとのファイル）、第3幕 `docs/act3.md`、第4幕 `docs/act4.md`、終幕と結末の決まり方 `docs/act5.md`。
   各章の行き先・山場・選択ごとの変化・次の章へ渡す値と、主人公が退場したときの扱いを書いてある。
 - 体験版「監督委員会の夜」（本編の第14章）：`public/prototype/committee-night.html`
-  公開版：https://claude.ai/artifact/4dnpzuuimzskFzb28Bt4Cx
+- スマホで見るためのアーティファクト：https://claude.ai/artifact/4dnpzuuimzskFzb28Bt4Cx
+  もとは体験版を載せていたが、2026-10-19から2D版（全32章）を載せている。体験版は、その中の `text/committee-night.html`（タイトルの「文章で遊ぶ版」から開ける）。
 
 ## 決まっていること
 
@@ -100,7 +101,9 @@
   変換は `python tools/art_webp.py <キー>=<元のファイル名> [--blur <キー>:x0,y0,x1,y1]`（Pillow が要る）。1600×900、1枚100KB前後になる。どの候補を採用したかは、第14章は `docs/art-brief-ch14.md` の「採用した絵」に、ほかの章は `ANTIGRAVITY.md` の一覧の状態欄（「済み（-2）」など）に書く。
 - 体験版は `public/` に置いてあるので、ビルドでそのまま `dist/prototype/` にコピーされる。
   開発用のURLパラメータ：`?truth=deceptive` / `?truth=honest`（AIの本心を固定）、`?debug`（`window.__singularityEve` で状態を見る）。
-- 体験版のアーティファクトを更新するときは、`committee-night.html` から doctype・html・head・body の行と charset・viewport の meta を取り除いたものを公開する。
+- アーティファクト（2D版）を更新するとき：`npx vite build --config vite.artifact.config.js` → `node tools/artifact-page.mjs`（`dist-artifact/page.html` と、一緒に載せるファイルの一覧を出す）→ Artifact で `page.html` を `url` 付きで publish し、`files` にその一覧を、`root` に `dist-artifact` を渡す。
+  アーティファクトのページは決まったCDNからしかスクリプトを読めないので、Phaser は cdnjs から読む（`package.json` の版と合わせる）。ページを包む doctype・html・head・body の行と charset・viewport の meta は、スクリプトが取り除く。`prototype` という名前のパスは使えないので、体験版は `text/` に置く。
+  手元で確かめるときは `.claude/launch.json` の artifact-preview を起動して `/_test.html` を開く（ルートの index.html は Phaser がないので動かない）。Claude のブラウザはサインインしていないので、アーティファクトそのものは開けない。
 
 ## 進め方の約束
 
