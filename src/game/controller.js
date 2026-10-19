@@ -56,7 +56,7 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
       hud.configure(ch);
       map.loadFloor(ch.startFloor, ch.startArrive);
       map.pause();
-      hud.show();
+      if (ch.noHud) hud.hide(); else hud.show();   // 全画面の場面だけの章（第31・32章）は、上の帯を出さない
       hud.setPlace(ch.floors[ch.startFloor].name);
       hud.update(null);
       dialogue.start(ch.start(skip));

@@ -1215,3 +1215,37 @@ export const FLOORS29 = {
   },
   tnroof: FLOORS9.tnroof,
 };
+
+// 第30章（2036年の午後）：西棟・天衡の研究棟・本社22階を、3人が順に歩く
+export const FLOORS30 = {
+  ww: {
+    ...FLOORS10.ww,
+    npcs: [
+      { id: 'price', x: 13, y: 5, dir: 'up', look: 'price' },
+      { id: 'cos', x: 23, y: 5, dir: 'down', look: 'cos' },
+      { id: 'president', x: 19, y: 9, dir: 'left', look: 'president' },
+      { id: 'nkosi', x: 24, y: 13, dir: 'left', look: 'nkosi' },
+      { id: 'press1', x: 12, y: 13, dir: 'down', look: 'res1' },
+      { id: 'press2', x: 16, y: 13, dir: 'down', look: 'res2' },
+    ],
+  },
+  tn: {
+    ...FLOORS9.tn,
+    npcs: [
+      { id: 'liming', x: 24, y: 4, dir: 'down', look: 'liming' },
+      { id: 'zhoulan', x: 4, y: 13, dir: 'down', look: 'zhoulan', when: S => !S.zhouGone },
+      { id: 'wanghao', x: 24, y: 13, dir: 'up', look: 'wanghao', when: S => S.zhouGone },
+      { id: 'labres', x: 7, y: 11, dir: 'down', look: 'cnres1' },
+      { id: 'diners', x: 13, y: 13, dir: 'up', look: 'cnres2' },
+    ],
+  },
+  f22: {
+    ...FLOORS.f22,
+    npcs: [
+      ...FLOORS.f22.npcs,
+      { id: 'okafor', x: 8, y: 7, dir: 'down', look: 'okafor', when: S => !S.okaforGone },
+      { id: 'noah', x: 8, y: 7, dir: 'down', look: 'noah', when: S => S.okaforGone },
+      { id: 'gideon', x: 20, y: 13, dir: 'up', look: 'gideon' },
+    ],
+  },
+};

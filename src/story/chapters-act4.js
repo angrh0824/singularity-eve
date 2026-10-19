@@ -265,7 +265,6 @@ export const ACT4 = {
     chartTitle: 'あなたの夜',
     endParams: [['chenLi', '李明の信頼', 'bi'], ['zhou', '周蘭の信頼', 'bi']],
     endNote: '玄鳥が本当に敵だったのか、気づくのが間に合ったのかは、終幕で明かされます。',
-    afterText: 'つづく：終幕「yyyy」（準備中）',
     start: skip => (skip ? 'intro' : 'pro'),
     startFloor: 'tn', startArrive: 'start',
     floors: FLOORS29,

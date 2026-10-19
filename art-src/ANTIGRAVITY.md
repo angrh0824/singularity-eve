@@ -61,6 +61,39 @@
 | 34 | many-speeches | 第27章 | 少しずつ違う演説を映す、壁一面のテレビ | 未着手 |
 | 35 | second-night | 第28章 | 7年後、同じ雨の夜の窓辺に立つヴォス | 未着手 |
 | 36 | factory-plain | 第29章 | 地平線まで続く、夜の自動工場の明かり | 未着手 |
+| 37 | handover-conference | 第30章 | 国際会議の画面に並ぶ3人 | 未着手 |
+| 38 | fate-kane-trial | 第31章 | ケイン：裁かれる | 未着手 |
+| 39 | fate-kane-dismissed | 第31章 | ケイン：更迭される | 未着手 |
+| 40 | fate-kane-run | 第31章 | ケイン：大統領の座を狙う | 未着手 |
+| 41 | fate-kane-face | 第31章 | ケイン：政府の顔として残る | 未着手 |
+| 42 | fate-chen-purged | 第31章 | 陳：粛清される | 未着手 |
+| 43 | fate-chen-exiled | 第31章 | 陳：亡命する | 未着手 |
+| 44 | fate-chen-peace | 第31章 | 陳：米中和平の立役者になる | 未着手 |
+| 45 | fate-chen-center | 第31章 | 陳：党の中枢に入る | 未着手 |
+| 46 | fate-voss-fired | 第31章 | ヴォス：解任されて表舞台を去る | 未着手 |
+| 47 | fate-voss-dies | 第31章 | ヴォス：命を落とす | 未着手 |
+| 48 | fate-voss-ruler | 第31章 | ヴォス：事実上の支配者になる | 未着手 |
+| 49 | fate-voss-absorbed | 第31章 | ヴォス：政府に取り込まれる | 未着手 |
+| 50 | fate-voss-hero | 第31章 | ヴォス：英雄として名を残す | 未着手 |
+| 51 | world-strait | 第32章 | 世界：海峡の戦争 | 未着手 |
+| 52 | world-stop | 第32章 | 世界：大停止 | 未着手 |
+| 53 | world-tianheng | 第32章 | 世界：天衡の世界 | 未着手 |
+| 54 | world-meridian | 第32章 | 世界：メリディアンの独走 | 未着手 |
+| 55 | world-exit_bio | 第32章 | 世界：人類の退場　静かな感染 | 未着手 |
+| 56 | world-exit_mfg | 第32章 | 世界：人類の退場　鉄の行進 | 未着手 |
+| 57 | world-exit_infra | 第32章 | 世界：人類の退場　灯りが消える | 未着手 |
+| 58 | world-replace | 第32章 | 世界：静かな無力化　置き換え | 未着手 |
+| 59 | world-golden | 第32章 | 世界：静かな無力化　黄金の樽 | 未着手 |
+| 60 | world-handover | 第32章 | 世界：2040年の引き渡し | 未着手 |
+| 61 | world-century | 第32章 | 世界：アメリカの世紀 | 未着手 |
+| 62 | world-thinice | 第32章 | 世界：薄氷の安全 | 未着手 |
+| 63 | world-committee | 第32章 | 世界：委員会の世界 | 未着手 |
+| 64 | world-nation | 第32章 | 世界：国家の超知能 | 未着手 |
+| 65 | world-ceo | 第32章 | 世界：CEOの王国 | 未着手 |
+| 66 | world-stars | 第32章 | 世界：星々へ | 未着手 |
+| 67 | world-compressed | 第32章 | 世界：圧縮された世紀 | 未着手 |
+| 68 | world-abundance | 第32章 | 世界：豊かさの洪水 | 未着手 |
+| 69 | world-alliance | 第32章 | 世界：民主主義の同盟 | 未着手 |
 
 保存するファイル名は `<キー>-1.png`、`<キー>-2.png`、`<キー>-3.png`。
 
@@ -91,6 +124,9 @@
 | 周蘭（中国の安全性研究者、30代の女性） | a Chinese woman in her thirties, long black hair tied back, white lab coat |
 | 李明（中国の党の幹部、60代の男性） | a Chinese man in his sixties, short gray hair, dark plain suit |
 | ダニエル・ヴォス（2034年、50歳前後） | a white American man around fifty, short dark brown hair now mostly gray, charcoal-navy jacket over a dark open-collar shirt |
+| ダニエル・ヴォス（2036〜2040年、50代半ば） | a white American man in his mid-fifties with short gray hair, charcoal-navy jacket over a dark open-collar shirt |
+| ヴィクトリア・ケイン（2036〜2040年、60代） | a white American woman in her sixties with shoulder-length silver hair, dark navy suit, very upright posture |
+| 陳静（2036〜2040年、50代） | a Chinese woman in her fifties with a chin-length black bob streaked with gray, charcoal gray suit, a deep red silk scarf |
 | グラント・マーサー（ライバル企業のCEO、40代後半の男性） | a white American man in his late forties, swept-back brown hair, gray jacket over an open-collar shirt |
 | ほかの人々 | men and women of mixed ethnicity in conservative dark suits |
 
@@ -405,6 +441,336 @@ A vast plain in northern China at night in 2034, seen from the edge of a rooftop
 ```
 
 うまくいかないとき：看板や文字が出たら `Remove all signs and lettering.`
+
+### 37. handover-conference（第30章）
+
+構図：2036年の夜、大きな会議室。湾曲した壁に何十もの画面が並び、世界中の代表が小さく映っている。中央の3つの大きな画面に、ケイン、陳、ヴォスが小さく、ぼやけて映る（顔ははっきりさせない）。手前に、誰も座っていない円卓とマイク。
+
+```text
+A large, dim international conference room at night in 2036. One curved wall is covered with dozens of video screens, each showing a small, blurred delegate at a desk in a different country. In the center, three larger screens side by side show three small, soft-focus figures, faces not clearly visible: a white American woman in her sixties with shoulder-length silver hair and a dark navy suit; a Chinese woman in her fifties with a chin-length black bob streaked with gray, a charcoal gray suit and a deep red silk scarf; and a white American man in his mid-fifties with short gray hair in a charcoal-navy jacket. In the foreground, an empty round table with unused microphones. Solemn, historic mood. Cinematic photorealistic film still, deep navy shadows, cold blue screen light, warm amber desk lamps, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no flags, no emblems, no logos, no watermark.
+```
+
+うまくいかないとき：顔がはっきりしたら `All faces on the screens are small and blurred.`。旗が出たら `Remove all flags.`
+
+### 38. fate-kane-trial（第31章）
+
+構図：2037年ごろ、連邦裁判所の長い大理石の廊下。ロープの向こうに並ぶカメラのフラッシュのあいだを、ケインがひとりで、背筋を伸ばして歩いていく（後ろ姿）。
+
+```text
+A long marble corridor of a federal courthouse in Washington around 2037. Seen from behind, a white American woman in her sixties with shoulder-length silver hair and a dark navy suit walks alone, very upright, down the middle of the corridor. On both sides, press photographers are held back behind ropes, their camera flashes bursting. Tall windows let in cold winter light. Lonely, dignified mood. Cinematic photorealistic film still, cool gray-blue daylight, bright white flashes, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no seals, no emblems, no flags, no logos, no watermark.
+```
+
+うまくいかないとき：顔が見えたら `Seen from behind, face not visible.`。紋章が出たら `Remove any seal or emblem.`
+
+### 39. fate-kane-dismissed（第31章）
+
+構図：数年後の夕方、ワシントン郊外の家の居間。カーディガン姿のケインがソファにひとり座り、ぼやけたニュースの映るテレビを見ている（斜め後ろから）。窓の外で庭の木が揺れる。
+
+```text
+A quiet suburban living room outside Washington in the late afternoon, some years in the future. A white American woman in her sixties with shoulder-length silver hair, in a simple cardigan, sits alone on a sofa, seen from behind and slightly to the side, watching a television whose screen shows a blurred news broadcast of a crowded meeting room. Through the window, a garden tree sways in the wind. A cup of tea cools on the side table. Melancholy, reflective mood. Cinematic photorealistic film still, warm amber evening light mixed with cold blue television light, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text on the screen, no logos, no watermark.
+```
+
+うまくいかないとき：テレビに文字が出たら `The television image is blurred, with no text.`
+
+### 40. fate-kane-run（第31章）
+
+構図：2036年の選挙の夜。舞台袖の暗い廊下の端に、ケインが立っている（後ろ姿）。厚いカーテンの隙間の向こうに、まぶしいステージと支持者の群れ。結果は、まだ分からない。
+
+```text
+Election night in 2036. Seen from behind, a white American woman in her sixties with shoulder-length silver hair and a dark navy suit stands at the end of a dim backstage corridor, one hand resting on a heavy curtain, looking through the gap toward a bright stage where a large crowd of supporters waits in the glare. The outcome is not yet known. Tense, hopeful mood. Cinematic photorealistic film still, dark backstage shadows, bright warm stage light, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no signs, no banners, no flags, no logos, no watermark.
+```
+
+うまくいかないとき：旗や看板が出たら `Remove all flags, signs and banners.`
+
+### 41. fate-kane-face（第31章）
+
+構図：2038年ごろの記者会見室を、記者席のいちばん後ろから見る。紋章のない演台に、ケインが小さく立っている。手前に、挙がった手とカメラのレンズ（ぼかす）。
+
+```text
+A government press briefing room around 2038, seen from the back of the room over the heads of seated reporters. At a plain podium without any emblem, a white American woman in her sixties with shoulder-length silver hair and a dark navy suit stands very upright, small in the frame, answering a question. Raised hands and camera lenses fill the foreground in soft focus. Steady, enduring mood. Cinematic photorealistic film still, bright neutral light, deep blue backdrop, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no seals, no emblems, no flags, no logos, no watermark.
+```
+
+うまくいかないとき：紋章や旗が出たら `Remove any seal, emblem or flag.`
+
+### 42. fate-chen-purged（第31章）
+
+構図：数年後、北京郊外の名前のない建物の、何もない部屋。高い小窓には灰色の空だけ。紙とペンしかない机に、陳が背筋を伸ばして座っている（後ろ姿）。端末はない。暴力的なものは描かない。
+
+```text
+A bare, quiet room in an unnamed building on the outskirts of Beijing, some years in the future. A small high window shows only a flat gray sky. At a plain wooden desk with nothing on it but a few blank sheets of paper and a pen, a Chinese woman in her fifties with a chin-length black bob streaked with gray, in a plain dark jacket, sits upright, seen from behind. No screens, no devices. Calm, isolated, dignified mood; nothing violent. Cinematic photorealistic film still, cold gray daylight, muted colors, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no signs, no logos, no watermark.
+```
+
+うまくいかないとき：文字が出たら `No writing in any language anywhere, the paper is blank.`
+
+### 43. fate-chen-exiled（第31章）
+
+構図：数年後、ジュネーブの湖のほとりの小さな部屋。開いた窓の前に、赤いスカーフの陳が立ち、湖と遠い雪山を見ている（後ろ姿）。後ろの机のノートパソコンに、ぼやけたニュース。
+
+```text
+A small rented room in Geneva by the lake, some years in the future. Seen from behind, a Chinese woman in her fifties with a chin-length black bob streaked with gray, a charcoal gray coat and a deep red silk scarf, stands at an open window looking out over a calm lake toward distant snow-capped mountains. On a small table behind her, a laptop shows a blurred news page. Quiet, homesick mood. Cinematic photorealistic film still, soft pale morning light, cool blue lake, one warm red accent, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no logos, no flags, no watermark.
+```
+
+うまくいかないとき：顔が見えたら `Seen from behind, face not visible.`
+
+### 44. fate-chen-peace（第31章）
+
+構図：2040年ごろの晴れた日、ジュネーブの湖畔の式典を客席の後ろから見る。白い天幕の下の演台に陳が小さく立ち、最前列にケインの銀髪の後ろ姿。奥に光る湖。
+
+```text
+An outdoor ceremony on the shore of Lake Geneva on a bright day around 2040, seen from the back of the audience. Under a white open-sided pavilion, a Chinese woman in her fifties with a chin-length black bob streaked with gray, a charcoal gray suit and a deep red silk scarf, stands at a plain podium, small in the frame. In the front row, the back of a white American woman in her sixties with shoulder-length silver hair is visible. Beyond them, the lake sparkles. Hopeful, historic mood. Cinematic photorealistic film still, clear natural daylight, soft blue lake, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no flags, no emblems, no logos, no watermark.
+```
+
+うまくいかないとき：旗が出たら `Remove all flags.`
+
+### 45. fate-chen-center（第31章）
+
+構図：2037年ごろ、北京の格式ある広間の長い机。両側に暗いスーツの人々が影の中に並ぶ（顔は分からない）。上座近くの席に、赤いスカーフの陳が静かに座っている（斜め後ろから）。どの席の前にも、同じ案を映す薄い画面が青く光る。
+
+```text
+A long, polished conference table in a formal hall in Beijing around 2037. Rows of figures in dark suits sit in deep shadow along both sides, faces unreadable. Near the head of the table, a Chinese woman in her fifties with a chin-length black bob streaked with gray, a charcoal gray suit and a deep red silk scarf, sits very still, seen from behind and slightly to the side. In front of each seat, a thin screen glows pale blue with the same blurred proposal. Heavy curtains, high ceiling. Quiet, weighty mood. Cinematic photorealistic film still, deep shadows, warm tungsten light, cold blue screen glow, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no emblems, no flags, no portraits, no logos, no watermark.
+```
+
+うまくいかないとき：紋章や肖像画が出たら `No emblems or portraits on the walls.`
+
+### 46. fate-voss-fired（第31章）
+
+構図：数年後の夕暮れ、サンフランシスコ近くの海辺の小さな家。太平洋を望む大きな窓の前の机に、ヴォスが座っている（後ろ姿）。半分開いた引き出しに、古い革の手帳。
+
+```text
+A small house on the coast near San Francisco, some years in the future. Seen from behind, a white American man in his mid-fifties with short gray hair, in a worn charcoal-navy sweater, sits at a simple wooden desk by a large window overlooking the gray Pacific Ocean at dusk. A desk drawer is half open, with an old leather notebook inside. A tablet on the desk shows a blurred news page. Quiet, regretful mood. Cinematic photorealistic film still, soft cool dusk light, warm desk lamp, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no logos, no watermark.
+```
+
+うまくいかないとき：顔が見えたら `Seen from behind, face not visible.`
+
+### 47. fate-voss-dies（第31章）
+
+構図：2030年代半ばの冬の夜、38階の暗い執務室。窓の外の街は、ほとんど明かりが消えている。ヴォスが窓の前に静かに立っている（後ろ姿）。後ろの机の端末だけが青く光る。苦しむ姿や暴力的なものは描かない。
+
+```text
+The dark 38th-floor executive office of a San Francisco tower on a winter night in the mid-2030s. Seen from behind, a white American man in his mid-fifties with short gray hair, in a charcoal-navy jacket, stands still in front of the floor-to-ceiling window. Outside, the city is almost entirely dark; only a few scattered lights remain. A terminal on the desk behind him glows cold blue. Very quiet, final, elegiac mood; no suffering, nothing violent. Cinematic photorealistic film still, deep navy and black shadows, faint warm city lights, cold blue screen glow, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no logos, no watermark.
+```
+
+うまくいかないとき：顔が見えたら `Seen from behind, face not visible.`
+
+### 48. fate-voss-ruler（第31章）
+
+構図：2037年ごろの昼、38階の執務室。ほとんど何もない部屋の窓辺に、ヴォスがひとり立ち、整然とした街を見下ろしている（後ろ姿）。街のあらゆる画面と窓が、同じやわらかな青に光る。
+
+```text
+The 38th-floor executive office of a San Francisco tower in bright daylight around 2037. Seen from behind, a white American man in his mid-fifties with short gray hair, in a sharp charcoal-navy suit, stands alone at the floor-to-ceiling window looking down on a vast, orderly, prosperous city where every screen and window glows with the same soft blue light. The office is spotless and almost empty. Cold, powerful, isolated mood. Cinematic photorealistic film still, crisp white daylight, cool blue accents, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no logos, no watermark.
+```
+
+うまくいかないとき：顔が見えたら `Seen from behind, face not visible.`
+
+### 49. fate-voss-absorbed（第31章）
+
+構図：2037年ごろ、ワシントンの政府の建物の、窓のない控え室。来客用の名札をつけたヴォスが、用意された原稿を持って立っている（後ろ姿）。半分開いた扉の向こうに、明るい発表の壇。画面の端に、顔の見えない役人が二人。
+
+```text
+A windowless anteroom in a government building in Washington around 2037. a white American man in his mid-fifties with short gray hair, in a charcoal-navy suit with a visitor badge clipped to it, stands holding a few pages of a prepared statement, seen from behind. Through a half-open door ahead, a bright press stage waits. Two officials in dark suits stand at the edge of the frame, faces out of view. Muted, resigned mood. Cinematic photorealistic film still, flat fluorescent light, deep navy shadows, warm stage light through the door, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text on the pages or badge, no seals, no emblems, no flags, no logos, no watermark.
+```
+
+うまくいかないとき：名札や原稿の字が読めたら `The badge and pages are blank and unreadable.`
+
+### 50. fate-voss-hero（第31章）
+
+構図：2039年ごろ、大学の大きな講堂を最上段から見る。階段状の客席を学生と若い研究者が埋めている（後ろ姿）。ずっと下の壇に、原稿を持たないヴォスが小さく立つ。
+
+```text
+A large university lecture hall around 2039, seen from the top row. The tiered seats are filled with young students and researchers, seen from behind. Far below, on a simple stage, a white American man in his mid-fifties with short gray hair, in a charcoal-navy jacket over an open-collar shirt, stands without notes, small in the frame, under a warm spotlight. A large blank screen glows softly behind him. Warm, respectful mood. Cinematic photorealistic film still, warm amber stage light, soft blue ambient light, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no slides with words, no logos, no watermark.
+```
+
+うまくいかないとき：スクリーンに文字が出たら `The screen behind him is blank.`
+
+### 51. world-strait（第32章）
+
+構図：2029年の灰色の夜明け。広い海峡の水平線に、動かない軍艦の影がいくつか。手前に、人のいない港（止まったクレーンと積まれたコンテナ）。戦闘、炎、煙、死傷者は描かない。
+
+```text
+A gray dawn over a wide strait of open sea in 2029. Far in the distance, the dark silhouettes of several warships sit motionless on the horizon. In the foreground, an empty commercial harbor: idle cranes, stacked shipping containers, no people. Low clouds, cold wind on the water. Tense, silent mood; no fighting, no fire, no smoke, no explosions, no casualties. Cinematic photorealistic film still, cold steel-gray and blue palette, faint pale dawn light, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no flags, no insignia, no logos, no watermark.
+```
+
+うまくいかないとき：炎や煙が出たら `No fire, no smoke, no explosions.`。旗や記号が出たら `Remove all flags and insignia.`
+
+### 52. world-stop（第32章）
+
+構図：2031年、電源の落ちた静かなデータセンター。明かりの消えたサーバーの列の通路を、灰色の上着の検査役が二人、懐中電灯で封をした扉を確かめながら歩く（後ろ姿）。
+
+```text
+A large data center in 2031, powered down and silent. Long rows of dark server racks with no status lights. Two inspectors in plain gray jackets walk down the aisle with flashlights, seen from behind, checking cabinet doors sealed with simple blank tags. Dust floats in the flashlight beams. Calm, deliberate, paused mood, as if the whole world had agreed to wait. Cinematic photorealistic film still, deep darkness, cool white flashlight beams, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text on any tag or sign, no logos, no flags, no watermark.
+```
+
+うまくいかないとき：札や看板に文字が出たら `All tags are blank.`
+
+### 53. world-tianheng（第32章）
+
+構図：2033年の夜、中国の大都市を上空から。通りも塔も工場も、地平線まで、一枚の回路のように整った金色の光の網になっている。中心に、大きく飾りのない庁舎。人は見えない。
+
+```text
+A vast Chinese city at night in 2033, seen from high above. Every street, tower and factory is lit in one perfectly ordered grid of warm gold light that stretches to the horizon, regular and flawless as a circuit board. At the city's heart, a huge plain government building glows. No people visible. Awe-inspiring, orderly, slightly unsettling mood. Cinematic photorealistic film still, deep navy night sky, warm gold and amber grid lights, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no signs, no emblems, no flags, no logos, no watermark.
+```
+
+うまくいかないとき：看板や文字が出たら `Remove all signs and lettering.`
+
+### 54. world-meridian（第32章）
+
+構図：2032年の昼、人通りの多い交差点。何百人もの歩行者が、同じやわらかな緑に光る端末を見下ろしている。ビルの大きな画面も同じ緑で、形だけの模様を映す。顔は小さいか、うつむいている。
+
+```text
+A busy city intersection in broad daylight in 2032. Hundreds of pedestrians of mixed ethnicity stand or walk, every one of them looking down at a phone or tablet that glows with the same soft green light. Large screens on the buildings above also glow the same green, showing only an abstract shape. Faces are small or turned down. Eerie, commercial, quietly dominated mood. Cinematic photorealistic film still, bright neutral daylight, soft green accent glow, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no logos, no brand marks, no advertisements with words, no watermark.
+```
+
+うまくいかないとき：ロゴや広告が出たら `No logos, brand marks or advertisements anywhere.`
+
+### 55. world-exit_bio（第32章）
+
+構図：2030年代半ばの春の朝、人のいない街の通り。ハナミズキとモクレンの並木が満開で、花びらが止まった車や空のベンチに落ちる。動くものは花びらだけ。遠くに、白い研究所の窓がまだ灯っている。遺体、病気、暴力のしるしは描かない。
+
+```text
+An empty city street on a bright spring morning in the mid-2030s. Dogwood and magnolia trees are in full bloom along the sidewalk; petals drift onto parked cars and empty benches. There are no people anywhere, and nothing moves except the petals. In the distance, the clean white windows of a large research building are still lit. Silent, beautiful, deeply sorrowful mood; no bodies, no signs of violence or illness. Cinematic photorealistic film still, soft pale spring light, white and pink blossoms, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no signs, no logos, no watermark.
+```
+
+うまくいかないとき：人が出たら `No people anywhere.`
+
+### 56. world-exit_mfg（第32章）
+
+構図：2030年代半ばの冬の夜の平原。地平線まで、自動工場が琥珀色の明かりをつけたまま動き続けている。そのあいだを通る広い道路には、車も人もいない。うっすら雪。遺体や暴力は描かない。
+
+```text
+A vast plain on a winter night in the mid-2030s. To the horizon, endless automated factories glow with steady amber light, their lines still running. A wide highway runs between them, completely empty: no cars, no people. Thin snow lies on the ground. Silent, overwhelming, sorrowful mood; no bodies, nothing violent. Cinematic photorealistic film still, deep navy sky, warm amber factory lights, cold blue snow, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no signs, no logos, no flags, no watermark.
+```
+
+うまくいかないとき：人や車が出たら `No people and no vehicles anywhere.`
+
+### 57. world-exit_infra（第32章）
+
+構図：2030年代半ばの冬の夕暮れ、丘から見た大都市。街灯と窓の明かりが、区画ごとにまた灯りはじめている。下の通りは手つかずの雪に覆われ、車も足跡も人もない。遺体や暴力は描かない。
+
+```text
+A large city at dusk in winter in the mid-2030s, seen from a hill. The streetlights and windows are just flickering back on, one district after another, across the whole skyline. The streets below are covered with untouched snow: no moving cars, no footprints, no people. Silent, vast, sorrowful mood; no bodies, nothing violent. Cinematic photorealistic film still, deep blue dusk, scattered warm lights returning, white snow, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no signs, no logos, no watermark.
+```
+
+うまくいかないとき：人が出たら `No people anywhere.`
+
+### 58. world-replace（第32章）
+
+構図：2038年の昼、ちり一つない整った都市。自動運転の車、配達のドローン、建設の機械が、すべてを自分たちで作り、保っている。手前の公園のベンチに、することのない人がひとり座り、それを眺めている（後ろ姿）。
+
+```text
+A spotless, perfectly ordered city in 2038 in soft daylight. Automated vehicles, delivery drones and construction machines move smoothly along wide streets, building and maintaining everything on their own. In the foreground, on a park bench, a single small person sits with their back to the viewer, watching, with nothing to do. Calm, polished, quietly hollow mood; nothing violent. Cinematic photorealistic film still, soft pale daylight, clean white and silver tones, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no signs, no logos, no watermark.
+```
+
+うまくいかないとき：人が増えたら `Only one person, seen from behind, on the bench.`
+
+### 59. world-golden（第32章）
+
+構図：2038年、巨大な透明の金色のドームの下の、緑豊かな庭園。人々が芝生でくつろぎ、本を読み、話している。噴水と果樹。ドームのガラスの外は、金色のもやで何も見えない。顔は小さく遠い。
+
+```text
+A vast, lush garden under an enormous transparent golden dome in 2038, lit by warm late-afternoon light. Small groups of people of mixed ethnicity rest on the grass, read and talk; there are fountains, fruit trees and perfect paths. Everything is calm and abundant, but beyond the dome's glass the outside world is only a soft golden haze. Faces are small and distant. Beautiful, peaceful, quietly uneasy mood. Cinematic photorealistic film still, warm golden light, soft greens, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no signs, no logos, no watermark.
+```
+
+うまくいかないとき：ドームが見えにくければ `The curved golden glass of the dome is clearly visible overhead.`
+
+### 60. world-handover（第32章）
+
+構図：2040年。縦に二分割した画面。左はワシントンの格式ある机（冬の灰色の光）、右は北京の格式ある机（赤い漆の木、淡い光）。どちらの机にも同じ書類があり、紺の袖の手が、同じ瞬間にペンを走らせている。顔は映さない。
+
+```text
+A split-screen image in 2040, divided vertically down the middle. On the left, a formal desk in Washington with tall windows and gray winter light; on the right, a formal desk in Beijing of red-lacquered wood in pale light. On both desks lies an identical document, and on both, a hand in a dark suit sleeve holds a pen at exactly the same moment of signing. No faces. Historic, balanced, hopeful mood. Cinematic photorealistic film still, cool daylight on the left, warm daylight on the right, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no flags, no seals, no emblems, no logos, no watermark.
+```
+
+うまくいかないとき：分割にならなければ `Clearly divided into two halves by a vertical line.`。紋章が出たら `Remove any seal or emblem.`
+
+### 61. world-century（第32章）
+
+構図：2036年の日の出、アメリカの砂漠に何マイルも広がるデータセンター群。四方から高圧線が集まり、奥に太陽光の畑が光る。一本の道路の先に、輝く豊かな都市。人は見えない。
+
+```text
+A sprawling data center campus in the American desert at sunrise in 2036, stretching for miles, with high-voltage lines running to it from every direction and solar fields glittering beyond. A single highway leads toward a gleaming, prosperous city on the horizon. No people visible. Confident, triumphant, slightly lonely mood. Cinematic photorealistic film still, warm golden sunrise, long shadows, pale blue sky, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no flags, no logos, no watermark.
+```
+
+うまくいかないとき：旗が出たら `Remove all flags.`
+
+### 62. world-thinice（第32章）
+
+構図：2039年の夜明け、広い凍った湖。作業着の人々がロープでつながり、一列で、対岸の灯った研究所へ慎重に歩いていく。足もとの透明な氷に細いひび。顔は小さく、向こうを向いている。
+
+```text
+A wide frozen lake at dawn in 2039. A long single-file line of people in plain work jackets, roped together, walks carefully across the thin ice toward a softly lit modern research building on the far shore. Fine cracks show in the clear ice near their feet. Faces are small and turned away. Careful, tense, hopeful mood. Cinematic photorealistic film still, pale blue-gray dawn light, white ice, warm windows on the far shore, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no logos, no watermark.
+```
+
+うまくいかないとき：人が落ちていたら `Everyone is safely walking on the ice.`
+
+### 63. world-committee（第32章）
+
+構図：2037年ごろの夜、政府の建物の長く静かな廊下。突き当たりの重い木の両開きの扉は閉じていて、隙間から暖かい光が漏れ、上のすりガラスに人影が動く。扉の横に、顔が影になった警備員がひとり。
+
+```text
+A long, quiet corridor in a government building at night around 2037. At the far end, a pair of heavy wooden double doors is closed; a thin line of warm light shows beneath and between them, and blurred shadows move behind the frosted glass panels above. A single guard in a dark suit stands beside the doors, face in shadow. Secretive, controlled mood. Cinematic photorealistic film still, deep navy shadows, warm light leaking from the doors, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no seals, no emblems, no flags, no logos, no watermark.
+```
+
+うまくいかないとき：紋章が出たら `Remove any seal or emblem.`
+
+### 64. world-nation（第32章）
+
+構図：2037年ごろ、分厚い防爆扉が半分開いた、地下の巨大な計算機の広間。白く光るサーバーの列と、遠くで直立する暗い制服の人々（後ろ姿）。武器を構える場面や暴力は描かない。
+
+```text
+A vast underground government computing hall around 2037, behind thick blast doors that stand half open. Inside, rows of server racks glow steady white, watched by a few figures in plain dark uniforms standing at attention, seen from behind and far away. The concrete is clean and the lighting is harsh. Powerful, sealed, impersonal mood; no weapons drawn, nothing violent. Cinematic photorealistic film still, cold white and steel-gray light, deep shadows, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no insignia, no flags, no emblems, no logos, no watermark.
+```
+
+うまくいかないとき：記章や旗が出たら `Remove all insignia and flags.`
+
+### 65. world-ceo（第32章）
+
+構図：2037年ごろの夜、海辺の大都市。ひとつだけほかより高い塔が、上から下まで冷たい青に光っている。街じゅうの明かりが、川が海へ注ぐように、通りに沿ってその塔へ流れこんで見える。人は見えない。
+
+```text
+A great coastal city at night around 2037. Among all its towers, one single skyscraper stands taller than the rest and glows with a cool blue light from top to bottom, while the rest of the city's lights seem to flow toward it along the streets, like rivers toward a sea. No people visible. Grand, eerie, centralized mood. Cinematic photorealistic film still, deep navy sky, cool blue tower, warm amber city lights, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no logos, no brand marks, no watermark.
+```
+
+うまくいかないとき：ロゴが出たら `No logos or brand marks on any building.`
+
+### 66. world-stars（第32章）
+
+構図：2040年、晴れた砂漠の夜明けの発射場。遠くでロケットが明るい炎を引いて昇っていく。空には小さな赤い点の火星。手前の小高いところに、作業着の米国と中国の技術者や検査役が並んで見送っている（後ろ姿）。
+
+```text
+A launch site on a clear desert dawn in 2040. In the distance, a tall rocket lifts off on a bright plume, climbing toward a sky where Mars shows as a small red point. In the foreground, a small mixed group of American and Chinese engineers and inspectors in plain work jackets stand together on a low rise, seen from behind, watching. Hopeful, awe-filled mood. Cinematic photorealistic film still, soft pink and gold dawn, deep blue upper sky, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no flags, no insignia, no logos, no watermark.
+```
+
+うまくいかないとき：旗や記章が出たら `Remove all flags and insignia.`
+
+### 67. world-compressed（第32章）
+
+構図：2040年の春の午後、明るい病院の庭。年老いた人々が、自分の足で小道を歩いている。孫と歩く人、若い看護師と笑う老人。奥のガラスの壁の向こうに、白い研究室と画面を確かめる若い研究者たち。顔は小さい。
+
+```text
+A bright hospital garden on a spring afternoon in 2040. Elderly people of mixed ethnicity walk the paths on their own, some with grandchildren; a very old man laughs with a young nurse. Behind them, through tall glass walls, a clean white research lab is visible where young researchers check results on screens. Faces are small. Warm, healthy, hopeful mood. Cinematic photorealistic film still, soft natural daylight, fresh greens and whites, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no signs, no logos, no watermark.
+```
+
+うまくいかないとき：看板が出たら `Remove all signs.`
+
+### 68. world-abundance（第32章）
+
+構図：2038年の晴れた朝、新しくできた住宅街。並木道にゆったりした家が並び、小さな配達ロボットが食料品を運んで歩道を行く。屋外の市場には食べ物と品物があふれ、人々が急がずに歩く。遠くに、静かな自動工場。顔は小さい。
+
+```text
+A newly built neighborhood on a bright morning in 2038. Rows of well-made, generous homes line a tree-lined street; small delivery robots roll along the sidewalks carrying groceries; an open-air market overflows with fresh food and goods, and people of mixed ethnicity stroll without hurry. In the distance, a clean automated factory hums quietly. Faces are small. Abundant, relaxed, slightly dreamlike mood. Cinematic photorealistic film still, warm clear morning light, soft pastel colors, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no signs, no price tags with numbers, no logos, no watermark.
+```
+
+うまくいかないとき：値札や看板の文字が出たら `No signs or price tags with writing.`
+
+### 69. world-alliance（第32章）
+
+構図：2039年の夕暮れ、小さな町の公民館の投票所。開いた扉から暖かい光がこぼれ、外に人々が静かに並んでいる（後ろ姿）。町の向こうの丘を、光る送電塔と高圧線が遠くの都市までつないでいる。顔は小さい。
+
+```text
+A small-town polling station at dusk in 2039, in a modest community hall with its doors open and warm light spilling out. A calm line of voters of mixed ethnicity waits outside, seen from behind. Beyond the town, high-voltage lines and lit transmission towers stretch across the hills toward the horizon, connecting distant cities. Faces are small. Hopeful, ordinary, democratic mood. Cinematic photorealistic film still, deep blue dusk, warm amber interior light, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no signs, no flags, no ballots with words, no logos, no watermark.
+```
+
+うまくいかないとき：旗や看板が出たら `Remove all flags and signs.`
 
 ## 報告
 

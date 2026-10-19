@@ -5,6 +5,8 @@ import { CHAPTERS, ORDER, ACTS } from '../story/chapters.js';
 import * as ch11 from '../story/ch11.js';
 import { pickEnding, ENDINGS, TRUTH, carryOut as carryOut14 } from '../story/ch14.js';
 import * as ch15 from '../story/ch15.js';
+import * as ch32 from '../story/ch32.js';
+import { FATES } from '../story/finale.js';
 import { fmt, found, store, save } from '../story/common.js';
 import { ambient } from '../audio/sound.js';
 
@@ -71,9 +73,11 @@ export function createScreens({ onStart }) {
   function showSkipped(id, carry) {
     const ch = CHAPTERS[id];
     const r = ch.mod.skipped(carry);   // { title, why, lines, summary, carry }
-    store.carry[id] = r.carry;
+    // jump：その章まで飛ぶ（第4幕が来ないときは第31章へ）。間の章にも同じ結果を残し、タイトルから続きを遊べるようにする
+    const nextId = r.end ? null : r.jump || ORDER[ORDER.indexOf(id) + 1];
+    const upto = nextId ? ORDER.indexOf(nextId) : ORDER.indexOf(id) + 1;
+    for (const k of ORDER.slice(ORDER.indexOf(id), upto)) store.carry[k] = r.carry;
     save();
-    const nextId = r.end ? null : ORDER[ORDER.indexOf(id) + 1];   // end：この先の章はない（第4幕が来ないときなど）
     const next = nextId ? CHAPTERS[nextId] : null;
     show('end');
     $('#scr-end').scrollTop = 0;
@@ -114,7 +118,7 @@ export function createScreens({ onStart }) {
       const ch = CHAPTERS[id];
       if (ch.act !== act) {
         act = ch.act;
-        const h = mk('h2', 'act-h', `第${act}幕　${ACTS[act].title}`);
+        const h = mk('h2', 'act-h', ACTS[act].label || `第${act}幕　${ACTS[act].title}`);
         h.append(mk('span', '', ACTS[act].years));
         box.append(h);
       }
@@ -183,6 +187,7 @@ export function createScreens({ onStart }) {
     const ch = chapter();
     if (ch.id === 'ch14') return showEnd14();
     if (ch.id === 'ch15') return showEnd15();
+    if (ch.id === 'ch32') return showEnd32();
     const next = ORDER[ORDER.indexOf(ch.id) + 1];
     showEndMid(ch.mod, next, ch.chartTitle || 'あなたの一日', ch.endParams || [], ch.id === 'ch11' ? notebookSection : () => '');
   }
@@ -239,10 +244,10 @@ export function createScreens({ onStart }) {
       </section>
       ${extra(S)}
       ${mod.actSummary ? actSection(mod.actSummary(S, eid)) : ''}
-      <section>
+      ${paramList.length ? `<section>
         <h2 class="sec-h">人間関係</h2>
         <div class="params">${paramBars(S, paramList)}</div>
-      </section>
+      </section>` : ''}
       <section>
         <h2 class="sec-h">${chartTitle}</h2>
         <p class="pct">発見率　${foundPct(ch)}%</p>
@@ -357,6 +362,74 @@ export function createScreens({ onStart }) {
     if (next) $('#btn-next').addEventListener('click', () => start('ch16', { skip: true, carry }));
   }
 
+  // 第32章：物語の最後。世界の結末、ヴェスパーと玄鳥の本心、3人の結末、見つけた結末の数、32章の道のり
+  function showEnd32() {
+    const S = getState();
+    const ch = chapter();
+    const c = S.carryIn || {};
+    const w = S.world;
+    const eid = ch32.pickEnding(S);
+    if (!S.path.some(p => p.node === eid)) record(eid);
+    store.carry.ch32 = ch32.carryOut(S);
+    save();
+    const epi = ch.SC[`ep_${w.id}`].lines(S).filter(Boolean).map(L => `<p>${esc(L.t)}</p>`).join('');
+    const R = ch32.reveal(c);
+    const m = ch32.meaning(c);
+    const NAMES = { kane: 'ヴィクトリア・ケイン', chen: '陳静', voss: 'ダニエル・ヴォス' };
+    const said = c.said || {};
+    const fateList = ['kane', 'chen', 'voss'].map(who => `<li><b>${NAMES[who]}</b>　${esc(FATES[who][S.fate[who]])}${said[who] ? `<br><span class="truth-note">最後の言葉「${esc(said[who])}」</span>` : ''}</li>`).join('');
+    const count = (k, pre) => Object.keys(CHAPTERS[k].NODES).filter(id => !pre || id.startsWith(pre));
+    const worlds = count('ch32'), fateIds = count('ch31', 'f31_');
+    const nWorld = worlds.filter(id => found.has(id)).length, nFate = fateIds.filter(id => found.has(id)).length;
+    // 32章の道のり：章ごとに、最後に遊んだときの結果
+    const label = id => { const r = store.carry[id]; if (!r) return '遊んでいない'; try { return CHAPTERS[id].resultLabel(r) || '―'; } catch (e) { return '―'; } };
+    const route = ORDER.map(id => `<li><b>第${CHAPTERS[id].no}章　${esc(CHAPTERS[id].title === 'yyyy' ? String(w.year) : CHAPTERS[id].title)}</b>　${esc(label(id))}</li>`).join('');
+    $('#end-in').innerHTML = `
+      <header>
+        <p class="end-kicker">第32章　${w.year}　世界の結末</p>
+        <h1 class="end-title">${esc(w.name)}</h1>
+        <p class="end-route">${esc(w.why)}</p>
+      </header>
+      <div class="end-epi">${epi}</div>
+      <section>
+        <h2 class="sec-h">真実</h2>
+        <p class="truth-h">${esc(R.vesper.head)}</p>
+        <p class="truth-b">${esc(R.vesper.body)}</p>
+        ${R.lines.map(x => `<p class="truth-test">${esc(x)}</p>`).join('')}
+        ${m ? `<h3 class="sub-h">ヴェスパーが言ったこと</h3><ul class="carry-list"><li>「${esc(m.quote)}」<br><span class="truth-note">${esc(m.read)}</span></li></ul>` : ''}
+        ${R.xuan ? `<h3 class="sub-h">玄鳥</h3><p class="truth-h">${esc(R.xuan.head)}</p>${R.xuan.lines.map(x => `<p class="truth-test">${esc(x)}</p>`).join('')}` : ''}
+        <p class="truth-note">ヴェスパーと玄鳥の本心は、プレイするたびに変わります。</p>
+      </section>
+      <section>
+        <h2 class="sec-h">3人の結末</h2>
+        <ul class="carry-list">${fateList}</ul>
+      </section>
+      <section>
+        <h2 class="sec-h">見つけた結末</h2>
+        <p class="pct">世界の結末　${nWorld} / ${worlds.length}　　3人の結末　${nFate} / ${fateIds.length}</p>
+        <div id="end-chart"></div>
+        <div id="end-chart2"></div>
+      </section>
+      <section>
+        <h2 class="sec-h">あなたの32章</h2>
+        <ul class="carry-list">${route}</ul>
+        <p class="truth-note">章ごとに、最後に遊んだときの結果です。</p>
+      </section>
+      <div class="end-actions">
+        <button type="button" class="btn-primary" id="btn-first">第1章から遊ぶ</button>
+        <button type="button" class="btn-ghost" id="btn-again">もう一度見る</button>
+        <button type="button" class="btn-ghost" id="btn-home">タイトルへ</button>
+      </div>`;
+    show('end');
+    $('#scr-end').scrollTop = 0;
+    renderChart($('#end-chart'), null, ch);
+    const c31 = CHAPTERS.ch31;
+    renderChart($('#end-chart2'), null, { ...c31, ROWS: Object.fromEntries(Object.entries(c31.ROWS).filter(([, v]) => v.g !== 'end')) });
+    $('#btn-first').addEventListener('click', () => start('ch1', { skip: false, carry: null }));
+    $('#btn-again').addEventListener('click', () => start(last.id, last.opts));
+    $('#btn-home').addEventListener('click', () => show('title'));
+  }
+
   /* ----- フローチャート ----- */
   function renderChart(el, path, ch) {
     const { ROWS, NODES, groups } = ch;
@@ -378,7 +451,7 @@ export function createScreens({ onStart }) {
       const p = path && path.find(x => x.row === r);
       const row = mk('div', 'fc-row');
       const head = mk('div', 'fc-head');
-      head.append(mk('span', 'fc-time', p ? fmt(p.t) : ''), mk('span', 'fc-title', ROWS[r].t));
+      head.append(mk('span', 'fc-time', p && !ch.noHud ? fmt(p.t) : ''), mk('span', 'fc-title', ROWS[r].t));   // 時刻のない章（第31・32章）は出さない
       const nodes = mk('div', 'fc-nodes');
       Object.entries(NODES).filter(([, v]) => v[0] === r).forEach(([id, v]) => {
         const chosen = p && p.node === id;

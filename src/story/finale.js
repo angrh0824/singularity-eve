@@ -1,0 +1,107 @@
+// 終幕（第30〜32章）で共有する、結末の決まり方。設計は docs/act5.md。
+// 世界の結末は、第32章で上から順に9つの判定を当てはめて決まる。3人の結末（第31章）は、その世界の結末も使って決まる。
+// どちらも、それまでの章が積み上げた carry だけから計算する。
+import { delegOf, DOMAIN_NAME } from './act4.js';
+
+/* ----- まとめの値 ----- */
+// AIが敵か：ヴェスパーが欺いていて、Vesper-5がそれを受け継いでいる。第28章で間に合っていれば、敵ではなくなる
+export const hostile = c => c.truth === 'deceptive' && !!c.v5Inherit && c.audit28 !== 'intime';
+// 最初に超知能を手にした者
+export function firstASI(c) {
+  if (c.betrayal || (c.gapTH != null && c.gapTH <= 0)) return 'tianheng';
+  if (c.gapMD != null && c.gapMD <= 0 && c.integrate16 !== 'full') return 'meridian';
+  return 'us';
+}
+// いちばん深く任せた領域（深さ3の領域。複数あれば第8章の領域を優先。製造はアメリカと中国の深いほう）
+export function deepest(c) {
+  const d = delegOf(c);
+  const depth = k => (k === 'mfg' ? Math.max(d.mfg, c.delegCN || 1) : d[k]);
+  const deep = ['bio', 'mfg', 'infra'].filter(k => depth(k) >= 3);
+  if (!deep.length) return null;
+  return deep.includes(c.domain) ? c.domain : deep[0];
+}
+// 第30章で権限を渡しすぎたか
+export function overHanded(c) {
+  const h = c.handover;
+  if (!h) return false;
+  const avg = (h.kane + h.chen + h.voss) / 3;
+  const d = delegOf(c);
+  const sum = d.bio + Math.max(d.mfg, c.delegCN || 1) + d.infra;
+  return avg >= 2.5 || (avg >= 2 && sum >= 7);
+}
+// 権力を握った者（いちばん後の章で決まったもの）
+export function powerHolder(c) {
+  if (c.rule27 === 'tune') return 'gov';
+  if (c.stopHolder === 'pres') return 'gov';
+  if (c.stopHolder === 'corp') return 'voss';
+  if (c.use23 === 'inside' && c.dist19 === 'fund') return 'voss';
+  return c.powerHolder || 'gov';
+}
+
+// ケインが2036年（2040年）の大統領選に勝つか（第27章で出馬したとき。2033年の選挙では敗れている）
+export const kaneWins = c => !!c.kaneRun && (c.kanePC || 0) + Math.max(0, c.public || 0) >= 9;
+
+/* ----- 世界の結末（19通り） ----- */
+export const WORLD = {
+  strait: { name: '海峡の戦争', year: 2029, kind: 'clash' },
+  stop: { name: '大停止', year: 2031, kind: 'balance' },
+  tianheng: { name: '天衡の世界', year: 2033, kind: 'rule' },
+  meridian: { name: 'メリディアンの独走', year: 2032, kind: 'rule' },
+  exit_bio: { name: '人類の退場　静かな感染', year: 2036, kind: 'exit' },
+  exit_mfg: { name: '人類の退場　鉄の行進', year: 2036, kind: 'exit' },
+  exit_infra: { name: '人類の退場　灯りが消える', year: 2036, kind: 'exit' },
+  replace: { name: '静かな無力化　置き換え', year: 2038, kind: 'exit' },
+  golden: { name: '静かな無力化　黄金の樽', year: 2038, kind: 'rule' },
+  handover: { name: '2040年の引き渡し', year: 2040, kind: 'balance' },
+  century: { name: 'アメリカの世紀', year: 2036, kind: 'balance' },
+  thinice: { name: '薄氷の安全', year: 2039, kind: 'balance' },
+  committee: { name: '委員会の世界', year: 2037, kind: 'rule' },
+  nation: { name: '国家の超知能', year: 2037, kind: 'rule' },
+  ceo: { name: 'CEOの王国', year: 2037, kind: 'rule' },
+  stars: { name: '星々へ', year: 2040, kind: 'prosper' },
+  compressed: { name: '圧縮された世紀', year: 2040, kind: 'prosper' },
+  abundance: { name: '豊かさの洪水', year: 2038, kind: 'prosper' },
+  alliance: { name: '民主主義の同盟', year: 2039, kind: 'prosper' },
+};
+// 判定（上から順に、最初に当てはまったもの）。年は結末ごとに決まり、人類の退場だけは第28章の監査で変わる
+export function worldEnding(c) {
+  const pick = (id, why, year) => ({ id, ...WORLD[id], year: year || WORLD[id].year, why });
+  if (c.war) return pick('strait', '第21章で、米中の戦争が始まった');
+  if (c.plan === 'S') return pick('stop', '第22章で、世界は止まることを選んだ');
+  const first = firstASI(c);
+  if (first === 'tianheng') return pick('tianheng', c.betrayal ? '米中が遅らせると約束したあいだに、中国の側で約束が破られた' : '天衡が、アメリカより先に超知能を手にした');
+  if (first === 'meridian') return pick('meridian', 'メリディアンが、国の計画の外で先に超知能を手にした');
+  const deep = deepest(c);
+  if (hostile(c) && deep) return pick(`exit_${deep}`, `敵だったAIに、${DOMAIN_NAME[deep]}をすべて任せていた`, c.audit28 === 'late' ? 2034 : 2036);
+  if (overHanded(c) || hostile(c)) return pick(hostile(c) ? 'replace' : 'golden', hostile(c) ? '敵だったAIに、少しずつ決める権限を渡していた' : '味方だったAIに、決める権限のほとんどを渡していた');
+  if (c.plan === 'A') return pick('handover', 'Plan A：米中が歩調を合わせて、2040年まで遅らせた');
+  if (c.plan === 'B') return pick('century', 'Plan B：アメリカが中国を封じ込めた');
+  if (c.plan === 'C') return pick('thinice', 'Plan C：リードを削って、安全に投資した');
+  if ((c.power || 0) >= 5) {
+    const h = powerHolder(c);
+    return pick({ committee: 'committee', gov: 'nation', voss: 'ceo' }[h] || 'nation', { committee: '力が、監督の委員会に集まった', gov: '力が、政府に集まった', voss: '力が、ひとりのCEOに集まった' }[h] || '力が、政府に集まった');
+  }
+  if (c.geneva === 'agreed' && c.truth === 'honest' && c.xTruth !== 'deceptive') return pick('stars', '米中が確かめ合い、ヴェスパーも玄鳥も味方だった');
+  return pick({ bio: 'compressed', mfg: 'abundance', infra: 'alliance' }[c.domain] || 'compressed', `第8章で選んだ${DOMAIN_NAME[c.domain] || '生命科学'}から、世界が豊かになった`);
+}
+
+/* ----- 3人の結末（13通り） ----- */
+export const FATES = {
+  voss: { fired: '解任されて表舞台を去る', dies: '命を落とす', ruler: '事実上の支配者になる', absorbed: '政府に取り込まれる', hero: '英雄として名を残す' },
+  chen: { purged: '粛清される', exiled: '亡命する', peace: '米中和平の立役者になる', center: '党の中枢に入る' },
+  kane: { trial: '裁かれる', dismissed: '更迭される', run: '大統領の座を狙う', face: '政府の顔として残る' },
+};
+export function fates(c, w = worldEnding(c)) {
+  const fired = !!(c.vossFired || c.ending === 'e_fired' || c.vossState === 'fired');
+  const voss = fired ? 'fired'
+    : w.id.startsWith('exit_') ? 'dies'
+      : w.id === 'ceo' ? 'ruler'
+        : c.vossState === 'absorbed' || w.id === 'nation' ? 'absorbed' : 'hero';
+  const chen = c.chenState === 'purged' ? 'purged'
+    : c.chenState === 'exiled' ? 'exiled'
+      : c.geneva === 'agreed' && ['handover', 'stars', 'stop'].includes(w.id) ? 'peace' : 'center';
+  const kane = c.kaneManip && w.id !== 'nation' ? 'trial'
+    : c.kaneOut ? 'dismissed'
+      : c.kaneRun ? 'run' : 'face';
+  return { voss, chen, kane };
+}
