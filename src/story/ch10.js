@@ -41,7 +41,9 @@ export function fresh(carry) {
   return {
     carryIn: carry || null,
     clock: START, pend: 0, floor: 'ww',
-    kanePC: 6, kaneVoss: 0,                         // 通知される数値
+    kanePC: carry && carry.kanePC != null ? Math.max(1, Math.min(10, carry.kanePC)) : 6,   // 通知される数値（第7章から持ち越す）
+    kaneVoss: carry && carry.kaneVoss ? Math.max(-3, Math.min(3, carry.kaneVoss)) : 0,
+    allies: (carry && carry.allies) || 0,          // 第3章で同盟国と足並みをそろえていれば、制裁が軽い
     tension: carry && carry.tension != null ? carry.tension : 5,
     gapTH: carry && carry.gapTH ? carry.gapTH : 3,
     public: 0, power: 0, channel: false, response: null, disclosed: null,
@@ -50,6 +52,8 @@ export function fresh(carry) {
 }
 // 窓口を残すのに要る持ち点
 const channelCost = S => (S.f.metEnvoy ? 1 : 3);
+// 制裁で応じるのに要る持ち点（第3章で同盟国と足並みをそろえていれば、説得がいらない）
+const sanctionCost = S => (S.allies > 0 ? 0 : 1);
 
 /* ================= scenes ================= */
 export const SC = {};
@@ -174,7 +178,7 @@ SC.cs1 = {
   lines: S => [
     T('首席補佐官', '大統領は怒っている。ただし、戦争がしたいわけじゃない。'),
     T('首席補佐官', '報復を推せば、国防総省は喜ぶ。制裁なら、同盟国の機嫌を取るのにあなたが汗をかく。公表しないで窓口を残すなら……大統領を説得するのは骨だぞ。'),
-    SYS(`進言にかかる持ち点の見込み：報復 +1、制裁 −1、窓口を残す −${channelCost(S)}。`),
+    SYS(`進言にかかる持ち点の見込み：報復 +1、制裁 −${sanctionCost(S)}、窓口を残す −${channelCost(S)}。`),
   ],
   next: 'hub',
 };
@@ -270,8 +274,9 @@ SC.s0 = {
     return [
       { id: 'c10_strike', label: '国防総省の報復案を承認する', time: '持ち点 +1',
         fx: S => { S.response = 'strike'; adj('kanePC', 1); S.tension += 3; S.gapTH += 1; adj('public', -1); S.power += 1; } },
-      { id: 'c10_sanction', label: '半導体の追加制裁で応じる', time: '持ち点 −1',
-        fx: S => { S.response = 'sanction'; adj('kanePC', S.f.promisedMercado ? -2 : -1); S.tension += 1; S.gapTH += 0.5; } },
+      { id: 'c10_sanction', label: '半導体の追加制裁で応じる', sub: S.allies > 0 ? '同盟国とは、もう足並みがそろっている' : null,
+        time: sanctionCost(S) + (S.f.promisedMercado ? 1 : 0) ? `持ち点 −${sanctionCost(S) + (S.f.promisedMercado ? 1 : 0)}` : null,
+        fx: S => { S.response = 'sanction'; adj('kanePC', -(sanctionCost(S) + (S.f.promisedMercado ? 1 : 0))); S.tension += 1; S.gapTH += 0.5; } },
       S.kanePC < cost
         ? { id: 'c10_channel', label: '公表せず、中国との秘密の窓口を残す', sub: `持ち点が足りない（${cost}要る）`, disabled: true }
         : { id: 'c10_channel', label: '公表せず、中国との秘密の窓口を残す', time: `持ち点 −${cost}`,

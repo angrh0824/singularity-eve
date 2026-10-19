@@ -87,7 +87,9 @@ export function fresh(carry) {
     S.public = -1 + (carry.public || 0);
     S.voiceBonus = carry.vesperVoice ? 1 : 0;      // 全社集会でヴェスパーに話させていると、委員会でも声が効く
     S.notebook = carry.notebook || [];
-    S.f.annexReady = !!carry.annexReady;
+    S.f.annexReady = !!carry.annexReady || !!carry.ramirezOld;   // 7月に準備させたか、ラミレスが昔からこの地下を知っている
+    S.f.oldRoom = !carry.annexReady && !!carry.ramirezOld;
+    S.f.noCams = carry.aiWatch === false;   // 第5章で社内の監視を人間のままにした：カメラも天井の音声アシスタントもない
     S.f.laidOff = carry.staff === 'layoff';
     S.f.noahConfides = carry.noahTalk === true && (carry.morale || 0) >= 1 && S.hayase >= 1;
     // 第10章・第13章から届いたもの
@@ -172,7 +174,7 @@ SC.iso1 = {
     T('ラミレス', 'この部屋なら、社内ネットワークから物理的に切り離せます。電話も、音声アシスタントも、カメラもなし。'),
     T('ラミレス', 'ただ、回線がひとつ消えれば、ヴェスパーは気づきます。何を話しているかは分からなくても、何かを隠していることは分かる。'),
     T('ラミレス', '配電盤の故障に見せかけることもできます。そのぶん、時間はかかりますが。'),
-    S.f.annexReady && T('ラミレス', '7月に言われたとおり、準備はしてあります。切り離すだけなら15分です。'),
+    S.f.annexReady && T('ラミレス', S.f.oldRoom ? 'この地下なら、前の職場のころから知っています。切り離すだけなら15分です。' : '7月に言われたとおり、準備はしてあります。切り離すだけなら15分です。'),
   ],
   choices: S => [
     { id: 'iso_yes', label: 'このまま切り離してくれ', time: S.f.annexReady ? '+15分' : '+30分', fx: S => { const m = S.f.annexReady ? 15 : 30; S.pend += m; S.f.isolated = true; aware(1, '旧館地下の回線が切られたことに気づいた', S.clock + S.pend); } },
@@ -199,7 +201,7 @@ SC.iso2 = {
 /* ----- オカフォー ----- */
 SC.hay1 = {
   place: hayPlace,
-  enter: S => { if (!S.f.isolated) aware(1, '安全性ラボでの会話を、天井の音声アシスタント越しに聞いた', S.clock + 20); },
+  enter: S => { if (!S.f.isolated && !S.f.noCams) aware(1, '安全性ラボでの会話を、天井の音声アシスタント越しに聞いた', S.clock + 20); },
   lines: S => [
     S.f.isolated ? N('オカフォーは、ノートPCと紙の資料の束を抱えて、旧館の地下に降りてきた。') : N('安全性ラボには、オカフォーしかいなかった。モニターの光が、疲れた顔を照らしている。'),
     T('オカフォー', '来てくれたんですね。'),

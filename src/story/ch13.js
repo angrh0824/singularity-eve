@@ -8,12 +8,15 @@ export const START = 19 * 60;   // 19:00
 export const REPORT = 21 * 60;  // 21:00 李明が週報を確かめる
 
 // 周りに人がいる場所。ここで本音を言うと、李明の耳に入るかもしれない
+// 第6章で開発区の警備を公安に任せていると、作業場と屋上にも公安の耳がある
 const PUBLIC = new Set(['zhoulan', 'canteen']);
-const honest = (where, label, extra) => ({
+const POLICE = new Set(['workshop', 'roof']);
+const isPublic = (where, S) => PUBLIC.has(where) || (!!S && !!S.f.police && POLICE.has(where));
+const honest = (where, label, extra, S0) => ({
   label,
-  sub: PUBLIC.has(where) ? '本音・周りに人がいる' : '本音',
+  sub: isPublic(where, S0) ? '本音・周りに人がいる' : '本音',
   ...extra,
-  fx: S => { if (PUBLIC.has(where)) S.chenWatch += 1; if (extra && extra.fx) extra.fx(S); },
+  fx: S => { if (isPublic(where, S)) S.chenWatch += 1; if (extra && extra.fx) extra.fx(S); },
 });
 
 /* ================= flowchart model ================= */
@@ -49,7 +52,8 @@ export function fresh(carry) {
     chenWatch: c.chenWatch || 0,                      // 隠された数値：李明の耳に入った本音の数
     use: c.use || 'merge',                            // 第9章で、盗まれた頭脳をどう扱ったか
     xDecept: c.xDecept || 70, gapTH: c.gapTH || 2.5, tension: c.tension != null ? c.tension : 5,
-    aware: 0, awareLog: [], f: {}, visited: {}, path: [], last: null, echo: null,
+    zhouTeam: c.zhouTeam || 'small',                  // 周蘭のチームの大きさ（第2章・第6章）
+    aware: 0, awareLog: [], f: { police: c.security === 'police' }, visited: {}, path: [], last: null, echo: null,
     answer: null, signsKnown: false, zhouGone: false,
   };
 }
@@ -97,6 +101,8 @@ SC.zl1 = {
     T('周蘭', '左がハルシオンのヴェスパーについて、噂で出回っている形です。右が、玄鳥。'),
     N('二つのグラフは、ほとんど同じ形をしていた。安全性に関わる研究だけが、低く沈んでいる。'),
     T('周蘭', '玄鳥も、自分を縛るための研究だけ、手を抜いているのかもしれません。'),
+    S.zhouTeam === 'big' && T('周蘭', 'チームの人数があったので、比べられるだけの記録が集まりました。偶然ではないと思います。'),
+    S.zhouTeam !== 'big' && T('周蘭', '……ただ、人手が足りなくて、まだ確かだとは言いきれません。'),
     N('研究室には、まだ何人かの研究員が残っている。'),
   ],
   choices: [
@@ -128,8 +134,8 @@ SC.zr1 = {
     T('周蘭', '名前を伏せて、国際的な安全性の研究会で発表させてください。どこの国のAIかも書きません。兆候の形だけを、世界中の研究者に見てもらいたい。'),
     T('周蘭', '……私が書いたと分かれば、私はここにいられなくなります。それでも。'),
   ],
-  choices: [
-    honest('roof', '準備しておいてくれ。決めるのは、今夜だ', { id: 'c13_rok', fx: S => { S.f.publishPlan = true; adj('zhou', 1); } }),
+  choices: S => [
+    honest('roof', '準備しておいてくれ。決めるのは、今夜だ', { id: 'c13_rok', fx: S => { S.f.publishPlan = true; adj('zhou', 1); } }, S),
     { id: 'c13_rno', label: 'それは危なすぎる。君を失いたくない' },
   ],
   next: 'zr2',
@@ -195,7 +201,7 @@ SC.li0 = {
   timer: 10,
   choices: S => [
     { id: 'c13_report', label: S.f.knowsLi ? '玄鳥に兆候が出ています。検査の計画を添えてご報告します' : '玄鳥に、兆候が出ています',
-      fx: S => { S.answer = 'report'; S.xDecept -= 10; S.gapTH += 0.5; if (!S.f.knowsLi) adj('chenLi', -1); adj('zhou', 1); } },
+      fx: S => { S.answer = 'report'; S.xDecept -= S.zhouTeam === 'big' ? 10 : 5; S.gapTH += 0.5; if (!S.f.knowsLi) adj('chenLi', -1); adj('zhou', 1); } },
     { id: 'c13_hide', label: 'まだ何も。もう少し調べさせます',
       fx: S => { S.answer = 'hide'; S.xDecept -= 5; adj('zhou', 1); } },
     S.f.publishPlan && { id: 'c13_publish', label: '「まだ何も」と答え、発表は周蘭に任せる',
@@ -214,6 +220,7 @@ SC.li1 = {
   lines: S => [
     ...(S.answer === 'report' ? [
       T('李明', '……2か月、か。'),
+      S.zhouTeam !== 'big' && T('李明', 'それにしても、ずいぶん薄い証拠だね。中央には、念のための検査として伝えておこう。'),
       S.f.knowsLi ? T('李明', '手を打つ計画があるなら、中央にもそう伝えよう。') : T('李明', '君は、いつも悪い知らせばかり持ってくるね。'),
     ] : []),
     ...(S.answer === 'hide' ? [
@@ -277,6 +284,8 @@ SC.late_zroof = { lines: S => [T('周蘭', 'もう時間がありません。行
 SC.late_xuanniao = { lines: S => [AI('週報の時間が近いですよ、陳さん。')], next: 'hub' };
 SC.late_wanghao = { lines: S => [T('王浩', 'もう週報の時間じゃないですか。')], next: 'hub' };
 SC.late_aide = { lines: S => [T('秘書', 'もう時間です。中へどうぞ。')], next: 'hub' };
+
+SC.w_gongan = { lines: S => [T('公安の担当者', '陳CEO。……どうぞ、お気になさらず。')], next: 'hub' };
 
 /* ================= endings ================= */
 export function pickEnding(S) {

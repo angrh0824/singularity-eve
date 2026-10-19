@@ -56,7 +56,8 @@ export function fresh(carry) {
     clock: START, pend: 0, floor: 'f38',
     ending, group: ENDING_GROUP[ending] || 'halted', isolated: !!(carry && carry.isolated),
     kanePC: carry && carry.kanePC != null ? Math.max(1, carry.kanePC) : 6, mercer: 0,   // 通知される数値（政治的な持ち点は0〜10）
-    accord: 'weak',                                // 第7章の国内の合意（第1幕ができるまでは「骨抜き」）
+    accord: (carry && carry.accord) || 'weak',     // 第7章の協定（引き継がずに遊ぶと「骨抜き」）
+    priceLaw: !!(carry && carry.priceLaw),         // 骨抜きの協定に、プライスが法案で骨を入れようとしている
     tension: carry && carry.tension != null ? carry.tension : 4, power: (carry && carry.power) || 0, gapTH: (carry && carry.gapTH) || 2.5,
     priceFreeze: !!(carry && carry.priceFreeze),
     aware: 0, awareLog: [], f: {}, visited: {}, path: [], last: null, echo: null,
@@ -74,7 +75,7 @@ export const mutualCost = S => (isHalted(S) ? 2 : 3);
 // 凍結や監視をメリディアンに及ぼすのに要る持ち点
 export function bindCost(S) {
   const base = { signed: 1, weak: 3, broken: 5 }[S.accord];
-  return Math.max(0, base - (S.f.pressed ? 2 : 0) - (S.nkosi ? 1 : 0));
+  return Math.max(0, base - (S.f.pressed ? 2 : 0) - (S.nkosi ? 1 : 0) - (S.priceLaw ? 1 : 0));
 }
 
 /* ================= scenes ================= */

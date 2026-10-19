@@ -483,9 +483,10 @@ export function carryOut(S) {
     from: 'ch12', alloc: a,
     okafor: S.okafor, gideon: S.gideon, board: S.board, kaneVoss: S.kane,
     evidence: Math.min(2, { 3: 0, 10: 1, 25: 2 }[a] + (S.watchers ? 1 : 0)),
-    vDecept: 70 + { 3: 5, 10: -5, 25: -15 }[a],
+    // 第5章で決まった確率（なければ70％）を、監査の大きさで動かす
+    vDecept: (p.vDecept != null ? p.vDecept : 70) + { 3: 5, 10: -5, 25: -15 }[a],
     gapTH: S.gapTH - { 3: 0, 10: 0.5, 25: 1 }[a],
-    gapMD: 3 - { 3: 0, 10: 0.5, 25: 1.5 }[a],
+    gapMD: (p.gapMD != null ? p.gapMD : 3) - { 3: 0, 10: 0.5, 25: 1.5 }[a],
     aware: a === 25 || S.vKnowsAudit ? 1 : 0,
     toldKane: !!S.toldKane, auditByVesper: S.auditByVesper, oProbe: S.oProbe, noahHeard: S.noahHeard,
   };

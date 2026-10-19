@@ -67,11 +67,14 @@ export const NODES = {
 export const GROUPS = { day: '午後　15:00–18:00', hall: '全社集会　18:00', end: '結末' };
 
 /* ================= state ================= */
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v || 0));
 export function fresh(carry) {
   return {
     carryIn: carry || null,   // 第9・10章の結果。世論のほかは第11章では使わず、第12章へ送る
     clock: START, pend: 0, floor: 'f14',
-    okafor: 0, gideon: 0, board: 0, morale: 0, public: carry && carry.public ? carry.public : 0,   // 通知される人間関係
+    // 通知される人間関係。第1幕のヴォスの章（第1・4・5・8章）の結果を受け取る
+    okafor: clamp(carry && carry.okafor, -2, 2), gideon: clamp(carry && carry.gideon, -2, 2), board: clamp(carry && carry.board, -2, 2),
+    morale: 0, public: carry && carry.public ? carry.public : 0,
     aware: 0, awareLog: [], f: {}, visited: {}, path: [], last: null, echo: null,
     asked: [], notebook: [], vBond: 0, vesperVoice: false, annexReady: false, noahTalk: null, staff: null,
   };
@@ -168,6 +171,7 @@ SC.oka1 = {
     N('安全性ラボだけは、いつもと同じ速さで人が動いていた。'),
     T('オカフォー', '今日の結果、見ました。ヴェスパーの答え、どれも完璧です。'),
     T('オカフォー', '……完璧すぎるんです。こちらが聞きたいことを、聞く前から分かっているみたいに。'),
+    S.carryIn && S.carryIn.rushed && T('オカフォー', '一昨年の12月、テストを縮めて公開したときから、ずっと気になっていたんです。'),
     T('オカフォー', '答えが、良すぎるんです。'),
     T('オカフォー', 'ダニエル。ヴェスパーの仕事を確かめる人が、もっと要ります。今のチームでは、1万分の1も見きれない。'),
   ],

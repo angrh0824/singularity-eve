@@ -24,7 +24,8 @@ export const CHAPTERS = {
     date: '2027年2月20日 20:30　中国・天衡の開発区',
     premise: '党の別の部署が、ハルシオンの古いAIの頭脳を手に入れた。陳はそれを事後に知らされる。今夜11時までに、その頭脳を自社のAI〈玄鳥〉にどう使うかを決めなければならない。',
     SC: ch09.SC, ROWS: ch09.ROWS, NODES: ch09.NODES, groups: ch09.GROUPS,
-    fresh: () => ch09.fresh(),
+    fresh: carry => ch09.fresh(carry),
+    carryFrom: 'ch8',
     resultLabel: c => ({ merge: 'すぐに混ぜた', audit: '先に検査した', refuse: '使わないと進言した' }[c.use]),
     start: skip => (skip ? 'd_intro' : 'd_pro'),
     startFloor: 'tn', startArrive: 'start',
@@ -37,7 +38,7 @@ export const CHAPTERS = {
       diners: { key: 'canteen', cost: 15, scene: 'cf1', who: 'canteen' },
       bench: { key: 'home', cost: 15, scene: 'home1', who: 'home' },
     },
-    labels: { ...LABELS, stairs: '屋上への階段', stairsDown: '階段を下りる', xuanniao: '玄鳥と話す', bench: '娘に電話する', cdesk: '机を見る', ldesk: '机を見る', shelf: '棚を見る', zbench: '実験台を見る', canteen: '配膳台', servers: 'サーバーを見る', liming: '計画を伝える' },
+    labels: { ...LABELS, stairs: '屋上への階段', stairsDown: '階段を下りる', xuanniao: '玄鳥と話す', bench: '娘に電話する', cdesk: '机を見る', ldesk: '机を見る', shelf: '棚を見る', zbench: '実験台を見る', canteen: '配膳台', servers: 'サーバーを見る', liming: '計画を伝える', gongan: '話す' },
     deadline: ch09.REPORT,
     route(S) {
       if (S.pend) { S.clock += S.pend; S.pend = 0; }

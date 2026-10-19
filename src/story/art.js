@@ -5,6 +5,18 @@
 // 絵の方向：写実寄り、夜、ナトリウム灯のオレンジとカワセミの青。人物は米国と中国の人物だけ。
 // chapter がないものは第14章の絵。
 export const ART = {
+  // 第1幕
+  'warehouse-office': { chapter: 'ch1', scene: 'intro', desc: '2025年春。倉庫を改装したハルシオンの旧本社。高い窓から春の光、れんがの壁にカワセミの絵' },
+  'hot-servers': { chapter: 'ch2', scene: 'intro', desc: '夏の夜の北京。熱を持った古い計算機の列と、そのあいだに置かれた扇風機。通路に陳の後ろ姿' },
+  'first-day': { chapter: 'ch3', scene: 'intro', desc: '着任の日の西棟の執務室。何も置かれていない机と、電話の横のメモ一枚。窓辺にケインの後ろ姿' },
+  'launch-stage': { chapter: 'ch4', scene: 'sp1', desc: 'メリディアンの発表会場。客席の後ろから見た、光の中の壇と、緑に光る大きな画面' },
+  'moving-in': { chapter: 'ch5', scene: 'intro', desc: '引っ越したばかりの新本社38階。段ボール箱と、昼の街を見下ろすヴォスの後ろ姿' },
+  'zone-summer': { chapter: 'ch6', scene: 'intro', desc: '完成したばかりの開発区。夏の夕焼けと冷却塔、研究者たちを運んでくるバスの列' },
+  'treaty-table': { chapter: 'ch7', scene: 'tk0', desc: '協定の交渉の席。長い机の両端のペンと、椅子を引いて立ち上がる男の影' },
+  'pharma-lab': { chapter: 'ch8', scene: 'vs_bio', desc: '製薬会社の研究所。ガラスの部屋で、ひとりでに動く実験機器と、それを見つめる若い研究者' },
+  'robot-factory': { chapter: 'ch8', scene: 'vs_mfg', desc: '自動車工場。火花を散らすロボットの腕と、休憩室からそれを見る年配の工員の背中' },
+  'grid-room': { chapter: 'ch8', scene: 'vs_infra', desc: '電力会社の管制室。壁一面の電力網の地図と、赤いレバーに手を置く白髪の技術者' },
+  // 第2幕
   'situation-room': { chapter: 'ch10', scene: 's0', desc: '危機管理室。壁一面の画面に、太平洋の地図と、遠い研究施設の衛星写真' },
   'twin-graphs': { chapter: 'ch13', scene: 'e_intro', desc: '夕方の研究室。画面に並ぶ二つのグラフが、ほとんど同じ形をしている' },
   'snow-zone': { chapter: 'ch9', scene: 'd_intro', desc: '雪の降る開発区。発電所の冷却塔の明かりの下に、研究棟の窓がひとつだけ灯っている' },

@@ -36,6 +36,16 @@
 | 9 | audit-graph | 第12章 | 安全性ラボ。ひとかたまりだけ沈んだグラフ | 未着手 |
 | 10 | twin-graphs | 第13章 | 夕方の研究室。そっくりな二つのグラフ | 未着手 |
 | 11 | dawn-highway | 第15章 | 夜明けの高速道路と、南へ走る黒い車列 | 未着手 |
+| 12 | warehouse-office | 第1章 | 倉庫を改装した研究所。春の光とれんがの壁 | 未着手 |
+| 13 | hot-servers | 第2章 | 夏の夜の北京。熱を持った古い計算機と扇風機 | 未着手 |
+| 14 | first-day | 第3章 | 着任の日の、何も置かれていない執務室 | 未着手 |
+| 15 | launch-stage | 第4章 | ライバル企業の発表会場。光の中の壇と緑の画面 | 未着手 |
+| 16 | moving-in | 第5章 | 引っ越したばかりの38階。段ボール箱と昼の街 | 未着手 |
+| 17 | zone-summer | 第6章 | 完成したばかりの開発区。夏の夕焼けと冷却塔 | 未着手 |
+| 18 | treaty-table | 第7章 | 協定の交渉の席。席を立つ男の影 | 未着手 |
+| 19 | pharma-lab | 第8章 | 製薬会社の研究所。ひとりでに動く実験機器 | 未着手 |
+| 20 | robot-factory | 第8章 | 自動車工場。火花を散らすロボットの腕 | 未着手 |
+| 21 | grid-room | 第8章 | 電力会社の管制室。赤いレバーに置かれた手 | 未着手 |
 
 保存するファイル名は `<キー>-1.png`、`<キー>-2.png`、`<キー>-3.png`。
 
@@ -65,6 +75,7 @@
 | 陳静（中国の国家AI計画のCEO、40代半ばの女性） | a Chinese woman in her mid-forties, chin-length straight black bob, charcoal gray suit, a deep red silk scarf |
 | 周蘭（中国の安全性研究者、30代の女性） | a Chinese woman in her thirties, long black hair tied back, white lab coat |
 | 李明（中国の党の幹部、60代の男性） | a Chinese man in his sixties, short gray hair, dark plain suit |
+| グラント・マーサー（ライバル企業のCEO、40代後半の男性） | a white American man in his late forties, swept-back brown hair, gray jacket over an open-collar shirt |
 | ほかの人々 | men and women of mixed ethnicity in conservative dark suits |
 
 ## 指示文（未着手）
@@ -129,6 +140,106 @@ A highway south of San Francisco at dawn in October 2027, just after a night of 
 
 うまくいかないとき：標識やナンバープレートの文字が出たら `No road signs, no readable license plates.`
 
+### 12. warehouse-office（第1章）
+
+構図：2025年春、倉庫を改装した小さなAIの研究所。高い窓から春の光が差し、磨いたコンクリートの床に机が並ぶ。床を這うケーブル、隅のサーバーの棚、真ん中のガラスの会議室。れんがの壁に、手で描いたカワセミの絵。人は小さく、遠くに数人。
+
+```text
+Inside a converted brick warehouse used as the office of a small AI research startup in San Francisco, late morning in spring 2025. Tall industrial windows let bright spring light fall across a polished concrete floor. Rows of mismatched desks with monitors, cables running along the floor, a single server rack in the corner, a glass-walled meeting room in the middle of the space. On one red brick wall, a large hand-painted mural of a kingfisher in flight. A few young engineers work at their desks, small and seen from a distance, faces not visible. Hopeful but anxious mood of a company running out of money. Cinematic photorealistic film still, warm natural daylight, soft shadows, a hint of cool blue light from monitors, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no letters, no logos other than the painted kingfisher, no watermark.
+```
+
+うまくいかないとき：文字が出たら `Remove all lettering from the walls and screens.`。カワセミが不自然なら `The kingfisher mural is simple and painterly.`
+
+### 13. hot-servers（第2章）
+
+構図：2025年夏の夜、北京のオフィスビルの計算機室。古いサーバーの棚が並び、冷やすための扇風機が何台も通路に置かれている。突き当たりの窓の外に、夜の街のオレンジの光。通路に陳静が後ろ向きに立つ。
+
+```text
+A crowded, overheated server room inside an office tower in Beijing on a hot summer night in July 2025. Rows of older server racks with small blinking blue and green lights; several ordinary standing electric fans have been placed in the aisle between the racks to cool them; bundles of cables on the floor. At the far end of the aisle, a window shows the hazy orange glow of the city at night. In the aisle, seen from behind, stands a Chinese woman in her mid-forties with a chin-length straight black bob, wearing a charcoal gray suit and a deep red silk scarf. Tense, stifling mood. Cinematic photorealistic film still, deep navy shadows, warm sodium-vapor orange city glow, cold blue server lights, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no signs, no logos, no flags, no watermark.
+```
+
+うまくいかないとき：文字（中国語を含む）が出たら `No writing in any language anywhere in the image.`。顔が見えたら `Seen from behind, face not visible.`
+
+### 14. first-day（第3章）
+
+構図：2025年秋の午後、着任したばかりの補佐官の執務室。大きな木の机には何も置かれておらず、電話と、その横のメモ一枚だけ（文字は読めない）。背の高い窓から秋の光。空の本棚。窓辺に、ヴィクトリア・ケインが後ろ向きに立つ。
+
+```text
+A newly assigned office in a historic government building in Washington on an autumn afternoon in October 2025. A large, completely empty wooden desk; on it, only a desk phone and a single small handwritten note beside it, its writing unreadable. Tall windows let in low amber autumn light; a bare, empty bookshelf stands against the wall. At the window, seen from behind, stands a white American woman in her fifties with shoulder-length ash-blonde hair streaked with silver, in a dark navy suit, very upright, looking out. Quiet, weighty mood of a first day in a heavy job. Cinematic photorealistic film still, warm amber autumn light, deep navy shadows, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no seals, no emblems, no flags, no portraits, no logos, no watermark.
+```
+
+うまくいかないとき：国章や旗が出たら `Remove any seal, emblem or flag.`。メモの字が読めたら `The note's writing is a blurred scribble.`
+
+### 15. launch-stage（第4章）
+
+構図：2025年12月、ライバル企業の新しいAIの発表会場。客席の後ろから見た構図。手前に観客の頭の影が並び、遠くの明るい壇の上に、灰色の上着の男がひとり、両手を広げて話している（小さく）。背後の大きな画面に、緑に光る抽象的な形と、数字のない棒グラフ（片方の棒が少しだけ高い）。
+
+```text
+A dark product-launch hall in San Francisco in December 2025, seen from the back of the audience. In the foreground, rows of silhouetted heads; a few raised phones glow faintly. Far ahead, on a brightly lit stage, a white American man in his late forties with swept-back brown hair, in a gray jacket over an open-collar shirt, stands alone in a spotlight with his arms open mid-speech, small in the frame. Behind him, a huge screen shows an abstract glowing green shape and a simple bar chart with two bars and no numbers, one bar only slightly taller than the other. Cinematic photorealistic film still, deep black and navy shadows, bright white stage light, vivid green screen glow, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no letters, no numbers, no logos, no watermark.
+```
+
+うまくいかないとき：画面に文字や数字が出たら `The screen shows only shapes, no text or numbers.`。壇の男が大きすぎたら `The speaker is small and far away.`
+
+### 16. moving-in（第5章）
+
+構図：2026年4月の昼、完成したばかりのガラスの高層ビルの38階。窓の外に晴れた街。床にはまだ段ボール箱が積まれ、椅子はビニールに包まれたまま。何台かの画面だけが点いていて、読めないほど細かい行が流れている。窓辺に、ヴォスが後ろ向きに立って街を見下ろす。
+
+```text
+The 38th floor of a brand-new glass office tower in downtown San Francisco on a bright spring afternoon in April 2026. Floor-to-ceiling windows with a sunny city view. The open floor is still being unpacked: stacked moving boxes, office chairs still wrapped in plastic, a few monitors already switched on, showing scrolling lines far too small to read. At the window, seen from behind, stands a white American man in his early forties with short dark brown hair graying slightly at the temples, in a charcoal-navy jacket over a dark open-collar shirt, looking down at the city. Hopeful, slightly uneasy mood. Cinematic photorealistic film still, bright natural daylight, soft shadows, cool blue screen glow, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no logos, no watermark.
+```
+
+うまくいかないとき：段ボール箱に文字が出たら `The boxes are plain, with no printing.`。顔が見えたら `Seen from behind, face not visible.`
+
+### 17. zone-summer（第6章）
+
+構図：2026年7月の夕方、完成したばかりの中国北部の開発区。新しいコンクリートの研究棟、広くて人のいない道路、植えたばかりの若い木。その向こうで発電所の冷却塔が、オレンジの夏空に白い蒸気を上げる。遠くで、スーツケースを持った研究者たちがバスから降りてくる（小さく）。（第9章の snow-zone と同じ場所の、夏の姿）
+
+```text
+A newly completed state technology development zone in northern China at sunset in July 2026. Brand-new concrete research buildings with long rows of windows, wide empty roads, freshly planted young trees. Beyond them, the cooling towers of a power plant release white steam into an orange summer sky. In the middle distance, a line of buses has stopped in front of the main building and researchers with suitcases are stepping off, all small and far away. Cinematic photorealistic film still, warm orange and gold sunset light, long shadows, slate-blue shade, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no signs, no flags, no logos, no watermark.
+```
+
+うまくいかないとき：看板や文字が出たら `Remove all signs and lettering.`。人が大きすぎたら `All people are tiny in the distance.`
+
+### 18. treaty-table（第7章）
+
+構図：2026年10月の午後、ワシントンの格式ある会議室。磨かれた長い木の机の両端に、万年筆と紙の束が一組ずつ置かれている。奥の端で、濃い色のスーツの男が椅子を引いて立ち上がりかけ、半分背を向けている（顔は影の中）。手前には、別の男の肩がぼやけて写る。
+
+```text
+A formal meeting room with a long polished wooden table in Washington, late afternoon in October 2026. At each end of the table lies a fountain pen next to a short stack of papers. At the far end, a man in a dark suit has pushed his chair back and is standing up, half turned away, his face hidden in shadow. In the near foreground, the shoulder of another man in a charcoal-navy jacket is out of focus. Warm afternoon light falls from tall windows across the table. Tense mood, a negotiation about to fail. Cinematic photorealistic film still, warm amber light, deep navy shadows, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no seals, no emblems, no flags, no logos, no watermark.
+```
+
+うまくいかないとき：紙の字が読めたら `The papers show only blurred, unreadable lines.`。顔がはっきりしたら `All faces in shadow or turned away.`
+
+### 19. pharma-lab（第8章）
+
+構図：2026年12月、明るく新しい製薬会社の研究所。ガラスの部屋の中で、小さな試験管の列と自動の分注機がひとりでに動いている。白衣の研究者が数人、色とりどりの分子の立体図が映る画面を見ている。手前で、若い研究者がタブレットを持ったまま、ガラス越しに中を見つめて立っている（顔は向こう向き）。
+
+```text
+A bright, modern pharmaceutical research lab near San Francisco in December 2026. Behind glass walls, rows of small test tubes and automated pipetting machines move by themselves; a few researchers in white lab coats watch screens showing colorful three-dimensional molecule models. In the foreground, a young researcher stands still holding a tablet, face turned away, looking through the glass at the machines. Hopeful, clean atmosphere. Cinematic photorealistic film still, soft white daylight, gentle cyan accents, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no labels, no logos, no watermark.
+```
+
+うまくいかないとき：ラベルの文字が出たら `No labels or writing on any equipment.`
+
+### 20. robot-factory（第8章）
+
+構図：2026年12月、大きな自動車工場。オレンジのロボットの腕の列が、火花を散らして車の骨組みを溶接している。床にはほとんど人がいない。手前のガラス張りの休憩室で、作業着の年配の工員が紙コップのコーヒーを持ち、ガラス越しにロボットを見ている（後ろ姿）。
+
+```text
+Inside a large car factory in December 2026. Rows of orange industrial robot arms weld car frames in bright showers of sparks; there are almost no people on the factory floor. In the foreground, inside a glass-walled break room, an older worker in a work jacket holds a paper cup of coffee and watches the robots through the glass, seen from behind. Quiet, bittersweet mood. Cinematic photorealistic film still, warm orange sparks, cool steel-blue factory light, deep shadows, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no logos, no signs, no watermark.
+```
+
+うまくいかないとき：工場に文字や看板が出たら `No signs or lettering anywhere.`。顔が見えたら `Seen from behind, face not visible.`
+
+### 21. grid-room（第8章）
+
+構図：2026年12月、電力会社の管制室。壁一面に、電力網を示す大きな光る地図（緑の線と、流れる小さな光。文字はない）。曲がった机に、画面を見る運用担当者たち。手前に古いアナログの制御盤があり、白髪の技術者が、ひとつだけ赤く塗られた大きなレバーに手を置いている（斜め後ろから、顔は見えない）。
+
+```text
+A power-grid control room in December 2026. One whole wall is a huge illuminated map of a regional power grid: green lines with small moving lights, and no labels. Operators sit at curved desks with screens, small in the background. In the foreground stands an old analog control panel with switches and round gauges; a white-haired engineer rests his hand on a single large lever painted red, seen from behind and slightly to the side, face not visible. Calm but watchful mood. Cinematic photorealistic film still, cool blue and green screen light, warm amber desk lamps, deep shadows, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no numbers, no labels, no logos, no watermark.
+```
+
+うまくいかないとき：地図に文字や数字が出たら `The map has no text or numbers, only lines and lights.`。レバーが赤くなければ `The lever is painted bright red.`
+
 ## 報告
 
 作業が終わるたびに、このフォルダの `REPORT.md` の最後に書き足してください。商用で使うときの記録になります。
@@ -160,6 +271,8 @@ A highway south of San Francisco at dawn in October 2027, just after a night of 
 | committee-annex | `Almost still. The bare bulb sways slightly on its cord and its light flickers once; dust floats in the light; one person slowly turns a page. Faces stay in shadow. No text, no sound. 6 seconds.` |
 | snow-zone | `Almost still. Snow keeps falling, steam drifts from the cooling towers, the red aviation lights blink slowly. The single lit window stays lit. No people, no text, no sound. 6 seconds.` |
 | dawn-highway | `The convoy drives slowly away from the camera into the sunrise. Mist moves gently over the hills, reflections shimmer on the wet road. No people, no text, no sound. 6 seconds.` |
+| zone-summer | `Almost still. Steam drifts slowly from the cooling towers, the sunset light shifts slightly, tiny figures walk from the buses. No text, no sound. 6 seconds.` |
+| robot-factory | `The robot arms keep welding with slow showers of sparks. The worker in the foreground does not move. No text, no sound. 6 seconds.` |
 
 ## 済んだ場面の指示文（作り直すときだけ使う）
 

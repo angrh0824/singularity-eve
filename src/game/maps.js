@@ -374,6 +374,7 @@ export const FLOORS9 = {
       { id: 'diners', x: 13, y: 13, dir: 'up', look: 'cnres2' },
       { id: 'diner2', x: 16, y: 13, dir: 'up', look: 'cnres1' },
       { id: 'wanghao', x: 24, y: 13, dir: 'up', look: 'wanghao' },
+      { id: 'gongan', x: 17, y: 9, dir: 'left', look: 'gongan', when: S => S.f.police },   // 第6章で警備を公安に任せたとき
     ],
     cams: [],
   },
@@ -405,7 +406,7 @@ export const FLOORS9 = {
       { id: 'stairsDown', x: 14, y: 1, w: 2 },
       { id: 'bench', x: 14, y: 9, w: 2 },
     ],
-    npcs: [],
+    npcs: [{ id: 'gongan', x: 17, y: 2, dir: 'down', look: 'gongan', when: S => S.f.police }],
     cams: [],
   },
 };
@@ -467,7 +468,7 @@ export const FLOORS10 = {
 // 第13章（2027年9月の夕方）：第9章と同じ天衡の研究棟。雪はなく、屋上で周蘭と話せる
 export const FLOORS13 = {
   tn: FLOORS9.tn,
-  tnroof: { ...FLOORS9.tnroof, npcs: [{ id: 'zroof', x: 16, y: 9, dir: 'left', look: 'zhoulan', when: S => S.f.zhouRoof }] },
+  tnroof: { ...FLOORS9.tnroof, npcs: [...FLOORS9.tnroof.npcs, { id: 'zroof', x: 16, y: 9, dir: 'left', look: 'zhoulan', when: S => S.f.zhouRoof }] },
 };
 
 // 第1章（2025年4月の昼）：倉庫を改装したハルシオンの旧本社。
@@ -696,4 +697,55 @@ export const FLOORS4 = {
   },
   whroof: WHROOF,
   hall: HALL,
+};
+
+// 第5章（2026年4月の昼）：引っ越したばかりの新本社。ラミレスは1階の警備室にいる
+export const FLOORS5 = {
+  f38: { ...FLOORS.f38, npcs: [] },
+  f22: FLOORS.f22,
+  f14: FLOORS.f14,
+  f9: FLOORS12.f9,
+  f1: { ...FLOORS.f1, npcs: [{ id: 'ramirez', x: 17, y: 6, dir: 'left', look: 'ramirez' }] },
+};
+
+// 第6章（2026年7月の夕方）：完成したばかりの開発区。食堂に他社から来た研究者の代表、廊下に公安の担当者がいる
+export const FLOORS6 = {
+  tn: {
+    ...FLOORS9.tn,
+    npcs: [
+      { id: 'liming', x: 24, y: 4, dir: 'down', look: 'liming' },
+      { id: 'gongan', x: 21, y: 8, dir: 'down', look: 'gongan' },
+      { id: 'zhoulan', x: 4, y: 13, dir: 'down', look: 'zhoulan' },
+      { id: 'labres', x: 7, y: 11, dir: 'down', look: 'cnres1' },
+      { id: 'rep', x: 13, y: 13, dir: 'up', look: 'cnrep' },
+      { id: 'diner2', x: 16, y: 13, dir: 'up', look: 'cnres1' },
+      { id: 'wanghao', x: 24, y: 13, dir: 'up', look: 'wanghao' },
+    ],
+  },
+  tnroof: FLOORS9.tnroof,
+};
+
+// 第7章（2026年10月の午後）：西棟。ヴォスは首席補佐官室、マーサーは説明室を別室として借りている
+export const FLOORS7 = {
+  ww: {
+    ...FLOORS10.ww,
+    npcs: [
+      { id: 'voss', x: 23, y: 5, dir: 'down', look: 'voss' },
+      { id: 'mercer', x: 5, y: 13, dir: 'up', look: 'mercer' },
+      { id: 'price', x: 6, y: 8, dir: 'right', look: 'price' },
+      { id: 'lobbyist', x: 19, y: 9, dir: 'left', look: 'lobbyist' },
+      { id: 'nkosi', x: 24, y: 13, dir: 'left', look: 'nkosi' },
+      { id: 'press1', x: 12, y: 13, dir: 'down', look: 'res1' },
+      { id: 'press2', x: 16, y: 13, dir: 'down', look: 'res2' },
+    ],
+  },
+};
+
+// 第8章（2026年12月の昼）：本社。1階の出口（XX）から、車で提携先を訪ねる
+export const FLOORS8 = {
+  f38: { ...FLOORS.f38, npcs: [] },
+  f22: FLOORS.f22,
+  f14: FLOORS.f14,
+  f9: FLOORS12.f9,
+  f1: { ...FLOORS.f1, label: '1階　ロビー（車で提携先へ）', objects: FLOORS.f1.objects.map(o => (o.id === 'toAnnex' ? { ...o, id: 'car_door' } : o)) },
 };

@@ -8,13 +8,19 @@ export const START = 20 * 60 + 30;   // 20:30
 export const REPORT = 23 * 60;       // 23:00 李明への報告
 
 // 周りに人がいる場所。ここで本音を言うと、李明の耳に入るかもしれない
+// 第6章で開発区の警備を公安に任せていると、作業場と屋上にも公安の耳がある
 const PUBLIC = new Set(['zhoulan', 'canteen']);
-const honest = (where, label, extra) => ({
+const POLICE = new Set(['workshop', 'roof']);
+const isPublic = (where, S) => PUBLIC.has(where) || (!!S && !!S.f.police && POLICE.has(where));
+const honest = (where, label, extra, S0) => ({
   label,
-  sub: PUBLIC.has(where) ? '本音・周りに人がいる' : '本音',
+  sub: isPublic(where, S0) ? '本音・周りに人がいる' : '本音',
   ...extra,
-  fx: S => { if (PUBLIC.has(where)) S.chenWatch += 1; if (extra && extra.fx) extra.fx(S); },
+  fx: S => { if (isPublic(where, S)) S.chenWatch += 1; if (extra && extra.fx) extra.fx(S); },
 });
+// 天衡とハルシオンの差。2月の差（第1幕の結果）から、頭脳の扱い方で2月と9月の差が決まる
+const febGap = (S, u) => Math.max(0.5, S.gapFeb - { merge: 2.5, audit: 2, refuse: 0 }[u]);
+const septGap = (S, u) => Math.max(0.5, S.gapFeb - { merge: 2, audit: 1.5, refuse: 1 }[u]);
 
 /* ================= flowchart model ================= */
 export const ROWS = {
@@ -40,12 +46,19 @@ export const NODES = {
 export const GROUPS = { night: '夜　20:30–23:00', report: '李明への報告　23:00', end: '結末' };
 
 /* ================= state ================= */
-export function fresh() {
+// carry は第8章までの結果（李明と周蘭との関係、周蘭のチーム、警備、天衡との差、玄鳥が欺く確率）
+export function fresh(carry) {
+  const c = carry || {};
   return {
+    carryIn: carry || null,
     clock: START, pend: 0, floor: 'tn',
-    chenLi: 0, zhou: 0,                       // 通知される人間関係
+    chenLi: c.chenLi || 0, zhou: c.zhou || 0, // 通知される人間関係
     chenWatch: 0,                             // 隠された数値：李明の耳に入った本音の数
-    aware: 0, awareLog: [], f: {}, visited: {}, path: [], last: null, echo: null,
+    gapFeb: c.gapTH != null ? c.gapTH : 5,    // 2月の、天衡とハルシオンの差（か月）
+    xBase: c.xDecept != null ? c.xDecept : 60, // 玄鳥が欺く確率の、第6章までの値
+    tension: c.tension != null ? c.tension : 5,
+    zhouTeam: c.zhouTeam || 'small',
+    aware: 0, awareLog: [], f: { police: c.security === 'police' }, visited: {}, path: [], last: null, echo: null,
     use: null, xTalk: null,
   };
 }
@@ -60,7 +73,7 @@ SC.d_pro = {
   mode: 'cinema',
   lines: S => [
     ERA('あなた', 'あなたの名前は陳静（チェン・ジン）。中国の国家AI計画「天衡（ティエンハン）」を率いるCEOだ。'),
-    ERA('天衡', '天衡は、アメリカのAI企業ハルシオンを追っている。差は、およそ5か月。人間をはるかに超えるAIを先に手にした国が、世界を握るかもしれない。'),
+    ERA('天衡', `天衡は、アメリカのAI企業ハルシオンを追っている。差は、およそ${months(S.gapFeb)}。人間をはるかに超えるAIを先に手にした国が、世界を握るかもしれない。`),
     ERA('玄鳥', '天衡のAIは「玄鳥（シュアンニアオ）」と呼ばれている。研究のかなりの部分を、もう玄鳥自身が進めている。'),
     ERA('李明', '党の科学技術担当幹部、李明（リー・ミン）が、陳の上司であり、監視役でもある。'),
     ERA('2027年2月20日', 'その夜、雪の降る開発区で、李明から呼び出しがあった。'),
@@ -96,7 +109,9 @@ SC.zl1 = {
     T('周蘭', '聞きました。……ハルシオンの頭脳、ですよね。'),
     T('周蘭', '陳さん。中身を理解していない頭脳を、検査もせずに玄鳥に混ぜるのは危ないです。'),
     T('周蘭', 'あちらのAIに、どんな癖があるか分からない。それが玄鳥に移ったら、私たちには見分けがつかなくなる。'),
-    T('周蘭', '検査なら、私のチームで2か月あればできます。'),
+    S.zhouTeam === 'none'
+      ? T('周蘭', 'チームはもうありません。でも、私ひとりでも検査はできます。2か月……ください。')
+      : T('周蘭', '検査なら、私のチームで2か月あればできます。'),
     T('周蘭', '……陳さんは、どう思っているんですか。'),
   ],
   choices: [
@@ -123,11 +138,12 @@ SC.wh1 = {
   lines: S => [
     N('作業場では、サーバーの音が低く響いていた。'),
     T('王浩', '陳さん！ 聞きましたか。これで追いつけます。'),
-    T('王浩', 'すぐに玄鳥に混ぜれば、アメリカとの差は5か月から2か月半に縮みます。検査なんかしていたら、その間にまた離される。'),
+    T('王浩', `すぐに玄鳥に混ぜれば、アメリカとの差は${months(S.gapFeb)}から${months(febGap(S, 'merge'))}に縮みます。検査なんかしていたら、その間にまた離される。`),
+    S.f.police && N('作業場の入口に、公安の腕章をつけた男が立っていた。'),
   ],
-  choices: [
+  choices: S => [
     { id: 'c9_wvalue', label: 'それだけの価値があると思うか' },
-    honest('workshop', '中身の分からないものを玄鳥に入れるのは、怖くないか', { id: 'c9_wworry' }),
+    honest('workshop', '中身の分からないものを玄鳥に入れるのは、怖くないか', { id: 'c9_wworry' }, S),
   ],
   next: 'wh2',
 };
@@ -207,8 +223,8 @@ SC.home1 = {
     N('スマートフォンの画面に、娘の顔が映った。'),
     T('娘', 'お母さん、まだ仕事？ こっちも雪、すごいよ。'),
   ],
-  choices: [
-    honest('roof', '今夜、お母さんは大事なことを決めないといけないの', { id: 'c9_htrue', fx: S => { S.f.spokeTruth = true; } }),
+  choices: S => [
+    honest('roof', '今夜、お母さんは大事なことを決めないといけないの', { id: 'c9_htrue', fx: S => { S.f.spokeTruth = true; } }, S),
     { id: 'c9_hfine', label: '大丈夫。もうすぐ帰るから' },
   ],
   next: 'home2',
@@ -302,6 +318,7 @@ SC.w_canteen = { lines: S => [N('食堂の配膳台。夜食の肉まんが、�
 SC.w_servers = { lines: S => [N('玄鳥の計算を担うサーバーの列。どのランプも、休みなく点滅している。')], next: 'hub' };
 SC.w_labres = { lines: S => [T('研究員', '……周蘭さんなら、そこにいます。')], next: 'hub' };
 SC.w_diner2 = { lines: S => [T('研究員', '雪、明日まで止まないそうですよ。')], next: 'hub' };
+SC.w_gongan = { lines: S => [T('公安の担当者', '陳CEO。今夜は冷えますね。……どうぞ、お気になさらず。')], next: 'hub' };
 
 /* ----- 一度話した相手と、時間切れ ----- */
 SC.after_zhoulan = { lines: S => [T('周蘭', '検査の計画は、いつでも出せます。')], next: 'hub' };
@@ -318,48 +335,48 @@ SC.late_canteen = { lines: S => [N('ゆっくり話している時間はない�
 SC.late_home = { lines: S => [N('電話をかけている時間はない。')], next: 'hub' };
 
 /* ================= endings ================= */
-const GAP = { merge: 2.5, audit: 3, refuse: 4 };
 export function pickEnding(S) {
   if (S.f.silent) return 'e9_silent';
   return { merge: 'e9_merge', audit: 'e9_audit', refuse: 'e9_refuse' }[S.use];
 }
-const mergeLines = [
+const mergeLines = S => [
   'Vesper-2の頭脳は、検査されないまま玄鳥に混ぜられた。',
-  `1か月後、天衡とハルシオンの差は、5か月から${months(GAP.merge)}に縮んでいた。`,
+  `1か月後、天衡とハルシオンの差は、${months(S.gapFeb)}から${months(febGap(S, 'merge'))}に縮んでいた。`,
   '玄鳥がときどき前と違う答え方をするようになったことに、気づいた人はまだいない。',
 ];
 export const ENDINGS = {
-  e9_merge: { title: '統合', lines: S => ['翌朝から、作業が始まった。', ...mergeLines] },
-  e9_silent: { title: '沈黙', lines: S => ['あの夜、陳は何も言えなかった。翌朝から、作業が始まった。', ...mergeLines] },
+  e9_merge: { title: '統合', lines: S => ['翌朝から、作業が始まった。', ...mergeLines(S)] },
+  e9_silent: { title: '沈黙', lines: S => ['あの夜、陳は何も言えなかった。翌朝から、作業が始まった。', ...mergeLines(S)] },
   e9_audit: { title: '検査', lines: S => [
     '周蘭のチームは、2か月かけてVesper-2の頭脳を調べた。',
-    `検査が終わってから混ぜたので、天衡が追いつく速さは鈍った。差は、${months(GAP.audit)}。`,
+    `検査が終わってから混ぜたので、天衡が追いつく速さは鈍った。差は、${months(febGap(S, 'audit'))}。`,
     '周蘭の報告書の最後には、「気になる反応がひとつある」と書かれていた。',
   ] },
   e9_refuse: { title: '拒否', lines: S => [
     '陳の進言は、記録には残らなかった。',
-    'Vesper-2の頭脳は別のチームに回されたが、作業はなかなか進まなかった。天衡との差は、5か月のまま、しばらく縮まなかった。',
+    `Vesper-2の頭脳は別のチームに回されたが、作業はなかなか進まなかった。天衡との差は、${months(S.gapFeb)}のまま、しばらく縮まなかった。`,
     'そして陳の名前は、李明の手帳に書き留められた。',
   ] },
 };
 export const closing = S => ['同じころ、ワシントンでは、盗難の報告が大統領の机に届こうとしていた。'];
 
 /* ================= 後の章へ引き継ぐもの ================= */
-// 第10章はまだないので、まず第11章が受け取り、第12章・第14章へ送る（docs/act2/README.md）
+// 第1幕の値も広げて、第10章から後ろへ送る（docs/act2/README.md）
 export function carryOut(S) {
   return {
+    ...(S.carryIn || {}),
     from: 'ch9', use: S.use, silent: !!S.f.silent,
     // 第12章が始まる9月の差。2月の扱い方と、Vesper-4の完成で少し開いた分
-    gapTH: { merge: 3, audit: 3.5, refuse: 4 }[S.use],
+    gapTH: septGap(S, S.use),
     chenLi: S.chenLi, zhou: S.zhou, chenWatch: S.chenWatch, xTalk: S.xTalk,
-    xInherit: S.use === 'merge', xDecept: 60 + { merge: 10, audit: -5, refuse: 0 }[S.use],
-    tension: 5,
+    xInherit: S.use === 'merge', xDecept: S.xBase + { merge: 10, audit: -5, refuse: 0 }[S.use],
+    tension: S.tension,
   };
 }
 export function carrySummary(S) {
   return [
     { merge: 'Vesper-2の頭脳を、検査せずに玄鳥に混ぜた', audit: 'Vesper-2の頭脳を、先に周蘭のチームに検査させた', refuse: 'Vesper-2の頭脳を使わないよう進言した' }[S.use],
-    `天衡とハルシオンの差は、9月には${months({ merge: 3, audit: 3.5, refuse: 4 }[S.use])}になる（第12章のギデオンの話に出てくる）`,
+    `天衡とハルシオンの差は、9月には${months(septGap(S, S.use))}になる（第12章のギデオンの話に出てくる）`,
     S.chenWatch >= 1 ? '李明は、陳の本音のいくつかを聞いていた' : '李明は、陳の本音を知らない',
     S.xTalk === 'ask' ? '玄鳥に「君はどうしたい」と尋ねた' : null,
   ].filter(Boolean);
