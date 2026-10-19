@@ -37,11 +37,15 @@ const $ = s => document.querySelector(s);
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+// いまの主人公の名前とAIの名前。章の途中で視点が変わる章は povFor / aiNameFor を持つ
+const povName = () => { const ch = chapter(); return ch.povFor ? ch.povFor(getState()) : ch.pov; };
+const aiName = () => { const ch = chapter(); return (ch.aiNameFor ? ch.aiNameFor(getState()) : ch.aiName) || 'ヴェスパー　Vesper-4'; };
+
 const WHO = {
-  ai: () => chapter().aiName || 'ヴェスパー　Vesper-4',
+  ai: () => aiName(),
   m: L => 'MESSAGE　' + L.s,
   s: L => L.s,
-  you: () => chapter().pov,
+  you: () => povName(),
   era: L => L.d,
   sys: () => 'NOTE',
 };
@@ -112,9 +116,10 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
       C.log.innerHTML = '';
       const art = artFor(id, S);
       if (art) C.log.append(artFigure(art));
-      C.log.append(mk('p', 'ln-date', sc.dateline || `${fmt(S.clock)}　${place}`));
+      const dateline = typeof sc.dateline === 'function' ? sc.dateline(S) : sc.dateline;
+      C.log.append(mk('p', 'ln-date', dateline || `${fmt(S.clock)}　${place}`));
       if (S.echo) {
-        const e = mk('div', 'ln ln-s you'); e.append(mk('span', 'who', ch.pov), mk('p', 'txt', S.echo)); C.log.append(e);
+        const e = mk('div', 'ln ln-s you'); e.append(mk('span', 'who', povName()), mk('p', 'txt', S.echo)); C.log.append(e);
       }
       C.scroller.scrollTop = 0;
     } else {
@@ -167,7 +172,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     let speed = 16;
     switch (L.k) {
       case 's': el = mk('div', 'ln ln-s' + (L.s === 'あなた' ? ' you' : '')); el.append(mk('span', 'who', L.s)); txt = mk('p', 'txt'); el.append(txt); break;
-      case 'ai': el = mk('div', 'ln ln-ai'); el.append(mk('span', 'who', chapter().aiName || 'ヴェスパー　Vesper-4')); txt = mk('p', 'txt'); el.append(txt); speed = 26; break;
+      case 'ai': el = mk('div', 'ln ln-ai'); el.append(mk('span', 'who', aiName())); txt = mk('p', 'txt'); el.append(txt); speed = 26; break;
       case 'm': el = mk('div', 'ln ln-m'); el.append(mk('span', 'who', 'MESSAGE　' + L.s)); txt = mk('p', 'txt'); el.append(txt); break;
       case 'news': el = mk('div', 'ln ln-news'); el.append(mk('p', 'h', L.t), mk('p', 'sub', L.sub)); C.log.append(el); scrollLog(); done(); return;
       case 'big': el = mk('p', 'ln ln-big'); txt = el; speed = 55; break;

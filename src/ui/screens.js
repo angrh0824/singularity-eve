@@ -58,10 +58,51 @@ export function createScreens({ onStart }) {
     }
   }
 
+  // 章を始める。その章の主人公がもう退場していれば（absent）、章を飛ばして、何が起きたかだけを見せる
   function start(id, opts) {
+    const ch = CHAPTERS[id];
+    if (opts && opts.carry && ch.absent && ch.absent(opts.carry)) { showSkipped(id, opts.carry); return; }
     last = { id, opts };
     show(null);
     onStart(id, opts);
+  }
+
+  // 飛ばした章：その人の代わりに誰が何を決めたかを、ニュースの形で伝える
+  function showSkipped(id, carry) {
+    const ch = CHAPTERS[id];
+    const r = ch.mod.skipped(carry);   // { title, why, lines, summary, carry }
+    store.carry[id] = r.carry;
+    save();
+    const nextId = ORDER[ORDER.indexOf(id) + 1];
+    const next = nextId ? CHAPTERS[nextId] : null;
+    show('end');
+    $('#scr-end').scrollTop = 0;
+    $('#end-in').innerHTML = `
+      <header>
+        <p class="end-kicker">第${ch.no}章　${esc(ch.title)}</p>
+        <h1 class="end-title">${esc(r.title)}</h1>
+        <p class="end-route">${esc(r.why)}</p>
+      </header>
+      <div class="end-epi">${r.lines.filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('')}</div>
+      <section>
+        <h2 class="sec-h">次の章に持ち越すもの</h2>
+        <ul class="carry-list">${r.summary.filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      </section>
+      ${r.act ? actSection(r.act) : ''}
+      <div class="end-actions">
+        ${next ? `<button type="button" class="btn-primary" id="btn-next">第${next.no}章へ進む</button>` : ''}
+        <button type="button" class="${next ? 'btn-ghost' : 'btn-primary'}" id="btn-home">タイトルへ</button>
+      </div>`;
+    if (next) $('#btn-next').addEventListener('click', () => start(nextId, { skip: true, carry: r.carry }));
+    $('#btn-home').addEventListener('click', () => show('title'));
+  }
+
+  // 幕の最後の章で見せる、幕のまとめ
+  function actSection([title, rows]) {
+    return `<section>
+        <h2 class="sec-h">${esc(title)}</h2>
+        <ul class="carry-list">${rows.map(([k, v]) => `<li><b>${esc(k)}</b>　${esc(v)}</li>`).join('')}</ul>
+      </section>`;
   }
 
   /* ----- タイトル：章を選ぶ ----- */
@@ -175,7 +216,7 @@ export function createScreens({ onStart }) {
   function showEndMid(mod, nextId, chartTitle, paramList, extra) {
     const S = getState();
     const ch = chapter();
-    const next = CHAPTERS[nextId];
+    const next = nextId ? CHAPTERS[nextId] : null;
     const eid = mod.pickEnding(S);
     if (!S.path.some(p => p.node === eid)) record(eid);
     const E = mod.ENDINGS[eid];
@@ -188,7 +229,7 @@ export function createScreens({ onStart }) {
       <header>
         <p class="end-kicker">第${ch.no}章　${esc(ch.title)}　結末</p>
         <h1 class="end-title">${esc(E.title)}</h1>
-        <p class="end-route">つづく：第${next.no}章「${esc(next.title)}」</p>
+        <p class="end-route">${next ? `つづく：第${next.no}章「${esc(next.title)}」` : esc(ch.afterText || 'つづく（準備中）')}</p>
       </header>
       <div class="end-epi">${epi}</div>
       <section>
@@ -197,6 +238,7 @@ export function createScreens({ onStart }) {
         ${ch.endNote ? `<p class="truth-note">${esc(ch.endNote)}</p>` : ''}
       </section>
       ${extra(S)}
+      ${mod.actSummary ? actSection(mod.actSummary(S, eid)) : ''}
       <section>
         <h2 class="sec-h">人間関係</h2>
         <div class="params">${paramBars(S, paramList)}</div>
@@ -206,9 +248,9 @@ export function createScreens({ onStart }) {
         <p class="pct">発見率　${foundPct(ch)}%</p>
         <div id="end-chart"></div>
       </section>
-      ${endActions(`<button type="button" class="btn-primary" id="btn-next">第${next.no}章へ進む</button>`)}`;
+      ${endActions(next ? `<button type="button" class="btn-primary" id="btn-next">第${next.no}章へ進む</button>` : '')}`;
     wireEnd(S.path);
-    $('#btn-next').addEventListener('click', () => start(nextId, { skip: true, carry }));
+    if (next) $('#btn-next').addEventListener('click', () => start(nextId, { skip: true, carry }));
   }
 
   // 第14章：結末、真実、ヴェスパーが気づいていたこと、隠しパラメータ
@@ -284,15 +326,17 @@ export function createScreens({ onStart }) {
     const eid = ch15.pickEnding(S);
     if (!S.path.some(p => p.node === eid)) record(eid);
     const E = ch15.ENDINGS[eid];
-    store.carry.ch15 = ch15.carryOut(S);
+    const carry = ch15.carryOut(S);
+    store.carry.ch15 = carry;
     save();
+    const next = CHAPTERS.ch16;
     const epi = [...E.lines(S), ...ch15.closing(S)].filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('');
     const summary = ch15.act2Summary(S, eid).map(([k, v]) => `<li><b>${esc(k)}</b>　${esc(v)}</li>`).join('');
     $('#end-in').innerHTML = `
       <header>
         <p class="end-kicker">第15章　夜明けのあと　結末</p>
         <h1 class="end-title">${esc(E.title)}</h1>
-        <p class="end-route">つづく：第3幕「岐路」（準備中）</p>
+        <p class="end-route">${next ? `つづく：第3幕「岐路」　第16章「${esc(next.title)}」` : 'つづく：第3幕「岐路」（準備中）'}</p>
       </header>
       <div class="end-epi">${epi}</div>
       <section>
@@ -308,8 +352,9 @@ export function createScreens({ onStart }) {
         <p class="pct">発見率　${foundPct(ch)}%</p>
         <div id="end-chart"></div>
       </section>
-      ${endActions('')}`;
+      ${endActions(next ? '<button type="button" class="btn-primary" id="btn-next">第16章へ進む</button>' : '')}`;
     wireEnd(S.path);
+    if (next) $('#btn-next').addEventListener('click', () => start('ch16', { skip: true, carry }));
   }
 
   /* ----- フローチャート ----- */

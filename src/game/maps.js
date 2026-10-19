@@ -7,7 +7,7 @@
 //   Q  段ボール箱    C  椅子            K  コーヒーメーカー  L  本棚
 //   F  ウォーターサーバー  M  プリンター  U  傘立て
 //   I  監視モニター（壁）  N  ポスター・ロゴ（壁）  J  配電盤（壁）
-//   Y  階段        O  発表会場の壇
+//   Y  階段        O  発表会場の壇    ~  湖の水
 //   小文字は床の上の飾りで、上を歩ける：r  じゅうたん  p  散らばった紙  w  水たまり  k  床のケーブル
 //
 // objects は調べられるもの、npcs は話しかけられる人、cams は監視カメラ。
@@ -17,7 +17,7 @@ export const TILE = 32;
 export const COLS = 30;
 export const ROWS = 17;
 
-export const SOLID = new Set(['#', 'W', 'E', 'D', 'G', 'S', 'B', 'H', 'P', '=', 'R', 'V', 'X', 'T', 'A', 'Q', 'C', 'K', 'L', 'F', 'M', 'U', 'I', 'N', 'J', 'Y', 'O']);
+export const SOLID = new Set(['#', 'W', 'E', 'D', 'G', 'S', 'B', 'H', 'P', '=', 'R', 'V', 'X', 'T', 'A', 'Q', 'C', 'K', 'L', 'F', 'M', 'U', 'I', 'N', 'J', 'Y', 'O', '~']);
 export const DECALS = new Set(['r', 'p', 'w', 'k']);
 
 export const ELEVATOR_STOPS = ['f38', 'f22', 'f14', 'f9', 'f1'];
@@ -748,4 +748,95 @@ export const FLOORS8 = {
   f14: FLOORS.f14,
   f9: FLOORS12.f9,
   f1: { ...FLOORS.f1, label: '1階　ロビー（車で提携先へ）', objects: FLOORS.f1.objects.map(o => (o.id === 'toAnnex' ? { ...o, id: 'car_door' } : o)) },
+};
+
+// 第16章（2028年3月の午後）：西棟。ヴォス（解任されていればギデオン）、マーサー、プライス、国防長官、オカフォーが来ている
+export const FLOORS16 = {
+  ww: {
+    ...FLOORS10.ww,
+    npcs: [
+      { id: 'voss', x: 13, y: 5, dir: 'up', look: 'voss', when: S => !S.vossFired },
+      { id: 'gideon', x: 13, y: 5, dir: 'up', look: 'gideon', when: S => S.vossFired },
+      { id: 'cos', x: 23, y: 5, dir: 'down', look: 'cos' },
+      { id: 'price', x: 6, y: 8, dir: 'right', look: 'price' },
+      { id: 'secdef', x: 19, y: 9, dir: 'left', look: 'secdef' },
+      { id: 'mercer', x: 5, y: 13, dir: 'up', look: 'mercer' },
+      { id: 'okafor', x: 24, y: 13, dir: 'left', look: 'okafor' },
+      { id: 'press1', x: 12, y: 13, dir: 'down', look: 'res1' },
+      { id: 'press2', x: 16, y: 13, dir: 'down', look: 'res2' },
+    ],
+  },
+};
+
+// 第17章（2028年6月の夕方）：本社。14階に「確かめる係」（第11章で研究員を移していれば）、9階に安全性チーム
+export const FLOORS17 = {
+  f38: { ...FLOORS.f38, npcs: [] },
+  f22: FLOORS.f22,
+  f14: {
+    ...FLOORS.f14,
+    npcs: [
+      { id: 'gideon', x: 4, y: 2, dir: 'up', look: 'gideon' },
+      { id: 'watchers', x: 6, y: 4, dir: 'up', look: 'res1', when: S => S.watchers },
+      { id: 'res2', x: 23, y: 10, dir: 'up', look: 'res2' },
+    ],
+  },
+  f9: {
+    ...FLOORS.f9,
+    npcs: [
+      { id: 'okafor', x: 22, y: 11, dir: 'up', look: 'okafor', when: S => !S.okaforGone },
+      { id: 'noah', x: 8, y: 7, dir: 'down', look: 'noah' },
+    ],
+  },
+  f1: FLOORS.f1,
+};
+
+// 第18章（2028年9月の夜、北京）：党の建物。北京本社と同じ内装（bj）。
+// 上は左から控え室（テレビ）・会議室への扉の前・長老の部屋、下は左から通話室（周蘭との通話と玄鳥の端末）・随員の控え・李明の部屋
+export const FLOORS18 = {
+  pb: {
+    name: '北京 党の建物',
+    label: '党の建物',
+    style: 'bj',
+    rows: [
+      '##############################',
+      '#WWWWVVWW#WWWWXXWWWW#WWWWWWWW#',
+      '#........#..........#........#',
+      '#.==..==.#..........#..GG....#',
+      '#........#..........#..C.....#',
+      '#........#..........#........#',
+      '#P......P#P........P#L......P#',
+      '####..####..........####..####',
+      '#............................#',
+      '#............................#',
+      '####..########..#######..#####',
+      '#........#..........#........#',
+      '#.T....T.#.==....==.#..GGGG..#',
+      '#........#..........#........#',
+      '#P......L#P........P#L......P#',
+      '##############################',
+      '##############################',
+    ],
+    arrive: { start: { x: 5, y: 5, dir: 'down' } },
+    objects: [
+      { id: 'tv', x: 5, y: 1, w: 2 },
+      { id: 'hall', x: 14, y: 1, w: 2 },
+      { id: 'sofa', x: 2, y: 3, w: 2 },
+      { id: 'sofa', x: 6, y: 3, w: 2 },
+      { id: 'etable', x: 23, y: 3, w: 2 },
+      { id: 'zbooth', x: 2, y: 12, when: S => !S.zhouGone },
+      { id: 'zbooth2', x: 2, y: 12, when: S => S.zhouGone },
+      { id: 'xterm', x: 7, y: 12 },
+      { id: 'ltable', x: 23, y: 12, w: 4 },
+      { id: 'shelf', x: 8, y: 14 },
+      { id: 'shelf', x: 21, y: 6 },
+      { id: 'shelf', x: 21, y: 14 },
+    ],
+    npcs: [
+      { id: 'elder', x: 25, y: 4, dir: 'left', look: 'elder' },
+      { id: 'liming', x: 24, y: 13, dir: 'up', look: 'liming' },
+      { id: 'staff', x: 21, y: 8, dir: 'down', look: 'aide' },
+      { id: 'lounge', x: 14, y: 13, dir: 'up', look: 'cndiplomat' },
+    ],
+    cams: [],
+  },
 };

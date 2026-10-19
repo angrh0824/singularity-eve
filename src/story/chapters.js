@@ -13,6 +13,7 @@ import * as ch15 from './ch15.js';
 import { WORLD } from './ch14-world.js';
 import { LABELS } from './labels.js';
 import { ACT1 } from './chapters-act1.js';
+import { ACT3 } from './chapters-act3.js';
 import { FLOORS, FLOORS9, FLOORS10, FLOORS11, FLOORS12, FLOORS13, FLOORS15 } from '../game/maps.js';
 
 const SC14 = Object.assign({}, ch14.SC, WORLD);
@@ -301,11 +302,12 @@ CHAPTERS.ch13 = {
   cinemaAmbient: 'committee',
 };
 
-Object.assign(CHAPTERS, ACT1);
+Object.assign(CHAPTERS, ACT1, ACT3);
 
-export const ORDER = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch9', 'ch10', 'ch11', 'ch12', 'ch13', 'ch14', 'ch15'].filter(id => CHAPTERS[id]);
+export const ORDER = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch9', 'ch10', 'ch11', 'ch12', 'ch13', 'ch14', 'ch15',
+  'ch16', 'ch17', 'ch18', 'ch19', 'ch20', 'ch21', 'ch22'].filter(id => CHAPTERS[id]);
 // 幕の見出し（タイトルの章の一覧で使う）
-export const ACTS = { 1: { title: '加速', years: '2025〜2026' }, 2: { title: '疑い', years: '2027' } };
+export const ACTS = { 1: { title: '加速', years: '2025〜2026' }, 2: { title: '疑い', years: '2027' }, 3: { title: '岐路', years: '2028〜2029' } };
 
 export function useChapter(id) {
   setChapter(CHAPTERS[id]);

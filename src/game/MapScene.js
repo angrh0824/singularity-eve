@@ -3,10 +3,10 @@ import { TILE, COLS, ROWS, SOLID, DECALS } from './maps.js';
 import { makeTextures, WALL_OF } from './textures.js';
 import { sfx } from '../audio/sound.js';
 
-const HARD_FLOORS = new Set(['f22', 'f9', 'f1', 'annex', 'tn', 'tnroof', 'wh', 'whroof', 'bj']);   // 足音が硬く響く床
+const HARD_FLOORS = new Set(['f22', 'f9', 'f1', 'annex', 'tn', 'tnroof', 'wh', 'whroof', 'bj', 'plaza']);   // 足音が硬く響く床
 
 // 夜の暗さ。階ごとの基本の暗さに、夜が更けるほど少しずつ足していく
-const DARKNESS = { f38: 0.3, f22: 0.36, f14: 0.28, f9: 0.24, f1: 0.32, annex: 0.48, tn: 0.32, tnroof: 0.42, bj: 0.3, hall: 0.46, wh: 0.3, whroof: 0.4, ww: 0.3, md: 0.3 };
+const DARKNESS = { f38: 0.3, f22: 0.36, f14: 0.28, f9: 0.24, f1: 0.32, annex: 0.48, tn: 0.32, tnroof: 0.42, bj: 0.3, hall: 0.46, wh: 0.3, whroof: 0.4, ww: 0.3, md: 0.3, plaza: 0.3, gv: 0.3, lake: 0.3 };
 // 昼の章でも窓のない場所（旧館の地下、発表会場）は、夜と同じ明かりで描く
 const INDOOR = new Set(['annex', 'hall']);
 // 昼（第12章）は暗くするかわりに、部屋全体を少し明るく持ち上げる。端末室だけは昼でも薄暗い
@@ -314,7 +314,8 @@ export class MapScene extends Phaser.Scene {
   }
 
   objectAt(x, y) {
-    return this.floor.objects.find(o => x >= o.x && x < o.x + (o.w || 1) && y >= o.y && y < o.y + (o.h || 1)) || null;
+    const S = this.ctrl.state();   // when がある物は、その条件のときだけ調べられる
+    return this.floor.objects.find(o => (!o.when || o.when(S)) && x >= o.x && x < o.x + (o.w || 1) && y >= o.y && y < o.y + (o.h || 1)) || null;
   }
 
   blocked(x, y) {

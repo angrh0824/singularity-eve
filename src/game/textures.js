@@ -35,6 +35,9 @@ const FLOOR = {
   whroof: { base: '#2c2d31', mark: '#3e3f44' }, // 倉庫の屋上：砂利を敷いた屋根
   bj: { base: '#3a2f27', mark: '#2e251f' },    // 天衡の北京本社：木の床
   hall: { base: '#1b1e25', mark: '#232731' },  // メリディアンの発表会場：暗いじゅうたん
+  plaza: { base: '#4c4f55', mark: '#5a5d63' }, // 本社前の広場：石畳
+  gv: { base: '#43262c', mark: '#5a3640' },    // ジュネーブのホテル：深い赤のじゅうたん
+  lake: { base: '#3f5c3b', mark: '#4c6d46' },  // 湖畔：芝生
 };
 
 function drawFloor(ctx, style) {
@@ -59,6 +62,17 @@ function drawFloor(ctx, style) {
     // 板張り
     for (let y = 7; y < TILE; y += 8) rect(ctx, p.mark, 0, y, TILE, 1);
     rect(ctx, p.mark, 11, 0, 1, 7); rect(ctx, p.mark, 25, 8, 1, 7); rect(ctx, p.mark, 6, 16, 1, 7); rect(ctx, p.mark, 19, 24, 1, 8);
+  } else if (style === 'plaza') {
+    // 石畳
+    rect(ctx, p.mark, 0, 15, TILE, 1);
+    rect(ctx, p.mark, 15, 0, 1, 15);
+    rect(ctx, p.mark, 7, 16, 1, 16);
+    rect(ctx, p.mark, 23, 16, 1, 16);
+  } else if (style === 'lake') {
+    // 芝生のまだら
+    const r = rng(29);
+    ctx.fillStyle = p.mark;
+    for (let i = 0; i < 16; i++) ctx.fillRect(Math.floor(r() * TILE), Math.floor(r() * TILE), 1, 2);
   } else if (style === 'whroof') {
     const r = rng(17);
     ctx.fillStyle = p.mark;
@@ -103,6 +117,27 @@ function drawWall(ctx, style) {
     rect(ctx, '#1e222b', 0, 0, TILE, 3);
     rect(ctx, '#6fdc8c', 0, TILE - 9, TILE, 1);
     rect(ctx, '#0b0d11', 0, TILE - 5, TILE, 5);
+  } else if (style === 'plaza') {
+    // 本社の正面：濃い青のガラスの壁
+    rect(ctx, '#1d2a3e', 0, 0, TILE, TILE);
+    rect(ctx, '#2b3d58', 1, 1, 14, TILE - 7);
+    rect(ctx, '#2b3d58', 17, 1, 14, TILE - 7);
+    rect(ctx, '#45608a', 2, 2, 3, 8);
+    rect(ctx, '#141c2a', 0, TILE - 5, TILE, 5);
+  } else if (style === 'gv') {
+    // ホテル：クリーム色の壁紙と、木の腰板
+    rect(ctx, '#cbbf9f', 0, 0, TILE, TILE);
+    ctx.fillStyle = '#bfb291';
+    for (let x = 3; x < TILE; x += 8) ctx.fillRect(x, 0, 1, TILE - 9);
+    rect(ctx, '#5a3a28', 0, TILE - 9, TILE, 4);
+    rect(ctx, '#3e281c', 0, TILE - 5, TILE, 5);
+  } else if (style === 'lake') {
+    // 湖畔：刈りこんだ生け垣
+    rect(ctx, '#2c4a2a', 0, 0, TILE, TILE);
+    const r = rng(31);
+    ctx.fillStyle = '#3b6136';
+    for (let i = 0; i < 26; i++) ctx.fillRect(Math.floor(r() * TILE), Math.floor(r() * (TILE - 6)), 2, 2);
+    rect(ctx, '#1d331c', 0, TILE - 5, TILE, 5);
   } else if (style === 'ww') {
     // 西棟：クリーム色の壁と、木の腰板
     rect(ctx, '#b9b09a', 0, 0, TILE, TILE);
@@ -247,6 +282,12 @@ function drawFurniture(ctx, ch, style) {
       rect(ctx, '#15171b', 0, 0, 32, 32);
       for (let y = 4; y < 30; y += 5) rect(ctx, '#2a2c31', 2, y, 28, 2);
       rect(ctx, '#8c95a9', 2, 2, 28, 1);
+      break;
+    case '~':
+      // 湖の水
+      rect(ctx, '#2a4a66', 0, 0, 32, 32);
+      rect(ctx, '#3a6386', 3, 8, 9, 1); rect(ctx, '#3a6386', 18, 18, 10, 1); rect(ctx, '#3a6386', 8, 26, 7, 1);
+      rect(ctx, '#6f9cc0', 22, 6, 4, 1);
       break;
     case 'O':
       // 発表会場の壇
@@ -490,6 +531,11 @@ export const LOOKS = {
   lobbyist: { h: '#9a9a9a', s: '#e8c3a6', e: '#1a1410', t: '#4a3a2a', a: '#c9cfd8', b: '#2b2f38', f: '#0e0f12', style: 'short' }, // 業界団体の代表
   officer: { h: '#2a1d14', s: '#c58c63', e: '#1a1410', t: '#2a3a5a', a: '#c9b458', b: '#1a2234', f: '#0e0f12', style: 'short' },  // 国防総省の担当者
   commerce: { h: '#4a3a2a', s: '#ecc9ad', e: '#1a1410', t: '#5a4a6b', a: '#dfe3ea', b: '#2b3140', f: '#0e0f12', style: 'long' },  // 商務省の担当者
+  secdef: { h: '#b8b8b8', s: '#e2b896', e: '#1a1410', t: '#232b38', a: '#c9b458', b: '#232b38', f: '#0e0f12', style: 'short' },   // 国防長官
+  elder: { h: '#e0e0e0', s: '#d9b08a', e: '#120c08', t: '#3a3a3a', a: '#dfe3ea', b: '#3a3a3a', f: '#0e0f12', style: 'short' },     // 引退した党の長老
+  protester: { h: '#4a2a1a', s: '#c58c63', e: '#1a1410', t: '#7a3b3b', a: '#e8e4da', b: '#2b3140', f: '#0e0f12', style: 'long' }, // 抗議の人々
+  diplomat: { h: '#3a2a20', s: '#e8c3a6', e: '#1a1410', t: '#2a3a4a', a: '#c9cfd8', b: '#2a3a4a', f: '#0e0f12', style: 'short' },  // 国務省の交渉官
+  cndiplomat: { h: '#14100c', s: '#dcb08a', e: '#120c08', t: '#2b2f38', a: '#b83a3a', b: '#2b2f38', f: '#0e0f12', style: 'short' }, // 中国代表団の随員
 };
 
 function setAt(rows, y, x, c) {
@@ -545,14 +591,14 @@ export function makeCharacter(scene, look) {
 /* ---------- まとめて作る ---------- */
 
 // 壁の種類。'' はハルシオン本社の紺の壁
-const WALLS = ['', 'annex', 'md', 'tn', 'ww', 'wh', 'bj', 'hall'];
+const WALLS = ['', 'annex', 'md', 'tn', 'ww', 'wh', 'bj', 'hall', 'plaza', 'gv', 'lake'];
 // 床の種類から、その場所の壁の種類を引く
-export const WALL_OF = { annex: 'annex', md: 'md', tn: 'tn', tnroof: 'tn', ww: 'ww', wh: 'wh', whroof: 'wh', bj: 'bj', hall: 'hall' };
+export const WALL_OF = { annex: 'annex', md: 'md', tn: 'tn', tnroof: 'tn', ww: 'ww', wh: 'wh', whroof: 'wh', bj: 'bj', hall: 'hall', plaza: 'plaza', gv: 'gv', lake: 'lake' };
 
 export function makeTextures(scene) {
   for (const style of Object.keys(FLOOR)) {
     canvasTex(scene, `floor_${style}`, TILE, TILE, ctx => drawFloor(ctx, style));
-    for (const ch of ['D', 'G', 'S', 'B', 'P', '=', 'R', 'X', 'T', 'Q', 'C', 'K', 'L', 'F', 'M', 'U', 'Y', 'O']) {
+    for (const ch of ['D', 'G', 'S', 'B', 'P', '=', 'R', 'X', 'T', 'Q', 'C', 'K', 'L', 'F', 'M', 'U', 'Y', 'O', '~']) {
       canvasTex(scene, `furn_${style}_${ch}`, TILE, TILE, ctx => drawFurniture(ctx, ch, style));
     }
   }

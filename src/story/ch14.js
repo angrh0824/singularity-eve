@@ -668,6 +668,8 @@ export function carryOut(S) {
     ...(S.carry || {}),
     from: 'ch14', ending: S.endingId, isolated: !!S.f.isolated, result: S.tally ? S.tally.result : null,
     priceFreeze: !!(price && price[2] === true), power: S.power, gapTH: S.gapTH, truth: S.truth,
+    okaforGone: !!S.f.hayaseGone, vossFired: S.endingId === 'e_fired', evidence: S.evidence,
+    okafor: S.hayase, gideon: S.gideon, board: S.board, kaneVoss: S.kane,   // 委員会の夜を終えたときの人間関係
   };
 }
 
