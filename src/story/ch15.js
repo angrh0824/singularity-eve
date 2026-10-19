@@ -516,3 +516,29 @@ export function carryOut(S) {
     kaneOut: S.kanePC <= 0,
   };
 }
+
+/* ================= ケインがいないとき ================= */
+// 第10章でケインが更迭されていれば、この朝は後任の補佐官が引き受ける。後任は、メリディアンに何も求めない
+export const absent = c => !!c.kaneOut;
+export function skipped(c) {
+  const S = {
+    decision: 'none', group: ENDING_GROUP[c.ending] || 'halted',
+    gapTH: c.gapTH != null ? c.gapTH : 2.5, tension: (c.tension != null ? c.tension : 4) + 1, kanePC: 0,
+  };
+  const eid = pickEnding(S);
+  const carry = {
+    ...c, from: 'ch15', ending15: eid, decision: 'none', leader: eid === 'e15_md' ? 'meridian' : 'both',
+    mutualPause: false, tension: S.tension, kanePC: 0, kaneOut: true,
+  };
+  return {
+    title: ENDINGS[eid].title, why: 'ケインはすでに補佐官を退いているので、この章は飛ばします',
+    lines: [
+      '委員会の夜が明けた朝、後任の補佐官は、メリディアンに何も求めなかった。',
+      ...ENDINGS[eid].lines(S),
+      'ケインがその声明を聞いたのは、母の家の台所のラジオだった。',
+    ],
+    summary: [eid === 'e15_md' ? 'ハルシオンが止まっているあいだに、メリディアンが先頭に立った' : 'ハルシオンとメリディアンは、互いを横目に走り続けた'],
+    act: ['第2幕のまとめ', act2Summary(S, eid)],
+    carry,
+  };
+}

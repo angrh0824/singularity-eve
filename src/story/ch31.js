@@ -46,7 +46,7 @@ export const aiNameFor = S => (S.seg === 'chen' ? '玄鳥　シュアンニア�
 // 世界のようすを、結末の名前を出さずに一行で（世界の結末は第32章で明かす）
 function worldLine(S) {
   const w = S.world;
-  if (w.id === 'strait') return N('ニュースは、まだ海峡のことばかりを伝えていた。');
+  if (w.id === 'strait') return N('戦争が落ち着いても、ニュースは、まだ海峡のことばかりを伝えていた。');
   if (w.id === 'stop') return N('世界中の研究所の扉は、閉じられたままだった。検査役たちは、今も世界を回っている。');
   if (w.id.startsWith('exit_')) return N('その冬、ニュースは、ひと晩ごとに短くなっていった。');
   if (w.id === 'replace' || w.id === 'golden') return N('暮らしは、何ひとつ不自由がなかった。ただ、人間が決めることは、ほとんど残っていなかった。');

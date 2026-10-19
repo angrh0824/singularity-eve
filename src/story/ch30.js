@@ -6,7 +6,7 @@
 // 退場した主人公の場面は遊ばず、代わりの人物がいつも深さ3を選ぶ。戦争・大停止のとき、また第28章で遅れて滅びが早まったときは、この章は来ない。
 import { durJ, N, T, AI, NEWS, BIG, SYS, ERA, TH } from './common.js';
 import { record } from './state.js';
-import { act4Gone, vossOut, kaneOut, chenOut } from './act4.js';
+import { act4Gone, vossOut, kaneOut, chenOut, DOMAIN_NAME } from './act4.js';
 import { worldEnding, overHanded } from './finale.js';
 import { tieOf, setTie, closeness } from './personal.js';
 
@@ -15,6 +15,7 @@ export const END = 17 * 60;          // 17:00 その場面の決定
 
 const SEGS = ['kane', 'chen', 'voss'];
 const NAME = { kane: 'ケイン', chen: '陳', voss: 'ヴォス' };
+const CITY = { kane: 'ワシントン', chen: '北京', voss: 'ハルシオン' };
 const FLOOR = { kane: 'ww', chen: 'tn', voss: 'f22' };
 const PLACE = { kane: 'ワシントン　ホワイトハウス西棟', chen: '中国　天衡の開発区', voss: 'サンフランシスコ　ハルシオン本社 22階' };
 export const DEPTH = ['超知能は助言だけ', '超知能が案を出し、人間が選ぶ', '大事なこと以外は、超知能が決める', 'すべて超知能が決める'];
@@ -93,7 +94,7 @@ SC.pro = {
   lines: S => [
     ERA('2036年', '超知能は、人間のどんな専門家よりも正しく決められるようになった。病気の治し方も、お金の回し方も、次のAIの作り方も。'),
     ERA('引き渡し', '残っているのは、決めることそのものを、どこまで超知能に渡すかだ。'),
-    ERA('3人', 'この章では、ケイン、陳、ヴォスの3人を順に動かす。それぞれの持ち場に、超知能の作った「誰にも全部は読めない案」が届いている。それにどう答えるかで、渡す深さが決まる。'),
+    ERA(S.segs.length === 1 ? NAME[S.segs[0]] : `${S.segs.length}人`, `この章では、${S.segs.map(s => NAME[s]).join('、')}${S.segs.length > 1 ? `の${S.segs.length}人を順に` : 'を'}動かす。${S.segs.length < 3 ? 'いない人の持ち場では、代わりの人が決める。' : ''}それぞれの持ち場に、超知能の作った「誰にも全部は読めない案」が届いている。それにどう答えるかで、渡す深さが決まる。`),
     SYS(`渡す深さ：0は${DEPTH[0]}、1は${DEPTH[1]}、2は${DEPTH[2]}、3は${DEPTH[3]}。`),
   ],
   next: 'intro',
@@ -397,7 +398,9 @@ SC.conf0 = {
   enter: S => {
     const c = { ...(S.carryIn || {}), handover: S.dep };
     S.over = overHanded(c);
-    S.ruleAhead = worldEnding(c).kind === 'rule';   // 力がひと握りに集まる結末へ向かっているか（名前は第32章まで出さない）
+    // この先の世界の前ぶれ（名前は第32章まで出さない）：力がひと握りに集まる／敵だったAIに任せていた
+    const w = worldEnding(c);
+    S.ahead = w.kind === 'rule' ? 'rule' : w.id.startsWith('exit_') || w.id === 'replace' ? w.id : null;
   },
   lines: S => [
     N('その夜、世界中の国の代表が、画面越しにひとつの会議に集まった。'),
@@ -405,7 +408,10 @@ SC.conf0 = {
     S.plays.kane && S.plays.chen && S.plays.voss && N('3つの画面に、ケインと陳とヴォスの顔が並んだ。3人がひとつの画面に並ぶのは、これが初めてだった。'),
     S.plays.kane && S.plays.chen && tieOf(S, 'kaneChen') && N('ケインの画面と陳の画面のあいだで、ほんの一瞬、二人の目が合った。7年前の、ジュネーブの湖畔の夜のように。'),
     S.over ? BIG('世界は、決めることの大部分を、超知能に渡した。') : BIG('世界は、最後に選ぶ権利を、人間の手に残した。'),
-    !S.over && S.ruleAhead && N('ただ、その「人間」とは誰のことなのかを、問う人は少なかった。'),
+    !S.over && SEGS.some(seg => S.dep[seg] === 3) && N(`ただ、${SEGS.filter(seg => S.dep[seg] === 3).map(seg => CITY[seg]).join('と')}は、決めることを手放した。`),
+    !S.over && S.ahead === 'rule' && N('それに、その「人間」とは誰のことなのかを、問う人は少なかった。'),
+    !S.over && S.ahead && S.ahead.startsWith('exit_') && N(`けれど、${DOMAIN_NAME[S.ahead.slice(5)]}の現場では、決めることは、もう何年も前に人間の手を離れていた。`),
+    !S.over && S.ahead === 'replace' && N('けれど、人間が選ぶ案は、どれも超知能が用意したものだった。'),
     N('会議が終わると、画面はひとつずつ消えていった。'),
   ],
   next: '__end',

@@ -225,7 +225,7 @@ export const ACT3 = {
     SC: ch21.SC, ROWS: ch21.ROWS, NODES: ch21.NODES, groups: ch21.GROUPS,
     fresh: carry => ch21.fresh(carry), absent: ch21.absent,
     carryFrom: 'ch20',
-    resultLabel: c => (c.war ? '戦争が始まった' : { ease: '同時に引いた', push: '押し返した', mil: '軍に任せた' }[c.advice21]),
+    resultLabel: c => (c.war ? '戦争が始まった' : { ease: c.channel ? '同時に引いた' : '先に引いた', push: '押し返した', mil: '軍に任せた' }[c.advice21]),
     chartTitle: 'あなたの夜',
     endParams: [['kanePC', '政治的な持ち点', 'ev'], ['tension', '米中の緊張', 'aw', true]],
     start: skip => (skip ? 'intro' : 'pro'),

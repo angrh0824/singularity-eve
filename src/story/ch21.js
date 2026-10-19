@@ -27,7 +27,7 @@ export const NODES = {
   c21_pres_seen: ['c21_pres', '呑める範囲を聞いた'],
   c21_mom: ['c21_momr', '廊下で母と話した'],
   c21_ease: ['c21_adv', '緩める'], c21_push: ['c21_adv', '押し返す'], c21_mil: ['c21_adv', '軍に任せる'],
-  e21_ease: ['c21_end', '同時に引く'], e21_push: ['c21_end', '押し返した'], e21_mil: ['c21_end', '軍に任せた'], e21_war: ['c21_end', '海峡の戦争'],
+  e21_ease: ['c21_end', '同時に引く'], e21_first: ['c21_end', '先に引いた'], e21_push: ['c21_end', '押し返した'], e21_mil: ['c21_end', '軍に任せた'], e21_war: ['c21_end', '海峡の戦争'],
 };
 export const GROUPS = { night: '深夜　1:30–3:00', adv: '進言　3:00', end: '結末' };
 
@@ -303,7 +303,7 @@ SC.war0 = {
 /* ----- 調べるもの ----- */
 SC.w_screens = { lines: S => [N('壁一面の画面。海峡の地図の上を、小さな光の点が動いている。どの点が何なのかは、書かれていない。'), N(`米中の緊張は、もう誰の目にも明らかだった。`)], next: 'hub' };
 SC.w_jtable = { lines: S => [N('説明の席の机。報告書の束が、時間ごとに積み上がっていく。')], next: 'hub' };
-SC.w_ndesk = { lines: S => [N('ンコシの席。ジュネーブの合意の写しが、一番上に置いてある。')], next: 'hub' };
+SC.w_ndesk = { lines: S => [N(['agreed', 'partial'].includes(S.geneva) ? 'ンコシの席。ジュネーブの合意の写しが、一番上に置いてある。' : 'ンコシの席。海峡の古い海図が、一番上に置いてある。')], next: 'hub' };
 SC.w_pdesk = { lines: S => [N('大統領の席の机。命令書の下書きが、二通りある。')], next: 'hub' };
 SC.w_shelf = { lines: S => [N('棚。過去の危機の記録が、年ごとに並んでいる。どの年も、最後には誰かが引いた。')], next: 'hub' };
 SC.w_staff = { lines: S => [T('当直の士官', '補佐官。双方の動きは、この30分、変わっていません。')], next: 'hub' };
@@ -321,12 +321,16 @@ SC.late_pres = { lines: S => [T('大統領', '話は、3時に。')], next: 'hub
 /* ================= endings ================= */
 export function pickEnding(S) {
   if (S.war) return 'e21_war';
-  return { ease: 'e21_ease', push: 'e21_push', mil: 'e21_mil' }[S.advice];
+  return { ease: S.channel ? 'e21_ease' : 'e21_first', push: 'e21_push', mil: 'e21_mil' }[S.advice];
 }
 export const ENDINGS = {
   e21_ease: { title: '同時に引く', lines: S => [
     '海峡の緊張は、その朝のうちに和らいだ。',
-    S.channel ? '2年前に残した一本の電話線が、はじめて本当に使われた。' : '先に引いたアメリカを、議会の一部は「弱腰」と呼んだ。',
+    '2年前に残した一本の電話線が、はじめて本当に使われた。',
+  ] },
+  e21_first: { title: '先に引いた', lines: S => [
+    '海峡の緊張は、その朝のうちに和らいだ。',
+    '先に引いたアメリカを、議会の一部は「弱腰」と呼んだ。',
   ] },
   e21_push: { title: '押し返した', lines: S => [
     'アメリカは押し返し、中国は引いた。今度もまた。',
