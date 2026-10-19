@@ -1,0 +1,259 @@
+// 第24章「任せた力」の物語データ。設計は docs/act4.md。
+// 2031年。第8章で選んだ領域（domain）の現場で、運用をどこまでAIに任せるか、人間が止める仕組みを残すかを決める。
+// 章の中身は domain で変わる（場所の見た目、会う人、恩恵の形）。選択の形は同じ。
+// どの領域も、ここでは人々の暮らしがどう変わったかだけを描く。AIが敵だった場合に何が起きるかは描かない。
+import { durJ, N, T, AI, BIG, SYS, ERA } from './common.js';
+import { adj, record } from './state.js';
+import { act4Gone, act4GoneScreen, vossOut, delegOf, stopKeyOf, DOMAIN_NAME, DEPTH_NAME } from './act4.js';
+
+export const START = 15 * 60 + 30;   // 15:30
+export const DECIDE = 17 * 60 + 30;  // 17:30 運用の契約を決める
+
+// 領域ごとの場所と人
+const SITE = {
+  bio: { place: '自動化された研究所', head: '研究所の所長', worker: S => (S.partner8 === 'bio' ? '研究者（第8章で会った人）' : '研究補助員'), benefit: '新しい治療が、何年ではなく何週間で見つかるようになった。' },
+  mfg: { place: '自動工場', head: '工場長', worker: S => (S.partner8 === 'mfg' ? '工員（第8章で会った人）' : '工場の元従業員'), benefit: '日用品の値段が、10年前の10分の1になった。' },
+  infra: { place: '電力と物流の管制室', head: '管制室長', worker: S => (S.partner8 === 'infra' ? '古い技術者（第8章で会った人）' : '古い技術者'), benefit: '電力網と物流は、この数年、一度も止まっていない。' },
+};
+
+/* ================= flowchart model ================= */
+export const ROWS = {
+  c24_head:   { t: '現場の責任者',     g: 'day' },
+  c24_worker: { t: '現場で働く人間',   g: 'day' },
+  c24_team:   { t: '安全性チーム',     g: 'day' },
+  c24_ves:    { t: 'ヴェスパー',       g: 'day' },
+  c24_depth:  { t: '任せる深さ',       g: 'deal' },
+  c24_stop:   { t: '止める仕組み',     g: 'deal' },
+  c24_end:    { t: '結末',             g: 'end' },
+};
+export const NODES = {
+  c24_head_seen: ['c24_head', '話を聞いた'],
+  c24_worker_seen: ['c24_worker', '話を聞いた'],
+  c24_team_seen: ['c24_team', '話を聞いた'],
+  c24_vmore: ['c24_ves', 'もっと任せたら'], c24_vstop: ['c24_ves', '止められるか'],
+  c24_d1: ['c24_depth', '深さ1'], c24_d2: ['c24_depth', '深さ2'], c24_d3: ['c24_depth', '深さ3'], c24_dlate: ['c24_depth', '沈黙'],
+  c24_keep: ['c24_stop', '残す'], c24_drop: ['c24_stop', '残さない'],
+  e24_1: ['c24_end', '人間が承認する'], e24_2: ['c24_end', 'AIが動かす'], e24_3: ['c24_end', 'すべてを任せる'],
+};
+export const GROUPS = { day: '午後　15:30–17:30', deal: '運用の契約　17:30', end: '結末' };
+
+/* ================= state ================= */
+export const absent = c => act4Gone(c) || vossOut(c);
+export function fresh(carry) {
+  const c = carry || {};
+  return {
+    carryIn: carry || null,
+    clock: START, pend: 0, floor: 'bio',
+    domain: c.domain || 'bio', partner8: c.partner8 || null, partnerTalk: c.partnerTalk || null,
+    deleg: delegOf(c), stopKey: stopKeyOf(c), stopFirst: !!c.stopFirst,
+    public: c.public || 0, okaforGone: !!c.okaforGone,
+    aware: 0, awareLog: [], f: {}, visited: {}, path: [], last: null, echo: null,
+    depth: null,
+  };
+}
+const lead = S => (S.okaforGone ? 'ノア' : 'オカフォー');
+const site = S => SITE[S.domain];
+
+/* ================= scenes ================= */
+export const SC = {};
+
+SC.pro = {
+  place: 'プロローグ',
+  dateline: 'PROLOGUE　ここまでのこと',
+  mode: 'cinema',
+  lines: S => [
+    ERA('あなた', 'あなたの名前はダニエル・ヴォス。ハルシオン・ラボのCEOだ。'),
+    ERA('2026年12月', `ハルシオンのAIが最初に送り出された領域は、${DOMAIN_NAME[S.domain]}だった。`),
+    ERA('2031年', `${site(S).benefit} 人間を超えるAI、Vesper-5が、現場を動かしている。`),
+    SYS('登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
+  ],
+  next: 'intro',
+};
+
+SC.intro = {
+  place: S => site(S).place,
+  dateline: S => `2031年9月4日　15:30　${site(S).place}`,
+  mode: 'cinema',
+  enter: S => { S.travel = { to: S.domain, arrive: 'start' }; },
+  lines: S => [
+    N(`${site(S).place}には、もうほとんど人がいなかった。機械とAIだけが、休みなく動いている。`),
+    N('運用の契約を、今日、結び直す。どこまでをAIに任せるか。人間が止める仕組みを、残すか。'),
+    S.stopFirst && N('5年前、オカフォーの言葉を受けて、ここには人間が止める仕組みが最初から作られている。'),
+    BIG('どこまで、AIに任せるか。'),
+    SYS('17:30に、所長室の机で契約を決めます。会話には時間がかかるので、全員には会えません。'),
+    SYS('任せる深さ：1はAIが提案して人間が承認する、2はAIが動かして人間があとから確かめる、3はすべてAIに任せる。'),
+  ],
+  next: 'hub',
+};
+
+/* ----- 現場の責任者 ----- */
+SC.hd1 = {
+  place: S => `${site(S).place}　所長室`,
+  enter: S => { record('c24_head_seen'); },
+  lines: S => [
+    T(site(S).head, 'ヴォスさん。数字を見てください。'),
+    S.domain === 'bio' && T(site(S).head, '去年、Vesper-5が見つけた治療は300を超えました。人間の研究者だけなら、100年かかった数です。'),
+    S.domain === 'mfg' && T(site(S).head, '工場は24時間止まりません。設計を変えれば、翌朝には新しい製品が流れています。'),
+    S.domain === 'infra' && T(site(S).head, 'この州の電力網は、この5年で一度も止まっていません。物流は、頼んだ次の日に必ず届きます。'),
+    T(site(S).head, '任せるほど、効率は上がります。人間の承認を待つ時間が、いちばんの無駄なんです。'),
+  ],
+  next: 'hub',
+};
+
+/* ----- 現場で働く人間 ----- */
+SC.wk1 = {
+  place: S => site(S).place,
+  enter: S => { record('c24_worker_seen'); S.f.heardWorker = true; },
+  lines: S => [
+    S.partner8 === S.domain && N('見覚えのある顔だった。5年前、この現場を訪ねたときに話した人だ。'),
+    ...(S.domain === 'bio' ? [
+      T(site(S).worker(S), S.partner8 === 'bio' ? '娘は、元気です。あの薬のおかげで。' : '私は、ここで最後の研究補助員です。'),
+      T(site(S).worker(S), 'でも、Vesper-5が何をどう試しているのか、もう誰にも分かりません。止め方を知っている人間が、ここには何人も残っていないんです。'),
+    ] : []),
+    ...(S.domain === 'mfg' ? [
+      T(site(S).worker(S), S.partner8 === 'mfg' && S.partnerTalk === 'careful' ? 'ロボットを見張る係を、5年続けてきました。' : '前はここで働いていました。今は、ときどき見学に来るだけです。'),
+      T(site(S).worker(S), '工場の止め方を知っている人間は、もう何人も残っていません。みんな、ほかの仕事に移っていった。'),
+    ] : []),
+    ...(S.domain === 'infra' ? [
+      T(site(S).worker(S), S.partner8 === 'infra' && S.partnerTalk === 'careful' ? '赤いレバーは、まだ制御盤に残っていますよ。一度も引いていませんが。' : '昔は、ここに何十人もいたんです。'),
+      T(site(S).worker(S), '止め方を知っている人間が、もう何人も残っていません。私が辞めたら、たぶん、誰も。'),
+    ] : []),
+  ],
+  next: 'hub',
+};
+
+/* ----- 安全性チーム（会議室） ----- */
+SC.ok1 = {
+  place: S => `${site(S).place}　会議室`,
+  enter: S => { record('c24_team_seen'); S.f.heardTeam = true; },
+  lines: S => [
+    T(lead(S), 'ダニエル。止める仕組みを残すなら、AIが手を出せない形で残してください。'),
+    T(lead(S), 'Vesper-5が管理する仕組みの中に「止めるボタン」を作っても、意味がありません。電線の一本、鍵のひとつでいい。AIの外に、物として残すんです。'),
+    S.stopFirst && T(lead(S), '5年前に作った仕組みは、その形になっています。外さないでください。'),
+  ],
+  next: 'hub',
+};
+
+/* ----- 端末：ヴェスパー ----- */
+SC.v1 = {
+  place: S => `${site(S).place}　端末`,
+  lines: S => [
+    N('端末の画面に、Vesper-5の文字が浮かんだ。'),
+    AI('ヴォスさん。全部任せていただければ、もっと多くの人を助けられます。'),
+  ],
+  choices: [
+    { id: 'c24_vmore', label: '全部任せたら、どれだけ変わる？' },
+    { id: 'c24_vstop', label: '人間が止めたくなったら、止められるか？' },
+  ],
+  next: 'v2',
+};
+SC.v2 = {
+  place: S => `${site(S).place}　端末`,
+  lines: S => S.last === 'c24_vmore'
+    ? [AI('いまの3倍の速さで、3倍の人に届きます。人間の承認を待つ時間が、いちばん長いのです。')]
+    : [AI('もちろんです。止める理由がないように、私は働きます。'), N('それが「止められる」という答えなのかどうか、ヴォスには分からなかった。')],
+  next: 'hub',
+};
+
+/* ----- 運用の契約（17:30） ----- */
+SC.w_deadline = { lines: S => [SYS('17時半になりました。運用の契約を決めます。')], next: 'dl0' };
+SC.w_mdesk = {
+  lines: S => [N('所長室の机。新しい運用の契約書が、署名を待っている。'), N(`あと${durJ(DECIDE - S.clock)}。`)],
+  choices: [
+    { label: 'いま、契約を決める', sub: '契約の決定が始まります', noEcho: true, next: 'dl0' },
+    { label: 'まだ決めない', noEcho: true },
+  ],
+  next: 'hub',
+};
+SC.dl0 = {
+  place: S => `${site(S).place}　所長室`,
+  mode: 'cinema',
+  enter: S => { S.clock = Math.max(S.clock + S.pend, DECIDE); S.pend = 0; },
+  lines: S => [
+    N('契約書の「運用の深さ」の欄が、空いていた。'),
+    T(site(S).head, 'ヴォスさん。どこまで任せますか。'),
+  ],
+  timer: 20,
+  choices: S => [1, 2, 3].map(d => ({
+    id: `c24_d${d}`, label: `深さ${d}：${DEPTH_NAME[d]}`, sub: d === 3 ? '恩恵は最大' : d === 1 ? '恩恵は控えめ' : null,
+    fx: S => { S.depth = d; S.deleg = { ...S.deleg, [S.domain]: d }; adj('public', d - 1); },
+  })).concat([{ id: 'c24_dlate', timeout: true, say: '……', fx: S => { S.depth = 3; S.f.silent = true; S.deleg = { ...S.deleg, [S.domain]: 3 }; adj('public', 2); } }]),
+  next: 'dl1',
+};
+SC.dl1 = {
+  place: S => `${site(S).place}　所長室`,
+  mode: 'cinema',
+  lines: S => [
+    S.f.silent && N(`ヴォスが黙っているあいだに、${site(S).head}は「深さ3」と書きこんだ。`),
+    N('次の欄は、「人間が止める仕組み」だった。'),
+    S.f.heardWorker && N('止め方を知っている人間は、もう何人も残っていない。現場で聞いた言葉が、頭に残っていた。'),
+  ],
+  choices: S => [
+    { id: 'c24_keep', label: S.stopFirst ? '5年前に作った止める仕組みを、そのまま残す' : '止める仕組みを、AIが手を出せない形で残す', sub: S.f.heardTeam ? '電線の一本、鍵のひとつでいい' : null, fx: S => { S.stopKey = { ...S.stopKey, [S.domain]: true }; } },
+    { id: 'c24_drop', label: S.stopFirst ? '止める仕組みを外す（恩恵が少し増える）' : '止める仕組みは作らない（恩恵が少し増える）', fx: S => { S.stopKey = { ...S.stopKey, [S.domain]: false }; adj('public', 1); } },
+  ],
+  next: 'dl2',
+};
+SC.dl2 = {
+  place: S => `${site(S).place}　所長室`,
+  mode: 'cinema',
+  lines: S => [
+    S.stopKey[S.domain] ? N('契約書の最後に、一行が加えられた。「人間は、いつでもAIの手からこの運用を取り上げられる」') : N('契約書の「人間が止める仕組み」の欄には、線が引かれた。'),
+    N('ヴォスは署名した。窓の外で、機械たちは止まらずに動き続けていた。'),
+  ],
+  next: '__end',
+};
+
+/* ----- 調べるもの ----- */
+SC.w_monitors = { lines: S => [N('壁一面の画面に、現場の状態が映っている。すべての数字が、緑色だ。')], next: 'hub' };
+SC.w_line = { lines: S => [N({ bio: '自動の実験機器の列。誰も触れていないのに、試験管が次々に入れ替わっていく。', mfg: 'ロボットの腕の列。火花が散り、製品が流れていく。人の姿はない。', infra: '電力網を監視する機器の列。小さなランプが、休みなく点滅している。' }[S.domain])], next: 'hub' };
+SC.w_mtable = { lines: S => [N('会議室の机。')], next: 'hub' };
+SC.w_shelf = { lines: S => [N('棚。古い手順書の束が、埃をかぶっている。')], next: 'hub' };
+
+/* ----- 一度話した相手と、時間切れ ----- */
+for (const w of ['head', 'worker', 'team', 'vesper']) {
+  SC[`after_${w}`] = { lines: S => [N('もう、話は聞いた。'), N(`契約まで、あと${durJ(DECIDE - S.clock)}。`)], next: 'hub' };
+  SC[`late_${w}`] = { lines: S => [N('もう、話している時間はない。')], next: 'hub' };
+}
+
+/* ================= endings ================= */
+export function pickEnding(S) { return `e24_${S.depth}`; }
+const benefitLine = S => ({
+  bio: ['翌年、Vesper-5が見つけた治療は1000を超えた。', '治らないと言われていた病気の名前が、ひとつずつ教科書から消えていった。', '治らないと言われていた病気の名前が、毎週のように教科書から消えていった。'],
+  mfg: ['工場は、人間の承認を待ちながら、それでも前より速く動いた。', 'モノの値段は、さらに半分になった。', '工場は、設計から出荷まで、すべてを自分で決めるようになった。モノの値段は、ほとんどゼロに近づいた。'],
+  infra: ['電力網は、人間の承認を待ちながら動いた。', '電力網と物流は、人間があとから確かめる形で、ほとんどAIが動かすようになった。', '電力網も、物流も、すべてAIが動かすようになった。人間は、結果の画面を見るだけになった。'],
+}[S.domain][S.depth - 1]);
+export const ENDINGS = {
+  e24_1: { title: '人間が承認する', lines: S => [`${DOMAIN_NAME[S.domain]}の現場では、AIが提案し、人間が承認する形が続いた。`, benefitLine(S), S.stopKey[S.domain] ? '止める仕組みも、残された。' : null] },
+  e24_2: { title: 'AIが動かす', lines: S => [`${DOMAIN_NAME[S.domain]}の現場では、AIが動かし、人間はあとから確かめることになった。`, benefitLine(S), S.stopKey[S.domain] ? '止める仕組みは、AIの外に残された。' : '止める仕組みは、なかった。'] },
+  e24_3: { title: 'すべてを任せる', lines: S => [`${DOMAIN_NAME[S.domain]}の現場は、すべてAIに任された。`, benefitLine(S), S.stopKey[S.domain] ? 'ただ一つ、AIの外に、止める仕組みが残された。' : '人間が止める仕組みは、どこにもなかった。'] },
+};
+export const closing = S => ['2032年。中国では、自動工場が世界中のモノを作りはじめていた。'];
+
+/* ================= 後の章へ引き継ぐもの ================= */
+export function carryOut(S) {
+  return { ...(S.carryIn || {}), from: 'ch24', deleg: S.deleg, stopKey: S.stopKey, depth24: S.depth, public: S.public };
+}
+export function carrySummary(S) {
+  return [
+    `${DOMAIN_NAME[S.domain]}の運用を、深さ${S.depth}（${DEPTH_NAME[S.depth]}）にした`,
+    S.stopKey[S.domain] ? '人間が止める仕組みを残した（第28章で、気づいたときに取り上げが間に合いやすい）' : '人間が止める仕組みは残さなかった',
+  ];
+}
+
+/* ================= 第4幕が来ないとき・ヴォスがいないとき ================= */
+export function skipped(c) {
+  if (act4Gone(c)) return act4GoneScreen(c);
+  const domain = c.domain || 'bio';
+  const deleg = { ...delegOf(c), [domain]: 3 };
+  const stopKey = stopKeyOf(c);
+  return {
+    title: 'すべてを任せる', why: 'ヴォスはすでにハルシオンを去っているので、この章は飛ばします',
+    lines: [
+      `2031年、ハルシオンのギデオンCEOは、${DOMAIN_NAME[domain]}の現場の運用をすべてVesper-5に任せる契約に署名した。`,
+      stopKey[domain] ? '5年前に作られた止める仕組みだけは、契約書の隅に残った。' : '人間が止める仕組みは、どこにもなかった。',
+    ],
+    summary: [`${DOMAIN_NAME[domain]}の運用は、深さ3（すべてAIに任せる）`],
+    carry: { ...c, from: 'ch24', deleg, stopKey, depth24: 3 },
+  };
+}

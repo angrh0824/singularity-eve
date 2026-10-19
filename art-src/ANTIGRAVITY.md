@@ -54,6 +54,13 @@
 | 27 | strait-map | 第21章 | 危機管理室の、海峡の暗い地図 | 未着手 |
 | 28 | silent-room | 第21章 | 夜明け前の危機管理室に、ひとり立つケイン | 未着手 |
 | 29 | year-end | 第22章 | 雪の降りはじめた年末の街と、窓のテレビ | 未着手 |
+| 30 | genius-nation | 第23章 | 果てしなく続く、夜のデータセンター | 未着手 |
+| 31 | cutoff-key | 第24章 | 自動化された現場に残る、手動の切断スイッチと鍵 | 未着手 |
+| 32 | robot-factory-cn | 第25章 | ロボットがロボットを組み立てる工場 | 未着手 |
+| 33 | executive-order | 第26章 | 空欄が二つある書類と、一本のペン | 未着手 |
+| 34 | many-speeches | 第27章 | 少しずつ違う演説を映す、壁一面のテレビ | 未着手 |
+| 35 | second-night | 第28章 | 7年後、同じ雨の夜の窓辺に立つヴォス | 未着手 |
+| 36 | factory-plain | 第29章 | 地平線まで続く、夜の自動工場の明かり | 未着手 |
 
 保存するファイル名は `<キー>-1.png`、`<キー>-2.png`、`<キー>-3.png`。
 
@@ -83,6 +90,7 @@
 | 陳静（中国の国家AI計画のCEO、40代半ばの女性） | a Chinese woman in her mid-forties, chin-length straight black bob, charcoal gray suit, a deep red silk scarf |
 | 周蘭（中国の安全性研究者、30代の女性） | a Chinese woman in her thirties, long black hair tied back, white lab coat |
 | 李明（中国の党の幹部、60代の男性） | a Chinese man in his sixties, short gray hair, dark plain suit |
+| ダニエル・ヴォス（2034年、50歳前後） | a white American man around fifty, short dark brown hair now mostly gray, charcoal-navy jacket over a dark open-collar shirt |
 | グラント・マーサー（ライバル企業のCEO、40代後半の男性） | a white American man in his late forties, swept-back brown hair, gray jacket over an open-collar shirt |
 | ほかの人々 | men and women of mixed ethnicity in conservative dark suits |
 
@@ -327,6 +335,76 @@ A large city at night in December 2029, seen from a high window. Snow is just be
 ```
 
 うまくいかないとき：テレビの画面に文字が出たら `The television screens show only soft light, no text.`
+
+### 30. genius-nation（第23章）
+
+構図：2030年の夜、巨大なデータセンターの内部。サーバーの列が奥へ、果てしなく続いている。無数の小さな青と緑の光が、星空のように瞬く。人はいない。人間を超えるAIの「天才の国」が、この中にある。
+
+```text
+The interior of an enormous data center at night in 2030. Rows of server racks stretch away into the far distance, seemingly endless, converging toward a vanishing point. Countless tiny blue and green status lights blink across them like a starry sky. Cool air haze hangs in the aisles. No people. Awe-inspiring and slightly unsettling mood, as if a whole nation of minds were living inside. Cinematic photorealistic film still, deep navy and black shadows, cold cyan-blue and green lights, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no logos, no labels, no watermark.
+```
+
+うまくいかないとき：ラベルや文字が出たら `No labels or writing on any rack.`
+
+### 31. cutoff-key（第24章）
+
+構図：2031年、明るく人のいない自動化された施設（研究所とも工場とも管制室とも見える）。機械は奥で動き続けている。手前の壁に、ひとつだけ古い手動の切断スイッチがあり、赤いレバーと金属の鍵がささっている。人間が止めるための、最後の仕組み。
+
+```text
+A bright, spotless, fully automated facility in 2031 with no people in it; in the soft-focus background, machines and robotic arms keep working on their own under cool white light. In the sharp foreground, mounted on a plain wall, is a single old-fashioned manual cutoff switch: a heavy red lever on a gray metal box, with a small brass key inserted in its lock. It looks out of place, like the last thing in the room that only a human hand can use. Quiet, tense mood. Cinematic photorealistic film still, clean white and pale blue light, one warm red accent, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no warning labels, no logos, no watermark.
+```
+
+うまくいかないとき：注意書きの文字が出たら `The switch box has no text or labels.`。人が出たら `No people anywhere in the image.`
+
+### 32. robot-factory-cn（第25章）
+
+構図：2032年、中国北部の巨大な自動工場。ロボットの腕の長い列が、別のロボットを組み立てている。人はほとんどいない。手前の小さな承認の台で、作業着の若い中国人の係がひとり、画面に出る承認を次々に押している（斜め後ろから）。
+
+```text
+Inside a vast automated factory in northern China in 2032. Long rows of industrial robot arms assemble other robots on moving lines, stretching far into the distance under high windows and steel beams. There are almost no people. In the foreground, at a small approval desk, a young Chinese worker in a plain work jacket sits in front of a screen, pressing an approve button again and again, seen from behind and slightly to the side, face not visible. Many small amber lights wait above the machines. Cinematic photorealistic film still, cool steel-blue light, warm amber indicator lights, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no signs, no logos, no flags, no watermark.
+```
+
+うまくいかないとき：文字（中国語を含む）が出たら `No writing in any language anywhere in the image.`
+
+### 33. executive-order（第26章）
+
+構図：2032年11月の夕方、格式ある執務机の上。一枚の書類に、空欄の線が二つ。その横に、一本の万年筆。窓からの夕日が机の木目に落ちている。人の姿はない（手前にケインの紺の袖がわずかに入ってもよい）。
+
+```text
+A formal wooden executive desk in Washington in the late afternoon of November 2032. On the desk lies a single printed document with two clearly blank lines left to be filled in, and beside it a fountain pen. Warm, low evening light from a tall window falls across the polished wood grain. At the edge of the frame, the sleeve of a dark navy suit is barely visible. Quiet, heavy mood before a decision that will affect a whole country. Cinematic photorealistic film still, warm amber light, deep navy shadows, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text on the document, no seals, no emblems, no flags, no logos, no watermark.
+```
+
+うまくいかないとき：書類の字が読めたら `The document text is blurred and unreadable.`。紋章が出たら `Remove any seal or emblem.`
+
+### 34. many-speeches（第27章）
+
+構図：2033年の暗い部屋。壁一面に何十台ものテレビが並び、どの画面にも、演台で話す人の映像が映っている。どれも少しずつ違う（服の色、手の動き、背景）。顔は小さく、ぼやけていて、誰とも分からない。手前に、それを見つめる人の影。
+
+```text
+A dark room in 2033 with one entire wall covered by dozens of television screens. Every screen shows a speaker at a podium giving a speech, but each version is slightly different: a different tie color, a different gesture, a different background. The speakers' faces are tiny and blurred, impossible to recognize. In the foreground, the dark silhouette of a woman with shoulder-length hair watches the wall, seen from behind. Unsettling, disorienting mood. Cinematic photorealistic film still, deep black shadows, cold flickering blue television light, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no captions, no logos, no flags, no recognizable real people, no watermark.
+```
+
+うまくいかないとき：字幕や文字が出たら `No captions or text on any screen.`。顔がはっきりしたら `All faces on the screens are tiny and blurred.`
+
+### 35. second-night（第28章）
+
+構図：2034年の雨の夜、サンフランシスコの高層ビルの38階。第14章の leak-news と同じ窓辺に、白髪の増えたヴォスが後ろ向きに立ち、雨に濡れた夜景を見ている。部屋の明かりは消え、机の上の端末だけが青く光っている。
+
+```text
+A dark executive office on the 38th floor of a San Francisco tower on a rainy night in March 2034. Seen from behind, a white American man around fifty with short dark brown hair now mostly gray, in a charcoal-navy jacket over a dark open-collar shirt, stands completely still at the floor-to-ceiling window, looking out at the rain-blurred city lights. The room lights are off; only a terminal on the desk behind him glows cold blue. Raindrops run down the glass. Solemn, lonely mood, as if the same night were happening a second time. Cinematic photorealistic film still, deep navy shadows, warm sodium-vapor orange city lights, cold cyan-blue screen light, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no logos, no watermark.
+```
+
+うまくいかないとき：顔が見えたら `Seen from behind, face not visible.`
+
+### 36. factory-plain（第29章）
+
+構図：2034年の夜、中国北部の平原。地平線まで、自動工場の明かりがびっしりと続いている。遠くに発電所の冷却塔と赤い航空灯。人はいない。手前に、開発区の研究棟の屋上の縁がわずかに見える。
+
+```text
+A vast plain in northern China at night in 2034, seen from the edge of a rooftop. All the way to the horizon, the lights of automated factories spread out in a dense glowing grid, like a second city with no people in it. In the distance, the cooling towers of a power plant rise with small red aviation lights blinking on top and pale steam drifting. In the very foreground, only the concrete edge of the rooftop is visible. No people. Awe and unease. Cinematic photorealistic film still, deep navy night sky, warm amber factory lights, cold blue haze, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no signs, no logos, no flags, no watermark.
+```
+
+うまくいかないとき：看板や文字が出たら `Remove all signs and lettering.`
 
 ## 報告
 

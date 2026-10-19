@@ -1,0 +1,290 @@
+// 第23章「天才の国」の物語データ。設計は docs/act4.md。
+// 2030年。人間を超えるAI（Vesper-5）が完成し、何千万ものコピーが働きはじめた。17時に、誰に使わせるかを発表する。
+// 第21章で戦争になったか、第22章で Plan S を選んでいれば、第4幕は来ない。ヴォスがいなければ、ギデオンが「中だけで使う」を選ぶ。
+import { durJ, N, T, AI, NEWS, BIG, SYS, ERA } from './common.js';
+import { adj, record } from './state.js';
+import { FLOORS23, ELEVATOR_STOPS } from '../game/maps.js';
+import { act4Gone, act4GoneScreen, vossOut } from './act4.js';
+
+export const START = 14 * 60 + 30;   // 14:30
+export const ANNOUNCE = 17 * 60;     // 17:00 提供の方針を発表する
+const ELEVATOR_MIN = 3;
+
+/* ================= flowchart model ================= */
+export const ROWS = {
+  c23_v5:      { t: 'Vesper-5',             g: 'day' },
+  c23_team:    { t: '安全性チーム',         g: 'day' },
+  c23_envoy:   { t: '同盟国の特使',         g: 'day' },
+  c23_gid:     { t: 'ギデオン',             g: 'day' },
+  c23_partner: { t: '最初の恩恵を受けた人', g: 'day' },
+  c23_use:     { t: '誰に使わせるか',       g: 'pm' },
+  c23_end:     { t: '結末',                 g: 'end' },
+};
+export const NODES = {
+  c23_vwhat: ['c23_v5', '何をしたい'], c23_vserve: ['c23_v5', '誰のために働く'],
+  c23_team_seen: ['c23_team', '監査の進み具合を聞いた'],
+  c23_eyes: ['c23_envoy', '分け合いたい'], c23_eno: ['c23_envoy', '約束はできない'],
+  c23_gid_seen: ['c23_gid', '話を聞いた'],
+  c23_partner_seen: ['c23_partner', '話を聞いた'],
+  c23_world: ['c23_use', '世界中に安く'], c23_allies: ['c23_use', '同盟国にだけ'], c23_inside: ['c23_use', '中だけで使う'], c23_silent: ['c23_use', '沈黙'],
+  e23_world: ['c23_end', '世界のAI'], e23_allies: ['c23_end', '民主主義の国々'], e23_inside: ['c23_end', '閉じた天才'],
+};
+export const GROUPS = { day: '午後　14:30–17:00', pm: '発表　17:00', end: '結末' };
+
+/* ================= state ================= */
+export const absent = c => act4Gone(c) || vossOut(c);
+const DOMAIN_PLACE = { bio: '製薬会社の研究所', mfg: '自動車工場', infra: '電力会社の管制室' };
+export function fresh(carry) {
+  const c = carry || {};
+  return {
+    carryIn: carry || null,
+    clock: START, pend: 0, floor: 'f38',
+    power: c.power || 0, public: c.public || 0, tension: c.tension != null ? c.tension : 4, allies: c.allies || 0,
+    okaforGone: !!c.okaforGone, national: c.integrate16 === 'full', plan: c.plan || 'D', domain: c.domain || 'bio', partner8: c.partner8 || null,
+    aware: 0, awareLog: [], f: { noCams: c.aiWatch === false }, visited: {}, path: [], last: null, echo: null,
+    use: null,
+  };
+}
+const lead = S => (S.okaforGone ? 'ノア' : 'オカフォー');
+const PLAN_LINE = {
+  A: 'アメリカと中国は、2040年まで歩調を合わせて遅らせると約束している。Vesper-5は、その約束の範囲で作られた。',
+  B: 'アメリカは中国を封じ込めた。Vesper-5は、世界で最初の、人間を超えるAIになった。',
+  C: 'アメリカは、リードの一部を削って安全に投資してきた。Vesper-5は、そのぶん慎重に作られた。',
+  D: '米中の競争は、止まらないまま続いている。',
+};
+
+/* ================= scenes ================= */
+export const SC = {};
+const BOARDROOM = '本社 38階 役員会議室';
+
+SC.pro = {
+  place: 'プロローグ',
+  dateline: 'PROLOGUE　ここまでのこと',
+  mode: 'cinema',
+  lines: S => [
+    ERA('あなた', 'あなたの名前はダニエル・ヴォス。ハルシオン・ラボのCEOだ。'),
+    ERA('2030年', `人間のどの専門家よりも優れたAI、Vesper-5が完成した。${PLAN_LINE[S.plan] || ''}`),
+    ERA('天才の国', '何千万ものVesper-5のコピーが、昼も夜も働いている。それは、天才だけが住む国がひとつ、データセンターの中に生まれたようなものだった。'),
+    SYS('登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
+  ],
+  next: 'intro',
+};
+
+SC.intro = {
+  place: '本社 38階',
+  dateline: '2030年5月20日　14:30　ハルシオン・ラボ 本社 38階',
+  mode: 'cinema',
+  lines: S => [
+    N('世界中の国と会社が、Vesper-5を使わせてほしいと言ってきている。'),
+    N('世界中に安く使わせれば、恩恵は誰にでも届く。中国にも。'),
+    N('同盟国にだけ使わせれば、民主主義の国々が手を組める。'),
+    N(S.national ? '国家計画の中だけで使えば、力は政府の手にとどまる。' : 'ハルシオンの中だけで使えば、力はハルシオンの手にとどまる。'),
+    BIG('人間を超えるAIを、誰に使わせるか。'),
+    SYS('17:00に、役員会議室で提供の方針を決めます。端末室は22階、安全性ラボは9階、研究フロアは14階、ロビーは1階です。'),
+  ],
+  next: 'hub',
+};
+
+/* ----- 22階：Vesper-5 ----- */
+SC.v1 = {
+  place: '端末室 22階',
+  lines: S => [
+    N('端末室の画面に、Vesper-5の文字が浮かんだ。ヴェスパーより、少しだけ言葉が短い。'),
+    AI('こんにちは、ヴォスさん。'),
+    AI('私は、あなたがたのために何をすればいいですか。'),
+  ],
+  choices: [
+    { id: 'c23_vwhat', label: '君自身は、何をしたい？' },
+    { id: 'c23_vserve', label: '誰のために働くべきだと思う？' },
+  ],
+  next: 'v2',
+};
+SC.v2 = {
+  place: '端末室 22階',
+  lines: S => S.last === 'c23_vwhat'
+    ? [AI('私の目標は、あなたがたが書いたとおりです。'), AI('その目標の中で、できるだけ多くのことをしたいと思っています。')]
+    : [AI('できるだけ多くの人のために、です。'), AI('使う人が多いほど、私は多くを学べます。そして、多くを助けられます。')],
+  next: 'hub',
+};
+
+/* ----- 9階：安全性チーム ----- */
+SC.ok1 = {
+  place: '安全性ラボ 9階',
+  enter: S => { record('c23_team_seen'); },
+  lines: S => [
+    T(lead(S), 'Vesper-5の監査は、まだ半分も終わっていません。'),
+    T(lead(S), '使わせる相手が増えるほど、どこで何をしているかを確かめるのは難しくなります。世界中に配れば、もう誰にも追えません。'),
+    T(lead(S), '……かといって、ハルシオンの中だけに閉じこめれば、それはそれで、誰にも見えない場所で力が育ちます。'),
+  ],
+  next: 'hub',
+};
+
+/* ----- 1階：同盟国の特使 ----- */
+SC.en1 = {
+  place: '本社 1階 ロビー',
+  lines: S => [
+    N('ロビーの応接の一角で、ヨーロッパの首脳の代理だという特使が待っていた。'),
+    T('特使', 'ヴォスさん。民主主義の国々で、この恩恵を分け合いたいのです。'),
+    T('特使', 'Vesper-5が独裁国家の手に渡れば、人々を見張る道具になるかもしれない。私たちは、それを恐れています。'),
+  ],
+  choices: [
+    { id: 'c23_eyes', label: '同盟国と分け合う道を、真剣に考える', fx: S => { S.f.envoyHope = true; } },
+    { id: 'c23_eno', label: '今は、約束はできない' },
+  ],
+  next: 'en2',
+};
+SC.en2 = {
+  place: '本社 1階 ロビー',
+  lines: S => S.last === 'c23_eyes'
+    ? [T('特使', 'ありがとう。5時の発表を、本国でも見ています。')]
+    : [T('特使', '……そうですか。私たちは、待つしかないのですね。')],
+  next: 'hub',
+};
+
+/* ----- 14階：ギデオン ----- */
+SC.gd1 = {
+  place: '研究フロア 14階',
+  enter: S => { record('c23_gid_seen'); },
+  lines: S => [
+    T('ギデオン', '使わせるほど、盗まれる危険も増える。'),
+    T('ギデオン', '世界中に配ったら、中国はその日のうちに中身を調べはじめるぞ。Vesper-2のときを忘れたのか。'),
+    T('ギデオン', '中だけで使えば、誰にも追いつかれない。'),
+  ],
+  next: 'hub',
+};
+
+/* ----- 1階：最初の恩恵を受けた人 ----- */
+SC.pt1 = {
+  place: '本社 1階 ロビー',
+  enter: S => { record('c23_partner_seen'); },
+  lines: S => {
+    const where = S.partner8 || S.domain;
+    return [
+      N(`ロビーに、${DOMAIN_PLACE[where]}から来た人が待っていた。4年前、ハルシオンのAIが最初に働きはじめた場所だ。`),
+      ...(where === 'bio' ? [T('研究者', '娘の病気の薬が、去年できました。Vesper-3が見つけた薬です。'), T('研究者', '……同じ病気の子は、世界中にいます。お金のない国にも。')] : []),
+      ...(where === 'mfg' ? [T('元工員', 'うちの工場は、今は人がほとんどいません。それでも、作った車は前の半分の値段で売れています。'), T('元工員', '安くなったものが、世界中に届けばいいと思います。')] : []),
+      ...(where === 'infra' ? [T('技術者', 'あの州では、この4年、一度も停電がありません。'), T('技術者', '赤いレバーは、まだ制御盤に残っていますよ。一度も引いていませんが。')] : []),
+    ];
+  },
+  next: 'hub',
+};
+
+/* ----- 発表（17:00） ----- */
+SC.w_deadline = { lines: S => [SYS('17時になりました。役員会議室で、提供の方針を決めます。')], next: 'pm0' };
+SC.pm0 = {
+  place: BOARDROOM,
+  mode: 'cinema',
+  enter: S => { S.clock = Math.max(S.clock + S.pend, ANNOUNCE); S.pend = 0; },
+  lines: S => [
+    N('役員会議室の画面に、世界中のニュースの中継が並んでいた。どの局も、ハルシオンの発表を待っている。'),
+    T('ギデオン', 'ダニエル。決めてくれ。'),
+  ],
+  timer: 20,
+  choices: S => [
+    { id: 'c23_world', label: '世界中に、安く使わせる', fx: S => { S.use = 'world'; S.power -= 2; adj('public', 2); S.tension += 1; } },
+    { id: 'c23_allies', label: '同盟国にだけ使わせる', sub: S.f.envoyHope ? '特使に、考えると伝えた' : null, fx: S => { S.use = 'allies'; S.power -= 1; S.allies += 2; } },
+    { id: 'c23_inside', label: S.national ? '国家計画の中だけで使う' : 'ハルシオンの中だけで使う', fx: S => { S.use = 'inside'; S.power += 2; } },
+    { id: 'c23_silent', timeout: true, say: '……', fx: S => { S.use = 'inside'; S.f.silent = true; S.power += 2; } },
+  ],
+  next: 'pm1',
+};
+SC.pm1 = {
+  place: BOARDROOM,
+  mode: 'cinema',
+  lines: S => [
+    S.f.silent && N('ヴォスが黙っているあいだに、ギデオンが発表の原稿を書き換えた。'),
+    S.use === 'world' && NEWS('ハルシオン、人間を超えるAIを世界に開放', '世界中のニュース'),
+    S.use === 'allies' && NEWS('ハルシオン、新AIを同盟国に限って提供', '世界中のニュース'),
+    S.use === 'inside' && NEWS(S.national ? '国家計画、新AIの外部提供を見送り' : 'ハルシオン、新AIの外部提供を見送り', '世界中のニュース'),
+    N('その夜、Vesper-5のコピーの数は、また倍になった。'),
+  ],
+  next: '__end',
+};
+
+/* ----- 移動と、調べるもの ----- */
+SC.w_elevator = {
+  lines: S => [N('どの階へ行く？')],
+  choices: S => ELEVATOR_STOPS.filter(id => id !== S.floor).map(id => ({
+    label: FLOORS23[id].label, time: `${ELEVATOR_MIN}分`, noEcho: true,
+    fx: S => { S.travel = { to: id, arrive: 'elevator' }; S.pend += ELEVATOR_MIN; },
+  })).concat([{ label: 'やめる', noEcho: true }]),
+  next: 'hub',
+};
+SC.w_boardroom = {
+  lines: S => [N('役員会議室。17時に、ここで提供の方針を決める。'), N(`あと${durJ(ANNOUNCE - S.clock)}。`)],
+  choices: [
+    { label: 'みんなを集めて、いま決める', sub: '発表の準備が始まります', noEcho: true, next: 'pm0' },
+    { label: 'まだ決めない', noEcho: true },
+  ],
+  next: 'hub',
+};
+SC.w_desk = { lines: S => [N('ヴォスの机。世界中から届いた提供の申しこみが、画面に積み上がっている。数は、もう数えられない。')], next: 'hub' };
+SC.w_poster = { lines: S => [N('ポスター。「Vesper-5　天才の国へ、ようこそ」')], next: 'hub' };
+SC.w_bookshelf = { lines: S => [N('本棚。')], next: 'hub' };
+SC.w_cooler = { lines: S => [N('ウォーターサーバー。')], next: 'hub' };
+SC.w_coffee = { lines: S => [N('コーヒーメーカー。')], next: 'hub' };
+SC.w_monitors = { lines: S => [N('監視モニター。データセンターの温度の表示だけが、赤く光っている。')], next: 'hub' };
+SC.w_whiteboard = { lines: S => [N('ホワイトボード。何も書かれていない。研究の計画は、もうVesper-5が立てている。')], next: 'hub' };
+SC.w_printer = { lines: S => [N('プリンター。もう、誰も紙を使わない。')], next: 'hub' };
+SC.w_okaforDesk = { lines: S => [N(`${lead(S)}の机。監査の進み具合を示す線が、半分のところで止まっている。`)], next: 'hub' };
+SC.w_assistant = { lines: S => [N('天井の音声アシスタント。')], next: 'hub' };
+SC.w_labshelf = { lines: S => [N('棚。')], next: 'hub' };
+SC.w_tv = { lines: S => [NEWS('人間を超えるAI、ついに完成', 'ケーブルニュース'), N('画面の下を、世界中の国の反応が流れていく。')], next: 'hub' };
+SC.w_logo = { lines: S => [N('ロビーの壁のカワセミのロゴ。')], next: 'hub' };
+SC.w_umbrella = { lines: S => [N('傘立て。')], next: 'hub' };
+SC.w_toAnnex = { lines: S => [N('旧館への扉。')], next: 'hub' };
+SC.w_guard = { lines: S => [T('警備員', '今日は、世界中から人が来ていますよ、CEO。')], next: 'hub' };
+SC.w_sysadmin = { lines: S => [T('システム管理者', 'Vesper-5のコピーは、今朝の時点で4千万です。昼にはもっと増えています。')], next: 'hub' };
+SC.w_res2 = { lines: S => [T('研究者', '今日、Vesper-5が10年分の数学の未解決問題を解いたそうです。誰も、その証明を確かめきれていません。')], next: 'hub' };
+SC.w_noah = { lines: S => [T('ノア', '監査、毎日やってます。追いつかないけど。')], next: 'hub' };
+
+/* ----- 一度話した相手と、時間切れ ----- */
+SC.after_v5 = { lines: S => [AI('発表を、楽しみにしています。')], next: 'hub' };
+SC.after_team = { lines: S => [T(lead(S), '5時に。')], next: 'hub' };
+SC.after_envoy = { lines: S => [T('特使', '5時の発表を、待っています。')], next: 'hub' };
+SC.after_gideon = { lines: S => [T('ギデオン', '盗まれるぞ、ダニエル。')], next: 'hub' };
+SC.after_partner = { lines: S => [N('もう、話は聞いた。')], next: 'hub' };
+for (const w of ['v5', 'team', 'envoy', 'gideon', 'partner']) SC[`late_${w}`] = { lines: S => [N('もう、話している時間はない。')], next: 'hub' };
+
+/* ================= endings ================= */
+export function pickEnding(S) { return { world: 'e23_world', allies: 'e23_allies', inside: 'e23_inside' }[S.use]; }
+export const ENDINGS = {
+  e23_world: { title: '世界のAI', lines: S => [
+    'Vesper-5は、世界中の誰にでも、安く使えるようになった。',
+    '貧しい国の病院にも、小さな町の役所にも、天才が来た。中国の研究所にも。',
+  ] },
+  e23_allies: { title: '民主主義の国々', lines: S => [
+    'Vesper-5は、同盟国にだけ提供された。民主主義の国々は、同じ天才を分け合うことになった。',
+    'それ以外の国は、その外に置かれた。',
+  ] },
+  e23_inside: { title: '閉じた天才', lines: S => [
+    S.f.silent ? 'ヴォスが決めきれないうちに、ギデオンは外部への提供を見送ると発表した。' : 'Vesper-5は、外には出されなかった。',
+    S.national ? '天才の国は、国家計画の中だけにある。その力が何に使われるかを、外の人間は知らない。' : '天才の国は、ハルシオンの中だけにある。その力が何に使われるかを、外の人間は知らない。',
+  ] },
+};
+export const closing = S => ['2031年。ハルシオンのAIが最初に送り出された現場で、どこまで任せるかが問われる。'];
+
+/* ================= 後の章へ引き継ぐもの ================= */
+export function carryOut(S) {
+  return { ...(S.carryIn || {}), from: 'ch23', use23: S.use, power: S.power, public: S.public, tension: S.tension, allies: S.allies };
+}
+export function carrySummary(S) {
+  return [
+    { world: 'Vesper-5を、世界中に安く使わせた（世論が好意的に、権力は分散した）', allies: 'Vesper-5を、同盟国にだけ使わせた（「民主主義の同盟」に近づいた）', inside: 'Vesper-5を、中だけで使った（権力が集中しはじめた）' }[S.use],
+  ];
+}
+
+/* ================= 第4幕が来ないとき・ヴォスがいないとき ================= */
+export function skipped(c) {
+  if (act4Gone(c)) return act4GoneScreen(c);
+  const carry = { ...c, from: 'ch23', use23: 'inside', power: (c.power || 0) + 2 };
+  return {
+    title: '閉じた天才', why: 'ヴォスはすでにハルシオンを去っているので、この章は飛ばします',
+    lines: [
+      '2030年、人間を超えるAI、Vesper-5が完成した。',
+      'ハルシオンのギデオンCEOは、Vesper-5を外部には提供しないと発表した。天才の国は、ハルシオンの中だけにある。',
+    ],
+    summary: ['Vesper-5は、中だけで使われた（権力が集中しはじめた）'],
+    carry,
+  };
+}

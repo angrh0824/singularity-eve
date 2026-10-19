@@ -267,7 +267,6 @@ export const ACT3 = {
     resultLabel: c => (c.plan ? { S: 'Plan S　大停止', A: 'Plan A　2040年の引き渡し', B: 'Plan B　アメリカの世紀', C: 'Plan C　薄氷の安全', D: 'Plan D　競争は続く' }[c.plan] : '岐路は来なかった'),
     chartTitle: '3人の午後',
     endParams: [['kanePC', 'ケインの持ち点', 'ev'], ['chenLi', '李明の信頼', 'bi'], ['board', '取締役会の信頼', 'bi']],
-    afterText: 'つづく：第4幕「変容」（準備中）',
     start: skip => (skip ? 'intro' : 'pro'),
     startFloor: 'ww', startArrive: 'start',
     floors: FLOORS22,

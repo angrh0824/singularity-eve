@@ -73,7 +73,7 @@ export function createScreens({ onStart }) {
     const r = ch.mod.skipped(carry);   // { title, why, lines, summary, carry }
     store.carry[id] = r.carry;
     save();
-    const nextId = ORDER[ORDER.indexOf(id) + 1];
+    const nextId = r.end ? null : ORDER[ORDER.indexOf(id) + 1];   // end：この先の章はない（第4幕が来ないときなど）
     const next = nextId ? CHAPTERS[nextId] : null;
     show('end');
     $('#scr-end').scrollTop = 0;

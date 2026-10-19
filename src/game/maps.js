@@ -1059,3 +1059,159 @@ export const FLOORS22 = {
     ],
   },
 };
+
+// 第23章（2030年の午後）：本社。1階のロビーに同盟国の特使と、第8章の提携先から来た人が待っている
+export const FLOORS23 = {
+  f38: { ...FLOORS.f38, npcs: [] },
+  f22: FLOORS.f22,
+  f14: { ...FLOORS.f14, npcs: [{ id: 'gideon', x: 4, y: 2, dir: 'up', look: 'gideon' }, { id: 'res2', x: 23, y: 10, dir: 'up', look: 'res2' }] },
+  f9: FLOORS17.f9,
+  f1: {
+    ...FLOORS.f1,
+    npcs: [
+      { id: 'guard', x: 17, y: 6, dir: 'left', look: 'guard' },
+      { id: 'envoy', x: 4, y: 4, dir: 'right', look: 'diplomat' },
+      { id: 'partner', x: 25, y: 11, dir: 'left', look: 'acct' },
+    ],
+  },
+};
+
+// 第24章（2031年の午後）：第8章で選んだ領域の現場。同じ間取りを、領域ごとの見た目で描く
+// 上が現場（機械の列）、下は左から所長室・会議室・端末の部屋
+const SITE_ROWS = [
+  '##############################',
+  '#IIIIIIIIIIIIIIIIIIIIIIIIIIII#',
+  '#............................#',
+  '#..BBBB..BBBB..BBBB..BBBB....#',
+  '#............................#',
+  '#..BBBB..BBBB..BBBB..BBBB....#',
+  '#............................#',
+  '#..SSSS..SSSS..SSSS..SSSS....#',
+  '#............................#',
+  '#............................#',
+  '#######..############..#######',
+  '#.......#............#.......#',
+  '#.DD.C..#...GGGG.....#..T....#',
+  '#.......#............#.......#',
+  '#P.....L#P..........P#L.....P#',
+  '##############################',
+  '##############################',
+];
+const site = (name, style) => ({
+  name, label: name, style,
+  rows: SITE_ROWS,
+  arrive: { start: { x: 14, y: 9, dir: 'up' } },
+  objects: [
+    { id: 'monitors', x: 1, y: 1, w: 28 },
+    { id: 'line', x: 3, y: 3, w: 4 }, { id: 'line', x: 9, y: 3, w: 4 }, { id: 'line', x: 15, y: 3, w: 4 }, { id: 'line', x: 21, y: 3, w: 4 },
+    { id: 'line', x: 3, y: 5, w: 4 }, { id: 'line', x: 9, y: 5, w: 4 }, { id: 'line', x: 15, y: 5, w: 4 }, { id: 'line', x: 21, y: 5, w: 4 },
+    { id: 'line', x: 3, y: 7, w: 4 }, { id: 'line', x: 9, y: 7, w: 4 }, { id: 'line', x: 15, y: 7, w: 4 }, { id: 'line', x: 21, y: 7, w: 4 },
+    { id: 'mdesk', x: 2, y: 12, w: 2 },
+    { id: 'mtable', x: 12, y: 12, w: 4 },
+    { id: 'terminal', x: 24, y: 12 },
+    { id: 'shelf', x: 7, y: 14 }, { id: 'shelf', x: 22, y: 14 },
+  ],
+  npcs: [
+    { id: 'head', x: 4, y: 13, dir: 'up', look: 'cos' },
+    { id: 'worker', x: 10, y: 8, dir: 'up', look: 'res2' },
+    { id: 'okafor', x: 13, y: 13, dir: 'up', look: 'okafor', when: S => !S.okaforGone },
+    { id: 'noah', x: 13, y: 13, dir: 'up', look: 'noah', when: S => S.okaforGone },
+  ],
+  cams: [],
+});
+export const FLOORS24 = {
+  bio: site('自動化された研究所', 'f9'),
+  mfg: site('自動工場', 'wh'),
+  infra: site('電力と物流の管制室', 'f22'),
+};
+
+// 第25章（2032年の午後）：天衡の自動工場。第24章の現場と同じ間取りを、開発区のコンクリートの見た目（tn）で描く
+export const FLOORS25 = {
+  fac: {
+    ...site('天衡の自動工場', 'tn'),
+    npcs: [
+      { id: 'wanghao', x: 4, y: 13, dir: 'up', look: 'wanghao' },
+      { id: 'liming', x: 13, y: 13, dir: 'up', look: 'liming' },
+      { id: 'zhoulan', x: 10, y: 8, dir: 'up', look: 'zhoulan', when: S => !S.zhouGone },
+      { id: 'worker', x: 20, y: 8, dir: 'up', look: 'cnres2' },
+    ],
+  },
+};
+
+// 第26章（2032年の午後）・第27章（2033年の午後）：西棟
+export const FLOORS26 = {
+  ww: {
+    ...FLOORS10.ww,
+    npcs: [
+      { id: 'price', x: 13, y: 5, dir: 'up', look: 'price' },
+      { id: 'cos', x: 23, y: 5, dir: 'down', look: 'cos' },
+      { id: 'treas', x: 19, y: 9, dir: 'left', look: 'commerce' },
+      { id: 'nkosi', x: 24, y: 13, dir: 'left', look: 'nkosi' },
+      { id: 'press1', x: 12, y: 13, dir: 'down', look: 'res1' },
+      { id: 'press2', x: 16, y: 13, dir: 'down', look: 'res2' },
+    ],
+  },
+};
+export const FLOORS27 = {
+  ww: {
+    ...FLOORS10.ww,
+    npcs: [
+      { id: 'price', x: 13, y: 5, dir: 'up', look: 'price' },
+      { id: 'cos', x: 23, y: 5, dir: 'down', look: 'cos' },
+      { id: 'elec', x: 19, y: 9, dir: 'left', look: 'analyst' },
+      { id: 'camp', x: 5, y: 13, dir: 'up', look: 'whitfield' },
+      { id: 'press', x: 12, y: 13, dir: 'down', look: 'res1' },
+      { id: 'press2', x: 16, y: 13, dir: 'down', look: 'res2' },
+    ],
+  },
+};
+
+// 第28章（2034年の夜）：本社。第14章と同じ夜の本社で、手がかりを集める
+export const FLOORS28 = {
+  f38: {
+    ...FLOORS.f38,
+    objects: [
+      ...FLOORS.f38.objects.filter(o => o.id !== 'desk'),
+      { id: 'notebook', x: 2, y: 3, w: 3, when: S => S.notebook.length > 0 },
+      { id: 'desk0', x: 2, y: 3, w: 3, when: S => S.notebook.length === 0 },
+    ],
+    npcs: [],
+  },
+  f22: FLOORS.f22,
+  f14: {
+    ...FLOORS.f14,
+    objects: FLOORS.f14.objects.map(o => (o.id === 'bookshelf' ? { ...o, id: 'shelf' } : o)),   // 38階の本棚（Vesper-5の目標）と分ける
+    npcs: [
+      { id: 'watchers', x: 6, y: 4, dir: 'up', look: 'res1', when: S => S.watchers },
+      { id: 'res2', x: 23, y: 10, dir: 'up', look: 'res2' },
+    ],
+  },
+  f9: {
+    ...FLOORS.f9,
+    objects: [
+      ...FLOORS.f9.objects.filter(o => o.id !== 'okaforDesk'),
+      { id: 'testlog', x: 21, y: 10, w: 3, when: S => S.testDone },
+      { id: 'okaforDesk', x: 21, y: 10, w: 3, when: S => !S.testDone },
+    ],
+    npcs: [
+      { id: 'okafor', x: 22, y: 11, dir: 'up', look: 'okafor', when: S => !S.okaforGone },
+      { id: 'noah', x: 8, y: 7, dir: 'down', look: 'noah' },
+    ],
+  },
+  f1: FLOORS.f1,
+};
+
+// 第29章（2034年の夜）：天衡の研究棟。陳の執務室の棚に、7年前の作業の記録がある
+export const FLOORS29 = {
+  tn: {
+    ...FLOORS9.tn,
+    objects: FLOORS9.tn.objects.map(o => (o.id === 'shelf' && o.x === 1 ? { ...o, id: 'archive' } : o)),
+    npcs: [
+      { id: 'zhoulan', x: 4, y: 13, dir: 'down', look: 'zhoulan', when: S => !S.zhouGone },
+      { id: 'labres', x: 7, y: 11, dir: 'down', look: 'cnres1' },
+      { id: 'diners', x: 13, y: 13, dir: 'up', look: 'cnres2' },
+      { id: 'wanghao', x: 24, y: 13, dir: 'up', look: 'wanghao' },
+    ],
+  },
+  tnroof: FLOORS9.tnroof,
+};

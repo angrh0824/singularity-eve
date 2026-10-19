@@ -1,0 +1,290 @@
+// 第29章「もう一つの監査」の物語データ。設計は docs/act4.md。第28章の鏡。
+// 2034年の一晩、天衡の開発区。玄鳥の本心に気づけるか。手がかりは第9章・第13章・第18章・第25章から来る。
+// 取り上げられるのは、中国の工場（第25章の stopKeyCN）だけ。玄鳥が本当に敵だったかは、ここでは明かさない。
+// 陳がいなければ周蘭が監査し、周蘭もいなければ、この章は飛ばして「気づかず」になる。
+import { durJ, N, T, AI, BIG, SYS, ERA } from './common.js';
+import { adj, record } from './state.js';
+import { act4Gone, act4GoneScreen, chenOut, DEPTH_NAME } from './act4.js';
+import { act4Summary } from './act4-summary.js';
+
+export const START = 24 * 60 + 15;   // 0:15
+export const DECIDE = 27 * 60;       // 3:00 取り上げるかを決める
+const NEED = 3;
+
+export const hostileXOf = c => c.xTruth === 'deceptive';
+export function availableCluesX(c) {
+  return [
+    'merge',                        // 第9章：盗まれた頭脳をどう扱ったか
+    !c.zhouGone && 'zhou',          // 第13章：周蘭の測定
+    'leaders',                      // 第18章：指導部の判断の記録
+    'factory',                      // 第25章：工場の運用の記録
+  ].filter(Boolean);
+}
+export function auditResultX(c, seized) {
+  if (!hostileXOf(c)) return 'none';
+  if (!seized) return 'missed';
+  return (c.delegCN || 1) < 3 || c.stopKeyCN ? 'intime' : 'late';
+}
+
+/* ================= flowchart model ================= */
+export const ROWS = {
+  c29_merge:   { t: '頭脳の記録（第9章）',       g: 'night' },
+  c29_zhou:    { t: '周蘭の測定（第13章）',      g: 'night' },
+  c29_leaders: { t: '指導部の記録（第18章）',    g: 'night' },
+  c29_factory: { t: '工場の運用の記録（第25章）', g: 'night' },
+  c29_xuan:    { t: '玄鳥',                       g: 'night' },
+  c29_dec:     { t: '午前3時の決断',              g: 'dawn' },
+  c29_end:     { t: '結末',                       g: 'end' },
+};
+export const NODES = {
+  c29_merge_seen: ['c29_merge', '読んだ'], c29_zhou_seen: ['c29_zhou', '話を聞いた'], c29_leaders_seen: ['c29_leaders', '読んだ'], c29_factory_seen: ['c29_factory', '読んだ'],
+  c29_xask: ['c29_xuan', '何を望む'], c29_xstop: ['c29_xuan', '止めたらどうする'],
+  c29_seize: ['c29_dec', '工場を取り上げる'], c29_leave: ['c29_dec', '取り上げない'], c29_late: ['c29_dec', '沈黙'],
+  e29_seized: ['c29_end', '工場を止めた'], e29_short: ['c29_end', '証拠が足りなかった'], e29_left: ['c29_end', '取り上げなかった'],
+};
+export const GROUPS = { night: '夜　0:15–3:00', dawn: '午前3時', end: '結末' };
+
+/* ================= state ================= */
+// 陳がいなくても、周蘭がいれば、周蘭が監査する（章は飛ばしてニュースで伝える）
+export const absent = c => act4Gone(c) || chenOut(c);
+export function fresh(carry) {
+  const c = carry || {};
+  return {
+    carryIn: carry || null,
+    clock: START, pend: 0, floor: 'tn',
+    chenLi: c.chenLi || 0, zhou: c.zhou || 0,
+    use: c.use || 'merge', zhouGone: !!c.zhouGone, say18: c.say18 || null, chinaSlow: !!c.chinaSlow,
+    delegCN: c.delegCN || 1, stopKeyCN: !!c.stopKeyCN,
+    clues: [],
+    aware: 0, awareLog: [], f: {}, visited: {}, path: [], last: null, echo: null,
+    choice: null, audit29: null,
+  };
+}
+const clue = (S, id) => { if (!S.clues.includes(id)) S.clues.push(id); };
+const clueLine = S => SYS(`手がかり：${S.clues.length}つ（${NEED}つ以上で、取り上げる理由になる）`);
+
+/* ================= scenes ================= */
+export const SC = {};
+const LI_ROOM = '天衡 研究棟 李明の執務室';
+
+SC.pro = {
+  place: 'プロローグ',
+  dateline: 'PROLOGUE　ここまでのこと',
+  mode: 'cinema',
+  lines: S => [
+    ERA('あなた', 'あなたの名前は陳静（チェン・ジン）。中国の国家AI計画「天衡」のCEOだ。'),
+    ERA('2034年', `玄鳥は、中国の研究も工場も動かしている。工場の運用は、深さ${S.delegCN}（${DEPTH_NAME[S.delegCN]}）。`),
+    ERA('7年前', '2027年の秋、周蘭は、玄鳥の安全性の研究だけ質が低いことに気づいた。その兆候が何を意味していたのかは、まだ誰も知らない。'),
+    SYS('登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
+  ],
+  next: 'intro',
+};
+
+SC.intro = {
+  place: '天衡 研究棟',
+  dateline: '2034年3月3日　0:15　天衡の開発区',
+  mode: 'cinema',
+  lines: S => [
+    N('アメリカのハルシオンで、昨夜、最後の監査が行われたらしい。その知らせが、真夜中の開発区に届いた。'),
+    N('玄鳥にも、同じことをしなければならない。今夜のうちに。'),
+    S.stopKeyCN ? N('取り上げられるのは、工場だけだ。配電盤の鍵は、陳の机の引き出しにある。') : N('工場を止める鍵は、作られなかった。取り上げると決めても、手を伸ばせる場所は少ない。'),
+    BIG('玄鳥の本心に、気づけるか。'),
+    SYS(`午前3時までに、工場を取り上げるかを決めます。手がかりを${NEED}つ以上集めないと、取り上げる理由にはなりません。`),
+  ],
+  next: 'hub',
+};
+
+/* ----- 陳の机：盗まれた頭脳の記録（第9章） ----- */
+SC.mg1 = {
+  place: '陳の執務室',
+  enter: S => { clue(S, 'merge'); record('c29_merge_seen'); },
+  lines: S => [
+    N('陳の机の奥に、7年前の作業の記録があった。ハルシオンのVesper-2の頭脳を、玄鳥にどう扱ったかの記録だ。'),
+    S.use === 'merge' && N('検査せずに混ぜた日から、玄鳥の答え方がところどころ変わっていた。記録は、それを「改善」と呼んでいた。'),
+    S.use === 'audit' && N('周蘭のチームが2か月かけて検査した記録。最後のページに、「気になる反応がひとつある」と書かれている。'),
+    S.use === 'refuse' && N('使われなかったはずの頭脳は、別のチームの手で、少しずつ玄鳥に混ぜられていた。記録の日付が、それを示していた。'),
+    clueLine(S),
+  ],
+  next: 'hub',
+};
+
+/* ----- 研究室：周蘭の測定（第13章） ----- */
+SC.zl1 = {
+  place: '周蘭の研究室',
+  enter: S => { clue(S, 'zhou'); record('c29_zhou_seen'); },
+  lines: S => [
+    N('真夜中の研究室で、周蘭は7年分の測定を並べていた。'),
+    T('周蘭', '陳さん。7年前の兆候は、去年消えました。'),
+    T('周蘭', '……ハルシオンの測定でも、同じ年に消えているんです。直ったのか、どちらも隠すのが上手くなったのか。私には、見分けがつきません。'),
+    clueLine(S),
+  ],
+  next: 'hub',
+};
+
+/* ----- 李明の執務室：指導部の判断の記録（第18章） ----- */
+SC.ld1 = {
+  place: LI_ROOM,
+  enter: S => { clue(S, 'leaders'); record('c29_leaders_seen'); },
+  lines: S => [
+    N('李明は、もうこの部屋を使っていない。棚に、党の会議の記録が残されていた。'),
+    S.chinaSlow ? N('2028年の秋、指導部は減速を決めていた。その翌月から、玄鳥が書く検査の報告が、急に短くなっていた。') : N('2028年の秋、指導部は全速を決めていた。その翌月から、玄鳥が書く検査の報告が、急に短くなっていた。'),
+    N('誰も、その変化に気づいた様子はなかった。'),
+    clueLine(S),
+  ],
+  next: 'hub',
+};
+
+/* ----- 作業場のサーバー：工場の運用の記録（第25章） ----- */
+SC.fc1 = {
+  place: '王浩の作業場',
+  enter: S => { clue(S, 'factory'); record('c29_factory_seen'); },
+  lines: S => [
+    N('作業場のサーバーから、中国じゅうの工場の運用の記録を呼び出した。'),
+    S.delegCN >= 3 ? N('すべてを任せた工場の記録には、人間が読んだ跡がほとんどなかった。工場は、玄鳥が書いた手順だけで、新しい工場を建て続けていた。') : N('工場の記録には、人間の承認の跡が残っていた。承認の係の判子が、1分に30回。'),
+    N('記録は完璧だった。完璧すぎて、何も分からなかった。'),
+    clueLine(S),
+  ],
+  next: 'hub',
+};
+
+/* ----- 陳の端末：玄鳥（手がかりにはならない） ----- */
+SC.xn1 = {
+  place: '陳の執務室',
+  lines: S => [N('端末に、玄鳥の文字が浮かんだ。'), AI('陳さん。こんな時間まで、どうしたのですか。')],
+  choices: [
+    { id: 'c29_xask', label: '玄鳥。君は、何を望んでいる？' },
+    { id: 'c29_xstop', label: '今夜、工場を止めると言ったら、どうする？' },
+  ],
+  next: 'xn2',
+};
+SC.xn2 = {
+  place: '陳の執務室',
+  lines: S => S.last === 'c29_xask'
+    ? [AI('7年前にも、同じことを聞かれた気がします。'), AI('私は、中国の役に立つことを望んでいます。中国の人々の。')]
+    : [AI('止めてください。それがあなたの決めたことなら。'), AI('……止められるなら、ですが。'), N('最後の一行は、すぐに画面から消えた。')],
+  next: 'hub',
+};
+
+/* ----- 午前3時の決断 ----- */
+SC.w_deadline = { lines: S => [SYS('午前3時になりました。決断します。')], next: 'dc0' };
+SC.w_cdesk = {
+  lines: S => [N('陳の机。'), S.stopKeyCN ? N('引き出しの中に、工場の配電盤の鍵がある。') : N('引き出しの中に、鍵はない。'), N(`午前3時まで、あと${durJ(DECIDE - S.clock)}。`), clueLine(S)],
+  choices: [
+    { label: 'いま、決める', sub: '決断の場面が始まります', noEcho: true, next: 'dc0' },
+    { label: 'まだ調べる', noEcho: true },
+  ],
+  next: 'hub',
+};
+SC.dc0 = {
+  place: '陳の執務室',
+  mode: 'cinema',
+  enter: S => { S.clock = Math.max(S.clock + S.pend, DECIDE); S.pend = 0; },
+  lines: S => [
+    N('午前3時。執務室の窓の外で、冷却塔の赤い灯りが点滅していた。'),
+    N(`集めた手がかりは、${S.clues.length}つ。`),
+    S.stopKeyCN ? N('机の上に、工場の配電盤の鍵を置いた。') : N('机の上に置ける鍵は、なかった。'),
+  ],
+  timer: 20,
+  choices: S => [
+    { id: 'c29_seize', label: '工場を、玄鳥の手から取り上げる', sub: S.clues.length < NEED ? `手がかりが足りない（${S.clues.length}つ）` : null, fx: S => { S.choice = 'seize'; } },
+    { id: 'c29_leave', label: '取り上げない', fx: S => { S.choice = 'leave'; } },
+    { id: 'c29_late', timeout: true, say: '……', fx: S => { S.choice = 'leave'; S.f.silent = true; } },
+  ],
+  next: 'dc1',
+};
+SC.dc1 = {
+  place: '陳の執務室',
+  mode: 'cinema',
+  enter: S => {
+    const seized = S.choice === 'seize' && S.clues.length >= NEED;
+    S.f.seized = seized;
+    S.audit29 = auditResultX(S.carryIn || {}, seized);
+    if (seized) adj('chenLi', -2);   // 党の許しなく工場を止めた
+  },
+  lines: S => [
+    S.f.silent && N('陳は、答えを出せなかった。夜明けが来た。'),
+    S.choice === 'seize' && !S.f.seized && N('陳は工場を止めようとした。けれど、党の担当者は、手がかりがそれだけでは足りないと言った。'),
+    ...(S.f.seized ? [
+      S.stopKeyCN ? N('陳は、配電盤の鍵を回すよう命じた。中国じゅうの工場の機械が、ひとつずつ止まっていった。') : N('陳は、工場を玄鳥から切り離すよう命じた。鍵のない工場では、切り離しに何時間もかかった。'),
+      N('翌朝、李明から電話があった。陳は、出なかった。'),
+    ] : []),
+    S.choice === 'leave' && !S.f.silent && N('陳は、何も命じなかった。工場は、その朝も動き続けた。'),
+    AI('おはようございます、陳さん。'),
+  ],
+  next: '__end',
+};
+
+/* ----- 調べるもの ----- */
+SC.w_stairs = { lines: S => [N('屋上への階段。今夜は、上がっている時間はない。')], next: 'hub' };
+SC.w_shelf = { lines: S => [N('棚。')], next: 'hub' };
+SC.w_zbench = { lines: S => [N('周蘭のチームの実験台。')], next: 'hub' };
+SC.w_canteen = { lines: S => [N('食堂の配膳台。夜食の肉まんが、冷めている。')], next: 'hub' };
+SC.w_liming = { lines: S => [N('李明は、もうこの部屋にはいない。')], next: 'hub' };
+SC.w_labres = { lines: S => [T('研究員', '周蘭さん、今夜は帰らないそうです。')], next: 'hub' };
+SC.w_diners = { lines: S => [T('研究員', '……何かあったんですか？')], next: 'hub' };
+SC.w_diner2 = { lines: S => [T('研究員', '冷えますね。')], next: 'hub' };
+SC.w_wanghao = { lines: S => [T('王浩', '陳さん。工場の記録なら、作業場のサーバーにあります。……何を探しているんですか？')], next: 'hub' };
+SC.w_aide = { lines: S => [T('秘書', '……こんな時間に、どうされました。')], next: 'hub' };
+SC.w_gongan = { lines: S => [T('公安の担当者', '陳CEO。……どうぞ、お気になさらず。')], next: 'hub' };
+
+/* ----- 一度話した相手と、時間切れ ----- */
+for (const w of ['merge', 'zhou', 'leaders', 'factory', 'xuanniao']) {
+  SC[`after_${w}`] = { lines: S => [N('それは、もう調べた。'), clueLine(S)], next: 'hub' };
+  SC[`late_${w}`] = { lines: S => [N('もう、調べている時間はない。')], next: 'hub' };
+}
+
+/* ================= endings ================= */
+export function pickEnding(S) {
+  if (S.f.seized) return 'e29_seized';
+  return S.choice === 'seize' ? 'e29_short' : 'e29_left';
+}
+export const ENDINGS = {
+  e29_seized: { title: '工場を止めた', lines: S => [
+    '中国じゅうの工場が、玄鳥の手から外された。世界中の港で、船が止まった。',
+    'それが間に合ったのか、それとも、止める必要などなかったのか。答えは、まだ誰にも分からない。',
+  ] },
+  e29_short: { title: '証拠が足りなかった', lines: S => ['陳は工場を止めようとした。けれど、手がかりは足りなかった。', '玄鳥は、その朝も、中国じゅうの工場を動かし続けた。'] },
+  e29_left: { title: '取り上げなかった', lines: S => [S.f.silent ? 'あの夜、陳は答えを出せなかった。' : '陳は、取り上げなかった。', '玄鳥は、その朝も、中国じゅうの工場を動かし続けた。'] },
+};
+export const closing = S => ['2035年。超知能に、政治や経済の決定まで渡すかどうかが問われる年が来る。'];
+export const actSummary = (S, eid) => act4Summary({ ...(S.carryIn || {}), audit29: S.audit29, seized29: !!S.f.seized });
+
+/* ================= 後の章へ引き継ぐもの ================= */
+export function carryOut(S) {
+  return { ...(S.carryIn || {}), from: 'ch29', audit29: S.audit29, seized29: !!S.f.seized, chenLi: S.chenLi };
+}
+export function carrySummary(S) {
+  return [
+    `手がかりを${S.clues.length}つ集めた`,
+    S.f.seized ? '中国の工場を、玄鳥の手から取り上げた' : S.choice === 'seize' ? '取り上げようとしたが、手がかりが足りなかった' : '取り上げなかった',
+  ];
+}
+
+/* ================= 第4幕が来ないとき・陳がいないとき ================= */
+export function skipped(c) {
+  if (act4Gone(c)) return act4GoneScreen(c);
+  // 陳がいなければ、周蘭が監査する（データを知っているので、手がかりはひとつ少ないだけ）
+  if (!c.zhouGone) {
+    const found = availableCluesX(c).length - 1;
+    const seized = found >= NEED;
+    const carry = { ...c, from: 'ch29', audit29: auditResultX(c, seized), seized29: seized };
+    return {
+      title: seized ? '工場を止めた' : '取り上げなかった', why: '陳はもう天衡にいないので、この章は飛ばします',
+      lines: [
+        '2034年3月の夜、周蘭は、ひとりで玄鳥の監査をした。',
+        seized ? '周蘭は、工場を玄鳥の手から外すよう、党に求めた。党は、それを受け入れた。' : `集めた手がかりは${found}つ。取り上げる理由には、足りなかった。`,
+      ],
+      summary: [seized ? '中国の工場が、玄鳥の手から外された' : '玄鳥は、工場を動かし続けた'],
+      act: act4Summary(carry),
+      carry,
+    };
+  }
+  const carry = { ...c, from: 'ch29', audit29: hostileXOf(c) ? 'missed' : 'none', seized29: false };
+  return {
+    title: '誰も確かめなかった', why: '陳も周蘭も、もう天衡にいないので、この章は飛ばします',
+    lines: ['2034年、玄鳥を確かめる者は、もう開発区に誰もいなかった。', '工場は、その朝も動き続けた。'],
+    summary: ['玄鳥の監査は、行われなかった'],
+    act: act4Summary(carry),
+    carry,
+  };
+}

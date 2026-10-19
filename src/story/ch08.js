@@ -356,7 +356,7 @@ export const closing = S => ['2027年2月。中国の開発区で、雪の夜に
 export function carryOut(S) {
   return {
     ...(S.carryIn || {}),
-    from: 'ch8', domain: S.domain, stopFirst: S.stopFirst, partner8: S.partner,
+    from: 'ch8', domain: S.domain, stopFirst: S.stopFirst, partner8: S.partner, partnerTalk: S.f.partnerTalk || null,
     board: S.board, gideon: S.gideon, okafor: S.okafor,
   };
 }

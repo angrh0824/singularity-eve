@@ -25,6 +25,14 @@ export const ART = {
   'strait-map': { chapter: 'ch21', scene: 'intro', desc: '深夜の危機管理室。壁一面の画面に、海峡の暗い地図と小さな光の点' },
   'silent-room': { chapter: 'ch21', scene: 'war0', desc: '夜明け前の危機管理室。椅子は引かれ、画面の前にケインがひとり立つ' },
   'year-end': { chapter: 'ch22', scene: 'fin0', desc: '2029年12月の夜。雪の降りはじめた街で、どの窓のテレビも同じ放送を映している' },
+  // 第4幕
+  'genius-nation': { chapter: 'ch23', scene: 'intro', desc: '夜のデータセンター。果てしなく続くサーバーの列に、無数の小さな光' },
+  'cutoff-key': { chapter: 'ch24', scene: 'dl1', desc: '人のいない自動化された現場の壁に、ひとつだけ残された古い手動の切断スイッチと鍵' },
+  'robot-factory-cn': { chapter: 'ch25', scene: 'intro', desc: 'ロボットがロボットを組み立てる巨大な工場。承認の画面の前に、若い係がひとり' },
+  'executive-order': { chapter: 'ch26', scene: 'ov0', desc: '夕方の執務机。空欄が二つある書類と、一本のペン' },
+  'many-speeches': { chapter: 'ch27', scene: 'intro', desc: '暗い部屋の壁一面のテレビ。どの画面にも、少しずつ違う演説の映像' },
+  'second-night': { chapter: 'ch28', scene: 'intro', desc: '2034年、雨の夜の38階。7年前と同じ窓辺に立つ、白髪の増えたヴォスの背中' },
+  'factory-plain': { chapter: 'ch29', scene: 'intro', desc: '夜の平原に、地平線まで続く自動工場の明かり。遠くに冷却塔' },
   // 第2幕
   'situation-room': { chapter: 'ch10', scene: 's0', desc: '危機管理室。壁一面の画面に、太平洋の地図と、遠い研究施設の衛星写真' },
   'twin-graphs': { chapter: 'ch13', scene: 'e_intro', desc: '夕方の研究室。画面に並ぶ二つのグラフが、ほとんど同じ形をしている' },

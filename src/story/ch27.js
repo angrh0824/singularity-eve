@@ -1,0 +1,240 @@
+// 第27章「選挙」の物語データ。設計は docs/act4.md。
+// 2033年、大統領選挙の1か月前。AIが演説や映像をいくらでも作れる時代に、選挙をどう守るか。ケイン自身は、どこを目指すか。
+// 政府のAIで「情報を整える」を選ぶと、のちに明るみに出たとき、ケインは裁かれる（終幕で決まる）。
+import { durJ, N, T, NEWS, BIG, SYS, ERA } from './common.js';
+import { adj, record } from './state.js';
+import { act4Gone, act4GoneScreen, kaneOut } from './act4.js';
+
+export const START = 15 * 60;   // 15:00
+export const DECIDE = 17 * 60;  // 17:00 大統領への進言
+
+/* ================= flowchart model ================= */
+export const ROWS = {
+  c27_elec:   { t: '選挙管理の担当者',   g: 'day' },
+  c27_camp:   { t: '大統領の選挙陣営',   g: 'day' },
+  c27_price:  { t: 'プライス上院議員',   g: 'day' },
+  c27_press:  { t: 'テレビ局の記者',     g: 'day' },
+  c27_rule:   { t: '選挙とAI',           g: 'oval' },
+  c27_run:    { t: 'ケイン自身',         g: 'oval' },
+  c27_end:    { t: '結末',               g: 'end' },
+};
+export const NODES = {
+  c27_elec_seen: ['c27_elec', '話を聞いた'],
+  c27_cno: ['c27_camp', '断る'], c27_cmaybe: ['c27_camp', '考えておく'],
+  c27_price_seen: ['c27_price', '話を聞いた'],
+  c27_press_seen: ['c27_press', '噂を聞いた'],
+  c27_rules: ['c27_rule', '全員に同じ厳しいルール'], c27_nothing: ['c27_rule', '何もしない'], c27_tune: ['c27_rule', '政府のAIで情報を整える'], c27_late: ['c27_rule', '迷った'],
+  c27_run: ['c27_run', '大統領選に出る'], c27_stay: ['c27_run', '出ない'],
+  e27_rules: ['c27_end', '同じルール'], e27_nothing: ['c27_end', '強い者の選挙'], e27_tune: ['c27_end', '整えられた情報'],
+};
+export const GROUPS = { day: '午後　15:00–17:00', oval: '大統領執務室　17:00', end: '結末' };
+
+/* ================= state ================= */
+export const absent = c => act4Gone(c) || kaneOut(c);
+export function fresh(carry) {
+  const c = carry || {};
+  return {
+    carryIn: carry || null,
+    clock: START, pend: 0, floor: 'ww',
+    kanePC: c.kanePC != null ? Math.max(1, Math.min(10, c.kanePC)) : 6, power: c.power || 0, public: c.public || 0,
+    plan: c.plan || 'D',
+    aware: 0, awareLog: [], f: {}, visited: {}, path: [], last: null, echo: null,
+    rule: null, run: false,
+  };
+}
+
+/* ================= scenes ================= */
+export const SC = {};
+const OVAL = 'ホワイトハウス 大統領執務室';
+
+SC.pro = {
+  place: 'プロローグ',
+  dateline: 'PROLOGUE　ここまでのこと',
+  mode: 'cinema',
+  lines: S => [
+    ERA('あなた', 'あなたの名前はヴィクトリア・ケイン。大統領の国家安全保障担当補佐官だ。'),
+    ERA('2033年', '大統領選挙まで、あと1か月。今の大統領は、2期目を目指している。対立候補は、上院議員のプライスだ。'),
+    ERA('AIと選挙', 'AIは、本物と見分けのつかない演説や映像を、いくらでも作れる。誰が言ったのか分からない言葉が、毎日何億も流れている。'),
+    SYS('登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
+  ],
+  next: 'intro',
+};
+
+SC.intro = {
+  place: 'ホワイトハウス 西棟　ケインの執務室',
+  dateline: '2033年10月4日　15:00　ホワイトハウス 西棟',
+  mode: 'cinema',
+  lines: S => [
+    N('大統領は、選挙とAIについての方針を、今日のうちに決めたいと言っている。'),
+    N('選挙でのAIの使い方に、厳しいルールを課すか。何もしないか。それとも、政府のAIを使って、出回る情報を「整える」か。'),
+    BIG('AIが選挙を動かせる時代に、民主主義をどう守るか。'),
+    SYS('17:00に、大統領執務室で進言します。会話には時間がかかるので、全員には会えません。'),
+    SYS(`いまの持ち点は ${S.kanePC}。持ち点が7以上あれば、ケイン自身が大統領選に出ることもできます。`),
+  ],
+  next: 'hub',
+};
+
+/* ----- 選挙管理の担当者 ----- */
+SC.el1 = {
+  place: '西棟　廊下',
+  enter: S => { record('c27_elec_seen'); S.f.knowsScale = true; },
+  lines: S => [
+    T('選挙管理の担当者', '補佐官。この1週間だけで、候補者の偽の演説の映像が、2千万本見つかりました。'),
+    T('選挙管理の担当者', 'どれも、本物と見分けがつきません。両方の陣営の偽物があります。誰が作ったのかも、もう分からない。'),
+    T('選挙管理の担当者', 'ルールを作るなら、両方の陣営に、同じ厳しさで。そうでなければ、ルールそのものが武器になります。'),
+  ],
+  next: 'hub',
+};
+
+/* ----- 大統領の選挙陣営 ----- */
+SC.cp1 = {
+  place: '西棟　説明室',
+  lines: S => [
+    T('選挙陣営の責任者', '補佐官。単刀直入に言います。政府のAIで、世論を落ち着かせてほしいんです。'),
+    T('選挙陣営の責任者', '嘘をつけとは言いません。偽物の映像を見つけて消す。正しい情報を、目立つ場所に置く。それだけです。……どれが偽物かは、こちらで判断しますが。'),
+  ],
+  choices: [
+    { id: 'c27_cno', label: 'それは、政府のAIの仕事ではない', fx: S => { S.f.refusedCamp = true; } },
+    { id: 'c27_cmaybe', label: '考えておく', fx: S => { S.f.campHope = true; } },
+  ],
+  next: 'cp2',
+};
+SC.cp2 = {
+  place: '西棟　説明室',
+  lines: S => S.last === 'c27_cno'
+    ? [T('選挙陣営の責任者', '……大統領は、がっかりされるでしょうね。')]
+    : [T('選挙陣営の責任者', 'ありがとうございます。大統領も、喜ばれます。'), N('責任者は、満足そうに笑った。')],
+  next: 'hub',
+};
+
+/* ----- プライス上院議員（大統領選の対立候補） ----- */
+SC.pr1 = {
+  place: '西棟　ルーズベルト・ルーム',
+  enter: S => { record('c27_price_seen'); S.f.heardPrice = true; },
+  lines: S => [
+    N('対立候補のプライスが、西棟に来ていた。補佐官に会うためだけに。'),
+    T('プライス', 'ケイン補佐官。政府のAIを、選挙に使わないでください。'),
+    T('プライス', '私が負けるのはかまわない。でも、いちばん強いAIを持つ者が勝つ選挙になったら、この国の選挙は、もう二度と元に戻りません。'),
+    T('プライス', '全員に、同じ厳しいルールを。あなたなら、それができる。'),
+  ],
+  next: 'hub',
+};
+
+/* ----- テレビ局の記者 ----- */
+SC.ps1 = {
+  place: '西棟　記者控え室',
+  enter: S => { record('c27_press_seen'); },
+  lines: S => [
+    T('記者', '補佐官、ひとつだけ。あなた自身が大統領選に出るという噂がありますが。'),
+    S.kanePC >= 7 ? T('記者', '世論調査では、あなたの名前を挙げる人が、思ったより多いんですよ。') : T('記者', '……まあ、噂ですけどね。'),
+  ],
+  next: 'hub',
+};
+
+/* ----- 大統領への進言（17:00） ----- */
+SC.w_deadline = { lines: S => [SYS('17時になりました。大統領執務室で進言します。')], next: 'ov0' };
+SC.w_cos = {
+  lines: S => [T('首席補佐官', '大統領は、もう待っている。')],
+  choices: [
+    { label: '大統領のところへ行く', sub: '進言が始まります', noEcho: true, next: 'ov0' },
+    { label: 'まだ行かない', noEcho: true },
+  ],
+  next: 'hub',
+};
+SC.ov0 = {
+  place: OVAL,
+  mode: 'cinema',
+  enter: S => { S.clock = Math.max(S.clock + S.pend, DECIDE); S.pend = 0; },
+  lines: S => [
+    N('大統領は、窓の外の秋の庭を見ていた。'),
+    T('大統領', 'ヴィクトリア。選挙とAIだ。どうする。'),
+  ],
+  timer: 20,
+  choices: S => [
+    S.kanePC < 2
+      ? { id: 'c27_rules', label: '選挙でのAIの使い方に、全員同じ厳しいルールを課す', sub: '持ち点が足りない（2要る）', disabled: true }
+      : { id: 'c27_rules', label: '選挙でのAIの使い方に、全員同じ厳しいルールを課す', time: '持ち点 −2', sub: S.f.heardPrice ? '大統領の陣営にも、同じ厳しさで' : null, fx: S => { S.rule = 'rules'; adj('kanePC', -2); S.power -= 2; adj('public', 1); } },
+    { id: 'c27_nothing', label: '何もしない', fx: S => { S.rule = 'nothing'; S.power += 1; } },
+    { id: 'c27_tune', label: '政府のAIで、出回る情報を「整える」', time: '持ち点 +2', fx: S => { S.rule = 'tune'; adj('kanePC', 2); S.power += 3; } },
+    { id: 'c27_late', timeout: true, say: '……', fx: S => { S.rule = 'nothing'; S.f.hesitated = true; S.power += 1; } },
+  ],
+  next: S => (S.kanePC >= 7 ? 'ov1' : 'ov2'),
+};
+SC.ov1 = {
+  place: OVAL,
+  mode: 'cinema',
+  lines: S => [
+    S.rule === 'tune' ? T('大統領', 'よし。……君がいてくれて助かる。') : S.rule === 'rules' ? T('大統領', '自分の陣営まで縛るのか。……君らしい。') : T('大統領', '何もしない、か。まあ、それもいい。'),
+    N('執務室を出ると、廊下で記者たちが待っていた。'),
+    T('記者', '補佐官、大統領選に出るおつもりは？'),
+  ],
+  choices: [
+    { id: 'c27_run', label: '出る', fx: S => { S.run = true; } },
+    { id: 'c27_stay', label: '出ない', fx: S => { S.run = false; } },
+  ],
+  next: 'ov2',
+};
+SC.ov2 = {
+  place: OVAL,
+  mode: 'cinema',
+  lines: S => [
+    S.kanePC < 7 && (S.rule === 'tune' ? T('大統領', 'よし。……君がいてくれて助かる。') : S.rule === 'rules' ? T('大統領', '自分の陣営まで縛るのか。……君らしい。') : T('大統領', '何もしない、か。まあ、それもいい。')),
+    S.run ? N('翌朝の新聞の一面には、ケインの名前が大きく載った。「補佐官、大統領選へ」') : null,
+    S.rule === 'tune' && N('その夜から、政府のAIは、出回る情報を静かに「整え」はじめた。何が消され、何が残されたのかを知る人は、ほとんどいない。'),
+  ],
+  next: '__end',
+};
+
+/* ----- 調べるもの ----- */
+SC.w_kdesk = { lines: S => [N('ケインの机。選挙の世論調査の数字が並んでいる。'), N(`進言まで、あと${durJ(DECIDE - S.clock)}。`)], next: 'hub' };
+SC.w_shelf = { lines: S => [N('棚。歴代の選挙の記録。')], next: 'hub' };
+SC.w_rtable = { lines: S => [N('ルーズベルト・ルームの長い机。')], next: 'hub' };
+SC.w_cosdesk = { lines: S => [N('首席補佐官の机。選挙陣営からの電話の記録が積み上がっている。')], next: 'hub' };
+SC.w_btable = { lines: S => [N('説明室の机。偽の演説の映像を集めた資料。')], next: 'hub' };
+SC.w_bscreen = { lines: S => [N('壁の画面に、偽の映像が流れている。大統領が、言ったことのない言葉を話している。')], next: 'hub' };
+SC.w_ndesk = { lines: S => [N('ンコシの机。')], next: 'hub' };
+SC.w_sitroom = { lines: S => [N('危機管理室へ下りる階段だ。')], next: 'hub' };
+SC.w_eeob = { lines: S => [N('向かいのビルへの出口。選挙のポスターが、窓に貼られている。')], next: 'hub' };
+SC.w_press2 = { lines: S => [T('記者', '偽の映像のこと、政府はどうするんですか？')], next: 'hub' };
+
+/* ----- 一度話した相手と、時間切れ ----- */
+for (const w of ['elec', 'camp', 'price', 'press']) {
+  SC[`after_${w}`] = { lines: S => [N('もう、話は聞いた。')], next: 'hub' };
+  SC[`late_${w}`] = { lines: S => [N('もう、話している時間はない。')], next: 'hub' };
+}
+
+/* ================= endings ================= */
+export function pickEnding(S) { return { rules: 'e27_rules', nothing: 'e27_nothing', tune: 'e27_tune' }[S.rule]; }
+export const ENDINGS = {
+  e27_rules: { title: '同じルール', lines: S => ['選挙でのAIの使い方に、すべての陣営に同じ厳しいルールが課された。', '大統領の陣営は不満を言った。それでも、偽の映像は少しずつ減っていった。', S.run ? 'ケインは、大統領選に名乗りを上げた。' : null] },
+  e27_nothing: { title: '強い者の選挙', lines: S => [S.f.hesitated ? 'あの部屋で、ケインは答えを出せなかった。政府は何もしなかった。' : '政府は、何もしなかった。', '偽の映像は増え続けた。いちばん強いAIを持つ者の言葉が、いちばん多く届いた。', S.run ? 'ケインは、大統領選に名乗りを上げた。' : null] },
+  e27_tune: { title: '整えられた情報', lines: S => ['政府のAIは、選挙の情報を静かに「整えた」。偽の映像は消えた。それ以外のいくつかも。', '人々は、穏やかな選挙だったと言った。', S.run ? 'ケインは、大統領選に名乗りを上げた。' : null] },
+};
+export const closing = S => ['2034年。ハルシオンで、2度目の長い夜が来る。'];
+
+/* ================= 後の章へ引き継ぐもの ================= */
+export function carryOut(S) {
+  return {
+    ...(S.carryIn || {}), from: 'ch27', rule27: S.rule, kaneManip: S.rule === 'tune', kaneRun: S.run,
+    kaneState: S.run ? 'candidate' : (S.carryIn && S.carryIn.kaneState) || 'adviser',
+    kanePC: S.kanePC, power: S.power, public: S.public,
+  };
+}
+export function carrySummary(S) {
+  return [
+    { rules: '選挙でのAIの使い方に、全員同じ厳しいルールを課した', nothing: '選挙とAIについて、何もしなかった（いちばん強いAIを持つ者に有利）', tune: '政府のAIで、選挙の情報を「整えた」（明るみに出れば、ケインは裁かれる）' }[S.rule],
+    S.run ? 'ケインは、大統領選に出た（終幕で当落が決まる）' : null,
+    `政治的な持ち点は${S.kanePC}`,
+  ].filter(Boolean);
+}
+
+/* ================= 第4幕が来ないとき・ケインがいないとき ================= */
+export function skipped(c) {
+  if (act4Gone(c)) return act4GoneScreen(c);
+  return {
+    title: '強い者の選挙', why: 'ケインはもう補佐官ではないので、この章は飛ばします',
+    lines: ['2033年の大統領選挙。政府は、選挙とAIについて何もしなかった。', '偽の映像は増え続けた。いちばん強いAIを持つ者の言葉が、いちばん多く届いた。'],
+    summary: ['選挙とAIについて、何も決まらなかった'],
+    carry: { ...c, from: 'ch27', rule27: 'nothing', kaneManip: false, kaneRun: false, power: (c.power || 0) + 1 },
+  };
+}

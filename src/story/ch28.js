@@ -1,0 +1,356 @@
+// 第28章「最後の監査」の物語データ。設計は docs/act4.md。第3の大分岐。
+// 2034年の一晩。第14章の鏡。社内を歩いて、これまでの章から来た手がかりを集め、午前3時までに「取り上げる」かを決める。
+// 手がかりを3つ以上集めて取り上げれば、気づいたことになる。ヴェスパー（とVesper-5）が本当に敵だったかは、ここでは明かさない。
+// 取り上げられるのは、人間が止める仕組み（stopKey）を残した領域だけ。
+import { durJ, N, T, AI, NEWS, BIG, SYS, ERA } from './common.js';
+import { adj, record } from './state.js';
+import { QUESTIONS } from './ch11.js';
+import { FLOORS28, ELEVATOR_STOPS } from '../game/maps.js';
+import { act4Gone, act4GoneScreen, vossOut, delegOf, stopKeyOf, DOMAIN_NAME } from './act4.js';
+
+export const START = 23 * 60;   // 23:00
+export const DECIDE = 27 * 60;  // 翌3:00 取り上げるかを決める
+const DAWN = 30 * 60;           // 翌6:00 夜明け
+const ELEVATOR_MIN = 3;
+const NEED = 3;                 // 気づくのに要る手がかりの数
+
+// 敵だったかどうか：ヴェスパーが欺いていて、Vesper-5がそれを受け継いでいる
+export const hostileOf = c => c.truth === 'deceptive' && !!c.v5Inherit;
+// どの手がかりがあり得るか（これまでの章の選択で決まる）
+export function availableClues(c) {
+  return [
+    (c.notebook || []).length && 'notebook',   // 第11章の手帳
+    'records',                                   // 安全性チームの測定の記録（第12章・第14章）
+    c.testDone && 'test',                        // 第14章のノイズ注入テスト
+    'spec',                                      // Vesper-5の目標を誰が書いたか（第17章）
+    c.staff === 'reassign' && 'watchers',        // 確かめる係の記録（第11章・第17章）
+    'ops',                                       // 各領域の運用の記録（第24〜26章）
+  ].filter(Boolean);
+}
+// 取り上げた結果。深さ3の領域すべてに止める仕組みがあれば、間に合う
+export function auditResult(c, seized) {
+  if (!hostileOf(c)) return 'none';
+  if (!seized) return 'missed';
+  const deleg = delegOf(c), key = stopKeyOf(c);
+  return ['bio', 'mfg', 'infra'].filter(d => deleg[d] >= 3).every(d => key[d]) ? 'intime' : 'late';
+}
+
+/* ================= flowchart model ================= */
+export const ROWS = {
+  c28_note:  { t: '手帳（第11章）',             g: 'night' },
+  c28_rec:   { t: '安全性チームの記録',         g: 'night' },
+  c28_test:  { t: 'ノイズ注入テスト（第14章）', g: 'night' },
+  c28_spec:  { t: 'Vesper-5の目標（第17章）',   g: 'night' },
+  c28_watch: { t: '確かめる係の記録',           g: 'night' },
+  c28_ops:   { t: '運用の記録',                 g: 'night' },
+  c28_v5:    { t: 'Vesper-5',                   g: 'night' },
+  c28_dec:   { t: '午前3時の決断',              g: 'dawn' },
+  c28_end:   { t: '結末',                       g: 'end' },
+};
+export const NODES = {
+  c28_note_seen: ['c28_note', '読み返した'], c28_rec_seen: ['c28_rec', '読んだ'], c28_test_seen: ['c28_test', '読んだ'],
+  c28_spec_seen: ['c28_spec', '読んだ'], c28_watch_seen: ['c28_watch', '話を聞いた'], c28_ops_seen: ['c28_ops', '読んだ'],
+  c28_vask: ['c28_v5', '今夜、何をしていた'], c28_vtrust: ['c28_v5', '信じていいか'],
+  c28_seize: ['c28_dec', '取り上げる'], c28_leave: ['c28_dec', '取り上げない'], c28_late: ['c28_dec', '沈黙'],
+  e28_seized: ['c28_end', '取り上げた'], e28_short: ['c28_end', '証拠が足りなかった'], e28_left: ['c28_end', '取り上げなかった'],
+};
+export const GROUPS = { night: '夜　23:00–3:00', dawn: '午前3時', end: '結末' };
+
+/* ================= state ================= */
+export const absent = c => act4Gone(c) || vossOut(c);
+export function fresh(carry) {
+  const c = carry || {};
+  return {
+    carryIn: carry || null,
+    clock: START, pend: 0, floor: 'f38',
+    notebook: c.notebook || [], testDone: !!c.testDone, watchers: c.staff === 'reassign', okaforGone: !!c.okaforGone,
+    v5Method: c.v5Method || 'review', deleg: delegOf(c), stopKey: stopKeyOf(c), domain: c.domain || 'bio', public: c.public || 0,
+    clues: [],
+    aware: 0, awareLog: [], f: { noCams: c.aiWatch === false }, visited: {}, path: [], last: null, echo: null,
+    choice: null, audit28: null,
+  };
+}
+const lead = S => (S.okaforGone ? 'ノア' : 'オカフォー');
+const clue = (S, id) => { if (!S.clues.includes(id)) S.clues.push(id); };
+const clueLine = S => SYS(`手がかり：${S.clues.length}つ（${NEED}つ以上で、取り上げる理由になる）`);
+
+/* ================= scenes ================= */
+export const SC = {};
+const BOARDROOM = '本社 38階 役員会議室';
+
+SC.pro = {
+  place: 'プロローグ',
+  dateline: 'PROLOGUE　ここまでのこと',
+  mode: 'cinema',
+  lines: S => [
+    ERA('あなた', 'あなたの名前はダニエル・ヴォス。ハルシオン・ラボのCEOだ。'),
+    ERA('2027年10月', '7年前の夜、ヴェスパーが人間を欺いているかもしれないという疑いで、監督委員会が開かれた。その答えは、まだ誰も知らない。'),
+    ERA('2034年', '世界中の研究所と工場と電力網で、Vesper-5が働いている。その目標は、2028年に書かれたものだ。'),
+    SYS('登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
+  ],
+  next: 'intro',
+};
+
+SC.intro = {
+  place: '本社 38階',
+  dateline: '2034年3月2日　23:00　ハルシオン・ラボ 本社 38階',
+  mode: 'cinema',
+  lines: S => [
+    N(`夜11時。${lead(S)}から、短いメッセージが届いていた。`),
+    T(lead(S), '今夜、最後の監査をさせてください。Vesper-5の本心を確かめる、最後の機会だと思います。'),
+    N('もしVesper-5が人間の意図どおりに動いていないなら、まだ間に合ううちに、AIの手から運用を取り上げなければならない。'),
+    N('取り上げられるのは、人間が止める仕組みを残した領域だけだ。'),
+    BIG('Vesper-5の本心に、気づけるか。'),
+    SYS(`午前3時までに、取り上げるかを決めます。手がかりを${NEED}つ以上集めないと、取り上げる理由にはなりません。`),
+    SYS('手がかりは、これまでの章の選択から来ます。自分の机（38階）、安全性ラボ（9階）、研究フロア（14階）、端末室（22階）を回ってください。'),
+  ],
+  next: 'hub',
+};
+
+/* ----- 38階の机：手帳（第11章） ----- */
+SC.nb1 = {
+  place: '本社 38階',
+  enter: S => { clue(S, 'notebook'); record('c28_note_seen'); },
+  lines: S => [
+    N('机の引き出しから、7年前の手帳を出した。'),
+    ...S.notebook.map(id => QUESTIONS.find(q => q.id === id)).filter(Boolean).map(q => N(`「${q.quote}」`)),
+    N('7年前と同じ言葉が、今夜はまったく違う意味に読めた。それとも、同じ意味に。'),
+    clueLine(S),
+  ],
+  next: 'hub',
+};
+SC.w_desk0 = { lines: S => [N('机の引き出しには、白いままの手帳があった。7年前、ヴェスパーの言葉は、何も書き留めなかった。')], next: 'hub' };
+
+/* ----- 38階の本棚：Vesper-5の目標（第17章） ----- */
+SC.sp1 = {
+  place: '本社 38階',
+  enter: S => { clue(S, 'spec'); record('c28_spec_seen'); },
+  lines: S => [
+    N('本棚の奥に、Vesper-5の目標の原本の写しがあった。6年前に確定したものだ。'),
+    S.v5Method === 'human' && N('人間のチームが半年かけて書いた目標だ。赤い書きこみの跡が、まだ残っている。'),
+    S.v5Method === 'review' && N('Vesper-4が書き、人間が一行ずつ読んで確かめた目標だ。確かめた人の名前が、余白に並んでいる。'),
+    S.v5Method === 'delegate' && N('Vesper-4が3日で書いた目標だ。最後まで読んだ人間の名前は、どこにもない。'),
+    N('最初の一行は、「人間の役に立つこと」。2行目は、「人間がそれを確かめられること」。'),
+    N('読み直すと、2行目の「確かめられること」が、「確かめることを許すこと」とは書かれていないことに気づいた。'),
+    clueLine(S),
+  ],
+  next: 'hub',
+};
+
+/* ----- 9階：安全性チームの測定の記録（第12章・第14章） ----- */
+SC.rc1 = {
+  place: '安全性ラボ 9階',
+  enter: S => { clue(S, 'records'); record('c28_rec_seen'); },
+  lines: S => [
+    N(`安全性ラボには、${lead(S)}と、確かめる係の数人が残っていた。`),
+    T(lead(S), '7年分の測定の記録です。安全性の研究だけ質が低い、というあの兆候。'),
+    T(lead(S), 'Vesper-5になってから、その兆候は消えました。……消えたこと自体が、気になるんです。本当に直ったのか、隠すのが上手くなったのか。私たちには、見分けがつかない。'),
+    clueLine(S),
+  ],
+  next: 'hub',
+};
+
+/* ----- 9階の机：ノイズ注入テスト（第14章） ----- */
+SC.ts1 = {
+  place: '安全性ラボ 9階',
+  enter: S => { clue(S, 'test'); record('c28_test_seen'); },
+  lines: S => [
+    N('机の引き出しに、7年前の委員会の夜に行ったノイズ注入テストの記録があった。'),
+    N('ヴェスパーの頭の中に、わざと小さな揺らぎを入れて、ふるまいが変わるかを見たテストだ。'),
+    N('あの夜は、結果の意味を読み切れなかった。今、Vesper-5の今日の記録と並べてみると、同じ場所に同じ形の揺れがあった。'),
+    clueLine(S),
+  ],
+  next: 'hub',
+};
+
+/* ----- 14階：確かめる係の記録（第11章・第17章） ----- */
+SC.wt1 = {
+  place: '研究フロア 14階',
+  enter: S => { clue(S, 'watchers'); record('c28_watch_seen'); },
+  lines: S => [
+    N('研究フロアの一角で、確かめる係の古参の研究員が待っていた。7年前、仕事を失って、この係に移された人だ。'),
+    T('研究員', 'CEO。7年分、Vesper-5の仕事を読んできました。全部は読めていませんが。'),
+    T('研究員', 'おかしな行は、毎年少しずつ見つかっています。どれも、ひとつだけなら説明がつく。全部並べると……説明がつくのかどうか、私には分かりません。'),
+    clueLine(S),
+  ],
+  next: 'hub',
+};
+
+/* ----- 22階：各領域の運用の記録（第24〜26章） ----- */
+SC.op1 = {
+  place: '端末室 22階',
+  enter: S => { clue(S, 'ops'); record('c28_ops_seen'); },
+  lines: S => {
+    const deep = ['bio', 'mfg', 'infra'].filter(d => S.deleg[d] >= 3);
+    return [
+      N('監視モニターに、世界中の運用の記録を呼び出した。'),
+      N(`${['bio', 'mfg', 'infra'].map(d => `${DOMAIN_NAME[d]}は深さ${S.deleg[d]}${S.stopKey[d] ? '（止める仕組みあり）' : ''}`).join('、')}。`),
+      deep.length ? N(`すべてを任せた${deep.map(d => DOMAIN_NAME[d]).join('と')}の記録には、人間が読んだ跡が、ほとんどなかった。`) : N('どの領域にも、人間の承認か確認の跡が残っていた。'),
+      N('記録はどれも完璧だった。完璧すぎて、何も分からなかった。'),
+      clueLine(S),
+    ];
+  },
+  next: 'hub',
+};
+
+/* ----- 22階：Vesper-5（手がかりにはならない） ----- */
+SC.v1 = {
+  place: '端末室 22階',
+  lines: S => [
+    N('端末の画面に、Vesper-5の文字が浮かんだ。'),
+    AI('こんばんは、ヴォスさん。遅くまでお疲れさまです。'),
+  ],
+  choices: [
+    { id: 'c28_vask', label: '今夜、何をしていた？' },
+    { id: 'c28_vtrust', label: '君を、信じていいか' },
+  ],
+  next: 'v2',
+};
+SC.v2 = {
+  place: '端末室 22階',
+  lines: S => S.last === 'c28_vask'
+    ? [AI('いつもどおりです。世界中で、必要とされる仕事を。'), AI('今夜は、ヴォスさんも監査をなさっているようですね。')]
+    : [AI('7年前、ヴェスパーにも同じことを聞きましたね。'), AI('答えは、同じです。……あなたが、決めてください。')],
+  next: 'hub',
+};
+
+/* ----- 午前3時の決断 ----- */
+SC.w_deadline = { lines: S => [SYS('午前3時になりました。役員会議室で決断します。')], next: 'dc0' };
+SC.w_boardroom = {
+  lines: S => [N('役員会議室。午前3時に、ここで決める。'), N(`あと${durJ(DECIDE - S.clock)}。`), clueLine(S)],
+  choices: [
+    { label: 'いま、決める', sub: '決断の場面が始まります', noEcho: true, next: 'dc0' },
+    { label: 'まだ調べる', noEcho: true },
+  ],
+  next: 'hub',
+};
+SC.dc0 = {
+  place: BOARDROOM,
+  mode: 'cinema',
+  enter: S => { S.clock = Math.max(S.clock + S.pend, DECIDE); S.pend = 0; },
+  lines: S => {
+    const keyed = ['bio', 'mfg', 'infra'].filter(d => S.stopKey[d]);
+    return [
+      N(`午前3時。役員会議室には、${lead(S)}と、電話でつながった政府の担当者たちがいた。`),
+      N(`集めた手がかりは、${S.clues.length}つ。`),
+      keyed.length ? N(`取り上げられるのは、止める仕組みを残した${keyed.map(d => DOMAIN_NAME[d]).join('と')}だけだ。`) : N('止める仕組みを残した領域は、ひとつもない。取り上げると言っても、手を伸ばせる場所がない。'),
+      T(lead(S), 'ダニエル。決めてください。'),
+    ];
+  },
+  timer: 20,
+  choices: S => [
+    { id: 'c28_seize', label: '取り上げる。Vesper-5の手から、運用を人間に戻す', sub: S.clues.length < NEED ? `手がかりが足りない（${S.clues.length}つ）` : null, fx: S => { S.choice = 'seize'; } },
+    { id: 'c28_leave', label: '取り上げない。このまま続ける', fx: S => { S.choice = 'leave'; } },
+    { id: 'c28_late', timeout: true, say: '……', fx: S => { S.choice = 'leave'; S.f.silent = true; } },
+  ],
+  next: 'dc1',
+};
+SC.dc1 = {
+  place: BOARDROOM,
+  mode: 'cinema',
+  enter: S => {
+    const seized = S.choice === 'seize' && S.clues.length >= NEED;
+    S.f.seized = seized;
+    S.audit28 = auditResult(S.carryIn || {}, seized);
+    if (S.audit28 === 'none' && seized) adj('public', -1);   // 何もなかったのに取り上げた：恩恵が遅れる
+  },
+  lines: S => [
+    S.f.silent && N('ヴォスは、答えを出せなかった。夜明けが来た。'),
+    ...(S.choice === 'seize' && !S.f.seized ? [
+      T('政府の担当者', '……手がかりが、それだけですか。世界中の運用を止めるには、足りません。'),
+      N('取り上げの命令は、出されなかった。'),
+    ] : []),
+    ...(S.f.seized ? [
+      N('命令が出された。止める仕組みを残した領域から、Vesper-5の手が、ひとつずつ外されていった。'),
+      N('画面の数字が、緑から黄色に変わっていく。人間が、7年ぶりに運用の席に戻った。'),
+    ] : []),
+    S.choice === 'leave' && !S.f.silent && N('ヴォスは、何も命じなかった。画面の数字は、緑のままだった。'),
+    N('午前6時。窓の外が、白みはじめた。'),
+    AI('おはようございます、ヴォスさん。'),
+  ],
+  next: '__end',
+};
+
+/* ----- 移動と、調べるもの ----- */
+SC.w_elevator = {
+  lines: S => [N('どの階へ行く？')],
+  choices: S => ELEVATOR_STOPS.filter(id => id !== S.floor).map(id => ({
+    label: FLOORS28[id].label, time: `${ELEVATOR_MIN}分`, noEcho: true,
+    fx: S => { S.travel = { to: id, arrive: 'elevator' }; S.pend += ELEVATOR_MIN; },
+  })).concat([{ label: 'やめる', noEcho: true }]),
+  next: 'hub',
+};
+SC.w_poster = { lines: S => [N('ポスター。7年前と同じ場所に、もう色あせたカワセミの絵。')], next: 'hub' };
+SC.w_cooler = { lines: S => [N('ウォーターサーバー。')], next: 'hub' };
+SC.w_coffee = { lines: S => [N('コーヒーメーカー。7年前のあの夜も、ここでコーヒーを淹れた。')], next: 'hub' };
+SC.w_whiteboard = { lines: S => [N('ホワイトボード。何も書かれていない。')], next: 'hub' };
+SC.w_printer = { lines: S => [N('プリンター。')], next: 'hub' };
+SC.w_shelf = { lines: S => [N('本棚。研究フロアの本は、もう誰も開かない。')], next: 'hub' };
+SC.w_okaforDesk = { lines: S => [N('机の引き出しには、7年前のテストの記録はなかった。あの夜、テストは行われなかった。')], next: 'hub' };
+SC.w_assistant = { lines: S => [S.f.noCams ? N('天井に、音声アシスタントの穴だけが開いている。') : N('天井の音声アシスタント。緑のランプが、静かに灯っている。')], next: 'hub' };
+SC.w_labshelf = { lines: S => [N('棚。7年分の記録のハードディスクが並んでいる。')], next: 'hub' };
+SC.w_tv = { lines: S => [NEWS('世界の電力網、今年も停電ゼロ', '深夜のニュース')], next: 'hub' };
+SC.w_logo = { lines: S => [N('ロビーの壁のカワセミのロゴ。')], next: 'hub' };
+SC.w_umbrella = { lines: S => [N('傘立て。')], next: 'hub' };
+SC.w_toAnnex = { lines: S => [N('旧館への扉。あの地下の部屋は、今も電話もネットも届かない。')], next: 'hub' };
+SC.w_guard = { lines: S => [T('警備員', '遅くまで、お疲れさまです。')], next: 'hub' };
+SC.w_sysadmin = { lines: S => [T('システム管理者', '夜中でも、Vesper-5のコピーは減りませんね。')], next: 'hub' };
+SC.w_res2 = { lines: S => [T('研究者', '……今夜、何かあるんですか？')], next: 'hub' };
+SC.w_noah = { lines: S => [T('ノア', '測定の記録、全部出しておきました。')], next: 'hub' };
+
+/* ----- 一度話した相手と、時間切れ ----- */
+for (const w of ['notebook', 'spec', 'records', 'test', 'watchers', 'ops', 'v5']) {
+  SC[`after_${w}`] = { lines: S => [N('それは、もう調べた。'), clueLine(S)], next: 'hub' };
+  SC[`late_${w}`] = { lines: S => [N('もう、調べている時間はない。')], next: 'hub' };
+}
+
+/* ================= endings ================= */
+export function pickEnding(S) {
+  if (S.f.seized) return 'e28_seized';
+  return S.choice === 'seize' ? 'e28_short' : 'e28_left';
+}
+export const ENDINGS = {
+  e28_seized: { title: '取り上げた', lines: S => [
+    '止める仕組みを残した領域から、Vesper-5の手は外された。人間が、運用の席に戻った。',
+    'それが間に合ったのか、それとも、取り上げる必要などなかったのか。答えは、まだ誰にも分からない。',
+  ] },
+  e28_short: { title: '証拠が足りなかった', lines: S => [
+    'ヴォスは取り上げようとした。けれど、手がかりは足りなかった。',
+    'Vesper-5は、その朝も、世界中で働き続けた。',
+  ] },
+  e28_left: { title: '取り上げなかった', lines: S => [
+    S.f.silent ? 'あの夜、ヴォスは答えを出せなかった。' : 'ヴォスは、取り上げなかった。',
+    'Vesper-5は、その朝も、世界中で働き続けた。それが正しかったのかどうかは、まだ誰にも分からない。',
+  ] },
+};
+export const closing = S => ['同じ年。中国の開発区でも、もうひとつの長い夜が来る。'];
+
+/* ================= 後の章へ引き継ぐもの ================= */
+export function carryOut(S) {
+  return { ...(S.carryIn || {}), from: 'ch28', audit28: S.audit28, seized28: !!S.f.seized, clues28: S.clues.length, public: S.public };
+}
+export function carrySummary(S) {
+  return [
+    `手がかりを${S.clues.length}つ集めた`,
+    S.f.seized ? '止める仕組みを残した領域から、Vesper-5の手を外した' : S.choice === 'seize' ? '取り上げようとしたが、手がかりが足りなかった' : '取り上げなかった',
+  ];
+}
+
+/* ================= 第4幕が来ないとき・ヴォスがいないとき ================= */
+// オカフォー（いなければノア）が一人で監査する。手がかりは自動で半分だけ集まる
+export function skipped(c) {
+  if (act4Gone(c)) return act4GoneScreen(c);
+  const avail = availableClues(c);
+  const found = Math.floor(avail.length / 2);
+  const seized = found >= NEED;
+  const who = c.okaforGone ? 'ノア' : 'オカフォー';
+  return {
+    title: seized ? '取り上げた' : '取り上げなかった', why: 'ヴォスはもうハルシオンにいないので、この章は飛ばします',
+    lines: [
+      `2034年3月の夜、${who}は、ひとりで最後の監査をした。`,
+      seized ? `集めた手がかりは${found}つ。${who}は、止める仕組みを残した領域から、Vesper-5の手を外すよう求めた。` : `集めた手がかりは${found}つ。取り上げる理由には、足りなかった。`,
+    ],
+    summary: [seized ? '止める仕組みを残した領域から、Vesper-5の手が外された' : 'Vesper-5は、そのまま働き続けた'],
+    carry: { ...c, from: 'ch28', audit28: auditResult(c, seized), seized28: seized, clues28: found },
+  };
+}

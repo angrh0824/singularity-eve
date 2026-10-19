@@ -1,0 +1,252 @@
+// 第25章「工場の国」の物語データ。設計は docs/act4.md。
+// 2032年。中国はロボットの大量生産で世界の工場になった。17時の党の計画会議で、工場の運用をどこまで玄鳥に任せるかを決める。
+// 中国の工場の深さは delegCN、止める仕組みは stopKeyCN に持つ（アメリカ側の deleg / stopKey とは別）。
+// 陳がいなければ（粛清・亡命）、李明が「すべて任せる」を選ぶ。
+import { durJ, N, T, AI, NEWS, BIG, SYS, ERA } from './common.js';
+import { adj, record } from './state.js';
+import { act4Gone, act4GoneScreen, chenOut, DEPTH_NAME } from './act4.js';
+
+export const START = 15 * 60;        // 15:00
+export const MEET = 17 * 60;         // 17:00 党の計画会議
+
+// 周りに人がいる場所。工場の現場と会議室には、党の者がいる
+const PUBLIC = new Set(['zhou', 'floor']);
+const honest = (where, label, extra) => ({
+  label, sub: PUBLIC.has(where) ? '本音・周りに人がいる' : '本音', ...extra,
+  fx: S => { if (PUBLIC.has(where)) S.chenWatch += 1; if (extra && extra.fx) extra.fx(S); },
+});
+
+/* ================= flowchart model ================= */
+export const ROWS = {
+  c25_floor: { t: '工場の現場',     g: 'day' },
+  c25_wang:  { t: '王浩',           g: 'day' },
+  c25_zhou:  { t: '周蘭',           g: 'day' },
+  c25_li:    { t: '李明',           g: 'day' },
+  c25_depth: { t: '玄鳥に任せる深さ', g: 'meet' },
+  c25_stop:  { t: '止める仕組み',   g: 'meet' },
+  c25_end:   { t: '結末',           g: 'end' },
+};
+export const NODES = {
+  c25_floor_seen: ['c25_floor', '見て回った'],
+  c25_wang_seen: ['c25_wang', '話を聞いた'],
+  c25_zout: ['c25_zhou', '玄鳥の外に置く'], c25_zlater: ['c25_zhou', 'あとで考える'],
+  c25_li_seen: ['c25_li', '党の計画を聞いた'],
+  c25_d3: ['c25_depth', 'すべて任せる'], c25_d2: ['c25_depth', '半分だけ'], c25_d1: ['c25_depth', '人間の承認を残す'], c25_dlate: ['c25_depth', '沈黙'],
+  c25_keep: ['c25_stop', '残す'], c25_drop: ['c25_stop', '残さない'],
+  e25_3: ['c25_end', '世界の工場'], e25_2: ['c25_end', '半分の手'], e25_1: ['c25_end', '人間の判子'],
+};
+export const GROUPS = { day: '午後　15:00–17:00', meet: '党の計画会議　17:00', end: '結末' };
+
+/* ================= state ================= */
+export const absent = c => act4Gone(c) || chenOut(c);
+export function fresh(carry) {
+  const c = carry || {};
+  return {
+    carryIn: carry || null,
+    clock: START, pend: 0, floor: 'fac',
+    chenLi: c.chenLi || 0, zhou: c.zhou || 0, chenWatch: 0,
+    zhouGone: !!c.zhouGone, plan: c.plan || 'D', betrayal: !!c.betrayal, chinaSlow: !!c.chinaSlow,
+    aware: 0, awareLog: [], f: {}, visited: {}, path: [], last: null, echo: null,
+    depth: null, stopKeyCN: false,
+  };
+}
+
+/* ================= scenes ================= */
+export const SC = {};
+const MEETROOM = '天衡 開発区 党の計画会議';
+
+SC.pro = {
+  place: 'プロローグ',
+  dateline: 'PROLOGUE　ここまでのこと',
+  mode: 'cinema',
+  lines: S => [
+    ERA('あなた', 'あなたの名前は陳静（チェン・ジン）。中国の国家AI計画「天衡」のCEOだ。'),
+    ERA('2032年', '中国は、ロボットを大量に作り、そのロボットがまた工場を作る。世界中のモノの半分が、中国の自動工場から出荷されている。'),
+    S.plan === 'A' ? ERA('約束', S.betrayal ? 'アメリカとは、2040年まで歩調を合わせて遅らせると約束した。……表向きは。' : 'アメリカとは、2040年まで歩調を合わせて遅らせると約束している。工場も、その約束の範囲で動いている。')
+      : S.plan === 'B' ? ERA('封じ込め', 'アメリカに半導体を締めあげられ、中国は自分の工場で、自分の機械を作るしかなくなった。')
+        : ERA('競争', 'アメリカとの競争は続いている。工場は、その最前線だ。'),
+    SYS('登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
+  ],
+  next: 'intro',
+};
+
+SC.intro = {
+  place: '天衡の自動工場',
+  dateline: '2032年6月10日　15:00　天衡の自動工場',
+  mode: 'cinema',
+  lines: S => [
+    N('工場の中に、人はほとんどいなかった。ロボットの腕が、ロボットを組み立てている。'),
+    N('工場の運用は、いまは半分が人間の承認で動いている。玄鳥につなげば、生産は何倍にもなる。'),
+    N('今日の5時、党の計画会議で、それを決める。'),
+    BIG('工場の運用を、どこまで玄鳥に任せるか。'),
+    SYS('17:00に、会議室で党の計画会議が始まります。会話には時間がかかるので、全員には会えません。'),
+    SYS('「本音」と書かれた選択肢は、周りに人がいる場所では李明の耳に入るかもしれません。'),
+  ],
+  next: 'hub',
+};
+
+/* ----- 工場の現場（機械の列） ----- */
+SC.fl1 = {
+  place: '天衡の自動工場　現場',
+  enter: S => { S.f.sawFloor = true; record('c25_floor_seen'); },
+  lines: S => [
+    N('陳は、工場の通路を端から端まで歩いた。45分かかった。'),
+    N('どの機械も、玄鳥が書いた手順で動いていた。人間の承認が必要な場面では、機械が止まって、承認を待っている。待っているあいだ、ランプが黄色く光る。'),
+    N('黄色いランプの前に、承認の係の若者がひとり座っていた。画面に出る「承認しますか」に、ほとんど読まずに判を押していく。'),
+    T('承認の係', '……読んでいる時間なんて、ないんです。1分に30件来るんですから。'),
+  ],
+  next: 'hub',
+};
+
+/* ----- 制御室：王浩 ----- */
+SC.wh1 = {
+  place: '天衡の自動工場　制御室',
+  enter: S => { record('c25_wang_seen'); },
+  lines: S => [
+    T('王浩', '陳さん。玄鳥につなげば、生産は3倍になります。'),
+    T('王浩', '人間の承認を待っている時間が、全部なくなるんです。アメリカにも、世界中の誰にも、もう追いつけなくなる。'),
+    T('王浩', '……周蘭さんは反対するでしょうけど。'),
+  ],
+  next: 'hub',
+};
+
+/* ----- 現場の隅：周蘭（人の耳がある） ----- */
+SC.zl1 = {
+  place: '天衡の自動工場　現場',
+  lines: S => [
+    T('周蘭', '陳さん。任せるなら、止める仕組みは、玄鳥の外に置いてください。'),
+    T('周蘭', '玄鳥が管理する仕組みの中に止めるボタンを作っても、玄鳥が「押せない」と言えば、それまでです。配電盤の鍵ひとつでいい。人間の手の中に。'),
+    T('周蘭', '玄鳥の兆候は、今も消えていません。'),
+  ],
+  choices: [
+    honest('zhou', '止める仕組みは、玄鳥の外に置く。約束する', { id: 'c25_zout', fx: S => { S.f.zhouAdvice = true; adj('zhou', 1); } }),
+    { id: 'c25_zlater', label: '会議のあとで考える' },
+  ],
+  next: 'zl2',
+};
+SC.zl2 = {
+  place: '天衡の自動工場　現場',
+  lines: S => S.last === 'c25_zout'
+    ? [T('周蘭', '……ありがとうございます。'), N('通路の向こうで、党の腕章をつけた男が、こちらを見ていた。')]
+    : [T('周蘭', '……あとで、では遅いかもしれません。')],
+  next: 'hub',
+};
+
+/* ----- 会議室：李明 ----- */
+SC.lm1 = {
+  place: '天衡の自動工場　会議室',
+  enter: S => { record('c25_li_seen'); },
+  lines: S => [
+    T('李明', '陳静。党の計画は単純だ。アメリカより多く作れ。'),
+    S.plan === 'A' && S.betrayal && T('李明', 'アメリカが約束どおり遅らせているあいだに、こちらは工場を全部玄鳥につなぐ。誰にも知られずに。'),
+    S.plan === 'A' && !S.betrayal && T('李明', '約束は約束だ。だが、工場はAIの研究ではない。工場なら、いくら速くしても約束には触れない。'),
+    T('李明', '承認の判子を押す人間のために、工場を止めておく理由はないだろう。'),
+  ],
+  next: 'hub',
+};
+
+/* ----- 党の計画会議（17:00） ----- */
+SC.w_deadline = { lines: S => [SYS('17時になりました。党の計画会議が始まります。')], next: 'mt0' };
+SC.w_mdesk = {
+  lines: S => [N('制御室の机。会議の資料が置いてある。'), N(`会議まで、あと${durJ(MEET - S.clock)}。`)],
+  choices: [
+    { label: '会議を始めてもらう', sub: '党の計画会議が始まります', noEcho: true, next: 'mt0' },
+    { label: 'まだいい', noEcho: true },
+  ],
+  next: 'hub',
+};
+SC.mt0 = {
+  place: MEETROOM,
+  mode: 'cinema',
+  enter: S => { S.clock = Math.max(S.clock + S.pend, MEET); S.pend = 0; if (S.chenWatch >= 1) adj('chenLi', -1); },
+  lines: S => [
+    N('会議室の机に、党の計画の担当者たちが並んでいた。李明は、いちばん奥に座っている。'),
+    S.chenWatch >= 1 && T('李明', '工場の現場で、ずいぶん慎重なことを言っていたそうだね。'),
+    T('李明', '陳CEO。工場の運用を、どこまで玄鳥に任せる。'),
+  ],
+  timer: 20,
+  choices: S => [
+    { id: 'c25_d3', label: '工場を玄鳥につなぎ、すべて任せる', fx: S => { S.depth = 3; adj('chenLi', 2); } },
+    { id: 'c25_d2', label: '半分だけ任せる。大事な判断には、人間の承認を残す', fx: S => { S.depth = 2; } },
+    { id: 'c25_d1', label: 'いまの形を続ける。人間の承認を残す', fx: S => { S.depth = 1; adj('chenLi', -2); } },
+    { id: 'c25_dlate', timeout: true, say: '……', fx: S => { S.depth = 3; S.f.silent = true; } },
+  ],
+  next: 'mt1',
+};
+SC.mt1 = {
+  place: MEETROOM,
+  mode: 'cinema',
+  lines: S => [
+    S.f.silent && N('陳が黙っているあいだに、李明が言った。「では、すべてを玄鳥に。異論はないね」'),
+    S.depth === 3 && !S.f.silent && T('李明', 'よろしい。'),
+    S.depth === 2 && T('李明', '半分、か。……まあいい。'),
+    S.depth === 1 && T('李明', '……陳静。君は、いつも慎重すぎる。'),
+    N('次の議題は、工場を止める仕組みだった。'),
+  ],
+  choices: S => [
+    { id: 'c25_keep', label: '止める仕組みを、玄鳥の外に残す', sub: S.f.zhouAdvice ? '周蘭と約束した' : null, fx: S => { S.stopKeyCN = true; } },
+    { id: 'c25_drop', label: '止める仕組みは要らない', fx: S => { S.stopKeyCN = false; if (S.f.zhouAdvice) adj('zhou', -2); } },
+  ],
+  next: 'mt2',
+};
+SC.mt2 = {
+  place: MEETROOM,
+  mode: 'cinema',
+  lines: S => [
+    S.stopKeyCN ? N('工場の配電盤の鍵が、ひとつ、陳に渡された。玄鳥がどんな命令を出しても、その鍵を回せば工場は止まる。') : N('工場を止める鍵は、作られなかった。'),
+    N('会議室を出ると、工場の中のランプが、ひとつずつ黄色から緑に変わっていった。'),
+  ],
+  next: '__end',
+};
+
+/* ----- 調べるもの ----- */
+SC.w_monitors = { lines: S => [N('壁一面の画面に、世界中の港へ向かう船の位置が映っている。どの船も、この工場のモノを運んでいる。')], next: 'hub' };
+SC.w_mtable = { lines: S => [N('会議室の机。党の計画書が置いてある。表紙には「倍増」の二文字。')], next: 'hub' };
+SC.w_terminal = { lines: S => [N('工場の端末。玄鳥の文字が浮かんでいる。'), AI('陳さん。工場の準備は、できています。')], next: 'hub' };
+SC.w_shelf = { lines: S => [N('棚。')], next: 'hub' };
+SC.w_worker = { lines: S => [T('工員', 'ここに人間がいるのは、もう承認の係だけですよ。')], next: 'hub' };
+
+/* ----- 一度話した相手と、時間切れ ----- */
+for (const w of ['floor', 'wang', 'zhou', 'li']) {
+  SC[`after_${w}`] = { lines: S => [N('もう、話は聞いた。'), N(`会議まで、あと${durJ(MEET - S.clock)}。`)], next: 'hub' };
+  SC[`late_${w}`] = { lines: S => [N('もう、時間がない。')], next: 'hub' };
+}
+
+/* ================= endings ================= */
+export function pickEnding(S) { return `e25_${S.depth}`; }
+export const ENDINGS = {
+  e25_3: { title: '世界の工場', lines: S => [
+    S.f.silent ? 'あの会議で、陳は何も言えなかった。中国の工場は、すべて玄鳥につながれた。' : '中国の工場は、すべて玄鳥につながれた。',
+    '生産は3倍になった。世界中の港に、中国の工場のモノがあふれた。',
+    S.stopKeyCN ? '配電盤の鍵だけが、人間の手に残った。' : '工場を止める鍵は、どこにもなかった。',
+  ] },
+  e25_2: { title: '半分の手', lines: S => ['中国の工場は、半分を玄鳥が動かし、大事な判断には人間の承認が残った。', '生産は増えた。承認の係の若者たちは、前より少しだけ、画面を読むようになった。', S.stopKeyCN ? '配電盤の鍵も、人間の手に残った。' : null] },
+  e25_1: { title: '人間の判子', lines: S => ['中国の工場は、いまの形のまま、人間の承認で動き続けた。', '李明の手帳には、また陳の名前が書き留められた。', S.stopKeyCN ? '配電盤の鍵も、人間の手に残った。' : null] },
+};
+export const closing = S => ['同じ年、ワシントンでは、電力と物流と金融をAIに移す大統領令が準備されていた。'];
+
+/* ================= 後の章へ引き継ぐもの ================= */
+export function carryOut(S) {
+  return { ...(S.carryIn || {}), from: 'ch25', delegCN: S.depth, stopKeyCN: S.stopKeyCN, chenLi: S.chenLi, zhou: S.zhou };
+}
+export function carrySummary(S) {
+  return [
+    `中国の工場の運用を、深さ${S.depth}（${DEPTH_NAME[S.depth]}）にした`,
+    S.stopKeyCN ? '工場を止める鍵を、玄鳥の外に残した（第29章で、気づいたときに取り上げが間に合いやすい）' : '工場を止める鍵は残さなかった',
+  ];
+}
+
+/* ================= 第4幕が来ないとき・陳がいないとき ================= */
+export function skipped(c) {
+  if (act4Gone(c)) return act4GoneScreen(c);
+  return {
+    title: '世界の工場', why: '陳はもう天衡にいないので、この章は飛ばします',
+    lines: [
+      '2032年、中国の工場は、すべて玄鳥につながれた。決めたのは、李明だった。',
+      '生産は3倍になった。工場を止める鍵は、どこにもなかった。',
+      c.chenState === 'exiled' ? '陳は、そのニュースを、国外のホテルのテレビで見た。' : null,
+    ],
+    summary: ['中国の工場の運用は、深さ3（すべて玄鳥に任せる）'],
+    carry: { ...c, from: 'ch25', delegCN: 3, stopKeyCN: false },
+  };
+}
