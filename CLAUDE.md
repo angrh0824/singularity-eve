@@ -12,7 +12,9 @@
   章立て（5幕・32章）、結末一覧（世界の結末19通り＋主人公の結末13通り）、分岐の仕組みは企画書が正。
 - 一枚絵の指示書：`docs/art-brief-ch14.md`（こちらが正。Geminiなど他のAIに添付して使う）
   第14章の5枚（eve-skyline / leak-news / committee / committee-annex / vote）の構図、画像を作るAIに渡す英語の指示文、Geminiへの頼み方。
-  Antigravity に絵と動画を作らせるための作業指示は `art-src/ANTIGRAVITY.md`（指示文を両方に持っているので、変えるときは両方直す）。作業の記録は同じフォルダの `REPORT.md` に残る。
+  Antigravity に絵と動画を作らせるための作業指示は `art-src/ANTIGRAVITY.md`。全章の「依頼の一覧」で、Antigravity は「未着手」の場面を上から順に作る。作業の記録は同じフォルダの `REPORT.md` に残る。
+  画像を作れるのは5時間で15枚まで（1場面3枚なので、1回の作業で5場面）。Antigravity はこちらの作業と並行して進めるので、`art.js` に絵の置き場所を足したら、同時に `ANTIGRAVITY.md` の一覧に「未着手」の行と、構図・英語の指示文・うまくいかないときの言葉を足す。候補を採用したら、その行を「済み」にする。
+  第14章の指示文は `docs/art-brief-ch14.md` にもあるので、変えるときは両方直す。ほかの章の指示文は `ANTIGRAVITY.md` にだけある。
   同じ内容の Claude Docs 版（https://claude.ai/code/artifact/2c9c3220-6ce8-4c41-ad20-84df98db667d）は最初の版で、更新していない。
 - 全32章の設計：`docs/README.md` が入口（幕の一覧、全体の約束、章をまたぐ数値、9つの判定）。
   第1幕 `docs/act1.md`、第2幕 `docs/act2/`（章ごとのファイル）、第3幕 `docs/act3.md`、第4幕 `docs/act4.md`、終幕と結末の決まり方 `docs/act5.md`。
@@ -79,7 +81,7 @@
 - スマホ：指で触れる端末では方向ボタンと「決定」を出す。縦長の画面では階の半分を大きく映し、カメラがヴォスを追う。
 - 一枚絵：`src/story/art.js` に入れる場所と内容の説明がある。`public/art/<キー>.webp` を置けば、その場面で表示される。開発中だけ、画像がない場所に予定地の枠が出る。`when` で、同じ場面に2通りの絵を出し分けられる（委員会の開会は、本社なら committee、旧館なら committee-annex）。
   ユーザーが作った元の画像は `art-src/` に置いてもらう（GitHub には上げない）。WebP に変換して軽くしてから `public/art/` に入れる。
-  変換は `python tools/art_webp.py <キー>=<元のファイル名> [--blur <キー>:x0,y0,x1,y1]`（Pillow が要る）。1600×900、1枚100KB前後になる。どの候補を採用したかは `docs/art-brief-ch14.md` の「採用した絵」に書く。
+  変換は `python tools/art_webp.py <キー>=<元のファイル名> [--blur <キー>:x0,y0,x1,y1]`（Pillow が要る）。1600×900、1枚100KB前後になる。どの候補を採用したかは、第14章は `docs/art-brief-ch14.md` の「採用した絵」に、ほかの章は `ANTIGRAVITY.md` の一覧の状態欄（「済み（-2）」など）に書く。
 - 体験版は `public/` に置いてあるので、ビルドでそのまま `dist/prototype/` にコピーされる。
   開発用のURLパラメータ：`?truth=deceptive` / `?truth=honest`（AIの本心を固定）、`?debug`（`window.__singularityEve` で状態を見る）。
 - 体験版のアーティファクトを更新するときは、`committee-night.html` から doctype・html・head・body の行と charset・viewport の meta を取り除いたものを公開する。
