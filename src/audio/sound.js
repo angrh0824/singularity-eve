@@ -200,6 +200,17 @@ const AMB = {
   },
   // 委員会：張りつめた低音
   committee: (g, t) => [hum(g, 55, 0.04), hum(g, 82.6, 0.025), loopNoise(g, { freq: 160, vol: 0.08 })],
+  // 倉庫の旧本社：外の通りの音と、サーバーの小さなファン。ときどき誰かがキーを叩く
+  wh: (g, t) => {
+    every(t, 2200, 5500, () => { const n = 2 + Math.floor(Math.random() * 5); for (let i = 0; i < n; i++) burst({ dur: 0.02, vol: 0.03, type: 'highpass', freq: 2500, delay: i * (0.07 + Math.random() * 0.07), bus: ambBus }); });
+    return [loopNoise(g, { freq: 300, vol: 0.13 }), loopNoise(g, { type: 'bandpass', freq: 900, q: 0.6, vol: 0.05, rate: 0.6 }), hum(g, 60, 0.012)];
+  },
+  // 倉庫の屋上：海からの風と、遠い車の音
+  whroof: (g, t) => [loopNoise(g, { type: 'bandpass', freq: 500, q: 0.5, vol: 0.18, rate: 0.4 }), loopNoise(g, { freq: 150, vol: 0.1 })],
+  // 発表会場：客席のざわめき
+  hall: (g, t) => [loopNoise(g, { type: 'bandpass', freq: 650, q: 1.1, vol: 0.22, rate: 0.9 }), loopNoise(g, { freq: 200, vol: 0.12 }), hum(g, 50, 0.02)],
+  // 北京本社の夜：空調と、遠い道路
+  bj: (g, t) => [loopNoise(g, { freq: 200, vol: 0.15 }), loopNoise(g, { type: 'bandpass', freq: 420, q: 0.7, vol: 0.05, rate: 0.5 }), hum(g, 50, 0.025)],
 };
 
 export function ambient(name) {

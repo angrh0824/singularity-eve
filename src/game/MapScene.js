@@ -1,12 +1,14 @@
 import Phaser from 'phaser';
 import { TILE, COLS, ROWS, SOLID, DECALS } from './maps.js';
-import { makeTextures } from './textures.js';
+import { makeTextures, WALL_OF } from './textures.js';
 import { sfx } from '../audio/sound.js';
 
-const HARD_FLOORS = new Set(['f22', 'f9', 'f1', 'annex', 'tn', 'tnroof']);   // 足音が硬く響く床
+const HARD_FLOORS = new Set(['f22', 'f9', 'f1', 'annex', 'tn', 'tnroof', 'wh', 'whroof', 'bj']);   // 足音が硬く響く床
 
 // 夜の暗さ。階ごとの基本の暗さに、夜が更けるほど少しずつ足していく
-const DARKNESS = { f38: 0.3, f22: 0.36, f14: 0.28, f9: 0.24, f1: 0.32, annex: 0.48, tn: 0.32, tnroof: 0.42 };
+const DARKNESS = { f38: 0.3, f22: 0.36, f14: 0.28, f9: 0.24, f1: 0.32, annex: 0.48, tn: 0.32, tnroof: 0.42, bj: 0.3, hall: 0.46, wh: 0.3, whroof: 0.4, ww: 0.3, md: 0.3 };
+// 昼の章でも窓のない場所（旧館の地下、発表会場）は、夜と同じ明かりで描く
+const INDOOR = new Set(['annex', 'hall']);
 // 昼（第12章）は暗くするかわりに、部屋全体を少し明るく持ち上げる。端末室だけは昼でも薄暗い
 const DAY_LIFT = { f22: 0.03 };
 const DAY_GLOW = 0.35;   // 昼は家具の明かりを弱める
@@ -31,6 +33,9 @@ const CEILING = {
   annex: { color: 0xffd59a, scale: 1.7, alpha: 0.32, flicker: true, at: [{ x: 12, y: 7 }, { x: 5, y: 3 }, { x: 22, y: 11 }, { x: 6, y: 13 }] },
   tn: { color: 0xdfe8f0, scale: 1.3, alpha: 0.1, at: [{ x: 5, y: 8 }, { x: 14, y: 8 }, { x: 24, y: 8 }] },
   tnroof: { color: 0xf1c27a, scale: 1.6, alpha: 0.22, at: [{ x: 2, y: 2 }, { x: 27, y: 2 }, { x: 2, y: 14 }, { x: 27, y: 14 }, { x: 14, y: 8 }] },
+  bj: { color: 0xf1e2c0, scale: 1.3, alpha: 0.11, at: [{ x: 5, y: 8 }, { x: 14, y: 8 }, { x: 24, y: 8 }, { x: 14, y: 4 }] },
+  // 発表会場：壇の上のスポットライトと、客席の薄い明かり
+  hall: { color: 0xf3ecd8, scale: 2.2, alpha: 0.3, at: [{ x: 10, y: 3 }, { x: 15, y: 3 }, { x: 20, y: 3 }, { x: 6, y: 13 }, { x: 23, y: 13 }] },
 };
 
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -91,10 +96,12 @@ export class MapScene extends Phaser.Scene {
     this.cams = [];
     const f = this.ctrl.floors()[id];
     this.floor = f;
-    this.day = this.ctrl.light() === 'day' && f.style !== 'annex';   // 旧館の地下は、昼でも裸電球の明かり
+    this.day = this.ctrl.light() === 'day' && !INDOOR.has(f.style);   // 旧館の地下は、昼でも裸電球の明かり
     this.floorId = id;
     this.look = this.ctrl.playerLook();   // 章の主人公（ヴォス、ケインなど）
     const S = this.ctrl.state();
+    const ws = WALL_OF[f.style];
+    const wall = base => (ws ? `${base}_${ws}` : base);
 
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
@@ -104,14 +111,14 @@ export class MapScene extends Phaser.Scene {
         let key;
         let furn = null;
         switch (ch) {
-          case '#': key = f.style === 'annex' ? 'wall_annex' : f.style === 'md' ? 'wall_md' : f.style === 'tn' || f.style === 'tnroof' ? 'wall_tn' : f.style === 'ww' ? 'wall_ww' : 'wall'; break;
+          case '#': key = wall('wall'); break;
           case 'W': key = `${this.day ? 'windowday' : 'window'}_${(x * 7 + y * 3) % 3}`; break;
           case 'E': key = 'elevator'; break;
-          case 'H': key = `board_${x % 3}`; break;
-          case 'V': key = 'tv'; break;
+          case 'H': key = `${wall('board')}_${x % 3}`; break;
+          case 'V': key = wall('tv'); break;
           case 'A': key = 'assistant'; break;
           case 'I': key = `monitors_${x % 2}`; break;
-          case 'N': key = f.style === 'f1' ? 'logo' : 'poster'; break;
+          case 'N': key = wall(f.style === 'f1' || f.style === 'wh' ? 'logo' : 'poster'); break;
           case 'J': key = 'fusebox'; break;
           default:
             key = `floor_${f.style}`;
@@ -137,7 +144,7 @@ export class MapScene extends Phaser.Scene {
     this.buildNight(f);
 
     // 監視カメラと、その視界。ヴェスパーが警戒するほど視界が赤く濃くなる
-    for (const c of f.cams) {
+    for (const c of S.f.noCams ? [] : f.cams) {   // 社内の監視をAIに任せていなければ、カメラはない
       const x = c.x * TILE + TILE / 2;
       const y = c.y * TILE + 4;
       const cone = this.add.graphics({ x, y }).setDepth(9);

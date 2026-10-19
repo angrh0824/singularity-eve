@@ -31,6 +31,10 @@ const FLOOR = {
   tn: { base: '#28302f', mark: '#313a39' },   // 天衡の研究棟：緑がかった灰色の床
   tnroof: { base: '#4a515d', mark: '#5f6773' }, // 天衡の屋上：薄く雪の積もったコンクリート
   ww: { base: '#26304a', mark: '#7a6a44' },    // ホワイトハウス西棟：紺のじゅうたんに金の点
+  wh: { base: '#3b3c40', mark: '#46474c' },    // ハルシオンの旧本社（倉庫）：磨いたコンクリート
+  whroof: { base: '#2c2d31', mark: '#3e3f44' }, // 倉庫の屋上：砂利を敷いた屋根
+  bj: { base: '#3a2f27', mark: '#2e251f' },    // 天衡の北京本社：木の床
+  hall: { base: '#1b1e25', mark: '#232731' },  // メリディアンの発表会場：暗いじゅうたん
 };
 
 function drawFloor(ctx, style) {
@@ -44,6 +48,21 @@ function drawFloor(ctx, style) {
     // 大理石の筋
     ctx.fillStyle = p.mark;
     for (let i = 0; i < TILE; i++) ctx.fillRect(i, Math.round(10 + Math.sin(i / 5) * 4), 1, 1);
+  } else if (style === 'wh') {
+    // 打ち継ぎの目地と、細いひび
+    rect(ctx, p.mark, 0, 0, TILE, 1);
+    const r = rng(23);
+    ctx.fillStyle = p.mark;
+    let x = Math.floor(r() * TILE);
+    for (let y = 4; y < 20; y++) { if (r() < 0.5) x += r() < 0.5 ? -1 : 1; ctx.fillRect(x, y, 1, 1); }
+  } else if (style === 'bj') {
+    // 板張り
+    for (let y = 7; y < TILE; y += 8) rect(ctx, p.mark, 0, y, TILE, 1);
+    rect(ctx, p.mark, 11, 0, 1, 7); rect(ctx, p.mark, 25, 8, 1, 7); rect(ctx, p.mark, 6, 16, 1, 7); rect(ctx, p.mark, 19, 24, 1, 8);
+  } else if (style === 'whroof') {
+    const r = rng(17);
+    ctx.fillStyle = p.mark;
+    for (let i = 0; i < 22; i++) ctx.fillRect(Math.floor(r() * TILE), Math.floor(r() * TILE), 1, 1);
   } else if (style === 'tnroof') {
     // 雪のまだら
     const r = rng(11);
@@ -60,27 +79,50 @@ function drawFloor(ctx, style) {
   }
 }
 
-function drawWall(ctx, annex, md, tn, ww) {
-  if (ww) {
+// 壁の色は場所ごとに変える（style は壁の種類。WALLS を見よ）
+function drawWall(ctx, style) {
+  if (style === 'wh') {
+    // 倉庫：赤れんが
+    rect(ctx, '#6a3c30', 0, 0, TILE, TILE);
+    ctx.fillStyle = '#4c2a22';
+    for (let y = 0; y < TILE - 5; y += 6) {
+      ctx.fillRect(0, y, TILE, 1);
+      for (let x = (y / 6) % 2 ? 4 : 12; x < TILE; x += 16) ctx.fillRect(x, y, 1, 6);
+    }
+    rect(ctx, '#7c4a3c', 0, 0, TILE, 2);
+    rect(ctx, '#2e1c17', 0, TILE - 5, TILE, 5);
+  } else if (style === 'bj') {
+    // 北京本社：薄い灰緑の化粧板
+    rect(ctx, '#4f5a55', 0, 0, TILE, TILE);
+    rect(ctx, '#5f6b65', 0, 0, TILE, 4);
+    rect(ctx, '#434c48', 15, 4, 1, TILE - 9);
+    rect(ctx, '#2c3330', 0, TILE - 5, TILE, 5);
+  } else if (style === 'hall') {
+    // 発表会場：黒い壁に、メリディアンの緑の線
+    rect(ctx, '#14171d', 0, 0, TILE, TILE);
+    rect(ctx, '#1e222b', 0, 0, TILE, 3);
+    rect(ctx, '#6fdc8c', 0, TILE - 9, TILE, 1);
+    rect(ctx, '#0b0d11', 0, TILE - 5, TILE, 5);
+  } else if (style === 'ww') {
     // 西棟：クリーム色の壁と、木の腰板
     rect(ctx, '#b9b09a', 0, 0, TILE, TILE);
     rect(ctx, '#cfc7b1', 0, 0, TILE, 4);
     rect(ctx, '#6b4f3a', 0, TILE - 9, TILE, 4);
     rect(ctx, '#4a3628', 0, TILE - 5, TILE, 5);
-  } else if (tn) {
+  } else if (style === 'tn') {
     // 天衡：打ちっぱなしのコンクリート
     rect(ctx, '#3a3f45', 0, 0, TILE, TILE);
     rect(ctx, '#464c53', 0, 0, TILE, 4);
     rect(ctx, '#2a2e33', 0, TILE - 5, TILE, 5);
     rect(ctx, '#333840', 8, 10, 2, 2);
     rect(ctx, '#333840', 22, 18, 2, 2);
-  } else if (md) {
+  } else if (style === 'md') {
     // メリディアン：白っぽいパネルの壁
     rect(ctx, '#4a5568', 0, 0, TILE, TILE);
     rect(ctx, '#5a6680', 0, 0, TILE, 4);
     rect(ctx, '#323b4c', 0, TILE - 5, TILE, 5);
     rect(ctx, '#6fdc8c', 0, 8, TILE, 1);
-  } else if (annex) {
+  } else if (style === 'annex') {
     rect(ctx, '#34373d', 0, 0, TILE, TILE);
     rect(ctx, '#3d4047', 0, 0, TILE, 4);
     rect(ctx, '#2a2c31', 0, TILE - 5, TILE, 5);
@@ -127,8 +169,8 @@ function drawElevator(ctx) {
   rect(ctx, '#1a2133', 0, TILE - 5, TILE, 5);
 }
 
-function drawWhiteboard(ctx, seed) {
-  drawWall(ctx, false);
+function drawWhiteboard(ctx, seed, wall) {
+  drawWall(ctx, wall);
   rect(ctx, '#d7dce5', 2, 5, TILE - 4, TILE - 12);
   const r = rng(seed);
   const inks = ['#45b4df', '#e7796c', '#2a3550'];
@@ -140,15 +182,15 @@ function drawWhiteboard(ctx, seed) {
   }
 }
 
-function drawTv(ctx) {
-  drawWall(ctx, false);
+function drawTv(ctx, wall) {
+  drawWall(ctx, wall);
   rect(ctx, '#0f2a3f', 2, 5, TILE - 4, TILE - 12);
   rect(ctx, '#f1a646', 2, TILE - 11, TILE - 4, 3);
   rect(ctx, '#e7796c', 4, 7, 2, 2);
 }
 
 function drawAssistant(ctx) {
-  drawWall(ctx, false);
+  drawWall(ctx);
   rect(ctx, '#3b4354', 10, 8, 12, 8);
   rect(ctx, '#6fdc8c', 15, 11, 2, 2);
 }
@@ -199,6 +241,19 @@ function drawFurniture(ctx, ch, style) {
     case 'R':
       rect(ctx, '#252b38', 0, 6, 32, 24);
       rect(ctx, '#4a5368', 0, 6, 32, 3);
+      break;
+    case 'Y':
+      // 階段（どの場所でも同じ）
+      rect(ctx, '#15171b', 0, 0, 32, 32);
+      for (let y = 4; y < 30; y += 5) rect(ctx, '#2a2c31', 2, y, 28, 2);
+      rect(ctx, '#8c95a9', 2, 2, 28, 1);
+      break;
+    case 'O':
+      // 発表会場の壇
+      rect(ctx, '#262a34', 0, 0, 32, 32);
+      rect(ctx, '#323744', 0, 0, 32, 2);
+      rect(ctx, '#1a1d24', 0, 26, 32, 6);
+      rect(ctx, '#6fdc8c', 0, 26, 32, 1);
       break;
     case 'X':
       if (style === 'annex' || style === 'tn' || style === 'tnroof' || style === 'ww') {
@@ -301,7 +356,7 @@ function drawDecal(ctx, ch) {
 }
 
 function drawMonitors(ctx, seed) {
-  drawWall(ctx, false);
+  drawWall(ctx);
   const r = rng(seed);
   for (let i = 0; i < 2; i++) {
     const x = 2 + i * 15;
@@ -314,8 +369,8 @@ function drawMonitors(ctx, seed) {
   }
 }
 
-function drawPoster(ctx) {
-  drawWall(ctx, false);
+function drawPoster(ctx, wall) {
+  drawWall(ctx, wall);
   rect(ctx, '#e8e4da', 7, 4, 18, 18);
   rect(ctx, '#45b4df', 9, 6, 14, 8);
   rect(ctx, '#f1a646', 13, 9, 6, 3);
@@ -324,8 +379,8 @@ function drawPoster(ctx) {
 }
 
 // ハルシオンのロゴ（カワセミ）
-function drawLogo(ctx) {
-  drawWall(ctx, false);
+function drawLogo(ctx, wall) {
+  drawWall(ctx, wall);
   ctx.fillStyle = '#45b4df';
   ctx.beginPath(); ctx.ellipse(14, 13, 8, 5, -0.3, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#f1a646';
@@ -335,7 +390,7 @@ function drawLogo(ctx) {
 }
 
 function drawFusebox(ctx) {
-  drawWall(ctx, true);
+  drawWall(ctx, 'annex');
   rect(ctx, '#4a4f58', 8, 3, 16, 20);
   rect(ctx, '#2a2c31', 10, 6, 12, 14);
   for (let y = 8; y < 18; y += 4) rect(ctx, '#8c95a9', 12, y, 8, 2);
@@ -429,6 +484,12 @@ export const LOOKS = {
   whitfield: { h: '#6b4a2a', s: '#e8c3a6', e: '#1a1410', t: '#3a4a6b', a: '#dfe3ea', b: '#2b3140', f: '#0e0f12', style: 'long' },
   analyst: { h: '#14100c', s: '#c99a74', e: '#120c08', t: '#5a6170', a: '#dfe3ea', b: '#2b3140', f: '#0e0f12', style: 'long' },
   nkosi: { h: '#120c08', s: '#6e4228', e: '#120c08', t: '#4a5060', a: '#dfe3ea', b: '#2b3140', f: '#0e0f12', style: 'short' },
+  acct: { h: '#7a4a2a', s: '#ecc9ad', e: '#1a1410', t: '#4a6b7a', a: '#dfe3ea', b: '#2b3140', f: '#0e0f12', style: 'long' },      // ハルシオンの経理担当
+  gongan: { h: '#14100c', s: '#d9ad85', e: '#120c08', t: '#3a4a3a', a: '#c9b458', b: '#2a3328', f: '#0e0f12', style: 'short' },  // 公安の担当者
+  cnrep: { h: '#3a2a20', s: '#e3bb98', e: '#120c08', t: '#6b4f3a', a: '#dfe3ea', b: '#2b2f38', f: '#0e0f12', style: 'long' },    // 他社から来た研究者の代表
+  lobbyist: { h: '#9a9a9a', s: '#e8c3a6', e: '#1a1410', t: '#4a3a2a', a: '#c9cfd8', b: '#2b2f38', f: '#0e0f12', style: 'short' }, // 業界団体の代表
+  officer: { h: '#2a1d14', s: '#c58c63', e: '#1a1410', t: '#2a3a5a', a: '#c9b458', b: '#1a2234', f: '#0e0f12', style: 'short' },  // 国防総省の担当者
+  commerce: { h: '#4a3a2a', s: '#ecc9ad', e: '#1a1410', t: '#5a4a6b', a: '#dfe3ea', b: '#2b3140', f: '#0e0f12', style: 'long' },  // 商務省の担当者
 };
 
 function setAt(rows, y, x, c) {
@@ -483,17 +544,20 @@ export function makeCharacter(scene, look) {
 
 /* ---------- まとめて作る ---------- */
 
+// 壁の種類。'' はハルシオン本社の紺の壁
+const WALLS = ['', 'annex', 'md', 'tn', 'ww', 'wh', 'bj', 'hall'];
+// 床の種類から、その場所の壁の種類を引く
+export const WALL_OF = { annex: 'annex', md: 'md', tn: 'tn', tnroof: 'tn', ww: 'ww', wh: 'wh', whroof: 'wh', bj: 'bj', hall: 'hall' };
+
 export function makeTextures(scene) {
   for (const style of Object.keys(FLOOR)) {
     canvasTex(scene, `floor_${style}`, TILE, TILE, ctx => drawFloor(ctx, style));
-    for (const ch of ['D', 'G', 'S', 'B', 'P', '=', 'R', 'X', 'T', 'Q', 'C', 'K', 'L', 'F', 'M', 'U']) {
+    for (const ch of ['D', 'G', 'S', 'B', 'P', '=', 'R', 'X', 'T', 'Q', 'C', 'K', 'L', 'F', 'M', 'U', 'Y', 'O']) {
       canvasTex(scene, `furn_${style}_${ch}`, TILE, TILE, ctx => drawFurniture(ctx, ch, style));
     }
   }
   for (const ch of ['r', 'p', 'w', 'k']) canvasTex(scene, `decal_${ch}`, TILE, TILE, ctx => drawDecal(ctx, ch));
   for (let i = 0; i < 2; i++) canvasTex(scene, `monitors_${i}`, TILE, TILE, ctx => drawMonitors(ctx, 3 + i * 29));
-  canvasTex(scene, 'poster', TILE, TILE, drawPoster);
-  canvasTex(scene, 'logo', TILE, TILE, drawLogo);
   canvasTex(scene, 'fusebox', TILE, TILE, drawFusebox);
   // 雨のしずくと、明かりの丸い光
   canvasTex(scene, 'raindrop', 2, 8, ctx => { rect(ctx, 'rgba(200,225,255,0.9)', 0, 0, 1, 8); rect(ctx, 'rgba(200,225,255,0.5)', 1, 2, 1, 6); });
@@ -505,19 +569,21 @@ export function makeTextures(scene) {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 128, 128);
   });
-  canvasTex(scene, 'wall', TILE, TILE, ctx => drawWall(ctx, false));
-  canvasTex(scene, 'wall_annex', TILE, TILE, ctx => drawWall(ctx, true));
-  canvasTex(scene, 'wall_md', TILE, TILE, ctx => drawWall(ctx, false, true));
-  canvasTex(scene, 'wall_tn', TILE, TILE, ctx => drawWall(ctx, false, false, true));
-  canvasTex(scene, 'wall_ww', TILE, TILE, ctx => drawWall(ctx, false, false, false, true));
+  // 壁と、壁に掛けるもの（ホワイトボード、テレビ、ポスター、ロゴ）は、壁の種類ごとに作る
+  for (const w of WALLS) {
+    const k = w ? '_' + w : '';
+    canvasTex(scene, 'wall' + k, TILE, TILE, ctx => drawWall(ctx, w));
+    canvasTex(scene, 'tv' + k, TILE, TILE, ctx => drawTv(ctx, w));
+    canvasTex(scene, 'poster' + k, TILE, TILE, ctx => drawPoster(ctx, w));
+    canvasTex(scene, 'logo' + k, TILE, TILE, ctx => drawLogo(ctx, w));
+    for (let i = 0; i < 3; i++) canvasTex(scene, `board${k}_${i}`, TILE, TILE, ctx => drawWhiteboard(ctx, 5 + i * 13, w));
+  }
   canvasTex(scene, 'snowflake', 2, 2, ctx => rect(ctx, 'rgba(240,245,255,0.95)', 0, 0, 2, 2));
   for (let i = 0; i < 3; i++) {
     canvasTex(scene, `window_${i}`, TILE, TILE, ctx => drawWindow(ctx, 11 + i * 17));
     canvasTex(scene, `windowday_${i}`, TILE, TILE, ctx => drawWindowDay(ctx, 11 + i * 17));
-    canvasTex(scene, `board_${i}`, TILE, TILE, ctx => drawWhiteboard(ctx, 5 + i * 13));
   }
   canvasTex(scene, 'elevator', TILE, TILE, drawElevator);
-  canvasTex(scene, 'tv', TILE, TILE, drawTv);
   canvasTex(scene, 'assistant', TILE, TILE, drawAssistant);
   canvasTex(scene, 'cam', 14, 10, ctx => {
     rect(ctx, '#1a1f29', 0, 0, 12, 10);

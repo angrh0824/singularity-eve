@@ -193,6 +193,9 @@ a { color: var(--halcyon); }
 
 /* 章を選ぶカード。時代順に並べる */
 .chapters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 30px; }
+.act-h { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 12px; margin: 14px 0 -4px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); font-size: 15px; font-weight: 600; letter-spacing: 0.06em; color: var(--paper); }
+.act-h:first-child { margin-top: 0; }
+.act-h span { font-family: var(--f-mono); font-size: 11.5px; font-weight: 400; letter-spacing: 0.14em; color: var(--dim); }
 .ch-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 18px 20px 20px; border: 1px solid var(--rule); border-radius: 2px; background: var(--deck); }
 .ch-no { display: flex; justify-content: space-between; gap: 8px; margin: 0; font-family: var(--f-mono); font-size: 11.5px; letter-spacing: 0.14em; color: var(--sodium); }
 .ch-no span { color: var(--dim); letter-spacing: 0.04em; }

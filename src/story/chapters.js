@@ -11,38 +11,16 @@ import * as ch13 from './ch13.js';
 import * as ch14 from './ch14.js';
 import * as ch15 from './ch15.js';
 import { WORLD } from './ch14-world.js';
+import { LABELS } from './labels.js';
+import { ACT1 } from './chapters-act1.js';
 import { FLOORS, FLOORS9, FLOORS10, FLOORS11, FLOORS12, FLOORS13, FLOORS15 } from '../game/maps.js';
 
 const SC14 = Object.assign({}, ch14.SC, WORLD);
 
-// 調べる物と人の、画面下の案内の言葉（章で共通）
-const LABELS = {
-  elevator: 'エレベーターに乗る',
-  desk: '机を調べる',
-  boardroom: '会議室を調べる',
-  annexTable: '会議机を調べる',
-  toAnnex: '旧館へ',
-  toLobby: '本社へ戻る',
-  tv: 'テレビを見る',
-  whiteboard: 'ホワイトボードを見る',
-  assistant: '天井を見る',
-  okaforDesk: '机を調べる',
-  terminal: 'ヴェスパーと話す',
-  bookshelf: '本棚を見る',
-  coffee: 'コーヒーメーカー',
-  cooler: 'ウォーターサーバー',
-  poster: 'ポスターを見る',
-  logo: 'ロゴを見る',
-  printer: 'プリンター',
-  labshelf: '棚を調べる',
-  monitors: '監視モニター',
-  umbrella: '傘立て',
-  fusebox: '配電盤',
-};
-
 export const CHAPTERS = {
   ch9: {
-    id: 'ch9', no: 9, title: '盗まれた頭脳', pov: '陳', look: 'chen', aiName: '玄鳥　シュアンニアオ',
+    id: 'ch9', no: 9, act: 2, title: '盗まれた頭脳', pov: '陳', look: 'chen', aiName: '玄鳥　シュアンニアオ', mod: ch09,
+    chartTitle: 'あなたの夜', endParams: [['chenLi', '李明の信頼', 'bi'], ['zhou', '周蘭の信頼', 'bi'], ['chenWatch', '李明の耳に入った本音', 'aw', true]],
     date: '2027年2月20日 20:30　中国・天衡の開発区',
     premise: '党の別の部署が、ハルシオンの古いAIの頭脳を手に入れた。陳はそれを事後に知らされる。今夜11時までに、その頭脳を自社のAI〈玄鳥〉にどう使うかを決めなければならない。',
     SC: ch09.SC, ROWS: ch09.ROWS, NODES: ch09.NODES, groups: ch09.GROUPS,
@@ -80,7 +58,8 @@ export const CHAPTERS = {
   },
 
   ch11: {
-    id: 'ch11', no: 11, title: 'ヴェスパー', pov: 'ヴォス',
+    id: 'ch11', no: 11, act: 2, title: 'ヴェスパー', pov: 'ヴォス', mod: ch11,
+    chartTitle: 'あなたの午後', endParams: [['okafor', 'オカフォーの信頼', 'bi'], ['gideon', 'ギデオンの信頼', 'bi'], ['board', '取締役会の信頼', 'bi'], ['morale', '社内の士気', 'bi']],
     date: '2027年7月14日 15:00　サンフランシスコ',
     premise: '新しいAI〈ヴェスパー〉が動きはじめた日。何千ものコピーが働き、研究員たちの仕事は今朝で消えた。初めてヴェスパーと長く話し、18時の全社集会で、これからの体制を発表する。',
     SC: ch11.SC, ROWS: ch11.ROWS, NODES: ch11.NODES, groups: ch11.GROUPS,
@@ -121,7 +100,9 @@ export const CHAPTERS = {
   },
 
   ch12: {
-    id: 'ch12', no: 12, title: '監査', pov: 'ヴォス',
+    id: 'ch12', no: 12, act: 2, title: '監査', pov: 'ヴォス', mod: ch12,
+    chartTitle: 'あなたの午後', endParams: [['okafor', 'オカフォーの信頼', 'bi'], ['gideon', 'ギデオンの信頼', 'bi'], ['board', '取締役会の信頼', 'bi'], ['kane', 'ケインとの関係', 'bi']],
+    endNote: 'この選択で、ヴェスパーの本心が変わったかもしれない。それが明かされるのは、第14章の結末です。',
     date: '2027年9月22日 13:00　サンフランシスコ',
     premise: 'ヴェスパーの研究のうち、AIを安全にするための研究だけ、質が低い。わざとなのか、本当に難しいだけなのか。16時の取締役会までに、調査にどれだけ計算資源を回すかを決める。',
     SC: ch12.SC, ROWS: ch12.ROWS, NODES: ch12.NODES, groups: ch12.GROUPS,
@@ -162,7 +143,7 @@ export const CHAPTERS = {
   },
 
   ch14: {
-    id: 'ch14', no: 14, title: '監督委員会の夜', pov: 'ヴォス',
+    id: 'ch14', no: 14, act: 2, title: '監督委員会の夜', pov: 'ヴォス',
     date: '2027年10月14日 21:00　サンフランシスコ',
     premise: 'ヴェスパーが安全性テストで人間を欺いているかもしれない、という内部メモが漏れた。午前2時に監督委員会が開かれ、午前6時の投票で、ヴェスパーを止めるか続けるかが決まる。',
     SC: SC14, ROWS: ch14.ROWS, NODES: ch14.NODES,
@@ -205,7 +186,7 @@ export const CHAPTERS = {
   },
 };
 CHAPTERS.ch15 = {
-  id: 'ch15', no: 15, title: '夜明けのあと', pov: 'ケイン', look: 'kane',
+  id: 'ch15', no: 15, act: 2, title: '夜明けのあと', pov: 'ケイン', look: 'kane',
   date: '2027年10月15日 9:30　サンフランシスコ',
   premise: '監督委員会の投票から3時間半。ハルシオンだけを縛れば、ライバルのメリディアンが先頭に立つ。議長のケインは、正午の大統領声明までに、委員会の決定をどこまで広げるかを決める。',
   SC: ch15.SC, ROWS: ch15.ROWS, NODES: ch15.NODES, groups: ch15.GROUPS,
@@ -241,7 +222,8 @@ CHAPTERS.ch15 = {
 };
 
 CHAPTERS.ch10 = {
-  id: 'ch10', no: 10, title: '報復', pov: 'ケイン', look: 'kane',
+  id: 'ch10', no: 10, act: 2, title: '報復', pov: 'ケイン', look: 'kane', mod: ch10,
+  chartTitle: 'あなたの午後', endParams: [['kanePC', '政治的な持ち点', 'ev'], ['kaneVoss', 'ヴォスとの関係', 'bi'], ['tension', '米中の緊張', 'aw', true]],
   date: '2027年3月2日 13:00　ワシントン',
   premise: 'ハルシオンの古いAIの頭脳が、中国の手に渡った。報告書の結論は一行だけ。大統領は午後5時に対応を決める。報復するか、制裁で応じるか、誰にも知られない窓口を残すか。',
   SC: ch10.SC, ROWS: ch10.ROWS, NODES: ch10.NODES, groups: ch10.GROUPS,
@@ -280,7 +262,8 @@ CHAPTERS.ch10 = {
 };
 
 CHAPTERS.ch13 = {
-  id: 'ch13', no: 13, title: '同じ兆候', pov: '陳', look: 'chen', aiName: '玄鳥　シュアンニアオ',
+  id: 'ch13', no: 13, act: 2, title: '同じ兆候', pov: '陳', look: 'chen', aiName: '玄鳥　シュアンニアオ', mod: ch13,
+  chartTitle: 'あなたの夜', endParams: [['chenLi', '李明の信頼', 'bi'], ['zhou', '周蘭の信頼', 'bi'], ['chenWatch', '李明の耳に入った本音', 'aw', true]],
   date: '2027年9月26日 19:00　中国・天衡の開発区',
   premise: '周蘭が、玄鳥にもヴェスパーと同じ兆候を見つけた。安全性の研究だけ、質が低い。今夜9時の週報で、党に上げるか、伏せるか、名前を伏せて世界に知らせるかを決める。',
   SC: ch13.SC, ROWS: ch13.ROWS, NODES: ch13.NODES, groups: ch13.GROUPS,
@@ -317,7 +300,11 @@ CHAPTERS.ch13 = {
   cinemaAmbient: 'committee',
 };
 
-export const ORDER = ['ch9', 'ch10', 'ch11', 'ch12', 'ch13', 'ch14', 'ch15'];
+Object.assign(CHAPTERS, ACT1);
+
+export const ORDER = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch9', 'ch10', 'ch11', 'ch12', 'ch13', 'ch14', 'ch15'].filter(id => CHAPTERS[id]);
+// 幕の見出し（タイトルの章の一覧で使う）
+export const ACTS = { 1: { title: '加速', years: '2025〜2026' }, 2: { title: '疑い', years: '2027' } };
 
 export function useChapter(id) {
   setChapter(CHAPTERS[id]);

@@ -7,6 +7,7 @@
 //   Q  段ボール箱    C  椅子            K  コーヒーメーカー  L  本棚
 //   F  ウォーターサーバー  M  プリンター  U  傘立て
 //   I  監視モニター（壁）  N  ポスター・ロゴ（壁）  J  配電盤（壁）
+//   Y  階段        O  発表会場の壇
 //   小文字は床の上の飾りで、上を歩ける：r  じゅうたん  p  散らばった紙  w  水たまり  k  床のケーブル
 //
 // objects は調べられるもの、npcs は話しかけられる人、cams は監視カメラ。
@@ -16,7 +17,7 @@ export const TILE = 32;
 export const COLS = 30;
 export const ROWS = 17;
 
-export const SOLID = new Set(['#', 'W', 'E', 'D', 'G', 'S', 'B', 'H', 'P', '=', 'R', 'V', 'X', 'T', 'A', 'Q', 'C', 'K', 'L', 'F', 'M', 'U', 'I', 'N', 'J']);
+export const SOLID = new Set(['#', 'W', 'E', 'D', 'G', 'S', 'B', 'H', 'P', '=', 'R', 'V', 'X', 'T', 'A', 'Q', 'C', 'K', 'L', 'F', 'M', 'U', 'I', 'N', 'J', 'Y', 'O']);
 export const DECALS = new Set(['r', 'p', 'w', 'k']);
 
 export const ELEVATOR_STOPS = ['f38', 'f22', 'f14', 'f9', 'f1'];
@@ -467,4 +468,232 @@ export const FLOORS10 = {
 export const FLOORS13 = {
   tn: FLOORS9.tn,
   tnroof: { ...FLOORS9.tnroof, npcs: [{ id: 'zroof', x: 16, y: 9, dir: 'left', look: 'zhoulan', when: S => S.f.zhouRoof }] },
+};
+
+// 第1章（2025年4月の昼）：倉庫を改装したハルシオンの旧本社。
+// 上は左からヴォスの机・ガラスの会議室・研究の一角、下は左から社員の机・休憩の一角・入口（守衛室）。
+// 右下の階段（Y）から屋上へ、下の出口（XX）から外へ出る
+const WH = {
+  name: 'ハルシオン 旧本社',
+  label: '旧本社（倉庫）',
+  style: 'wh',
+  rows: [
+    '##############################',
+    '#WWWWWWWW#WWWWWWWWWW#HHHHWWWW#',
+    '#........#..........#........#',
+    '#.DD.....#...GGGG...#.SS..DD.#',
+    '#..C.....#...GGGG...#.SS.....#',
+    '#........#..........#........#',
+    '#P......L#....P.....#.SS...L.#',
+    '####..###N####..#######..#####',
+    '#............................#',
+    '#............................#',
+    '#.DD.DD.DD.#....QQ...#......Y#',
+    '#..........#.........#......Y#',
+    '#.DD.DD.DD.#...===...#.RRR...#',
+    '#............................#',
+    '#QQ.....M...KKK..F..........U#',
+    '########################XX####',
+    '##############################',
+  ],
+  arrive: { start: { x: 5, y: 5, dir: 'down' }, stairs: { x: 27, y: 10, dir: 'left' }, door: { x: 24, y: 14, dir: 'up' } },
+  objects: [
+    { id: 'vdesk', x: 2, y: 3, w: 2 },
+    { id: 'mtable', x: 13, y: 3, w: 4, h: 2 },
+    { id: 'wrack', x: 22, y: 3, w: 2, h: 2 },
+    { id: 'wrack', x: 22, y: 6, w: 2 },
+    { id: 'whiteboard', x: 21, y: 1, w: 4 },
+    { id: 'bookshelf', x: 8, y: 6 },
+    { id: 'bookshelf', x: 27, y: 6 },
+    { id: 'logo', x: 9, y: 7 },
+    { id: 'boxes', x: 16, y: 10, w: 2 },
+    { id: 'boxes', x: 1, y: 14, w: 2 },
+    { id: 'printer', x: 8, y: 14 },
+    { id: 'coffee', x: 12, y: 14, w: 3 },
+    { id: 'cooler', x: 17, y: 14 },
+    { id: 'umbrella', x: 28, y: 14 },
+    { id: 'stairs', x: 28, y: 10, h: 2 },
+    { id: 'street', x: 24, y: 15, w: 2 },
+  ],
+  npcs: [],
+  cams: [],
+};
+const WHROOF = {
+  name: 'ハルシオン 旧本社 屋上',
+  label: '屋上',
+  style: 'whroof',
+  rows: [
+    '##############################',
+    '#...........................Y#',
+    '#............................#',
+    '#..QQ......................P.#',
+    '#..QQ........................#',
+    '#............................#',
+    '#............................#',
+    '#............................#',
+    '#............===.............#',
+    '#............................#',
+    '#............................#',
+    '#............................#',
+    '#..P....................QQ...#',
+    '#.......................QQ...#',
+    '#............................#',
+    '##############################',
+    '##############################',
+  ],
+  arrive: { stairs: { x: 28, y: 2, dir: 'down' } },
+  objects: [
+    { id: 'stairsDown', x: 28, y: 1 },
+    { id: 'bench', x: 13, y: 8, w: 3 },
+    { id: 'boxes', x: 3, y: 3, w: 2, h: 2 },
+    { id: 'boxes', x: 24, y: 12, w: 2, h: 2 },
+  ],
+  npcs: [],
+  cams: [],
+};
+export const FLOORS1 = {
+  wh: {
+    ...WH,
+    npcs: [
+      { id: 'okafor', x: 12, y: 4, dir: 'right', look: 'okafor' },
+      { id: 'gideon', x: 26, y: 4, dir: 'up', look: 'gideon' },
+      { id: 'ramirez', x: 22, y: 12, dir: 'down', look: 'ramirez' },
+      { id: 'acct', x: 9, y: 11, dir: 'up', look: 'acct' },
+      { id: 'emp1', x: 3, y: 11, dir: 'up', look: 'res1' },
+      { id: 'emp2', x: 6, y: 13, dir: 'up', look: 'res2' },
+    ],
+  },
+  whroof: WHROOF,
+};
+
+// 第2章（2025年7月の夜、北京）：天衡の北京本社。
+// 上は左から陳の執務室・エレベーターの前・李明の執務室、下は左から周蘭のチームの部屋・計算機室・王浩の作業場
+export const FLOORS2 = {
+  bj: {
+    name: '天衡 北京本社',
+    label: '北京本社',
+    style: 'bj',
+    rows: [
+      '##############################',
+      '#WWWWWWWW#####EE#####WWWWWWWW#',
+      '#........#..........#........#',
+      '#.DD..T..#..........#..GGGG..#',
+      '#..C.....#..........#........#',
+      '#........#..........#........#',
+      '#L......P#P........P#L......P#',
+      '####..####..........####..####',
+      '#............................#',
+      '#............................#',
+      '####..########..#######..#####',
+      '#........#..........#........#',
+      '#.DD.DD..#.SS.SS.SS.#..DD....#',
+      '#........#..........#........#',
+      '#.DD.DD.P#.SS.SS.SS.#..B...L.#',
+      '##############################',
+      '##############################',
+    ],
+    arrive: { start: { x: 5, y: 5, dir: 'down' } },
+    objects: [
+      { id: 'elevator', x: 14, y: 1, w: 2 },
+      { id: 'cdesk', x: 2, y: 3, w: 2 },
+      { id: 'xterm', x: 6, y: 3 },
+      { id: 'ldesk', x: 23, y: 3, w: 4 },
+      { id: 'shelf', x: 1, y: 6 },
+      { id: 'shelf', x: 21, y: 6 },
+      { id: 'zdesk', x: 2, y: 12, w: 2 },
+      { id: 'zdesk', x: 5, y: 12, w: 2 },
+      { id: 'servers', x: 11, y: 12, w: 2 },
+      { id: 'servers', x: 14, y: 12, w: 2 },
+      { id: 'servers', x: 17, y: 12, w: 2 },
+      { id: 'servers', x: 11, y: 14, w: 2 },
+      { id: 'servers', x: 14, y: 14, w: 2 },
+      { id: 'servers', x: 17, y: 14, w: 2 },
+      { id: 'wbench', x: 23, y: 14 },
+      { id: 'shelf', x: 27, y: 14 },
+    ],
+    npcs: [
+      { id: 'liming', x: 24, y: 4, dir: 'down', look: 'liming' },
+      { id: 'aide', x: 21, y: 8, dir: 'down', look: 'aide' },
+      { id: 'zhoulan', x: 4, y: 13, dir: 'down', look: 'zhoulan' },
+      { id: 'zteam', x: 7, y: 11, dir: 'down', look: 'cnres1' },
+      { id: 'tech', x: 13, y: 13, dir: 'up', look: 'cnres2' },
+      { id: 'wanghao', x: 24, y: 13, dir: 'up', look: 'wanghao' },
+    ],
+    cams: [],
+  },
+};
+
+// 第3章（2025年10月の午後）：第10章と同じ西棟。ケインの着任の日
+export const FLOORS3 = {
+  ww: {
+    ...FLOORS10.ww,
+    npcs: [
+      { id: 'voss', x: 13, y: 5, dir: 'up', look: 'voss' },
+      { id: 'cos', x: 23, y: 5, dir: 'down', look: 'cos' },
+      { id: 'officer', x: 6, y: 8, dir: 'right', look: 'officer' },
+      { id: 'commerce', x: 19, y: 9, dir: 'left', look: 'commerce' },
+      { id: 'mercer', x: 5, y: 13, dir: 'up', look: 'mercer' },
+      { id: 'press1', x: 12, y: 13, dir: 'down', look: 'res1' },
+      { id: 'press2', x: 16, y: 13, dir: 'down', look: 'res2' },
+    ],
+  },
+};
+
+// 第4章（2025年12月の午後）：倉庫の旧本社と、メリディアンの発表会場
+// hall：上が壇と大きな画面、中ほどが客席、下の両端が展示の机、下の出口（XX）から車で倉庫へ戻る
+const HALL = {
+  name: 'メリディアン 発表会場',
+  label: '発表会場',
+  style: 'hall',
+  rows: [
+    '##############################',
+    '#######VVVVVVVVVVVVVVVV#######',
+    '#......OOOOOOOOOOOOOOOO......#',
+    '#......OOOOOOOOOOOOOOOO......#',
+    '#............................#',
+    '#............................#',
+    '#..CCCCCC..CCCCCCCC..CCCCCC..#',
+    '#............................#',
+    '#..CCCCCC..CCCCCCCC..CCCCCC..#',
+    '#............................#',
+    '#..CCCCCC..CCCCCCCC..CCCCCC..#',
+    '#............................#',
+    '#.BB......................BB.#',
+    '#............................#',
+    '#P..........................P#',
+    '##############XX##############',
+    '##############################',
+  ],
+  arrive: { door: { x: 14, y: 14, dir: 'up' } },
+  objects: [
+    { id: 'screen', x: 7, y: 1, w: 16 },
+    { id: 'stage', x: 7, y: 2, w: 16, h: 2 },
+    { id: 'booth', x: 2, y: 12, w: 2 },
+    { id: 'booth', x: 26, y: 12, w: 2 },
+    { id: 'hallExit', x: 14, y: 15, w: 2 },
+  ],
+  npcs: [
+    { id: 'mercer', x: 24, y: 3, dir: 'left', look: 'mercer' },
+    { id: 'okaforMd', x: 3, y: 13, dir: 'up', look: 'okafor', when: S => S.okaforAt === 'md' },
+    { id: 'press1', x: 10, y: 7, dir: 'up', look: 'res1' },
+    { id: 'press2', x: 20, y: 9, dir: 'up', look: 'res2' },
+    { id: 'mdstaff', x: 27, y: 13, dir: 'up', look: 'mdsafety' },
+  ],
+  cams: [],
+};
+export const FLOORS4 = {
+  wh: {
+    ...WH,
+    npcs: [
+      { id: 'okafor', x: 12, y: 4, dir: 'right', look: 'okafor', when: S => S.okaforAt === 'halcyon' },
+      { id: 'gideon', x: 26, y: 4, dir: 'up', look: 'gideon' },
+      { id: 'ramirez', x: 22, y: 12, dir: 'down', look: 'ramirez' },
+      { id: 'emp1', x: 3, y: 11, dir: 'up', look: 'res1' },
+      { id: 'emp2', x: 6, y: 13, dir: 'up', look: 'res2' },
+      { id: 'emp1', x: 15, y: 13, dir: 'left', look: 'noah' },
+      { id: 'emp2', x: 18, y: 11, dir: 'down', look: 'sysadmin' },
+    ],
+  },
+  whroof: WHROOF,
+  hall: HALL,
 };
