@@ -9,7 +9,7 @@ export const hostile = c => c.truth === 'deceptive' && !!c.v5Inherit && c.audit2
 // 最初に超知能を手にした者
 export function firstASI(c) {
   if (c.betrayal || (c.gapTH != null && c.gapTH <= 0)) return 'tianheng';
-  if (c.gapMD != null && c.gapMD <= 0 && c.integrate16 !== 'full') return 'meridian';
+  if (c.gapMD != null && c.gapMD <= -1 && c.integrate16 !== 'full') return 'meridian';   // メリディアンが1か月以上先
   return 'us';
 }
 // いちばん深く任せた領域（深さ3の領域。複数あれば第8章の領域を優先。製造はアメリカと中国の深いほう）
@@ -32,14 +32,14 @@ export function overHanded(c) {
 // 権力を握った者（いちばん後の章で決まったもの）
 export function powerHolder(c) {
   if (c.rule27 === 'tune') return 'gov';
-  if (c.stopHolder === 'pres') return 'gov';
+  if (c.stopHolder === 'pres' && c.powerHolder !== 'committee') return 'gov';   // 委員会が率いる国家計画では、大統領の権限も委員会の下にある
   if (c.stopHolder === 'corp') return 'voss';
   if (c.use23 === 'inside' && c.dist19 === 'fund') return 'voss';
   return c.powerHolder || 'gov';
 }
 
 // ケインが2036年（2040年）の大統領選に勝つか（第27章で出馬したとき。2033年の選挙では敗れている）
-export const kaneWins = c => !!c.kaneRun && (c.kanePC || 0) + Math.max(0, c.public || 0) >= 9;
+export const kaneWins = c => !!c.kaneRun && (c.kanePC || 0) + Math.max(0, c.public || 0) >= 7;
 
 /* ----- 世界の結末（19通り） ----- */
 export const WORLD = {
@@ -81,7 +81,7 @@ export function worldEnding(c) {
     const h = powerHolder(c);
     return pick({ committee: 'committee', gov: 'nation', voss: 'ceo' }[h] || 'nation', { committee: '力が、監督の委員会に集まった', gov: '力が、政府に集まった', voss: '力が、ひとりのCEOに集まった' }[h] || '力が、政府に集まった');
   }
-  if (c.geneva === 'agreed' && c.truth === 'honest' && c.xTruth !== 'deceptive') return pick('stars', '米中が確かめ合い、ヴェスパーも玄鳥も味方だった');
+  if (c.geneva === 'agreed' && c.truth === 'honest' && (c.xTruth !== 'deceptive' || c.audit29 === 'intime')) return pick('stars', c.xTruth === 'deceptive' ? '米中が確かめ合い、ヴェスパーは味方で、玄鳥は間に合ううちに止められた' : '米中が確かめ合い、ヴェスパーも玄鳥も味方だった');
   return pick({ bio: 'compressed', mfg: 'abundance', infra: 'alliance' }[c.domain] || 'compressed', `第8章で選んだ${DOMAIN_NAME[c.domain] || '生命科学'}から、世界が豊かになった`);
 }
 
@@ -99,7 +99,7 @@ export function fates(c, w = worldEnding(c)) {
         : c.vossState === 'absorbed' || w.id === 'nation' ? 'absorbed' : 'hero';
   const chen = c.chenState === 'purged' ? 'purged'
     : c.chenState === 'exiled' ? 'exiled'
-      : c.geneva === 'agreed' && ['handover', 'stars', 'stop'].includes(w.id) ? 'peace' : 'center';
+      : c.geneva === 'agreed' && ['balance', 'prosper'].includes(w.kind) ? 'peace' : 'center';   // 合意があり、世界が穏やかに落ち着いたとき
   const kane = c.kaneManip && w.id !== 'nation' ? 'trial'
     : c.kaneOut ? 'dismissed'
       : c.kaneRun ? 'run' : 'face';

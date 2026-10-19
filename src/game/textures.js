@@ -519,6 +519,7 @@ export const LOOKS = {
   aide: { h: '#14100c', s: '#dcb08a', e: '#120c08', t: '#22293a', a: '#dfe3ea', b: '#22293a', f: '#0e0f12', style: 'short' },
   cnres1: { h: '#1a1410', s: '#e3bb98', e: '#120c08', t: '#5a6170', a: '#dfe3ea', b: '#2b3140', f: '#0e0f12', style: 'long' },
   cnres2: { h: '#1a1410', s: '#d6a985', e: '#120c08', t: '#6b4f3a', a: '#dfe3ea', b: '#2b3140', f: '#0e0f12', style: 'short' },
+  daughter: { h: '#16100c', s: '#ecc6a6', e: '#120c08', t: '#b23a3a', a: '#f2efe8', b: '#2b3140', f: '#0e0f12', style: 'long' },   // 陳の娘（第30章。母と同じ赤を一点）
   price: { h: '#d8d4cc', s: '#ecc9ad', e: '#1a1410', t: '#6b3a4a', a: '#dfe3ea', b: '#2b2f38', f: '#0e0f12', style: 'long' },
   cos: { h: '#6b5a48', s: '#e8c3a6', e: '#1a1410', t: '#2b3140', a: '#c9cfd8', b: '#2b3140', f: '#0e0f12', style: 'short' },
   mercado: { h: '#8a8a8a', s: '#c58c63', e: '#1a1410', t: '#2a3a2a', a: '#c9b458', b: '#2a3a2a', f: '#0e0f12', style: 'short' },

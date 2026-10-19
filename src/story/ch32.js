@@ -8,6 +8,7 @@ import { record } from './state.js';
 import { worldEnding, fates, WORLD } from './finale.js';
 import { QUESTIONS } from './ch11.js';
 import { TRUTH } from './ch14.js';
+import { closeness } from './personal.js';
 
 /* ================= flowchart model ================= */
 export const ROWS = {
@@ -218,6 +219,15 @@ export function carryOut(S) {
   return { ...(S.carryIn || {}), from: 'ch32', world: { id: S.world.id, name: S.world.name, year: S.world.year } };
 }
 export function carrySummary(S) { return [`${S.world.year}年　${S.world.name}`]; }
+
+/* ================= 3人の個人的な糸（結末の画面で一行ずつ） ================= */
+const BONDS = {
+  kane: { close: '母のそばに、できるだけいた', some: '母には、ときどき会いに行った', far: '母に会いに行けたのは、数えるほどだった' },
+  chen: { close: '娘とは、最後まで近くにいた', some: '娘とは、ときどき話した', far: '娘とは、遠いままだった' },
+  voss: { close: '妹のクレアとは、最後まで近くにいた', some: '妹のクレアとは、ときどき話した', far: '妹のクレアとは、遠いままだった' },
+};
+const TIE_KEY = { kane: 'kaneTie', chen: 'chenTie', voss: 'vossTie' };
+export const bond = (c, who) => BONDS[who][closeness(c[TIE_KEY[who]] || 0)];
 
 /* ================= 結末の画面で明かす、本当のこと ================= */
 const AUDIT28 = {

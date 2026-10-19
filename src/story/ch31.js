@@ -5,6 +5,7 @@
 import { N, T, AI, NEWS, BIG, SYS, ERA } from './common.js';
 import { record } from './state.js';
 import { worldEnding, fates, FATES, kaneWins } from './finale.js';
+import { tieOf, closeness } from './personal.js';
 
 const NAME = { kane: 'ケイン', chen: '陳', voss: 'ヴォス' };
 const ORDER3 = ['kane', 'chen', 'voss'];
@@ -54,6 +55,42 @@ function worldLine(S) {
 }
 const yearOf = S => (S.world.kind === 'clash' ? S.world.year + 3 : S.world.year);   // 戦争の世界は、戦争が落ち着いたころ
 
+/* ----- 個人的な糸（personal.js）：結末の場面の最後に、その人のことを一、二行 ----- */
+const near = (S, k) => closeness(tieOf(S, k));
+// ケインの母。結末の年が2038年以降なら、母は2037年の冬に亡くなっている
+function kaneMom(S) {
+  if (yearOf(S) >= 2038) {
+    const handed = tieOf(S, 'momHanded', null);
+    return [handed === true ? N('母は、2037年の冬に亡くなった。最後の何か月か、母のことを決めていたのは、見守りのAIだった。苦しまなかった、と記録には書いてあった。')
+      : handed === false ? N('母は、2037年の冬に亡くなった。最後の何か月か、夜中の電話は何度も鳴った。ケインは、そのたびに起きて、決めた。')
+        : N('母は、2037年の冬に亡くなった。')];
+  }
+  return [near(S, 'kaneTie') === 'close' ? N('母は、まだ生きている。もうケインを娘とは呼ばない。それでも、ケインが来る日曜日を覚えている。') : N('母の施設には、もう何か月も行けていない。')];
+}
+// 陳の娘
+const DAUGHTER = {
+  purged: S => [near(S, 'chenTie') === 'close' ? N('月に一度、娘からの手紙が届く。黒く塗られた行のあいだに、「元気です」とだけ読める。') : N('娘からの手紙は、届かない。書いていないのか、届けられていないのかは、分からない。')],
+  exiled: S => [near(S, 'chenTie') === 'close' ? N('娘は、ジュネーブの大学を出て、国際機関で働いている。週末には、この部屋に来る。') : N('娘は、2年でジュネーブを離れ、北京の祖母のもとへ戻った。')],
+  peace: S => [
+    near(S, 'chenTie') === 'close' ? N('客席の真ん中で、娘が小さく手を振っていた。') : N('娘は、北京の画面で、この式典を見ているはずだった。'),
+    tieOf(S, 'kaneChen') && (S.fate.kane === 'face' || S.fate.kane === 'run') && N('式典のあと、ケインが言った。「ジュネーブの夜に写真で見た子ね。目のあたりが、そっくり」'),
+  ],
+  center: S => [near(S, 'chenTie') === 'close'
+    ? (tieOf(S, 'daughterPath') === 'safety' ? N('娘は、今も玄鳥を確かめるチームにいる。指導部が玄鳥の案を承認するたびに、娘のチームの報告書が一枚、添えられる。') : N('週末には、娘が食事に来る。仕事の話は、しない約束だ。'))
+    : N('娘とは、もう何か月も話していない。')],
+};
+// ヴォスの妹クレア
+const CLAIRE = {
+  fired: S => [{ close: N('週末には、クレアがオハイオから来る。二人で海を見ながら、母さんのパイを焼く。'), some: N('クレアとは、ときどき電話で話す。図書館の子どもたちの話を、ヴォスは黙って聞く。'), far: N('クレアとは、年に一度、母の命日に短い電話をするだけだった。') }[near(S, 'vossTie')]],
+  dies: S => (near(S, 'vossTie') === 'far'
+    ? [N('クレアへのメッセージを、ヴォスは書きかけて、送らなかった。')]
+    : [N('最後に、ヴォスはクレアにメッセージを送った。「母さんのパイ、まだ焼けるか」'), N('返事は、すぐに来た。「焼けるよ。兄さんの分も」')]),
+  ruler: S => [near(S, 'vossTie') === 'far' ? N('クレアからの連絡は、もう何年も来ていない。') : N('クレアだけは、今もヴォスを「兄さん」と呼ぶ。毎週、図書館の子どもたちの話を送ってくる。')],
+  absorbed: S => [near(S, 'vossTie') !== 'far' && N('発表の前の晩、クレアから電話があった。「テレビで見るよ。兄さんの言葉で話してね」')],
+  hero: S => [near(S, 'vossTie') === 'close' ? N('講堂のいちばん後ろの席に、クレアがいた。') : near(S, 'vossTie') === 'far' ? N('講堂に、クレアの姿はなかった。') : null, N(`倉庫の旧本社で、最初の約束をした日から、${yearOf(S) - 2025}年がたっていた。`)],
+};
+const PERSONAL = { kane: () => kaneMom, chen: id => DAUGHTER[id], voss: id => CLAIRE[id] };
+
 /* ================= scenes ================= */
 export const SC = {};
 
@@ -102,7 +139,12 @@ function fate(who, id, def) {
     place: def.place,
     dateline: S => `${def.year ? def.year(S) : yearOf(S)}年　${def.place}`,
     mode: 'cinema',
-    lines: S => def.after(S, S.words[who]),
+    // 最後の大きな一行の前に、その人の個人的な糸を差しこむ
+    lines: S => {
+      const a = def.after(S, S.words[who]);
+      const p = (PERSONAL[who](id) || (() => []))(S).filter(Boolean);
+      return [...a.slice(0, -1), ...p, a[a.length - 1]];
+    },
     next: NEXT[who],
   };
 }

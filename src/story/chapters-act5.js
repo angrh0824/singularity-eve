@@ -52,16 +52,19 @@ export const ACT5 = {
       wanghao: { key: 'cwang', cost: 45, scene: 'c_wang', who: 'cwang' },
       liming: { key: 'cli', cost: 45, scene: 'c_li', who: 'cli' },
       xuanniao: { key: 'cxn', cost: 40, scene: 'c_xn', who: 'cxn' },
+      daughter: { key: 'cdau', cost: 30, scene: 'c_dau', who: 'cdau' },
       okafor: { key: 'voka', cost: 45, scene: 'v_oka', who: 'voka' },
       noah: { key: 'voka', cost: 45, scene: 'v_oka', who: 'voka' },
       gideon: { key: 'vgid', cost: 45, scene: 'v_gid', who: 'vgid' },
       terminal: { key: 'vves', cost: 40, scene: 'v_ves', who: 'vves' },
     },
-    labels: { ...LABELS, kdesk: '大統領令の下書き（いま決める）', cdesk: '机（いま決める）', monitors: '設計の権限の画面（いま決める）', eeob: '向かいのビルへ', sitroom: '危機管理室への階段', rtable: '机を見る', cosdesk: '机を見る', btable: '机を見る', bscreen: '画面を見る', ndesk: '机を見る', shelf: '棚を見る', stairs: '屋上への階段', xuanniao: '玄鳥と話す', ldesk: '机を見る', zbench: '実験台を見る', canteen: '配膳台', servers: 'サーバーを見る', terminal: 'ヴェスパーと話す', president: '大統領と話す' },
+    labels: { ...LABELS, kdesk: '大統領令の下書き（いま決める）', cdesk: '机（いま決める）', monitors: '設計の権限の画面（いま決める）', eeob: '向かいのビルへ', sitroom: '危機管理室への階段', rtable: '机を見る', cosdesk: '机を見る', btable: '机を見る', bscreen: '画面を見る', ndesk: '机を見る', shelf: '棚を見る', stairs: '屋上への階段', xuanniao: '玄鳥と話す', ldesk: '机を見る', zbench: '実験台を見る', canteen: '配膳台', servers: 'サーバーを見る', terminal: 'ヴェスパーと話す', president: '大統領と話す', daughter: '娘と話す' },
     deadline: ch30.END,
     route(S) {
       if (S.pend) { S.clock += S.pend; S.pend = 0; }
       if (S.clock >= ch30.END) return 'w_deadline';
+      // ヴォスの場面で、最初の会話のあとに一度だけ、妹のクレアから電話が来る
+      if (S.seg === 'voss' && !S.f.claireRang && S.clock > ch30.START && S.clock + 10 <= ch30.END) return 'v_claire';
       return null;
     },
     time: {

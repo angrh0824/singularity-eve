@@ -22,7 +22,7 @@ export const ROWS = {
   c24_worker: { t: '現場で働く人間',   g: 'day' },
   c24_team:   { t: '安全性チーム',     g: 'day' },
   c24_ves:    { t: 'ヴェスパー',       g: 'day' },
-  c24_depth:  { t: '任せる深さ',       g: 'deal' },
+  c24_depth:  { t: '現場に残す人間',   g: 'deal' },
   c24_stop:   { t: '止める仕組み',     g: 'deal' },
   c24_end:    { t: '結末',             g: 'end' },
 };
@@ -31,7 +31,7 @@ export const NODES = {
   c24_worker_seen: ['c24_worker', '話を聞いた'],
   c24_team_seen: ['c24_team', '話を聞いた'],
   c24_vmore: ['c24_ves', 'もっと任せたら'], c24_vstop: ['c24_ves', '止められるか'],
-  c24_d1: ['c24_depth', '深さ1'], c24_d2: ['c24_depth', '深さ2'], c24_d3: ['c24_depth', '深さ3'], c24_dlate: ['c24_depth', '沈黙'],
+  c24_d1: ['c24_depth', '承認の係を残す'], c24_d2: ['c24_depth', '確かめる係だけ残す'], c24_d3: ['c24_depth', '全員を外す'], c24_dlate: ['c24_depth', '沈黙'],
   c24_keep: ['c24_stop', '残す'], c24_drop: ['c24_stop', '残さない'],
   e24_1: ['c24_end', '人間が承認する'], e24_2: ['c24_end', 'AIが動かす'], e24_3: ['c24_end', 'すべてを任せる'],
 };
@@ -165,32 +165,51 @@ SC.w_mdesk = {
   ],
   next: 'hub',
 };
+// 任せる深さは、数字ではなく「この現場に、どの人間を残すか」で決まる。
+// 承認の係を残せば深さ1。承認の係を外し、確かめる係を残せば深さ2。両方外せば深さ3
+const setDepth = (S, d) => { S.depth = d; S.deleg = { ...S.deleg, [S.domain]: d }; adj('public', d - 1); };
 SC.dl0 = {
   place: S => `${site(S).place}　所長室`,
   mode: 'cinema',
   enter: S => { S.clock = Math.max(S.clock + S.pend, DECIDE); S.pend = 0; },
   lines: S => [
-    N('契約書の「運用の深さ」の欄が、空いていた。'),
-    T(site(S).head, 'ヴォスさん。どこまで任せますか。'),
+    N('契約書の最後のページに、この現場に残る人間の名前が並んでいた。'),
+    N('AIの提案をひとつずつ承認する係が、12人。AIのしたことをあとから確かめる係が、4人。'),
+    T(site(S).head, 'ヴォスさん。まず、承認の係です。残しますか。全員外せば、仕事は3倍速く進みます。'),
   ],
   timer: 20,
-  choices: S => [1, 2, 3].map(d => ({
-    id: `c24_d${d}`, label: `深さ${d}：${DEPTH_NAME[d]}`, sub: d === 3 ? '恩恵は最大' : d === 1 ? '恩恵は控えめ' : null,
-    fx: S => { S.depth = d; S.deleg = { ...S.deleg, [S.domain]: d }; adj('public', d - 1); },
-  })).concat([{ id: 'c24_dlate', timeout: true, say: '……', fx: S => { S.depth = 3; S.f.silent = true; S.deleg = { ...S.deleg, [S.domain]: 3 }; adj('public', 2); } }]),
+  choices: S => [
+    { id: 'c24_d1', label: '承認の係を、12人とも残す', sub: `深さ1：${DEPTH_NAME[1]}`, fx: S => setDepth(S, 1) },
+    { id: 'c24_dx', label: '承認の係は、外す', sub: '次は、確かめる係', next: 'dl0b' },
+  ].concat([{ id: 'c24_dlate', timeout: true, say: '……', fx: S => { S.f.silent = true; setDepth(S, 3); } }]),
+  next: 'dl1',
+};
+SC.dl0b = {
+  place: S => `${site(S).place}　所長室`,
+  mode: 'cinema',
+  lines: S => [
+    N('12人の名前に、一本ずつ線が引かれた。'),
+    T(site(S).head, '確かめる係の4人は、どうしますか。'),
+  ],
+  timer: 15,
+  choices: S => [
+    { id: 'c24_d2', label: '確かめる係の4人は残す', sub: `深さ2：${DEPTH_NAME[2]}`, fx: S => setDepth(S, 2) },
+    { id: 'c24_d3', label: '4人も外す。すべてAIに任せる', sub: `深さ3：${DEPTH_NAME[3]}　恩恵は最大`, fx: S => setDepth(S, 3) },
+    { id: 'c24_dlate', timeout: true, say: '……', fx: S => { S.f.silent = true; setDepth(S, 3); } },
+  ],
   next: 'dl1',
 };
 SC.dl1 = {
   place: S => `${site(S).place}　所長室`,
   mode: 'cinema',
   lines: S => [
-    S.f.silent && N(`ヴォスが黙っているあいだに、${site(S).head}は「深さ3」と書きこんだ。`),
-    N('次の欄は、「人間が止める仕組み」だった。'),
+    S.f.silent && N(`ヴォスが黙っているあいだに、${site(S).head}は、残りの名前にすべて線を引いた。`),
+    N('最後の欄は、「止め方を知っている人間」だった。AIが手を出せない鍵を、誰かひとりに預けるかどうか。'),
     S.f.heardWorker && N('止め方を知っている人間は、もう何人も残っていない。現場で聞いた言葉が、頭に残っていた。'),
   ],
   choices: S => [
-    { id: 'c24_keep', label: S.stopFirst ? '5年前に作った止める仕組みを、そのまま残す' : '止める仕組みを、AIが手を出せない形で残す', sub: S.f.heardTeam ? '電線の一本、鍵のひとつでいい' : null, fx: S => { S.stopKey = { ...S.stopKey, [S.domain]: true }; } },
-    { id: 'c24_drop', label: S.stopFirst ? '止める仕組みを外す（恩恵が少し増える）' : '止める仕組みは作らない（恩恵が少し増える）', fx: S => { S.stopKey = { ...S.stopKey, [S.domain]: false }; adj('public', 1); } },
+    { id: 'c24_keep', label: S.f.heardWorker ? `${site(S).worker(S)}に、止める鍵を預ける` : '止め方を知っている人間をひとり残し、止める鍵を預ける', sub: S.stopFirst ? '5年前に作った止める仕組みを、そのまま残す' : S.f.heardTeam ? '電線の一本、鍵のひとつでいい' : null, fx: S => { S.stopKey = { ...S.stopKey, [S.domain]: true }; } },
+    { id: 'c24_drop', label: '鍵は、誰にも預けない', sub: S.stopFirst ? '5年前の止める仕組みも外す（恩恵が少し増える）' : '恩恵が少し増える', fx: S => { S.stopKey = { ...S.stopKey, [S.domain]: false }; adj('public', 1); } },
   ],
   next: 'dl2',
 };

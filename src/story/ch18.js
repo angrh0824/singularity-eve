@@ -51,7 +51,7 @@ export function fresh(carry) {
     gapTH: c.gapTH != null ? c.gapTH : 3,
     xTruth: Math.random() * 100 < xDecept ? 'deceptive' : 'honest',   // 玄鳥の本心。ここで決まり、以後は変わらない
     zhouGone: !!c.zhouGone, repAlly: !!c.repAlly, answer13: c.answer || null, signsKnown: !!c.signsKnown,
-    invited: !!(c.channel && c.signsKnown),   // ジュネーブの会談への招待が届いている
+    invited: !!(c.channel || c.signsKnown),   // ジュネーブの会談への招待が届いている（裏の窓口があるか、兆候が世界に知られている）
     usStatus: { full: 'national', over: 'watched', none: 'race' }[c.integrate16] || 'race', v5Method: c.v5Method || null, leader15: c.leader || 'both',
     aware: 0, awareLog: [], f: {}, visited: {}, path: [], last: null, echo: null,
     say: null, chenState: 'ceo', chinaSlow: false,

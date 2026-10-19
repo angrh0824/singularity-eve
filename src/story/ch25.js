@@ -31,7 +31,7 @@ export const NODES = {
   c25_wang_seen: ['c25_wang', '話を聞いた'],
   c25_zout: ['c25_zhou', '玄鳥の外に置く'], c25_zlater: ['c25_zhou', 'あとで考える'],
   c25_li_seen: ['c25_li', '党の計画を聞いた'],
-  c25_d3: ['c25_depth', 'すべて任せる'], c25_d2: ['c25_depth', '半分だけ'], c25_d1: ['c25_depth', '人間の承認を残す'], c25_dlate: ['c25_depth', '沈黙'],
+  c25_d3: ['c25_depth', '人間は見ない'], c25_d2: ['c25_depth', '100件に1件'], c25_d1: ['c25_depth', '全件を人間が見る'], c25_dlate: ['c25_depth', '沈黙'],
   c25_keep: ['c25_stop', '残す'], c25_drop: ['c25_stop', '残さない'],
   e25_3: ['c25_end', '世界の工場'], e25_2: ['c25_end', '半分の手'], e25_1: ['c25_end', '人間の判子'],
 };
@@ -162,13 +162,15 @@ SC.mt0 = {
   lines: S => [
     N('会議室の机に、党の計画の担当者たちが並んでいた。李明は、いちばん奥に座っている。'),
     S.chenWatch >= 1 && T('李明', '工場の現場で、ずいぶん慎重なことを言っていたそうだね。'),
-    T('李明', '陳CEO。工場の運用を、どこまで玄鳥に任せる。'),
+    T('李明', '陳CEO。この工場では、玄鳥の出す承認の画面を、一日に40万件、人間が押している。'),
+    T('李明', 'そのうち、人間が「却下」を押したのは、去年一年で3件だ。'),
+    T('李明', '何件に1件、人間が見ればいい？'),
   ],
   timer: 20,
   choices: S => [
-    { id: 'c25_d3', label: '工場を玄鳥につなぎ、すべて任せる', fx: S => { S.depth = 3; adj('chenLi', 2); } },
-    { id: 'c25_d2', label: '半分だけ任せる。大事な判断には、人間の承認を残す', fx: S => { S.depth = 2; } },
-    { id: 'c25_d1', label: 'いまの形を続ける。人間の承認を残す', fx: S => { S.depth = 1; adj('chenLi', -2); } },
+    { id: 'c25_d1', label: '全件。いまのまま、人間が一件ずつ見る', sub: '承認の係は2000人のまま', fx: S => { S.depth = 1; adj('chenLi', -2); } },
+    { id: 'c25_d2', label: '100件に1件。大事な判断だけは、全件を人間が見る', sub: '承認の係は200人に', fx: S => { S.depth = 2; } },
+    { id: 'c25_d3', label: '見なくていい。工場を玄鳥につなぐ', sub: '承認の係は、いなくなる', fx: S => { S.depth = 3; adj('chenLi', 2); } },
     { id: 'c25_dlate', timeout: true, say: '……', fx: S => { S.depth = 3; S.f.silent = true; } },
   ],
   next: 'mt1',
@@ -184,8 +186,8 @@ SC.mt1 = {
     N('次の議題は、工場を止める仕組みだった。'),
   ],
   choices: S => [
-    { id: 'c25_keep', label: '止める仕組みを、玄鳥の外に残す', sub: S.f.zhouAdvice ? '周蘭と約束した' : null, fx: S => { S.stopKeyCN = true; } },
-    { id: 'c25_drop', label: '止める仕組みは要らない', fx: S => { S.stopKeyCN = false; if (S.f.zhouAdvice) adj('zhou', -2); } },
+    { id: 'c25_keep', label: '配電盤の鍵をひとつ作り、玄鳥の届かない金庫に入れる', sub: S.f.zhouAdvice ? '周蘭と約束した' : null, fx: S => { S.stopKeyCN = true; } },
+    { id: 'c25_drop', label: '鍵は作らない。止める日は来ない', fx: S => { S.stopKeyCN = false; if (S.f.zhouAdvice) adj('zhou', -2); } },
   ],
   next: 'mt2',
 };

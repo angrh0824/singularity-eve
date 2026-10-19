@@ -1235,7 +1235,7 @@ export const FLOORS30 = {
       { id: 'liming', x: 24, y: 4, dir: 'down', look: 'liming' },
       { id: 'zhoulan', x: 4, y: 13, dir: 'down', look: 'zhoulan', when: S => !S.zhouGone },
       { id: 'wanghao', x: 24, y: 13, dir: 'up', look: 'wanghao', when: S => S.zhouGone },
-      { id: 'labres', x: 7, y: 11, dir: 'down', look: 'cnres1' },
+      { id: 'daughter', x: 7, y: 11, dir: 'down', look: 'daughter' },
       { id: 'diners', x: 13, y: 13, dir: 'up', look: 'cnres2' },
     ],
   },

@@ -87,6 +87,13 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
     },
 
     end() {
+      // 山場のあと、結末の画面の前に一度だけ、主人公の個人的な場面を挟む（story/personal.js）
+      const S = getState();
+      const coda = chapter().SC.coda;
+      if (coda && !S.codaDone && (!coda.when || coda.when(S))) {
+        S.codaDone = true;
+        return dialogue.start('coda');
+      }
       map.pause();
       hud.hide();
       if (!getState().tally) sfx('verdict');   // 投票のない結末でも、締めの音を鳴らす

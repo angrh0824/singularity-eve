@@ -16,6 +16,7 @@ import { ACT1 } from './chapters-act1.js';
 import { ACT3 } from './chapters-act3.js';
 import { ACT4 } from './chapters-act4.js';
 import { ACT5 } from './chapters-act5.js';
+import { installCodas } from './personal.js';
 import { FLOORS, FLOORS9, FLOORS10, FLOORS11, FLOORS12, FLOORS13, FLOORS15 } from '../game/maps.js';
 
 const SC14 = Object.assign({}, ch14.SC, WORLD);
@@ -306,6 +307,7 @@ CHAPTERS.ch13 = {
 };
 
 Object.assign(CHAPTERS, ACT1, ACT3, ACT4, ACT5);
+installCodas(CHAPTERS);   // 3人の個人的な場面を、各章の山場のあとに足す
 
 export const ORDER = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch9', 'ch10', 'ch11', 'ch12', 'ch13', 'ch14', 'ch15',
   'ch16', 'ch17', 'ch18', 'ch19', 'ch20', 'ch21', 'ch22',

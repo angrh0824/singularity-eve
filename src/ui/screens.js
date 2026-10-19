@@ -7,6 +7,7 @@ import { pickEnding, ENDINGS, TRUTH, carryOut as carryOut14 } from '../story/ch1
 import * as ch15 from '../story/ch15.js';
 import * as ch32 from '../story/ch32.js';
 import { FATES } from '../story/finale.js';
+import { withPersonal } from '../story/personal.js';
 import { fmt, found, store, save } from '../story/common.js';
 import { ambient } from '../audio/sound.js';
 
@@ -225,7 +226,7 @@ export function createScreens({ onStart }) {
     const eid = mod.pickEnding(S);
     if (!S.path.some(p => p.node === eid)) record(eid);
     const E = mod.ENDINGS[eid];
-    const carry = mod.carryOut(S);
+    const carry = withPersonal(ch.id, S, mod.carryOut(S));
     store.carry[ch.id] = carry;
     save();
     const epi = [...E.lines(S), ...mod.closing(S)].filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('');
@@ -264,7 +265,7 @@ export function createScreens({ onStart }) {
     const [eid, v] = pickEnding(S);
     if (!S.path.some(p => p.node === eid)) record(eid);
     S.endingId = eid;
-    const carry = carryOut14(S);
+    const carry = withPersonal('ch14', S, carryOut14(S));
     store.carry.ch14 = carry;
     save();
     const E = ENDINGS[eid];
@@ -331,7 +332,7 @@ export function createScreens({ onStart }) {
     const eid = ch15.pickEnding(S);
     if (!S.path.some(p => p.node === eid)) record(eid);
     const E = ch15.ENDINGS[eid];
-    const carry = ch15.carryOut(S);
+    const carry = withPersonal('ch15', S, ch15.carryOut(S));
     store.carry.ch15 = carry;
     save();
     const next = CHAPTERS.ch16;
@@ -377,7 +378,7 @@ export function createScreens({ onStart }) {
     const m = ch32.meaning(c);
     const NAMES = { kane: 'ヴィクトリア・ケイン', chen: '陳静', voss: 'ダニエル・ヴォス' };
     const said = c.said || {};
-    const fateList = ['kane', 'chen', 'voss'].map(who => `<li><b>${NAMES[who]}</b>　${esc(FATES[who][S.fate[who]])}${said[who] ? `<br><span class="truth-note">最後の言葉「${esc(said[who])}」</span>` : ''}</li>`).join('');
+    const fateList = ['kane', 'chen', 'voss'].map(who => `<li><b>${NAMES[who]}</b>　${esc(FATES[who][S.fate[who]])}<br><span class="truth-note">${esc(ch32.bond(c, who))}${said[who] ? `。最後の言葉「${esc(said[who])}」` : ''}</span></li>`).join('');
     const count = (k, pre) => Object.keys(CHAPTERS[k].NODES).filter(id => !pre || id.startsWith(pre));
     const worlds = count('ch32'), fateIds = count('ch31', 'f31_');
     const nWorld = worlds.filter(id => found.has(id)).length, nFate = fateIds.filter(id => found.has(id)).length;

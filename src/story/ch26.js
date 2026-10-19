@@ -23,7 +23,7 @@ export const NODES = {
   c26_treas_seen: ['c26_treas', '話を聞いた'],
   c26_pyes: ['c26_price', '議会にも持たせる'], c26_pno: ['c26_price', '約束しない'],
   c26_nk_seen: ['c26_nkosi', '話を聞いた'],
-  c26_d3: ['c26_depth', 'すべて移す'], c26_d2: ['c26_depth', '一部だけ'], c26_d1: ['c26_depth', '人間の運用を残す'], c26_dlate: ['c26_depth', '迷った'],
+  c26_d3: ['c26_depth', '「AI」'], c26_d2: ['c26_depth', '「人間が確かめる条件で、AI」'], c26_d1: ['c26_depth', '「人間の運用者」'], c26_dlate: ['c26_depth', '迷った'],
   c26_kpres: ['c26_key', '大統領ひとり'], c26_kboth: ['c26_key', '大統領と議会'], c26_kcorp: ['c26_key', '運営会社'], c26_knone: ['c26_key', '誰も持たない'],
   e26_3: ['c26_end', '止まらない国'], e26_2: ['c26_end', '半分の手綱'], e26_1: ['c26_end', '人間の運転'],
 };
@@ -161,12 +161,13 @@ SC.ov0 = {
   enter: S => { S.clock = Math.max(S.clock + S.pend, SIGN); S.pend = 0; },
   lines: S => [
     N('大統領の机の上に、大統領令の下書きがあった。二つの空欄が、まだ空いている。'),
-    T('大統領', 'ヴィクトリア。どこまで移す。'),
+    BIG('第1条　連邦の電力網・物流・金融の運用を、＿＿＿＿に移す。'),
+    T('大統領', 'ヴィクトリア。空欄に、何と書く。'),
   ],
   timer: 20,
   choices: S => [3, 2, 1].map(d => {
     const c = depthCost(d);
-    const label = { 3: '電力・物流・金融を、すべてAIに移す', 2: '一部だけ移す。大事な判断は人間が確かめる', 1: '人間の運用を残す。AIは提案するだけ' }[d];
+    const label = { 3: '「AI」', 2: '「人間が確かめる条件のもとで、AI」', 1: '「AIの提案を受けた、人間の運用者」' }[d];
     return S.kanePC < c
       ? { id: `c26_d${d}`, label, sub: `持ち点が足りない（${c}要る）`, disabled: true }
       : { id: `c26_d${d}`, label, time: c ? `持ち点 −${c}` : null, fx: S => { S.depth = d; S.deleg = { ...S.deleg, infra: d }; adj('kanePC', -c); } };
@@ -178,14 +179,14 @@ SC.ov1 = {
   mode: 'cinema',
   lines: S => [
     S.f.hesitated ? N('ケインが答えを探しているあいだに、大統領は財務長官のメモを見て、「すべて」と書きこんだ。') : T('大統領', '分かった。'),
-    T('大統領', 'では、止める権限は誰が持つ。'),
+    BIG('第2条　前条の運用を止める権限は、＿＿＿＿が持つ。'),
     S.f.nkosiWarn && N('「誰も持たない、という選択肢だけは、選ばないでください」。ンコシの声が、耳に残っていた。'),
   ],
   choices: S => [
-    { id: 'c26_kpres', label: '大統領ひとりが持つ', fx: S => { S.key = 'pres'; S.power += 2; } },
-    { id: 'c26_kboth', label: '大統領と議会の両方が同意したときだけ止められる', sub: S.f.toldPrice ? 'プライスとの約束どおり' : null, time: S.f.toldPrice ? null : '持ち点 −1', fx: S => { S.key = 'both'; S.power -= 1; adj('kanePC', S.f.toldPrice ? 0 : -1); } },
-    { id: 'c26_kcorp', label: 'AIの運営会社が持つ', fx: S => { S.key = 'corp'; S.power += 1; } },
-    { id: 'c26_knone', label: '誰も持たない。止めない前提で動かす', fx: S => { S.key = 'none'; } },
+    { id: 'c26_kpres', label: '「大統領」', sub: 'ひとりで止められる', fx: S => { S.key = 'pres'; S.power += 2; } },
+    { id: 'c26_kboth', label: '「大統領と議会の両方」', sub: S.f.toldPrice ? '両方が同意したときだけ止められる。プライスとの約束どおり' : '両方が同意したときだけ止められる', time: S.f.toldPrice ? null : '持ち点 −1', fx: S => { S.key = 'both'; S.power -= 1; adj('kanePC', S.f.toldPrice ? 0 : -1); } },
+    { id: 'c26_kcorp', label: '「AIの運営会社」', fx: S => { S.key = 'corp'; S.power += 1; } },
+    { id: 'c26_knone', label: '空欄に、線を引く', sub: '誰も持たない。止めない前提で動かす', fx: S => { S.key = 'none'; } },
   ],
   next: 'ov2',
 };

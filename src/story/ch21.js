@@ -43,10 +43,12 @@ export function fresh(carry) {
 }
 // 窓口を通じて同時に引くのに要る持ち点（窓口がなければ、相手に伝える手段がなく重い。大統領の呑める範囲を知っていれば、言い方を選べる）
 export const easeCost = S => (S.channel ? 2 : 4) - (S.f.presLimit ? 1 : 0);
-// 戦争になる条件（docs/act3.md）。検証の合意があれば、互いの動きが見えているぶん、一段だけ持ちこたえる
-const warLine = S => (S.geneva === 'agreed' ? 9 : 8);
+// 戦争になる条件（docs/act3.md）。検証の合意があれば、互いの動きが見えているぶん、一段だけ持ちこたえる。
+// 差が5か月以上あると、中国は引けば追いつけなくなるので、一段だけ早く戦争になる
+const warLine = S => (S.geneva === 'agreed' ? 10 : 9) - (S.gapTH >= 5 ? 1 : 0);
+const pushRisk = S => S.tension + 2 >= warLine(S);
 function checkWar(S) {
-  if (S.advice === 'push') return S.tension >= warLine(S) || S.gapTH >= 5;
+  if (S.advice === 'push') return S.tension >= warLine(S);
   if (S.advice === 'mil') return S.tension >= warLine(S) + 1;
   return false;
 }
@@ -155,6 +157,8 @@ SC.ad0 = {
   enter: S => { S.clock = Math.max(S.clock + S.pend, DECIDE); S.pend = 0; },
   lines: S => [
     N('午前3時。長い机のまわりに、大統領と将官たちが座っていた。画面の地図の上で、光の点はまだ動いている。'),
+    // 押し返したら戦争になるかを、将官の言葉で前もって伝える（知らずに戦争へ落ちないように）
+    pushRisk(S) ? T('統合参謀本部議長', '大統領。ここまで来ると、押し返せば、向こうには引く場所がありません。') : T('統合参謀本部議長', '大統領。押し返せば、向こうは引くでしょう。これまでのように。'),
     T('大統領', 'ヴィクトリア。君の考えを聞こう。'),
   ],
   timer: 20,
@@ -165,7 +169,7 @@ SC.ad0 = {
         ? { id: 'c21_ease', label: '緩める。北京と同時に引く', sub: `持ち点が足りない（${c}要る）`, disabled: true }
         : { id: 'c21_ease', label: S.channel ? '緩める。窓口を通じて、北京と同時に引く' : '緩める。こちらから先に引いて、相手に伝わることを祈る', time: `持ち点 −${c}`,
             fx: S => { S.advice = 'ease'; adj('kanePC', -c); S.tension -= 2; } },
-      { id: 'c21_push', label: '押し返す', time: '持ち点 +1', fx: S => { S.advice = 'push'; adj('kanePC', 1); S.tension += 2; } },
+      { id: 'c21_push', label: '押し返す', time: '持ち点 +1', sub: pushRisk(S) ? '戦争になるおそれがある' : null, risk: pushRisk(S), fx: S => { S.advice = 'push'; adj('kanePC', 1); S.tension += 2; } },
       { id: 'c21_mil', timeout: true, say: '……', fx: S => { S.advice = 'mil'; adj('kanePC', -1); S.tension += 1; } },
     ];
   },
@@ -272,7 +276,7 @@ export function carrySummary(S) {
 /* ================= ケインがいないとき ================= */
 export function skipped(c) {
   const t = (c.tension != null ? c.tension : 5) + 2;
-  const war = t >= (c.geneva === 'agreed' ? 9 : 8) || (c.gapTH != null ? c.gapTH : 3) >= 5;
+  const war = t >= (c.geneva === 'agreed' ? 10 : 9) - ((c.gapTH != null ? c.gapTH : 3) >= 5 ? 1 : 0);
   const carry = { ...c, from: 'ch21', advice21: 'push', war, tension: t };
   return {
     title: war ? '海峡の戦争' : '押し返した', why: 'ケインはすでに補佐官を退いているので、この章は飛ばします',
