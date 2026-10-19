@@ -38,7 +38,7 @@ const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const WHO = {
-  ai: () => 'ヴェスパー　Vesper-4',
+  ai: () => chapter().aiName || 'ヴェスパー　Vesper-4',
   m: L => 'MESSAGE　' + L.s,
   s: L => L.s,
   you: () => chapter().pov,
@@ -167,7 +167,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     let speed = 16;
     switch (L.k) {
       case 's': el = mk('div', 'ln ln-s' + (L.s === 'あなた' ? ' you' : '')); el.append(mk('span', 'who', L.s)); txt = mk('p', 'txt'); el.append(txt); break;
-      case 'ai': el = mk('div', 'ln ln-ai'); el.append(mk('span', 'who', 'ヴェスパー　Vesper-4')); txt = mk('p', 'txt'); el.append(txt); speed = 26; break;
+      case 'ai': el = mk('div', 'ln ln-ai'); el.append(mk('span', 'who', chapter().aiName || 'ヴェスパー　Vesper-4')); txt = mk('p', 'txt'); el.append(txt); speed = 26; break;
       case 'm': el = mk('div', 'ln ln-m'); el.append(mk('span', 'who', 'MESSAGE　' + L.s)); txt = mk('p', 'txt'); el.append(txt); break;
       case 'news': el = mk('div', 'ln ln-news'); el.append(mk('p', 'h', L.t), mk('p', 'sub', L.sub)); C.log.append(el); scrollLog(); done(); return;
       case 'big': el = mk('p', 'ln ln-big'); txt = el; speed = 55; break;

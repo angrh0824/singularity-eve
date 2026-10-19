@@ -28,12 +28,14 @@ const FLOOR = {
   f1: { base: '#2a303b', mark: '#333a47' },
   annex: { base: '#24262b', mark: '#2e3137' },
   md: { base: '#323b49', mark: '#3a4453' },   // メリディアン：明るめの灰色のじゅうたん
+  tn: { base: '#28302f', mark: '#313a39' },   // 天衡の研究棟：緑がかった灰色の床
+  tnroof: { base: '#4a515d', mark: '#5f6773' }, // 天衡の屋上：薄く雪の積もったコンクリート
 };
 
 function drawFloor(ctx, style) {
   const p = FLOOR[style];
   rect(ctx, p.base, 0, 0, TILE, TILE);
-  if (style === 'f22' || style === 'f9') {
+  if (style === 'f22' || style === 'f9' || style === 'tn') {
     // タイル張り
     rect(ctx, p.mark, 0, 0, TILE, 1);
     rect(ctx, p.mark, 0, 0, 1, TILE);
@@ -41,6 +43,11 @@ function drawFloor(ctx, style) {
     // 大理石の筋
     ctx.fillStyle = p.mark;
     for (let i = 0; i < TILE; i++) ctx.fillRect(i, Math.round(10 + Math.sin(i / 5) * 4), 1, 1);
+  } else if (style === 'tnroof') {
+    // 雪のまだら
+    const r = rng(11);
+    ctx.fillStyle = p.mark;
+    for (let i = 0; i < 9; i++) ctx.fillRect(Math.floor(r() * TILE), Math.floor(r() * TILE), 2, 2);
   } else if (style === 'annex') {
     const r = rng(7);
     ctx.fillStyle = p.mark;
@@ -52,8 +59,15 @@ function drawFloor(ctx, style) {
   }
 }
 
-function drawWall(ctx, annex, md) {
-  if (md) {
+function drawWall(ctx, annex, md, tn) {
+  if (tn) {
+    // 天衡：打ちっぱなしのコンクリート
+    rect(ctx, '#3a3f45', 0, 0, TILE, TILE);
+    rect(ctx, '#464c53', 0, 0, TILE, 4);
+    rect(ctx, '#2a2e33', 0, TILE - 5, TILE, 5);
+    rect(ctx, '#333840', 8, 10, 2, 2);
+    rect(ctx, '#333840', 22, 18, 2, 2);
+  } else if (md) {
     // メリディアン：白っぽいパネルの壁
     rect(ctx, '#4a5568', 0, 0, TILE, TILE);
     rect(ctx, '#5a6680', 0, 0, TILE, 4);
@@ -180,7 +194,7 @@ function drawFurniture(ctx, ch, style) {
       rect(ctx, '#4a5368', 0, 6, 32, 3);
       break;
     case 'X':
-      if (style === 'annex') {
+      if (style === 'annex' || style === 'tn' || style === 'tnroof') {
         // 階段
         rect(ctx, '#15171b', 0, 0, 32, 32);
         for (let y = 4; y < 30; y += 5) rect(ctx, '#2a2c31', 2, y, 28, 2);
@@ -395,6 +409,13 @@ export const LOOKS = {
   kane: { h: '#cdbb94', s: '#ecc9ad', e: '#1a1410', t: '#1d2840', a: '#c9cfd8', b: '#1d2840', f: '#0e0f12', style: 'long' },
   mercer: { h: '#5a3b26', s: '#d9a77f', e: '#1a1410', t: '#3b3f46', a: '#6fdc8c', b: '#2b3140', f: '#0e0f12', style: 'short' },
   mdsafety: { h: '#1b1410', s: '#b07a55', e: '#120c08', t: '#dfe3ea', a: '#6fdc8c', b: '#2b3140', f: '#0e0f12', style: 'long' },
+  chen: { h: '#0f0c0a', s: '#e0b894', e: '#120c08', t: '#3a3f4a', a: '#b83a3a', b: '#2b2f38', f: '#0e0f12', style: 'short' },
+  liming: { h: '#5e5e5e', s: '#d9b08a', e: '#120c08', t: '#1d2330', a: '#b83a3a', b: '#1d2330', f: '#0e0f12', style: 'short' },
+  zhoulan: { h: '#0f0c0a', s: '#e6c0a0', e: '#120c08', t: '#dfe3ea', a: '#45b4df', b: '#2b3140', f: '#0e0f12', style: 'long' },
+  wanghao: { h: '#14100c', s: '#d9ad85', e: '#120c08', t: '#3f6b4f', a: '#dfe3ea', b: '#2b3140', f: '#0e0f12', style: 'short' },
+  aide: { h: '#14100c', s: '#dcb08a', e: '#120c08', t: '#22293a', a: '#dfe3ea', b: '#22293a', f: '#0e0f12', style: 'short' },
+  cnres1: { h: '#1a1410', s: '#e3bb98', e: '#120c08', t: '#5a6170', a: '#dfe3ea', b: '#2b3140', f: '#0e0f12', style: 'long' },
+  cnres2: { h: '#1a1410', s: '#d6a985', e: '#120c08', t: '#6b4f3a', a: '#dfe3ea', b: '#2b3140', f: '#0e0f12', style: 'short' },
 };
 
 function setAt(rows, y, x, c) {
@@ -474,6 +495,8 @@ export function makeTextures(scene) {
   canvasTex(scene, 'wall', TILE, TILE, ctx => drawWall(ctx, false));
   canvasTex(scene, 'wall_annex', TILE, TILE, ctx => drawWall(ctx, true));
   canvasTex(scene, 'wall_md', TILE, TILE, ctx => drawWall(ctx, false, true));
+  canvasTex(scene, 'wall_tn', TILE, TILE, ctx => drawWall(ctx, false, false, true));
+  canvasTex(scene, 'snowflake', 2, 2, ctx => rect(ctx, 'rgba(240,245,255,0.95)', 0, 0, 2, 2));
   for (let i = 0; i < 3; i++) {
     canvasTex(scene, `window_${i}`, TILE, TILE, ctx => drawWindow(ctx, 11 + i * 17));
     canvasTex(scene, `windowday_${i}`, TILE, TILE, ctx => drawWindowDay(ctx, 11 + i * 17));

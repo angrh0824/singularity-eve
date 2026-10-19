@@ -3,12 +3,13 @@
 // マップや画面は registry.js の chapter() から今の章の設定を引く。
 import { NIGHT0, DEADLINE, VOTE, dur } from './common.js';
 import { setChapter } from './registry.js';
+import * as ch09 from './ch09.js';
 import * as ch11 from './ch11.js';
 import * as ch12 from './ch12.js';
 import * as ch14 from './ch14.js';
 import * as ch15 from './ch15.js';
 import { WORLD } from './ch14-world.js';
-import { FLOORS, FLOORS11, FLOORS12, FLOORS15 } from '../game/maps.js';
+import { FLOORS, FLOORS9, FLOORS11, FLOORS12, FLOORS15 } from '../game/maps.js';
 
 const SC14 = Object.assign({}, ch14.SC, WORLD);
 
@@ -38,12 +39,51 @@ const LABELS = {
 };
 
 export const CHAPTERS = {
+  ch9: {
+    id: 'ch9', no: 9, title: '盗まれた頭脳', pov: '陳', look: 'chen', aiName: '玄鳥　シュアンニアオ',
+    date: '2027年2月20日 20:30　中国・天衡の開発区',
+    premise: '党の別の部署が、ハルシオンの古いAIの頭脳を手に入れた。陳はそれを事後に知らされる。今夜11時までに、その頭脳を自社のAI〈玄鳥〉にどう使うかを決めなければならない。',
+    SC: ch09.SC, ROWS: ch09.ROWS, NODES: ch09.NODES, groups: ch09.GROUPS,
+    fresh: () => ch09.fresh(),
+    resultLabel: c => ({ merge: 'すぐに混ぜた', audit: '先に検査した', refuse: '使わないと進言した' }[c.use]),
+    start: skip => (skip ? 'd_intro' : 'd_pro'),
+    startFloor: 'tn', startArrive: 'start',
+    floors: FLOORS9,
+    main: {
+      zhoulan: { key: 'zhoulan', cost: 45, scene: 'zl1', who: 'zhoulan' },
+      wanghao: { key: 'wanghao', cost: 30, scene: 'wh1', who: 'wanghao' },
+      xuanniao: { key: 'xuanniao', cost: 30, scene: 'xn1', who: 'xuanniao' },
+      aide: { key: 'aide', cost: 15, scene: 'aide1', who: 'aide' },
+      diners: { key: 'canteen', cost: 15, scene: 'cf1', who: 'canteen' },
+      bench: { key: 'home', cost: 15, scene: 'home1', who: 'home' },
+    },
+    labels: { ...LABELS, stairs: '屋上への階段', stairsDown: '階段を下りる', xuanniao: '玄鳥と話す', bench: '娘に電話する', cdesk: '机を見る', ldesk: '机を見る', shelf: '棚を見る', zbench: '実験台を見る', canteen: '配膳台', servers: 'サーバーを見る', liming: '計画を伝える' },
+    deadline: ch09.REPORT,
+    route(S) {
+      if (S.pend) { S.clock += S.pend; S.pend = 0; }
+      if (S.clock >= ch09.REPORT) return 'w_deadline';
+      return null;
+    },
+    time: {
+      from: ch09.START, to: ch09.REPORT,
+      marks: [{ t: ch09.START, label: '20:30' }, { t: ch09.REPORT, label: '23:00 李明に報告' }],
+      left: S => (S.clock < ch09.REPORT ? `報告まで ${dur(ch09.REPORT - S.clock)}` : '報告'),
+      band: () => null,
+    },
+    light: 'night', weather: 'snow',
+    ambientFor: f => ({ tn: 'tn', tnroof: 'roof' }[f] || f),
+    sounds: {},
+    sceneAmbient: { d_pro: 'tn', d_intro: 'tn' },
+    cinemaAmbient: 'committee',
+  },
+
   ch11: {
     id: 'ch11', no: 11, title: 'ヴェスパー', pov: 'ヴォス',
     date: '2027年7月14日 15:00　サンフランシスコ',
     premise: '新しいAI〈ヴェスパー〉が動きはじめた日。何千ものコピーが働き、研究員たちの仕事は今朝で消えた。初めてヴェスパーと長く話し、18時の全社集会で、これからの体制を発表する。',
     SC: ch11.SC, ROWS: ch11.ROWS, NODES: ch11.NODES, groups: ch11.GROUPS,
-    fresh: () => ch11.fresh(),
+    fresh: carry => ch11.fresh(carry),
+    carryFrom: 'ch9',
     resultLabel: c => ({ reassign: '研究員を確かめる係に移した', layoff: '研究員を減らした', defer: '体制を決めなかった' }[c.staff]),
     start: skip => (skip ? 'b_intro' : 'b_pro'),
     startFloor: 'f14', startArrive: 'elevator',
@@ -198,7 +238,7 @@ CHAPTERS.ch15 = {
   cinemaAmbient: 'committee',
 };
 
-export const ORDER = ['ch11', 'ch12', 'ch14', 'ch15'];
+export const ORDER = ['ch9', 'ch11', 'ch12', 'ch14', 'ch15'];
 
 export function useChapter(id) {
   setChapter(CHAPTERS[id]);

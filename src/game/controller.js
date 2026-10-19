@@ -34,6 +34,7 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
     floors: () => chapter().floors,
     light: () => chapter().light,
     playerLook: () => chapter().look || 'voss',
+    weather: () => chapter().weather || 'rain',
 
     // マップが操作できる間だけ、スマホの操作ボタンを出す
     mapActive(active) {

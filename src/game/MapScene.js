@@ -3,10 +3,10 @@ import { TILE, COLS, ROWS, SOLID, DECALS } from './maps.js';
 import { makeTextures } from './textures.js';
 import { sfx } from '../audio/sound.js';
 
-const HARD_FLOORS = new Set(['f22', 'f9', 'f1', 'annex']);   // 足音が硬く響く床
+const HARD_FLOORS = new Set(['f22', 'f9', 'f1', 'annex', 'tn', 'tnroof']);   // 足音が硬く響く床
 
 // 夜の暗さ。階ごとの基本の暗さに、夜が更けるほど少しずつ足していく
-const DARKNESS = { f38: 0.3, f22: 0.36, f14: 0.28, f9: 0.24, f1: 0.32, annex: 0.48 };
+const DARKNESS = { f38: 0.3, f22: 0.36, f14: 0.28, f9: 0.24, f1: 0.32, annex: 0.48, tn: 0.32, tnroof: 0.42 };
 // 昼（第12章）は暗くするかわりに、部屋全体を少し明るく持ち上げる。端末室だけは昼でも薄暗い
 const DAY_LIFT = { f22: 0.03 };
 const DAY_GLOW = 0.35;   // 昼は家具の明かりを弱める
@@ -29,6 +29,8 @@ const LIGHTS = {
 const CEILING = {
   f1: { color: 0xf1d3a0, scale: 1.5, alpha: 0.13, at: [{ x: 6, y: 5 }, { x: 23, y: 5 }, { x: 6, y: 11 }, { x: 23, y: 11 }, { x: 14, y: 13 }] },
   annex: { color: 0xffd59a, scale: 1.7, alpha: 0.32, flicker: true, at: [{ x: 12, y: 7 }, { x: 5, y: 3 }, { x: 22, y: 11 }, { x: 6, y: 13 }] },
+  tn: { color: 0xdfe8f0, scale: 1.3, alpha: 0.1, at: [{ x: 5, y: 8 }, { x: 14, y: 8 }, { x: 24, y: 8 }] },
+  tnroof: { color: 0xf1c27a, scale: 1.6, alpha: 0.22, at: [{ x: 2, y: 2 }, { x: 27, y: 2 }, { x: 2, y: 14 }, { x: 27, y: 14 }, { x: 14, y: 8 }] },
 };
 
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -102,7 +104,7 @@ export class MapScene extends Phaser.Scene {
         let key;
         let furn = null;
         switch (ch) {
-          case '#': key = f.style === 'annex' ? 'wall_annex' : f.style === 'md' ? 'wall_md' : 'wall'; break;
+          case '#': key = f.style === 'annex' ? 'wall_annex' : f.style === 'md' ? 'wall_md' : f.style === 'tn' || f.style === 'tnroof' ? 'wall_tn' : 'wall'; break;
           case 'W': key = `${this.day ? 'windowday' : 'window'}_${(x * 7 + y * 3) % 3}`; break;
           case 'E': key = 'elevator'; break;
           case 'H': key = `board_${x % 3}`; break;
@@ -204,15 +206,32 @@ export class MapScene extends Phaser.Scene {
       if (ceil.flicker) this.tweens.add({ targets: bulb, alpha: { from: ceil.alpha, to: ceil.alpha * 0.75 }, duration: 90, yoyo: true, repeat: -1, repeatDelay: 2500 + b.x * 211 });
     }
 
-    // 窓に雨が流れる（夜だけ。9月の昼は晴れている）
+    // 窓に雨が流れる（夜だけ。9月の昼は晴れている）。雪の章では、窓の外を雪が舞う
     if (this.day) return;
+    const snow = this.ctrl.weather() === 'snow';
+    // 屋上では、雪がマップ全体に降る
+    if (snow && f.style === 'tnroof') {
+      add(this.add.particles(0, 0, 'snowflake', {
+        x: { min: 0, max: W }, y: { min: -10, max: H },
+        speedY: { min: 14, max: 32 }, speedX: { min: -10, max: 10 },
+        lifespan: { min: 1800, max: 3600 }, alpha: { start: 0.85, end: 0 },
+        frequency: 22,
+      }).setDepth(9));
+    }
     let start = -1;
     const rows = f.rows[1];
     for (let x = 0; x <= COLS; x++) {
       const isWin = x < COLS && rows[x] === 'W';
       if (isWin && start < 0) start = x;
       if (!isWin && start >= 0) {
-        const rain = this.add.particles(0, 0, 'raindrop', {
+        const rain = this.add.particles(0, 0, snow ? 'snowflake' : 'raindrop', snow ? {
+          x: { min: start * TILE + 3, max: x * TILE - 3 },
+          y: { min: TILE - 10, max: TILE + 4 },
+          speedY: { min: 8, max: 18 }, speedX: { min: -5, max: 5 },
+          lifespan: { min: 600, max: 1100 },
+          alpha: { start: 0.8, end: 0 },
+          frequency: Math.max(30, 240 / (x - start)),
+        } : {
           x: { min: start * TILE + 3, max: x * TILE - 3 },
           y: { min: TILE + 3, max: TILE + 12 },
           speedY: { min: 40, max: 75 },

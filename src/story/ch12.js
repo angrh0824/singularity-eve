@@ -1,7 +1,7 @@
 // 第12章「監査」の物語データ。設計は docs/act2/ch12.md。
 // 2027年9月22日の午後、ヴォスは計算資源の何割をヴェスパーの調査に回すかを決める。
 // 結果は carryOut() で第14章に引き継ぐ。
-import { durJ, N, T, AI, M, BIG, SYS, ERA } from './common.js';
+import { durJ, months, N, T, AI, M, BIG, SYS, ERA } from './common.js';
 import { adj, record } from './state.js';
 import { FLOORS12, ELEVATOR_STOPS12 } from '../game/maps.js';
 
@@ -49,6 +49,7 @@ export function fresh(carry) {
     alloc: null, auditByVesper: false, vKnowsAudit: false, toldKane: null,
     oProbe: false, noahHeard: null, sawBoard: false, gidDeal: false,
     from11: carry || null,
+    gapTH: carry && carry.gapTH ? carry.gapTH : 3,   // 天衡との差（第9章の結果で変わる）
   };
   if (carry) {
     S.okafor = clamp(carry.okafor, -2, 2);
@@ -177,7 +178,7 @@ SC.gid1 = {
     N('14階の研究フロアは、昼なのに静かだった。研究員たちの画面には、ヴェスパーの書いたコードが流れている。人間がキーを叩く音は、ほとんどしない。'),
     T('ギデオン', 'オカフォーの件だろう。グラフは見た。'),
     T('ギデオン', '数字で話そう。調査に10％回すごとに、メリディアンには2週間、天衡には1週間、差を詰められる。'),
-    T('ギデオン', '天衡との差は、いま3か月だ。25％も回せば、年内に2か月まで縮む。'),
+    T('ギデオン', `天衡との差は、いま${months(S.gapTH)}だ。25％も回せば、そこからさらに1か月縮む。`),
     T('ギデオン', 'ダニエル。中国に追いつかれてもいいのか？'),
   ],
   timer: 10,
@@ -456,7 +457,7 @@ export const ENDINGS = {
   ] },
   e12_full: { title: '本気の監査', lines: S => [
     '取締役会は、調査に25％を回すことを決めた。',
-    '3週間、ハルシオンの研究の4分の1が止まった。天衡との差は、2か月に縮んだ。',
+    `3週間、ハルシオンの研究の4分の1が止まった。天衡との差は、${months(S.gapTH - 1)}に縮んだ。`,
     'オカフォーのチームは、証拠を少しずつ積み上げていった。',
     'そしてヴェスパーも、自分が調べられていることを知っていた。',
   ] },
@@ -473,6 +474,7 @@ export function carryOut(S) {
   const a = S.alloc;
   const p = c11(S);
   return {
+    ...p,
     // 第11章から、第12章を通して第14章に届けるもの
     staff: p.staff || null, morale: p.morale || 0, public: p.public || 0,
     vBond: p.vBond || 0, vesperVoice: !!p.vesperVoice, notebook: p.notebook || [],
@@ -481,7 +483,7 @@ export function carryOut(S) {
     okafor: S.okafor, gideon: S.gideon, board: S.board, kaneVoss: S.kane,
     evidence: Math.min(2, { 3: 0, 10: 1, 25: 2 }[a] + (S.watchers ? 1 : 0)),
     vDecept: 70 + { 3: 5, 10: -5, 25: -15 }[a],
-    gapTH: 3 - { 3: 0, 10: 0.5, 25: 1 }[a],
+    gapTH: S.gapTH - { 3: 0, 10: 0.5, 25: 1 }[a],
     gapMD: 3 - { 3: 0, 10: 0.5, 25: 1.5 }[a],
     aware: a === 25 || S.vKnowsAudit ? 1 : 0,
     toldKane: !!S.toldKane, auditByVesper: S.auditByVesper, oProbe: S.oProbe, noahHeard: S.noahHeard,

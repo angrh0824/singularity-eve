@@ -6,6 +6,8 @@ export const VOTE = 30 * 60;     // 翌06:00 投票
 
 export const fmt = m => { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
 export const dur = m => { m = Math.max(0, m); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
+// 月数を言葉にする（2.5 → 2か月半）
+export const months = g => { const w = Math.floor(g); return (w ? `${w}か月` : '') + (g - w >= 0.5 ? (w ? '半' : '半月') : ''); };
 export const durJ = m => { m = Math.max(0, m); const h = Math.floor(m / 60), mm = m % 60; return ((h ? h + '時間' : '') + (mm ? mm + '分' : '')) || '0分'; };
 
 // セリフの種類。k で表示のしかたが変わる
