@@ -135,7 +135,7 @@ export const ACT4 = {
 
   ch26: {
     id: 'ch26', no: 26, act: 4, title: '誰が電気を止められるか', pov: 'ケイン', look: 'kane', mod: ch26,
-    date: '2032年11月16日 15:30　ワシントン',
+    date: '2032年7月16日 15:30　ワシントン',
     premise: '大統領は今夜、国の電力網と物流と金融をAIに移す大統領令に署名する。空欄は二つ。どこまで移すか。いざというときに止める権限を、誰が持つか。',
     SC: ch26.SC, ROWS: ch26.ROWS, NODES: ch26.NODES, groups: ch26.GROUPS,
     fresh: carry => ch26.fresh(carry), absent: ch26.absent,
@@ -173,12 +173,12 @@ export const ACT4 = {
 
   ch27: {
     id: 'ch27', no: 27, act: 4, title: '選挙', pov: 'ケイン', look: 'kane', mod: ch27,
-    date: '2033年10月4日 15:00　ワシントン',
+    date: '2032年10月5日 15:00　ワシントン',
     premise: '大統領選挙まで1か月。AIが作った偽の演説や映像が、毎日何億も流れている。選挙でのAIの使い方を、どうするか。ケイン自身は、どこを目指すか。',
     SC: ch27.SC, ROWS: ch27.ROWS, NODES: ch27.NODES, groups: ch27.GROUPS,
     fresh: carry => ch27.fresh(carry), absent: ch27.absent,
     carryFrom: 'ch26',
-    resultLabel: c => ({ rules: '同じルールを課した', nothing: '何もしなかった', tune: '情報を整えた' }[c.rule27]) + (c.kaneRun ? '・大統領選に出た' : ''),
+    resultLabel: c => ({ rules: '同じルールを課した', nothing: '何もしなかった', tune: '情報を整えた' }[c.rule27]) + (c.kaneRun ? '・2036年の大統領選へ' : ''),
     chartTitle: 'あなたの午後',
     endParams: [['kanePC', '政治的な持ち点', 'ev'], ['public', '世論', 'bi'], ['power', '権力の集中', 'bi', true]],
     start: skip => (skip ? 'intro' : 'pro'),

@@ -38,7 +38,7 @@ export function powerHolder(c) {
   return c.powerHolder || 'gov';
 }
 
-// ケインが2036年（2040年）の大統領選に勝つか（第27章で出馬したとき。2033年の選挙では敗れている）
+// ケインが2036年の大統領選に勝つか（第27章、2032年の秋に、4年後の大統領選を目指すと名乗りを上げたとき）
 export const kaneWins = c => !!c.kaneRun && (c.kanePC || 0) + Math.max(0, c.public || 0) >= 7;
 
 /* ----- 世界の結末（19通り） ----- */

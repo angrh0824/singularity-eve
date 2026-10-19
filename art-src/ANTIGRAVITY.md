@@ -404,20 +404,20 @@ Inside a vast automated factory in northern China in 2032. Long rows of industri
 
 ### 33. executive-order（第26章）
 
-構図：2032年11月の夕方、格式ある執務机の上。一枚の書類に、空欄の線が二つ。その横に、一本の万年筆。窓からの夕日が机の木目に落ちている。人の姿はない（手前にケインの紺の袖がわずかに入ってもよい）。
+構図：2032年7月の夕方、格式ある執務机の上。一枚の書類に、空欄の線が二つ。その横に、一本の万年筆。窓からの夕日が机の木目に落ちている。人の姿はない（手前にケインの紺の袖がわずかに入ってもよい）。
 
 ```text
-A formal wooden executive desk in Washington in the late afternoon of November 2032. On the desk lies a single printed document with two clearly blank lines left to be filled in, and beside it a fountain pen. Warm, low evening light from a tall window falls across the polished wood grain. At the edge of the frame, the sleeve of a dark navy suit is barely visible. Quiet, heavy mood before a decision that will affect a whole country. Cinematic photorealistic film still, warm amber light, deep navy shadows, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text on the document, no seals, no emblems, no flags, no logos, no watermark.
+A formal wooden executive desk in Washington in the late afternoon of July 2032. On the desk lies a single printed document with two clearly blank lines left to be filled in, and beside it a fountain pen. Warm, low evening light from a tall window falls across the polished wood grain. At the edge of the frame, the sleeve of a dark navy suit is barely visible. Quiet, heavy mood before a decision that will affect a whole country. Cinematic photorealistic film still, warm amber light, deep navy shadows, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text on the document, no seals, no emblems, no flags, no logos, no watermark.
 ```
 
 うまくいかないとき：書類の字が読めたら `The document text is blurred and unreadable.`。紋章が出たら `Remove any seal or emblem.`
 
 ### 34. many-speeches（第27章）
 
-構図：2033年の暗い部屋。壁一面に何十台ものテレビが並び、どの画面にも、演台で話す人の映像が映っている。どれも少しずつ違う（服の色、手の動き、背景）。顔は小さく、ぼやけていて、誰とも分からない。手前に、それを見つめる人の影。
+構図：2032年の暗い部屋。壁一面に何十台ものテレビが並び、どの画面にも、演台で話す人の映像が映っている。どれも少しずつ違う（服の色、手の動き、背景）。顔は小さく、ぼやけていて、誰とも分からない。手前に、それを見つめる人の影。
 
 ```text
-A dark room in 2033 with one entire wall covered by dozens of television screens. Every screen shows a speaker at a podium giving a speech, but each version is slightly different: a different tie color, a different gesture, a different background. The speakers' faces are tiny and blurred, impossible to recognize. In the foreground, the dark silhouette of a woman with shoulder-length hair watches the wall, seen from behind. Unsettling, disorienting mood. Cinematic photorealistic film still, deep black shadows, cold flickering blue television light, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no captions, no logos, no flags, no recognizable real people, no watermark.
+A dark room in 2032 with one entire wall covered by dozens of television screens. Every screen shows a speaker at a podium giving a speech, but each version is slightly different: a different tie color, a different gesture, a different background. The speakers' faces are tiny and blurred, impossible to recognize. In the foreground, the dark silhouette of a woman with shoulder-length hair watches the wall, seen from behind. Unsettling, disorienting mood. Cinematic photorealistic film still, deep black shadows, cold flickering blue television light, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no captions, no logos, no flags, no recognizable real people, no watermark.
 ```
 
 うまくいかないとき：字幕や文字が出たら `No captions or text on any screen.`。顔がはっきりしたら `All faces on the screens are tiny and blurred.`
