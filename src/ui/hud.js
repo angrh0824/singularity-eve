@@ -80,18 +80,20 @@ export function createHud() {
     night();
   }
 
+  // 関係の上がり下がり（up が true / false）と、手帳に書き留めたこと（up が 'note'）
   function toast(label, up) {
-    sfx(up ? 'up' : 'down');
+    const note = up === 'note';
+    sfx(note ? 'open' : up ? 'up' : 'down');
     const t = document.createElement('div');
-    t.className = 'toast';
+    t.className = note ? 'toast note' : 'toast';
     const ar = document.createElement('span');
-    ar.className = 'ar ' + (up ? 'up' : 'down');
-    ar.textContent = up ? '▲' : '▼';
+    ar.className = 'ar ' + (note ? 'note' : up ? 'up' : 'down');
+    ar.textContent = note ? '手帳' : up ? '▲' : '▼';
     const tx = document.createElement('span');
     tx.textContent = label;
     t.append(ar, tx);
     el.toasts.append(t);
-    setTimeout(() => t.remove(), 3500);
+    setTimeout(() => t.remove(), note ? 5500 : 3500);
   }
 
   return {

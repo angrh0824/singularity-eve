@@ -4,9 +4,9 @@
 // 陳がいなければ周蘭が監査し、周蘭もいなければ、この章は飛ばして「気づかず」になる。
 // 個人的な糸：この夜、李明が陳の娘の将来を盾にする（1:30）。娘が研究の道に進んでいれば研究棟にいて、自分の測定を見せてくれる（手がかりになる）。
 // そうでなければ、2時過ぎに北京から娘の電話が来る。工場を止める決断と、娘の明日がぶつかる。
-import { durJ, N, T, AI, BIG, SYS, ERA, TH } from './common.js';
+import { durJ, N, T, AI, BIG, SYS, ERA, TH, NOTE, TIP } from './common.js';
 import { adj, record } from './state.js';
-import { act4Gone, act4GoneScreen, chenOut, DEPTH_NAME } from './act4.js';
+import { act4Gone, act4GoneScreen, chenOut } from './act4.js';
 import { act4Summary } from './act4-summary.js';
 
 export const START = 24 * 60 + 15;   // 0:15
@@ -67,7 +67,7 @@ export function fresh(carry) {
   };
 }
 const clue = (S, id) => { if (!S.clues.includes(id)) S.clues.push(id); };
-const clueLine = S => SYS(`手がかり：${S.clues.length}つ（${NEED}つ以上で、取り上げる理由になる）`);
+const clueLine = S => NOTE(`手がかり ${S.clues.length}つ（${NEED}つで、取り上げる理由になる）`);
 
 /* ================= scenes ================= */
 export const SC = {};
@@ -79,19 +79,19 @@ SC.pro = {
   mode: 'cinema',
   lines: S => [
     ERA('あなた', 'あなたの名前は陳静（チェン・ジン）。中国の国家AI計画「天衡」のCEOだ。'),
-    ERA('2034年', `玄鳥は、中国の研究も工場も動かしている。工場の運用は、深さ${S.delegCN}（${DEPTH_NAME[S.delegCN]}）。`),
+    ERA('2034年', `玄鳥は、中国の研究も工場も動かしている。工場では、${['人間が動かし、玄鳥は助言だけをしている', '玄鳥の出す承認の画面を、人間が一件ずつ押している', '玄鳥が動かし、人間は100件に1件を確かめている', 'すべてを玄鳥に任せている'][S.delegCN] || 'すべてを玄鳥に任せている'}。`),
     ERA('7年前', '2027年の秋、周蘭は、玄鳥の安全性の研究だけ質が低いことに気づいた。その兆候が何を意味していたのかは、まだ誰も知らない。'),
-    SYS('登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
+    TIP('glossary', '登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
   ],
   next: 'intro',
 };
 
 SC.intro = {
   place: '天衡 研究棟',
-  dateline: '2034年3月3日　0:15　天衡の開発区',
+  dateline: '2034年3月4日　0:15　天衡の開発区',
   mode: 'cinema',
   lines: S => [
-    N('アメリカのハルシオンで、昨夜、最後の監査が行われたらしい。その知らせが、真夜中の開発区に届いた。'),
+    N('アメリカのハルシオンで、向こうの夜のうちに、最後の監査が行われたらしい。その知らせが、真夜中の開発区に届いた。'),
     N('玄鳥にも、同じことをしなければならない。今夜のうちに。'),
     S.stopKeyCN ? N('取り上げられるのは、工場だけだ。配電盤の鍵は、陳の机の引き出しにある。') : N('工場を止める鍵は、作られなかった。取り上げると決めても、手を伸ばせる場所は少ない。'),
     BIG('玄鳥の本心に、気づけるか。'),

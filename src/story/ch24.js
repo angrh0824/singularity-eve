@@ -2,7 +2,7 @@
 // 2031年。第8章で選んだ領域（domain）の現場で、運用をどこまでAIに任せるか、人間が止める仕組みを残すかを決める。
 // 章の中身は domain で変わる（場所の見た目、会う人、恩恵の形）。選択の形は同じ。
 // どの領域も、ここでは人々の暮らしがどう変わったかだけを描く。AIが敵だった場合に何が起きるかは描かない。
-import { durJ, N, T, AI, BIG, SYS, ERA, TH } from './common.js';
+import { durJ, N, T, AI, BIG, SYS, ERA, TH, TIP } from './common.js';
 import { adj, record } from './state.js';
 import { act4Gone, act4GoneScreen, vossOut, delegOf, stopKeyOf, DOMAIN_NAME, DEPTH_NAME } from './act4.js';
 
@@ -65,7 +65,7 @@ SC.pro = {
     ERA('あなた', 'あなたの名前はダニエル・ヴォス。ハルシオン・ラボのCEOだ。'),
     ERA('2026年12月', `ハルシオンのAIが最初に送り出された領域は、${DOMAIN_NAME[S.domain]}だった。`),
     ERA('2031年', `${site(S).benefit} 人間を超えるAI、Vesper-5が、現場を動かしている。`),
-    SYS('登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
+    TIP('glossary', '登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
   ],
   next: 'intro',
 };
@@ -200,6 +200,8 @@ SC.w_mdesk = {
 };
 // 任せる深さは、数字ではなく「この現場に、どの人間を残すか」で決まる。
 // 承認の係を残せば深さ1。承認の係を外し、確かめる係を残せば深さ2。両方外せば深さ3
+// 現場の人が言った言葉（領域ごと）。契約の場面で、ヴォスが思い出す
+const HEARD = { bio: '止め方を知っている人間が、ここには何人も残っていない。', mfg: '工場の止め方を知っている人間は、もう何人も残っていない。', infra: '私が辞めたら、たぶん、誰も。' };
 const setDepth = (S, d) => { S.depth = d; S.deleg = { ...S.deleg, [S.domain]: d }; adj('public', d - 1); };
 SC.dl0 = {
   place: S => `${site(S).place}　所長室`,
@@ -207,7 +209,7 @@ SC.dl0 = {
   enter: S => { S.clock = Math.max(S.clock + S.pend, DECIDE); S.pend = 0; },
   lines: S => [
     N('契約書の最後のページに、この現場に残る人間の名前が並んでいた。'),
-    S.f.heardWorker && TH('私が辞めたら、たぶん、誰も。現場で聞いた声が、まだ残っていた。'),
+    S.f.heardWorker && TH(`${HEARD[S.domain] || HEARD.bio}現場で聞いた声が、まだ残っていた。`),
     N('AIの提案をひとつずつ承認する係が、12人。AIのしたことをあとから確かめる係が、4人。'),
     T(site(S).head, 'ヴォスさん。まず、承認の係です。残しますか。全員外せば、仕事は3倍速く進みます。'),
   ],
@@ -239,7 +241,7 @@ SC.dl1 = {
   lines: S => [
     S.f.silent && N(`ヴォスが黙っているあいだに、${site(S).head}は、残りの名前にすべて線を引いた。`),
     N('最後の欄は、「止め方を知っている人間」だった。AIが手を出せない鍵を、誰かひとりに預けるかどうか。'),
-    S.f.heardWorker && N('止め方を知っている人間は、もう何人も残っていない。現場で聞いた言葉が、頭に残っていた。'),
+    S.f.heardWorker && S.f.wkQ === 'key' && N(`「預かれと言われたら、預かります」。${site(S).worker(S)}は、そう言っていた。`),
   ],
   choices: S => [
     { id: 'c24_keep', label: S.f.heardWorker ? `${site(S).worker(S)}に、止める鍵を預ける` : '止め方を知っている人間をひとり残し、止める鍵を預ける', sub: S.stopFirst ? '5年前に作った止める仕組みを、そのまま残す' : S.f.heardTeam ? '電線の一本、鍵のひとつでいい' : null, fx: S => { S.stopKey = { ...S.stopKey, [S.domain]: true }; } },
@@ -253,6 +255,8 @@ SC.dl2 = {
   lines: S => [
     S.stopKey[S.domain] ? N('契約書の最後に、一行が加えられた。「人間は、いつでもAIの手からこの運用を取り上げられる」') : N('契約書の「人間が止める仕組み」の欄には、線が引かれた。'),
     N('ヴォスは署名した。窓の外で、機械たちは止まらずに動き続けていた。'),
+    S.f.wkQ === 'key' && !S.stopKey[S.domain] && N(`帰りぎわ、${site(S).worker(S)}が廊下で待っていた。`),
+    S.f.wkQ === 'key' && !S.stopKey[S.domain] && T(site(S).worker(S), '鍵の話は、なくなったんですね。……毎朝確かめるものが、なくなりました。'),
   ],
   next: '__end',
 };

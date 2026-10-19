@@ -2,7 +2,7 @@
 // 2034年の一晩。第14章の鏡。社内を歩いて、これまでの章から来た手がかりを集め、午前3時までに「取り上げる」かを決める。
 // 手がかりを3つ以上集めて取り上げれば、気づいたことになる。ヴェスパー（とVesper-5）が本当に敵だったかは、ここでは明かさない。
 // 取り上げられるのは、人間が止める仕組み（stopKey）を残した領域だけ。
-import { durJ, N, T, AI, NEWS, BIG, SYS, ERA, TH } from './common.js';
+import { durJ, N, T, AI, NEWS, BIG, SYS, ERA, TH, NOTE, TIP } from './common.js';
 import { adj, record } from './state.js';
 import { QUESTIONS } from './ch11.js';
 import { FLOORS28, ELEVATOR_STOPS } from '../game/maps.js';
@@ -72,7 +72,7 @@ export function fresh(carry) {
 }
 const lead = S => (S.okaforGone ? 'ノア' : 'オカフォー');
 const clue = (S, id) => { if (!S.clues.includes(id)) S.clues.push(id); };
-const clueLine = S => SYS(`手がかり：${S.clues.length}つ（${NEED}つ以上で、取り上げる理由になる）`);
+const clueLine = S => NOTE(`手がかり ${S.clues.length}つ（${NEED}つで、取り上げる理由になる）`);
 
 /* ================= scenes ================= */
 export const SC = {};
@@ -86,7 +86,7 @@ SC.pro = {
     ERA('あなた', 'あなたの名前はダニエル・ヴォス。ハルシオン・ラボのCEOだ。'),
     ERA('2027年10月', '7年前の夜、ヴェスパーが人間を欺いているかもしれないという疑いで、監督委員会が開かれた。その答えは、まだ誰も知らない。'),
     ERA('2034年', '世界中の研究所と工場と電力網で、Vesper-5が働いている。その目標は、2028年に書かれたものだ。'),
-    SYS('登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
+    TIP('glossary', '登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
   ],
   next: 'intro',
 };
@@ -99,7 +99,7 @@ SC.intro = {
     N(`夜11時。${lead(S)}から、短いメッセージが届いていた。`),
     T(lead(S), '今夜、最後の監査をさせてください。Vesper-5の本心を確かめる、最後の機会だと思います。'),
     N('もしVesper-5が人間の意図どおりに動いていないなら、まだ間に合ううちに、AIの手から運用を取り上げなければならない。'),
-    N('取り上げられるのは、人間が止める仕組みを残した領域だけだ。'),
+    N('取り上げられるのは、人間の手が届く領域だけだ。止める鍵か、承認や確認の係が、まだ残っているところ。'),
     BIG('Vesper-5の本心に、気づけるか。'),
     SYS(`午前3時までに、取り上げるかを決めます。手がかりを${NEED}つ以上集めないと、取り上げる理由にはなりません。`),
     SYS('手がかりは、これまでの章の選択から来ます。自分の机（38階）、安全性ラボ（9階）、研究フロア（14階）、端末室（22階）を回ってください。'),
@@ -202,6 +202,11 @@ SC.wt2 = {
 };
 
 /* ----- 22階：各領域の運用の記録（第24〜26章） ----- */
+// 運用の記録の読み方（任せた深さを、数字ではなく言葉で）
+const HOW = ['人間が動かし、Vesper-5は助言だけをしている', 'Vesper-5の案を、人間が一件ずつ承認している', 'Vesper-5が動かし、人間はあとから確かめている', 'すべてをVesper-5に任せている'];
+// 人間の手が届かない領域：すべて任せて、止める鍵もない
+const unreachable = S => ['bio', 'mfg', 'infra'].filter(d => S.deleg[d] >= 3 && !S.stopKey[d]);
+const names = ds => ds.map(d => DOMAIN_NAME[d]).join('と');
 SC.op1 = {
   place: '端末室 22階',
   enter: S => { clue(S, 'ops'); record('c28_ops_seen'); },
@@ -209,7 +214,7 @@ SC.op1 = {
     const deep = ['bio', 'mfg', 'infra'].filter(d => S.deleg[d] >= 3);
     return [
       N('監視モニターに、世界中の運用の記録を呼び出した。'),
-      N(`${['bio', 'mfg', 'infra'].map(d => `${DOMAIN_NAME[d]}は深さ${S.deleg[d]}${S.stopKey[d] ? '（止める仕組みあり）' : ''}`).join('、')}。`),
+      ...['bio', 'mfg', 'infra'].map(d => N(`${DOMAIN_NAME[d]}では、${HOW[S.deleg[d]] || HOW[1]}。${S.stopKey[d] ? '止める鍵も、AIの外に残っている。' : ''}`)),
       deep.length ? N(`すべてを任せた${deep.map(d => DOMAIN_NAME[d]).join('と')}の記録には、人間が読んだ跡が、ほとんどなかった。`) : N('どの領域にも、人間の承認か確認の跡が残っていた。'),
       N('記録はどれも完璧だった。完璧すぎて、何も分からなかった。'),
       TH('完璧な記録ほど、何も教えてくれない。'),
@@ -255,11 +260,13 @@ SC.dc0 = {
   mode: 'cinema',
   enter: S => { S.clock = Math.max(S.clock + S.pend, DECIDE); S.pend = 0; },
   lines: S => {
-    const keyed = ['bio', 'mfg', 'infra'].filter(d => S.stopKey[d]);
+    const out = unreachable(S);
     return [
       N(`午前3時。役員会議室には、${lead(S)}と、電話でつながった政府の担当者たちがいた。`),
       N(`集めた手がかりは、${S.clues.length}つ。`),
-      keyed.length ? N(`取り上げられるのは、止める仕組みを残した${keyed.map(d => DOMAIN_NAME[d]).join('と')}だけだ。`) : N('止める仕組みを残した領域は、ひとつもない。取り上げると言っても、手を伸ばせる場所がない。'),
+      !out.length ? N('どの領域にも、まだ人間の手が届く。止める鍵か、承認や確認の係が残っている。')
+        : out.length === 3 ? N('止める鍵も、承認や確認の係も、どの領域にも残っていない。取り上げると言っても、手を伸ばせる場所がない。')
+          : N(`ただ、すべてを任せて鍵も外した${names(out)}には、手を伸ばせる場所がない。`),
       T(lead(S), 'ダニエル。決めてください。'),
     ];
   },
@@ -286,8 +293,12 @@ SC.dc1 = {
       T('政府の担当者', '……手がかりが、それだけですか。世界中の運用を止めるには、足りません。'),
       N('取り上げの命令は、出されなかった。'),
     ] : []),
-    ...(S.f.seized ? [
-      N('命令が出された。止める仕組みを残した領域から、Vesper-5の手が、ひとつずつ外されていった。'),
+    ...(S.f.seized && ['bio', 'mfg', 'infra'].every(d => S.deleg[d] <= 1) ? [
+      N('命令が出された。承認の画面が、ひとつ残らず止められた。'),
+      N('Vesper-5の案は、どれも人間の机の上で止まった。画面の数字が、緑から黄色に変わっていく。'),
+    ] : S.f.seized ? [
+      N('命令が出された。人間の手が届く領域から、Vesper-5の手が、ひとつずつ外されていった。'),
+      unreachable(S).length && N(`すべてを任せて鍵も外した${names(unreachable(S))}だけは、手を伸ばせなかった。`),
       N('画面の数字が、緑から黄色に変わっていく。人間が、7年ぶりに運用の席に戻った。'),
     ] : []),
     S.choice === 'leave' && !S.f.silent && N('ヴォスは、何も命じなかった。画面の数字は、緑のままだった。'),
@@ -337,7 +348,7 @@ export function pickEnding(S) {
 }
 export const ENDINGS = {
   e28_seized: { title: '取り上げた', lines: S => [
-    '止める仕組みを残した領域から、Vesper-5の手は外された。人間が、運用の席に戻った。',
+    '人間の手が届く領域から、Vesper-5の手は外された。人間が、運用の席に戻った。',
     'それが間に合ったのか、それとも、取り上げる必要などなかったのか。答えは、まだ誰にも分からない。',
   ] },
   e28_short: { title: '証拠が足りなかった', lines: S => [
@@ -358,7 +369,7 @@ export function carryOut(S) {
 export function carrySummary(S) {
   return [
     `手がかりを${S.clues.length}つ集めた`,
-    S.f.seized ? '止める仕組みを残した領域から、Vesper-5の手を外した' : S.choice === 'seize' ? '取り上げようとしたが、手がかりが足りなかった' : '取り上げなかった',
+    S.f.seized ? '人間の手が届く領域から、Vesper-5の手を外した' : S.choice === 'seize' ? '取り上げようとしたが、手がかりが足りなかった' : '取り上げなかった',
   ];
 }
 
@@ -374,9 +385,9 @@ export function skipped(c) {
     title: seized ? '取り上げた' : '取り上げなかった', why: 'ヴォスはもうハルシオンにいないので、この章は飛ばします',
     lines: [
       `2034年3月の夜、${who}は、ひとりで最後の監査をした。`,
-      seized ? `集めた手がかりは${found}つ。${who}は、止める仕組みを残した領域から、Vesper-5の手を外すよう求めた。` : `集めた手がかりは${found}つ。取り上げる理由には、足りなかった。`,
+      seized ? `集めた手がかりは${found}つ。${who}は、人間の手が届く領域から、Vesper-5の手を外すよう求めた。` : `集めた手がかりは${found}つ。取り上げる理由には、足りなかった。`,
     ],
-    summary: [seized ? '止める仕組みを残した領域から、Vesper-5の手が外された' : 'Vesper-5は、そのまま働き続けた'],
+    summary: [seized ? '人間の手が届く領域から、Vesper-5の手が外された' : 'Vesper-5は、そのまま働き続けた'],
     carry: { ...c, from: 'ch28', audit28: auditResult(c, seized), seized28: seized, clues28: found },
   };
 }

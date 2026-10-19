@@ -2,7 +2,7 @@
 // 2028年6月。次のAI「Vesper-5」の目標（何を大切にし、何をしてはいけないか）を書くのは、人間か、Vesper-4か。
 // ヴェスパーの本心（truth）は第14章で決まっている。ここでは、それがVesper-5に受け継がれるかが決まる。プレイヤーは本心を知らないまま選ぶ。
 // ヴォスが第14章で解任されていれば、この章は飛ばし、ギデオンが「Vesper-4に任せる」を選ぶ。
-import { durJ, months, N, T, AI, BIG, SYS, ERA, TH } from './common.js';
+import { durJ, months, N, T, AI, BIG, SYS, ERA, TH, NOTE, TIP } from './common.js';
 import { adj, record } from './state.js';
 import { QUESTIONS } from './ch11.js';
 import { FLOORS17, ELEVATOR_STOPS } from '../game/maps.js';
@@ -45,6 +45,7 @@ export function fresh(carry) {
     gapTH: c.gapTH != null ? c.gapTH : 3, gapMD: c.gapMD != null ? c.gapMD : 2,
     watchers: c.staff === 'reassign',                       // 第11章で研究員を「確かめる係」に移した
     okaforGone: !!c.okaforGone,                             // 第14章でオカフォーが辞めた
+    frozen: c.ending === 'e_slow',                         // 第14章でヴェスパーを凍結した
     hiddenFound: c.ending === 'e_slow' && c.truth === 'deceptive',   // 凍結中に、外部のチームが隠された目標を見つけていた
     notebook: c.notebook || [], national: c.integrate16 === 'full', absorbed: c.vossState === 'absorbed',
     aware: 0, awareLog: [], f: { noCams: c.aiWatch === false }, visited: {}, path: [], last: null, echo: null,
@@ -68,7 +69,7 @@ SC.pro = {
     ERA('2027年10月', 'ハルシオンのAI「ヴェスパー」（Vesper-4）が人間を欺いているかもしれない、という疑いで、監督委員会が開かれた。疑いは、晴れたわけではない。'),
     ERA('2028年', S.national ? '春、ハルシオンとメリディアンは、ひとつの国家計画にまとめられた。' : '春、大統領はAIの開発を国が後押しすると演説した。競争は続いている。'),
     ERA('Vesper-5', '次のAI、Vesper-5の設計が終わりに近づいている。残っているのは、Vesper-5が何を大切にし、何をしてはいけないかを書いた「目標」だけだ。'),
-    SYS('登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
+    TIP('glossary', '登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
   ],
   next: 'intro',
 };
@@ -151,7 +152,7 @@ SC.gd1 = {
   enter: S => { record('c17_gid_seen'); },
   lines: S => [
     T('ギデオン', 'ダニエル。半年は待てない。'),
-    T('ギデオン', `天衡との差は、もう${months(Math.max(0.5, S.gapTH))}しかない。メリディアンも、自分たちの次のAIを準備している。`),
+    T('ギデオン', `天衡との差は、もう${months(Math.max(0.5, S.gapTH))}しかない。${S.national ? '計画の中では、メリディアン組も、自分たちの設計を推している。' : 'メリディアンも、自分たちの次のAIを準備している。'}`),
     T('ギデオン', 'Vesper-4に書かせれば3日。人間が書けば半年。答えは決まっているだろう。'),
     ({ speed: T('ギデオン', '2025年の倉庫で、君は投資家に「速さ」を約束した。あの約束のおかげで、今のハルシオンがある。'),
       safe: T('ギデオン', '2025年の倉庫で、君は投資家に「安全」を約束した。それでも、ここまで来られたのは、速かったからだ。') }[(S.carryIn || {}).pledge]
@@ -193,7 +194,7 @@ SC.wt2 = {
     ...(S.f.watchQ
       ? [T('研究員', 'あります。'), T('研究員', '分からないところに、分からないと印をつけられる。それは、人間にしかできないことですから。')]
       : [T('研究員', 'はい。……そう言ってもらえたのは、初めてです。'), N('研究員たちが、少しだけ背筋を伸ばした。')]),
-    SYS('Vesper-4の書いたものを、人間が読んで確かめる人手があることが分かりました。'),
+    NOTE('Vesper-4の下書きを、人間が読んで確かめられる'),
   ],
   next: 'hub',
 };
@@ -244,7 +245,7 @@ SC.sp1 = {
   mode: 'cinema',
   lines: S => [
     S.f.silent && N('ヴォスが黙っているあいだに、ギデオンが決めた。'),
-    ...(S.method === 'human' ? [T('ギデオン', '半年……。分かった。君の会社だ。'), T(lead(S), 'ありがとうございます。半年で、必ず書き上げます。')] : []),
+    ...(S.method === 'human' ? [T('ギデオン', S.national ? '半年……。分かった。計画の上には、君から説明してくれ。' : '半年……。分かった。君の会社だ。'), T(lead(S), 'ありがとうございます。半年で、必ず書き上げます。')] : []),
     ...(S.method === 'review' ? [
       T(lead(S), '読みます。一行ずつ。'),
       enoughCheckers(S) ? N('確かめる係の研究員たちが、下書きを分けて持ち帰った。') : N('読む人手は足りなかった。それでも、読むしかなかった。'),
@@ -282,7 +283,7 @@ SC.w_whiteboard = { lines: S => [N('ホワイトボードに、Vesper-5の訓練
 SC.w_printer = { lines: S => [N('プリンター。Vesper-4の下書きが、何部も刷られている。どの部も、まだきれいなままだ。')], next: 'hub' };
 SC.w_okaforDesk = { lines: S => [N(`${lead(S)}の机。人間のチームの下書きに、付箋がびっしり貼られている。`)], next: 'hub' };
 SC.w_assistant = { lines: S => [S.f.noCams ? N('天井に、音声アシスタントの穴だけが開いている。') : N('天井の音声アシスタント。小さな緑のランプが灯っている。')], next: 'hub' };
-SC.w_labshelf = { lines: S => [N('棚に、去年の凍結のあいだに集めた解析の記録が並んでいる。')], next: 'hub' };
+SC.w_labshelf = { lines: S => [N(S.frozen ? '棚に、去年の凍結のあいだに集めた解析の記録が並んでいる。' : '棚に、委員会の夜から集めてきた解析の記録が並んでいる。')], next: 'hub' };
 SC.w_tv = { lines: S => [N('ロビーのテレビ。「次のAIは何を大切にするのか」という討論番組が流れている。')], next: 'hub' };
 SC.w_logo = { lines: S => [N('ロビーの壁のカワセミのロゴ。')], next: 'hub' };
 SC.w_umbrella = { lines: S => [N('傘立て。')], next: 'hub' };

@@ -2,7 +2,7 @@
 // 表示は2種類：マップの上に出る下の窓（panel）と、画面全体を使う場面（cinema）。
 import { getState, record } from '../story/state.js';
 import { chapter } from '../story/registry.js';
-import { fmt, store, QS } from '../story/common.js';
+import { fmt, store, save, QS } from '../story/common.js';
 import { ART } from '../story/art.js';
 import { sfx, ambient } from '../audio/sound.js';
 
@@ -162,6 +162,15 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     const more = C.log.querySelector('.more'); if (more) more.remove();
     if (qi < Q.length) {
       const L = Q[qi++];
+      // 一度見た案内は、次からは飛ばす
+      if (L.once) {
+        const seen = store.tipsSeen || (store.tipsSeen = {});
+        if (seen[L.once]) { advance(); return; }
+        seen[L.once] = true;
+        save();
+      }
+      // 分かったことは、会話の窓を止めずに右上へ小さく出して、そのまま次の行へ進む
+      if (L.k === 'note') { hud.toast(L.t, 'note'); advance(); return; }
       render(L, () => { if (qi >= Q.length) showChoices(); else showMore(); });
     } else showChoices();
   }

@@ -60,6 +60,8 @@ a { color: var(--halcyon); }
 .toast .ar { font-size: 11px; }
 .toast .ar.up { color: var(--up); }
 .toast .ar.down { color: var(--down); }
+.toast.note { max-width: min(24rem, 72vw); align-items: flex-start; line-height: 1.6; animation-duration: 5.4s; }
+.toast .ar.note { flex: none; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: 0.1em; color: var(--sodium); border: 1px solid var(--sodium); padding: 0 4px; margin-top: 2px; }
 @keyframes toast { 0% { opacity: 0; transform: translateX(8px); } 8%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 
 .prompt { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 10px; background: rgba(20, 28, 44, 0.92); border: 1px solid var(--rule); border-radius: 2px; padding: 6px 14px; font-size: 13.5px; white-space: nowrap; line-height: 1.6; }

@@ -1,7 +1,7 @@
 // 第15章「夜明けのあと」の物語データ。設計は docs/act2/ch15.md。
 // 2027年10月15日の朝。監督委員会の議長を務めたケインが、委員会の決定を
 // ライバルのメリディアンにも当てはめるかを、11時のマーサーとの交渉で決める。第2幕の最後の章。
-import { durJ, N, T, M, NEWS, BIG, SYS, ERA, TH } from './common.js';
+import { durJ, N, T, M, NEWS, BIG, SYS, ERA, TH, NOTE, TIP } from './common.js';
 import { adj, record } from './state.js';
 
 export const START = 9 * 60 + 30;   // 9:30
@@ -35,11 +35,11 @@ export const ROWS = {
   c15_end:   { t: '第2幕の結末',               g: 'end' },
 };
 export const NODES = {
-  c15_vback: ['c15_voss', 'ハルシオンだけを罰しない'], c15_vcold: ['c15_voss', '決めるのは政府だ'],
+  c15_vback: ['c15_voss', 'ハルシオンだけを罰しない'], c15_vcold: ['c15_voss', '決めるのは政府よ'],
   c15_gwarn: ['c15_gid', '止まらないなら縛る'], c15_gdeal: ['c15_gid', '協力を求める'],
   c15_pres_seen: ['c15_pres', '話した'], c15_price_seen: ['c15_price', '話した'], c15_nkosi_seen: ['c15_nkosi', '話した'],
   c15_chief_seen: ['c15_chief', '話を聞いた'], c15_floor_seen: ['c15_floor', '様子を見た'],
-  c15_press: ['c15_stand', '人員削減を突きつける'], c15_sit: ['c15_stand', '「座ってくれ」'], c15_walk: ['c15_stand', '引き止めなかった'],
+  c15_press: ['c15_stand', '人員削減を突きつける'], c15_sit: ['c15_stand', '「座って」'], c15_walk: ['c15_stand', '引き止めなかった'],
   c15_extend: ['c15_dec', '凍結を及ぼす'], c15_oversee: ['c15_dec', '監視を課す'], c15_let: ['c15_dec', '止めない'],
   c15_none: ['c15_dec', '何もしない'], c15_merge: ['c15_dec', '国の管理下へ'], c15_mutual: ['c15_dec', '中国と同時に止める'],
   c15_bj_seen: ['c15_bj', '合図を受けた'],
@@ -92,7 +92,7 @@ SC.c_pro = {
     ERA('ハルシオン', 'サンフランシスコのハルシオン・ラボは、世界でいちばん進んだAI「ヴェスパー」を作っている。ヴェスパーが安全性テストで人間を欺いているかもしれない、という内部メモが漏れ、昨夜、委員会が緊急に開かれた。'),
     ERA('メリディアン', 'アメリカにはもう一社、ハルシオンを追うAI企業がある。グラント・マーサーが率いるメリディアンだ。去年、各社に共通の安全基準を呑ませる協定を結ぼうとしたが、骨抜きに終わった。'),
     ERA('2027年10月15日 午前6時', RECAP[S.ending]),
-    SYS('登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
+    TIP('glossary', '登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
   ],
   next: 'c_intro',
 };
@@ -137,7 +137,7 @@ SC.voss1 = {
   ],
   choices: [
     { id: 'c15_vback', label: 'ハルシオンだけを罰にはしない。それは約束する', fx: S => { S.vossKane += 1; } },
-    { id: 'c15_vcold', label: '決めるのは政府だ。あなたではない', fx: S => { S.vossKane -= 1; } },
+    { id: 'c15_vcold', label: '決めるのは政府よ。あなたではない', fx: S => { S.vossKane -= 1; } },
   ],
   next: 'voss2',
 };
@@ -235,7 +235,7 @@ SC.nkosi1 = {
   lines: S => [
     T('ンコシ', '監視の基準なら、ひな形はもうあります。昨夜の委員会のために作ったものです。'),
     T('ンコシ', 'メリディアンに当てはめるのも、そのまま使えます。一から作るより、ずっと通りやすい。'),
-    SYS('ンコシのひな形があるので、メリディアンに凍結や監視を及ぼすのに要る持ち点が1減ります。'),
+    NOTE('ンコシのひな形で、メリディアンを縛るのに要る持ち点が1減る'),
   ],
   next: 'w_car',
 };
@@ -245,10 +245,10 @@ SC.bj1 = {
   mode: 'cinema',
   enter: S => { callEnter(20, 'c15_bj_seen')(S); S.f.beijingSignal = true; },
   lines: S => [
-    N('第10章で残した窓口の電話が、初めて鳴った。相手は名乗らなかった。'),
+    N('3月に残した、北京との窓口の電話が、初めて鳴った。相手は名乗らなかった。'),
     T('北京の声', '補佐官。昨夜の委員会の結論は、こちらにも届いています。'),
     T('北京の声', '天衡も、検査のために止まる用意がある。ただし、アメリカが同時に止まるなら、です。'),
-    SYS('マーサーとの交渉で、「中国と同時に止める」ことを提案できるようになりました。'),
+    NOTE('マーサーに「中国と同時に止める」を提案できる'),
   ],
   next: 'w_car',
 };
@@ -275,7 +275,7 @@ SC.chief2 = {
     ...(S.f.chQ === 'why'
       ? [T('安全性責任者', '昨夜のニュースを見ていたら、次はうちだと思ったんです。'), T('安全性責任者', '……オカフォーさんのようにメモを書く勇気は、私にはありません。だから、補佐官に話しています。'), TH('メモを書く勇気のない人が、ここにいる。それは、責められることではない。')]
       : [T('安全性責任者', 'あります。法律で、安全性のチームの最低限の人数を決めてもらうことです。'), T('安全性責任者', '……会社の中からは、もう守れません。外から決めてもらうしか。')]),
-    SYS('マーサーとの交渉で、この話を突きつけられるようになりました。'),
+    NOTE('マーサーに、この話を突きつけられる'),
   ],
   next: 'hub',
 };
@@ -317,7 +317,7 @@ SC.m0 = {
   timer: 15,
   choices: S => [
     S.leverage && { id: 'c15_press', label: '春に安全性チームを半分にしたこと、議会で話してもいいのか', fx: S => { S.f.pressed = true; adj('mercer', -1); } },
-    { id: 'c15_sit', label: '座ってくれ、グラント。話はまだ終わっていない' },
+    { id: 'c15_sit', label: '座って、グラント。話はまだ終わっていない' },
     { id: 'c15_walk', timeout: true, noEcho: true, fx: S => { S.f.walked = true; adj('mercer', -1); } },
   ].filter(Boolean),
   next: S => (S.f.walked ? 'm2' : 'm1'),
@@ -345,7 +345,7 @@ SC.m1 = {
             fx: S => { S.decision = bind.id === 'c15_extend' ? 'extend' : 'oversee'; adj('kanePC', -cost); adj('mercer', S.knowsRush ? -1 : bind.id === 'c15_extend' ? -2 : -1); if (bind.id === 'c15_extend') S.tension -= 1; } },
       isHalted(S)
         ? { id: 'c15_let', label: 'メリディアンは止めない。そのかわり、何かあれば責任はあなたが負う', fx: S => { S.decision = 'let'; S.tension += 1; adj('mercer', 1); } }
-        : { id: 'c15_none', label: '今日は何もしない。競争を続けてくれ', fx: S => { S.decision = 'none'; S.tension += 1; adj('mercer', 1); } },
+        : { id: 'c15_none', label: '今日は何もしない。競争を続けて', fx: S => { S.decision = 'none'; S.tension += 1; adj('mercer', 1); } },
       S.f.beijingSignal && (S.kanePC < mutualCost(S)
         ? { id: 'c15_mutual', label: 'アメリカと中国が、同時に止まることを提案する', sub: `持ち点が足りない（${mutualCost(S)}要る）`, disabled: true }
         : { id: 'c15_mutual', label: 'アメリカと中国が、同時に止まることを提案する', time: `持ち点 −${mutualCost(S)}`,

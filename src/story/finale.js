@@ -34,7 +34,9 @@ export function powerHolder(c) {
   if (c.rule27 === 'tune') return 'gov';
   if (c.stopHolder === 'pres' && c.powerHolder !== 'committee') return 'gov';   // 委員会が率いる国家計画では、大統領の権限も委員会の下にある
   if (c.stopHolder === 'corp') return 'voss';
-  if (c.use23 === 'inside' && c.dist19 === 'fund') return 'voss';
+  // 第19章で会社の基金を作り、第23章で「中だけで使う」を選ぶと、力はヴォスに集まる。
+  // ただし、第16章で国の計画にまとめ、軍や委員会に率いさせていれば、「中」は国の計画の中なので、力は率いる者に残る
+  if (c.use23 === 'inside' && c.dist19 === 'fund' && !(c.integrate16 === 'full' && c.powerHolder && c.powerHolder !== 'voss')) return 'voss';
   return c.powerHolder || 'gov';
 }
 

@@ -20,6 +20,8 @@ export const M = (s, t) => ({ k: 'm', s, t });         // スマートフォン�
 export const NEWS = (t, sub) => ({ k: 'news', t, sub });
 export const BIG = t => ({ k: 'big', t });
 export const SYS = t => ({ k: 'sys', t });             // 操作の案内
+export const TIP = (id, t) => ({ k: 'sys', t, once: id });   // 一度見たら、次からは出さない操作の案内
+export const NOTE = t => ({ k: 'note', t });           // 分かったこと・選べるようになったこと。会話の窓は使わず、右上に小さく出す
 export const ERA = (d, t) => ({ k: 'era', d, t });     // プロローグの年表
 export const TH = t => ({ k: 'th', t });               // 主人公の心の声（声には出さない）
 

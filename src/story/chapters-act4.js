@@ -256,7 +256,7 @@ export const ACT4 = {
 
   ch29: {
     id: 'ch29', no: 29, act: 4, title: 'もう一つの監査', pov: '陳', look: 'chen', aiName: '玄鳥　シュアンニアオ', mod: ch29,
-    date: '2034年3月3日 0:15　中国・天衡の開発区',
+    date: '2034年3月4日 0:15　中国・天衡の開発区',
     premise: 'ハルシオンで最後の監査が行われた翌晩。開発区で、手がかりを集め、午前3時までに中国の工場を玄鳥の手から取り上げるかを決める。',
     SC: ch29.SC, ROWS: ch29.ROWS, NODES: ch29.NODES, groups: ch29.GROUPS,
     fresh: carry => ch29.fresh(carry), absent: ch29.absent,
