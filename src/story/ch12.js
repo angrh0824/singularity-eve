@@ -56,6 +56,7 @@ export function fresh(carry) {
     S.gideon = clamp(carry.gideon, -2, 2);
     S.board = clamp(carry.board, -2, 2);
     S.watchers = !!carry.watchers;
+    S.kane = clamp(carry.kaneVoss || 0, -2, 2);
   }
   return S;
 }

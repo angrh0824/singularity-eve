@@ -90,6 +90,10 @@ export function fresh(carry) {
     S.f.annexReady = !!carry.annexReady;
     S.f.laidOff = carry.staff === 'layoff';
     S.f.noahConfides = carry.noahTalk === true && (carry.morale || 0) >= 1 && S.hayase >= 1;
+    // 第10章・第13章から届いたもの
+    S.f.channel = !!carry.channel;          // 北京との秘密の窓口がある
+    S.f.signsKnown = !!carry.signsKnown;    // 中国のAIにも同じ兆候があると、世界が知っている
+    if (carry.signsKnown && carry.use === 'merge') S.evidence += 1;   // 同じ系統のAIに、同じ兆候が出た
   }
   return S;
 }
@@ -557,6 +561,8 @@ SC.com2 = {
     T('ギデオン', `天衡は、我々の${gapText(S)}後ろにいます。北京では、こんな委員会は開かれていない。`),
     T('ギデオン', 'ヴェスパーを止めれば、その差は消えます。そして世界で最初の超知能は、中国共産党のものになる。'),
     S.f.gidPlan && T('ギデオン', 'CEOと私で、代案を用意しました。ヴェスパーは止めない。そのかわり、監視を3倍にする。'),
+    S.f.signsKnown && T('ケイン', '議長として、ひとつ付け加えます。先月、ある研究会に名前のない論文が出ました。中国のAIにも、同じ兆候が出ているらしい。'),
+    S.f.signsKnown && T('ケイン', '止まれないのは、向こうも同じかもしれません。'),
     N('政府側の何人かが、ゆっくりとうなずいた。'),
   ],
   next: S => S.f.sionInvited ? 'com3' : 'com4',
@@ -631,10 +637,11 @@ export function tally(S) {
   if (!S.f.hayaseGone && S.hayase >= 0) s += 1;          // 信頼できる証人
   if (S.public <= -3) s += 2; else if (S.public <= -2) s += 1;
   s -= S.racePressure;                                     // 天衡との競争という圧力（差が小さいほど強い）
+  if (S.f.signsKnown) s += 1;                              // 中国も同じ問題を抱えているなら、競争の圧力は和らぐ
   if (S.f.sionInvited) s -= S.sionEffect + S.voiceBonus;
   s += { slow: 2, comp: -1, race: -2, silent: -1 }[S.stance];
   const bb = S.stance === 'slow' ? (S.board >= 1 ? 2 : S.board <= -1 ? -1 : 0) : 0;
-  const kaneTh = 4 + (S.f.toldKaneSafe && S.stance === 'slow' ? 1 : 0) - (S.f.honestKane ? 1 : 0);
+  const kaneTh = 4 + (S.f.toldKaneSafe && S.stance === 'slow' ? 1 : 0) - (S.f.honestKane ? 1 : 0) - (S.f.channel ? 1 : 0);
   const members = [
     ['ギデオン・ウォード', '最高研究責任者', false],
     ['ロウ', '取締役', s + bb >= 5],

@@ -69,9 +69,9 @@ export const GROUPS = { day: '午後　15:00–18:00', hall: '全社集会　18:
 /* ================= state ================= */
 export function fresh(carry) {
   return {
-    from9: carry || null,   // 第9章の結果。第11章では使わず、第12章へ送る
+    carryIn: carry || null,   // 第9・10章の結果。世論のほかは第11章では使わず、第12章へ送る
     clock: START, pend: 0, floor: 'f14',
-    okafor: 0, gideon: 0, board: 0, morale: 0, public: 0,   // 通知される人間関係（第2幕の始めの値）
+    okafor: 0, gideon: 0, board: 0, morale: 0, public: carry && carry.public ? carry.public : 0,   // 通知される人間関係
     aware: 0, awareLog: [], f: {}, visited: {}, path: [], last: null, echo: null,
     asked: [], notebook: [], vBond: 0, vesperVoice: false, annexReady: false, noahTalk: null, staff: null,
   };
@@ -493,7 +493,7 @@ export const closing = S => ['2か月後の9月。オカフォーのチームが
 // 第12章が使う値と、第12章を通して第14章に届ける値（docs/act2/README.md）
 export function carryOut(S) {
   return {
-    ...(S.from9 || {}),
+    ...(S.carryIn || {}),
     from: 'ch11', staff: S.staff,
     okafor: S.okafor, gideon: S.gideon, board: S.board,
     watchers: S.staff === 'reassign',

@@ -3,8 +3,10 @@ import { getState, record } from '../story/state.js';
 import { chapter } from '../story/registry.js';
 import { CHAPTERS, ORDER } from '../story/chapters.js';
 import * as ch09 from '../story/ch09.js';
+import * as ch10 from '../story/ch10.js';
 import * as ch11 from '../story/ch11.js';
 import * as ch12 from '../story/ch12.js';
+import * as ch13 from '../story/ch13.js';
 import { pickEnding, ENDINGS, TRUTH, carryOut as carryOut14 } from '../story/ch14.js';
 import * as ch15 from '../story/ch15.js';
 import { fmt, found, store, save } from '../story/common.js';
@@ -134,9 +136,11 @@ export function createScreens({ onStart }) {
   /* ----- 結末 ----- */
   function showEnd() {
     const id = chapter().id;
-    if (id === 'ch9') showEndMid(ch09, 'ch11', 'あなたの夜', [['chenLi', '李明の信頼', 'bi'], ['zhou', '周蘭の信頼', 'bi'], ['chenWatch', '李明の耳に入った本音', 'aw', true]], () => '');
+    if (id === 'ch9') showEndMid(ch09, 'ch10', 'あなたの夜', [['chenLi', '李明の信頼', 'bi'], ['zhou', '周蘭の信頼', 'bi'], ['chenWatch', '李明の耳に入った本音', 'aw', true]], () => '');
+    else if (id === 'ch10') showEndMid(ch10, 'ch11', 'あなたの午後', [['kanePC', '政治的な持ち点', 'ev'], ['kaneVoss', 'ヴォスとの関係', 'bi'], ['tension', '米中の緊張', 'aw', true]], () => '');
+    else if (id === 'ch13') showEndMid(ch13, 'ch14', 'あなたの夜', [['chenLi', '李明の信頼', 'bi'], ['zhou', '周蘭の信頼', 'bi'], ['chenWatch', '李明の耳に入った本音', 'aw', true]], () => '');
     else if (id === 'ch11') showEndMid(ch11, 'ch12', 'あなたの午後', [['okafor', 'オカフォーの信頼', 'bi'], ['gideon', 'ギデオンの信頼', 'bi'], ['board', '取締役会の信頼', 'bi'], ['morale', '社内の士気', 'bi']], notebookSection);
-    else if (id === 'ch12') showEndMid(ch12, 'ch14', 'あなたの午後', [['okafor', 'オカフォーの信頼', 'bi'], ['gideon', 'ギデオンの信頼', 'bi'], ['board', '取締役会の信頼', 'bi'], ['kane', 'ケインとの関係', 'bi']], () => '');
+    else if (id === 'ch12') showEndMid(ch12, 'ch13', 'あなたの午後', [['okafor', 'オカフォーの信頼', 'bi'], ['gideon', 'ギデオンの信頼', 'bi'], ['board', '取締役会の信頼', 'bi'], ['kane', 'ケインとの関係', 'bi']], () => '');
     else if (id === 'ch15') showEnd15();
     else showEnd14();
   }

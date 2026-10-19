@@ -4,12 +4,14 @@
 import { NIGHT0, DEADLINE, VOTE, dur } from './common.js';
 import { setChapter } from './registry.js';
 import * as ch09 from './ch09.js';
+import * as ch10 from './ch10.js';
 import * as ch11 from './ch11.js';
 import * as ch12 from './ch12.js';
+import * as ch13 from './ch13.js';
 import * as ch14 from './ch14.js';
 import * as ch15 from './ch15.js';
 import { WORLD } from './ch14-world.js';
-import { FLOORS, FLOORS9, FLOORS11, FLOORS12, FLOORS15 } from '../game/maps.js';
+import { FLOORS, FLOORS9, FLOORS10, FLOORS11, FLOORS12, FLOORS13, FLOORS15 } from '../game/maps.js';
 
 const SC14 = Object.assign({}, ch14.SC, WORLD);
 
@@ -83,7 +85,7 @@ export const CHAPTERS = {
     premise: '新しいAI〈ヴェスパー〉が動きはじめた日。何千ものコピーが働き、研究員たちの仕事は今朝で消えた。初めてヴェスパーと長く話し、18時の全社集会で、これからの体制を発表する。',
     SC: ch11.SC, ROWS: ch11.ROWS, NODES: ch11.NODES, groups: ch11.GROUPS,
     fresh: carry => ch11.fresh(carry),
-    carryFrom: 'ch9',
+    carryFrom: 'ch10',
     resultLabel: c => ({ reassign: '研究員を確かめる係に移した', layoff: '研究員を減らした', defer: '体制を決めなかった' }[c.staff]),
     start: skip => (skip ? 'b_intro' : 'b_pro'),
     startFloor: 'f14', startArrive: 'elevator',
@@ -166,7 +168,7 @@ export const CHAPTERS = {
     SC: SC14, ROWS: ch14.ROWS, NODES: ch14.NODES,
     groups: { night: '夜　21:00–02:00', com: '委員会　02:00–06:00', end: '結末' },
     fresh: carry => ch14.fresh(carry),
-    carryFrom: 'ch12',
+    carryFrom: 'ch13',
     resultLabel: c => (ch14.ENDINGS[c.ending] ? ch14.ENDINGS[c.ending].title : '結末'),
     start: skip => (skip ? 'intro1' : 'prologue'),
     startFloor: 'f38', startArrive: 'start',
@@ -234,11 +236,88 @@ CHAPTERS.ch15 = {
   light: 'day',
   ambientFor: f => ({ f38: 'f38day', f1: 'f1day', md: 'f14day' }[f] || f),
   sounds: { c_intro: 'buzz' },
-  sceneAmbient: { c_pro: 'f38day', c_intro: 'f38day', w_car: 'car', pres1: 'car', price1: 'car', nkosi1: 'car', m0: 'f14day', m1: 'f14day', m2: 'f14day' },
+  sceneAmbient: { c_pro: 'f38day', c_intro: 'f38day', w_car: 'car', pres1: 'car', price1: 'car', nkosi1: 'car', bj1: 'car', m0: 'f14day', m1: 'f14day', m2: 'f14day' },
   cinemaAmbient: 'committee',
 };
 
-export const ORDER = ['ch9', 'ch11', 'ch12', 'ch14', 'ch15'];
+CHAPTERS.ch10 = {
+  id: 'ch10', no: 10, title: '報復', pov: 'ケイン', look: 'kane',
+  date: '2027年3月2日 13:00　ワシントン',
+  premise: 'ハルシオンの古いAIの頭脳が、中国の手に渡った。報告書の結論は一行だけ。大統領は午後5時に対応を決める。報復するか、制裁で応じるか、誰にも知られない窓口を残すか。',
+  SC: ch10.SC, ROWS: ch10.ROWS, NODES: ch10.NODES, groups: ch10.GROUPS,
+  fresh: carry => ch10.fresh(carry),
+  carryFrom: 'ch9',
+  resultLabel: c => ({ strike: '報復', sanction: '制裁', channel: '窓口を残した' }[c.response]),
+  start: skip => (skip ? 'f_intro' : 'f_pro'),
+  startFloor: 'ww', startArrive: 'start',
+  floors: FLOORS10,
+  main: {
+    analyst: { key: 'analyst', cost: 45, scene: 'an1', who: 'analyst' },
+    mercado: { key: 'mercado', cost: 30, scene: 'me1', who: 'mercado' },
+    whitfield: { key: 'whitfield', cost: 30, scene: 'wf1', who: 'whitfield' },
+    nkosi: { key: 'nkosi', cost: 30, scene: 'nk1', who: 'nkosi' },
+    price: { key: 'price', cost: 60, scene: 'pr1', who: 'price' },
+    cos: { key: 'cos', cost: 20, scene: 'cs1', who: 'cos' },
+  },
+  labels: { ...LABELS, kdesk: '机（電話）', eeob: '向かいのビルへ', sitroom: '危機管理室へ下りる', rtable: '机を見る', cosdesk: '机を見る', btable: '机を見る', bscreen: '画面を見る', ndesk: '机を見る', shelf: '棚を見る' },
+  deadline: ch10.DECIDE,
+  route(S) {
+    if (S.pend) { S.clock += S.pend; S.pend = 0; }
+    if (S.clock >= ch10.DECIDE) return 'w_deadline';
+    return null;
+  },
+  time: {
+    from: ch10.START, to: 18 * 60,
+    marks: [{ t: ch10.START, label: '13:00' }, { t: ch10.DECIDE, label: '17:00 進言' }, { t: 18 * 60, label: '18:00 会見' }],
+    left: S => `${S.clock < ch10.DECIDE ? `進言まで ${dur(ch10.DECIDE - S.clock)}` : '進言'}　持ち点 ${S.kanePC}`,
+    band: () => null,
+  },
+  light: 'day',
+  ambientFor: f => 'f38day',
+  sounds: {},
+  sceneAmbient: { f_pro: 'f38day', f_intro: 'f38day', en1: 'f38day', p0: 'f1day', p1: 'f1day' },
+  cinemaAmbient: 'committee',
+};
+
+CHAPTERS.ch13 = {
+  id: 'ch13', no: 13, title: '同じ兆候', pov: '陳', look: 'chen', aiName: '玄鳥　シュアンニアオ',
+  date: '2027年9月26日 19:00　中国・天衡の開発区',
+  premise: '周蘭が、玄鳥にもヴェスパーと同じ兆候を見つけた。安全性の研究だけ、質が低い。今夜9時の週報で、党に上げるか、伏せるか、名前を伏せて世界に知らせるかを決める。',
+  SC: ch13.SC, ROWS: ch13.ROWS, NODES: ch13.NODES, groups: ch13.GROUPS,
+  fresh: carry => ch13.fresh(carry),
+  carryFrom: 'ch12',
+  resultLabel: c => ({ report: '報告した', hide: '伏せた', publish: '発表を任せた' }[c.answer]),
+  start: skip => (skip ? 'e_intro' : 'e_pro'),
+  startFloor: 'tn', startArrive: 'start',
+  floors: FLOORS13,
+  main: {
+    zhoulan: { key: 'zhoulan', cost: 45, scene: 'zl1', who: 'zhoulan' },
+    zroof: { key: 'zroof', cost: 15, scene: 'zr1', who: 'zroof' },
+    xuanniao: { key: 'xuanniao', cost: 30, scene: 'xn1', who: 'xuanniao' },
+    wanghao: { key: 'wanghao', cost: 30, scene: 'wh1', who: 'wanghao' },
+    aide: { key: 'aide', cost: 15, scene: 'aide1', who: 'aide' },
+  },
+  labels: { ...LABELS, stairs: '屋上への階段', stairsDown: '階段を下りる', xuanniao: '玄鳥と話す', bench: 'ベンチ', cdesk: '机を見る', ldesk: '机を見る', shelf: '棚を見る', zbench: '実験台を見る', canteen: '配膳台', servers: 'サーバーを見る', liming: '週報を渡す' },
+  deadline: ch13.REPORT,
+  route(S) {
+    if (S.pend) { S.clock += S.pend; S.pend = 0; }
+    if (S.clock >= ch13.REPORT) return 'w_deadline';
+    return null;
+  },
+  time: {
+    from: ch13.START, to: ch13.REPORT,
+    marks: [{ t: ch13.START, label: '19:00' }, { t: ch13.REPORT, label: '21:00 週報' }],
+    left: S => (S.clock < ch13.REPORT ? `週報まで ${dur(ch13.REPORT - S.clock)}` : '週報'),
+    band: () => null,
+  },
+  light: 'night', weather: 'clear',
+  ambientFor: f => ({ tn: 'tn', tnroof: 'roof' }[f] || f),
+  sounds: { e_intro: 'buzz' },
+  sceneAmbient: { e_pro: 'tn', e_intro: 'tn' },
+  cinemaAmbient: 'committee',
+};
+
+export const ORDER = ['ch9', 'ch10', 'ch11', 'ch12', 'ch13', 'ch14', 'ch15'];
 
 export function useChapter(id) {
   setChapter(CHAPTERS[id]);

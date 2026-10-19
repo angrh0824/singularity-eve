@@ -29,6 +29,7 @@ export const ROWS = {
   c15_nkosi: { t: 'ンコシへの電話',             g: 'move' },
   c15_chief: { t: 'メリディアンの安全性責任者', g: 'md' },
   c15_floor: { t: 'メリディアンの研究フロア',   g: 'md' },
+  c15_bj:    { t: '北京からの合図',             g: 'move' },
   c15_stand: { t: 'マーサーが席を立つ',         g: 'meet' },
   c15_dec:   { t: '決定',                       g: 'meet' },
   c15_end:   { t: '第2幕の結末',               g: 'end' },
@@ -40,9 +41,10 @@ export const NODES = {
   c15_chief_seen: ['c15_chief', '話を聞いた'], c15_floor_seen: ['c15_floor', '様子を見た'],
   c15_press: ['c15_stand', '人員削減を突きつける'], c15_sit: ['c15_stand', '「座ってくれ」'], c15_walk: ['c15_stand', '引き止めなかった'],
   c15_extend: ['c15_dec', '凍結を及ぼす'], c15_oversee: ['c15_dec', '監視を課す'], c15_let: ['c15_dec', '止めない'],
-  c15_none: ['c15_dec', '何もしない'], c15_merge: ['c15_dec', '国の管理下へ'],
+  c15_none: ['c15_dec', '何もしない'], c15_merge: ['c15_dec', '国の管理下へ'], c15_mutual: ['c15_dec', '中国と同時に止める'],
+  c15_bj_seen: ['c15_bj', '合図を受けた'],
   e15_pause: ['c15_end', '全面停止'], e15_md: ['c15_end', 'メリディアンの朝'], e15_watch: ['c15_end', '監視つきの競争'],
-  e15_race: ['c15_end', '止まらない競争'], e15_nation: ['c15_end', '国家プロジェクト'],
+  e15_race: ['c15_end', '止まらない競争'], e15_nation: ['c15_end', '国家プロジェクト'], e15_mutual: ['c15_end', '同時停止'],
 };
 export const GROUPS = { move: '移動と電話　9:30–', md: 'メリディアン本社', meet: '交渉　11:00', end: '第2幕の結末' };
 
@@ -53,15 +55,21 @@ export function fresh(carry) {
   return {
     clock: START, pend: 0, floor: 'f38',
     ending, group: ENDING_GROUP[ending] || 'halted', isolated: !!(carry && carry.isolated),
-    kanePC: 6, mercer: 0,                          // 通知される数値（政治的な持ち点は0〜10）
+    kanePC: carry && carry.kanePC != null ? Math.max(1, carry.kanePC) : 6, mercer: 0,   // 通知される数値（政治的な持ち点は0〜10）
     accord: 'weak',                                // 第7章の国内の合意（第1幕ができるまでは「骨抜き」）
-    tension: 4, power: (carry && carry.power) || 0, gapTH: (carry && carry.gapTH) || 2.5,
+    tension: carry && carry.tension != null ? carry.tension : 4, power: (carry && carry.power) || 0, gapTH: (carry && carry.gapTH) || 2.5,
     priceFreeze: !!(carry && carry.priceFreeze),
     aware: 0, awareLog: [], f: {}, visited: {}, path: [], last: null, echo: null,
     callMin: 0, leverage: false, nkosi: false, knowsRush: false, vossKane: 0,
     decision: null, from14: carry || null,
+    // 第10章の秘密の窓口があり、第13章で陳が報告したか、玄鳥の異変が世界に知られていれば、北京から合図が届く
+    beijingOK: !!(carry && carry.channel && (carry.reported || carry.signsKnown)),
+    chenLi: carry && carry.chenLi != null ? carry.chenLi : 0,
   };
 }
+
+// 中国と同時に止めるのに要る持ち点（ハルシオンがまだ走っていれば、止めるぶん重い）
+export const mutualCost = S => (isHalted(S) ? 2 : 3);
 
 // 凍結や監視をメリディアンに及ぼすのに要る持ち点
 export function bindCost(S) {
@@ -166,6 +174,8 @@ const CALLS = [
   { key: 'price', label: 'プライス上院議員に電話する', min: 15, scene: 'price1' },
   { key: 'nkosi', label: 'ンコシ（科学技術政策局）に電話する', min: 15, scene: 'nkosi1' },
 ];
+const BEIJING = { key: 'beijing', label: '北京からの連絡を受ける（秘密の窓口）', min: 20, scene: 'bj1' };
+const calls = S => (S.beijingOK ? [...CALLS, BEIJING] : CALLS);
 SC.w_car = {
   place: CAR,
   mode: 'cinema',
@@ -175,7 +185,7 @@ SC.w_car = {
     S.callMin > 0 && N(`メリディアン本社まで、あと${durJ(Math.max(0, DRIVE - S.callMin))}。`),
   ],
   choices: S => [
-    ...CALLS.filter(c => !S.visited[c.key]).map(c => {
+    ...calls(S).filter(c => !S.visited[c.key]).map(c => {
       const late = S.clock + c.min > MEET;
       return late
         ? { label: c.label, sub: '交渉に間に合わない', disabled: true, noEcho: true }
@@ -225,6 +235,19 @@ SC.nkosi1 = {
     T('ンコシ', '監視の基準なら、ひな形はもうあります。昨夜の委員会のために作ったものです。'),
     T('ンコシ', 'メリディアンに当てはめるのも、そのまま使えます。一から作るより、ずっと通りやすい。'),
     SYS('ンコシのひな形があるので、メリディアンに凍結や監視を及ぼすのに要る持ち点が1減ります。'),
+  ],
+  next: 'w_car',
+};
+
+SC.bj1 = {
+  place: CAR,
+  mode: 'cinema',
+  enter: S => { callEnter(20, 'c15_bj_seen')(S); S.f.beijingSignal = true; },
+  lines: S => [
+    N('第10章で残した窓口の電話が、初めて鳴った。相手は名乗らなかった。'),
+    T('北京の声', '補佐官。昨夜の委員会の結論は、こちらにも届いています。'),
+    T('北京の声', '天衡も、検査のために止まる用意がある。ただし、アメリカが同時に止まるなら、です。'),
+    SYS('マーサーとの交渉で、「中国と同時に止める」ことを提案できるようになりました。'),
   ],
   next: 'w_car',
 };
@@ -298,11 +321,20 @@ SC.m1 = {
       isHalted(S)
         ? { id: 'c15_let', label: 'メリディアンは止めない。そのかわり、何かあれば責任はあなたが負う', fx: S => { S.decision = 'let'; S.tension += 1; adj('mercer', 1); } }
         : { id: 'c15_none', label: '今日は何もしない。競争を続けてくれ', fx: S => { S.decision = 'none'; S.tension += 1; adj('mercer', 1); } },
+      S.f.beijingSignal && (S.kanePC < mutualCost(S)
+        ? { id: 'c15_mutual', label: 'アメリカと中国が、同時に止まることを提案する', sub: `持ち点が足りない（${mutualCost(S)}要る）`, disabled: true }
+        : { id: 'c15_mutual', label: 'アメリカと中国が、同時に止まることを提案する', time: `持ち点 −${mutualCost(S)}`,
+            fx: S => {
+              adj('kanePC', -mutualCost(S));
+              // 陳の立場が弱すぎると、北京は応じない
+              if (S.chenLi <= -3) { S.f.mutualFailed = true; S.decision = isHalted(S) ? 'let' : 'none'; adj('kanePC', -2); S.tension += 1; }
+              else { S.decision = 'mutual'; S.tension -= 2; adj('mercer', -1); }
+            } }),
       S.kanePC < 2
         ? { id: 'c15_merge', label: 'ハルシオンとメリディアンを、国の管理下にまとめる準備を始める', sub: '持ち点が足りない（2要る）', disabled: true }
         : { id: 'c15_merge', label: 'ハルシオンとメリディアンを、国の管理下にまとめる準備を始める', time: '持ち点 −2',
             fx: S => { S.decision = 'merge'; adj('kanePC', -2); adj('mercer', -2); S.power += 2; } },
-    ];
+    ].filter(Boolean);
   },
   next: 'm2',
 };
@@ -316,6 +348,8 @@ SC.m2 = {
     ...(S.decision === 'oversee' ? [T('マーサー', '同じ基準なら、呑もう。ハルシオンと同じなら、だ。')] : []),
     ...((S.decision === 'let' || S.decision === 'none') && !S.f.walked ? [T('マーサー', '賢明だ、補佐官。歴史は、走った側が書く。')] : []),
     ...(S.decision === 'merge' ? [T('マーサー', '国の管理下？ ……冗談じゃない。'), N('だが、マーサーの声には、さっきまでの勢いがなかった。')] : []),
+    ...(S.decision === 'mutual' ? [T('マーサー', '中国も止まるなら……うちだけが損をするわけじゃない、か。'), N('マーサーは、長いあいだ黙っていた。')] : []),
+    ...(S.f.mutualFailed ? [N('提案を伝えた窓口の電話は、それきり鳴らなかった。北京は、応じなかった。'), T('マーサー', '中国が止まらないなら、うちも止まらない。当然だろう。')] : []),
     N('正午まで、あと1時間。ケインは、大統領への報告の文面を考えはじめた。'),
   ],
   next: '__end',
@@ -388,6 +422,7 @@ SC.late_floor = { lines: S => [N('研究員たちを眺めている時間はな�
 
 /* ================= endings ================= */
 export function pickEnding(S) {
+  if (S.decision === 'mutual') return 'e15_mutual';
   if (S.decision === 'merge') return 'e15_nation';
   if (S.decision === 'extend') return 'e15_pause';
   if (S.decision === 'oversee') return 'e15_watch';
@@ -415,6 +450,11 @@ export const ENDINGS = {
     'ハルシオンとメリディアンは、互いを横目で見ながら、さらに速く走りはじめた。',
     '止まる理由を探す人は、その日から少しずつ減っていった。',
   ] },
+  e15_mutual: { title: '同時停止', lines: S => [
+    statement('「アメリカと中国は、安全が確かめられるまで、最先端のAI開発を同時に止める」'),
+    'その日の夕方、北京からも短い声明が出た。',
+    '太平洋の両側で、AIが同時に立ち止まった。それがどれだけ続くかは、まだ誰にも分からない。',
+  ] },
   e15_nation: { title: '国家プロジェクト', lines: S => [
     statement('「アメリカの最先端のAI開発を、国の計画のもとにひとつにまとめる準備を始める」'),
     'ハルシオンとメリディアンを統合する、政府主導の計画が動きだした。',
@@ -427,7 +467,7 @@ export const closing = S => [
 ];
 
 // 第2幕のまとめに見せるもの
-const LEADER = { e15_pause: 'アメリカ全体が停止', e15_md: 'メリディアン', e15_watch: 'ハルシオンとメリディアン（同じ監視の下で）', e15_race: 'ハルシオンとメリディアン（競争）', e15_nation: '国家プロジェクト' };
+const LEADER = { e15_mutual: '米中がともに停止', e15_pause: 'アメリカ全体が停止', e15_md: 'メリディアン', e15_watch: 'ハルシオンとメリディアン（同じ監視の下で）', e15_race: 'ハルシオンとメリディアン（競争）', e15_nation: '国家プロジェクト' };
 const tensionWord = t => (t <= 3 ? '落ち着いている' : t <= 6 ? '張りつめている' : '一触即発');
 const gapWord = g => { const w = Math.floor(g); return (w ? `${w}か月` : '') + (g - w >= 0.5 ? (w ? '半' : '半月') : ''); };
 export function act2Summary(S, eid) {
@@ -446,8 +486,8 @@ export function carryOut(S) {
   return {
     ...(S.from14 || {}),
     from: 'ch15', ending15: eid, decision: S.decision,
-    leader: { e15_pause: 'paused', e15_md: 'meridian', e15_watch: 'both', e15_race: 'both', e15_nation: 'national' }[eid],
-    mutualPause: false, power: S.power, tension: S.tension, kanePC: S.kanePC, mercer: S.mercer, vossKane: S.vossKane,
+    leader: { e15_mutual: 'pausedBoth', e15_pause: 'paused', e15_md: 'meridian', e15_watch: 'both', e15_race: 'both', e15_nation: 'national' }[eid],
+    mutualPause: S.decision === 'mutual', power: S.power, tension: S.tension, kanePC: S.kanePC, mercer: S.mercer, vossKane: S.vossKane,
     kaneOut: S.kanePC <= 0,
   };
 }

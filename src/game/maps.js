@@ -368,7 +368,7 @@ export const FLOORS9 = {
     npcs: [
       { id: 'liming', x: 24, y: 4, dir: 'down', look: 'liming' },
       { id: 'aide', x: 21, y: 8, dir: 'down', look: 'aide' },
-      { id: 'zhoulan', x: 4, y: 13, dir: 'down', look: 'zhoulan' },
+      { id: 'zhoulan', x: 4, y: 13, dir: 'down', look: 'zhoulan', when: S => !S.f.zhouRoof },
       { id: 'labres', x: 7, y: 11, dir: 'down', look: 'cnres1' },
       { id: 'diners', x: 13, y: 13, dir: 'up', look: 'cnres2' },
       { id: 'diner2', x: 16, y: 13, dir: 'up', look: 'cnres1' },
@@ -407,4 +407,64 @@ export const FLOORS9 = {
     npcs: [],
     cams: [],
   },
+};
+
+// 第10章（2027年3月の午後、ワシントン）：ホワイトハウス西棟
+// 上は左からケインの執務室・ルーズベルト・ルーム・首席補佐官室、下は左から説明室・記者控え室・ンコシの部屋。
+// 中央下の階段（XX）が危機管理室へ、記者控え室の奥（XX）が向かいの旧行政府ビルへの出口
+export const FLOORS10 = {
+  ww: {
+    name: 'ホワイトハウス 西棟',
+    label: '西棟',
+    style: 'ww',
+    rows: [
+      '##############################',
+      '#WWWWWWWW#WWWWWWWW#WWWWWWWWWW#',
+      '#........#........#..........#',
+      '#..DD...L#.GGGGGG.#...DD.....#',
+      '#...C....#.GGGGGG.#....C.....#',
+      '#........#........#..........#',
+      '#==.....P#P.......#P........P#',
+      '####..#######..########..#####',
+      '#............................#',
+      '#............................#',
+      '####..#######XX#..####..######',
+      '#........#..........#........#',
+      '#.GGGG..T#.==....==.#.DD.....#',
+      '#........#..........#........#',
+      '#P.......#..........#.L......#',
+      '#........#....XX....#.......P#',
+      '##############################',
+    ],
+    arrive: { start: { x: 5, y: 5, dir: 'down' } },
+    objects: [
+      { id: 'kdesk', x: 3, y: 3, w: 2 },
+      { id: 'shelf', x: 8, y: 3 },
+      { id: 'rtable', x: 11, y: 3, w: 6, h: 2 },
+      { id: 'cosdesk', x: 22, y: 3, w: 2 },
+      { id: 'sitroom', x: 13, y: 10, w: 2 },
+      { id: 'btable', x: 2, y: 12, w: 4 },
+      { id: 'bscreen', x: 8, y: 12 },
+      { id: 'ndesk', x: 22, y: 12, w: 2 },
+      { id: 'shelf', x: 22, y: 14 },
+      { id: 'eeob', x: 14, y: 15, w: 2 },
+    ],
+    npcs: [
+      { id: 'price', x: 13, y: 5, dir: 'up', look: 'price' },
+      { id: 'cos', x: 23, y: 5, dir: 'down', look: 'cos' },
+      { id: 'mercado', x: 6, y: 8, dir: 'right', look: 'mercado' },
+      { id: 'whitfield', x: 19, y: 9, dir: 'left', look: 'whitfield' },
+      { id: 'analyst', x: 5, y: 13, dir: 'up', look: 'analyst' },
+      { id: 'nkosi', x: 24, y: 13, dir: 'left', look: 'nkosi' },
+      { id: 'press1', x: 12, y: 13, dir: 'down', look: 'res1' },
+      { id: 'press2', x: 16, y: 13, dir: 'down', look: 'res2' },
+    ],
+    cams: [],
+  },
+};
+
+// 第13章（2027年9月の夕方）：第9章と同じ天衡の研究棟。雪はなく、屋上で周蘭と話せる
+export const FLOORS13 = {
+  tn: FLOORS9.tn,
+  tnroof: { ...FLOORS9.tnroof, npcs: [{ id: 'zroof', x: 16, y: 9, dir: 'left', look: 'zhoulan', when: S => S.f.zhouRoof }] },
 };

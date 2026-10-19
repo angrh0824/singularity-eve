@@ -5,6 +5,8 @@
 // 絵の方向：写実寄り、夜、ナトリウム灯のオレンジとカワセミの青。人物は米国と中国の人物だけ。
 // chapter がないものは第14章の絵。
 export const ART = {
+  'situation-room': { chapter: 'ch10', scene: 's0', desc: '危機管理室。壁一面の画面に、太平洋の地図と、遠い研究施設の衛星写真' },
+  'twin-graphs': { chapter: 'ch13', scene: 'e_intro', desc: '夕方の研究室。画面に並ぶ二つのグラフが、ほとんど同じ形をしている' },
   'snow-zone': { chapter: 'ch9', scene: 'd_intro', desc: '雪の降る開発区。発電所の冷却塔の明かりの下に、研究棟の窓がひとつだけ灯っている' },
   'dawn-highway': { chapter: 'ch15', scene: 'c_intro', desc: '夜明けの高速道路。雨上がりの路面に朝日が映り、黒い車列が南へ走る' },
   'research-floor': { chapter: 'ch11', scene: 'b_intro', desc: '昼の研究フロア。画面だけが動き、人間の研究者たちは手を止めて座っている' },

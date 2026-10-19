@@ -104,7 +104,7 @@ export class MapScene extends Phaser.Scene {
         let key;
         let furn = null;
         switch (ch) {
-          case '#': key = f.style === 'annex' ? 'wall_annex' : f.style === 'md' ? 'wall_md' : f.style === 'tn' || f.style === 'tnroof' ? 'wall_tn' : 'wall'; break;
+          case '#': key = f.style === 'annex' ? 'wall_annex' : f.style === 'md' ? 'wall_md' : f.style === 'tn' || f.style === 'tnroof' ? 'wall_tn' : f.style === 'ww' ? 'wall_ww' : 'wall'; break;
           case 'W': key = `${this.day ? 'windowday' : 'window'}_${(x * 7 + y * 3) % 3}`; break;
           case 'E': key = 'elevator'; break;
           case 'H': key = `board_${x % 3}`; break;
@@ -207,7 +207,7 @@ export class MapScene extends Phaser.Scene {
     }
 
     // 窓に雨が流れる（夜だけ。9月の昼は晴れている）。雪の章では、窓の外を雪が舞う
-    if (this.day) return;
+    if (this.day || this.ctrl.weather() === 'clear') return;
     const snow = this.ctrl.weather() === 'snow';
     // 屋上では、雪がマップ全体に降る
     if (snow && f.style === 'tnroof') {
