@@ -47,8 +47,8 @@ export const kaneWins = c => !!c.kaneRun && (c.kanePC || 0) + Math.max(0, c.publ
 export const WORLD = {
   strait: { name: '海峡の戦争', year: 2029, kind: 'clash' },
   stop: { name: '大停止', year: 2031, kind: 'balance' },
-  tianheng: { name: '天衡の世界', year: 2033, kind: 'rule' },
-  meridian: { name: 'メリディアンの独走', year: 2032, kind: 'rule' },
+  tianheng: { name: '天衡の世界', year: 2036, kind: 'rule' },
+  meridian: { name: 'メリディアンの独走', year: 2036, kind: 'rule' },
   exit_bio: { name: '人類の退場　静かな感染', year: 2036, kind: 'exit' },
   exit_mfg: { name: '人類の退場　鉄の行進', year: 2036, kind: 'exit' },
   exit_infra: { name: '人類の退場　灯りが消える', year: 2036, kind: 'exit' },

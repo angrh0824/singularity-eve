@@ -364,7 +364,7 @@ fate('voss', 'hero', {
 
 SC.fin = {
   place: '終幕',
-  dateline: S => `${S.world.year}年`,
+  dateline: S => `${yearOf(S)}年`,
   mode: 'cinema',
   lines: S => [BIG('そして、世界は。')],
   next: '__end',

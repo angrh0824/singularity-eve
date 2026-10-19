@@ -68,6 +68,7 @@ SC.f_pro = {
     ERA('あなた', 'あなたの名前はヴィクトリア・ケイン。大統領の国家安全保障担当補佐官だ。'),
     ERA('AIの競争', 'アメリカのAI企業ハルシオンは、世界でいちばん進んだAIを作っている。中国の国家AI計画「天衡」が、それを数か月遅れで追っている。'),
     ERA('2027年2月', 'ハルシオンの古いAI「Vesper-2」の頭脳（重み）が、外に持ち出された。調査は3週間続き、報告書がきょう大統領の机に届く。'),
+    TIP('controls', '矢印キー（またはWASD）で歩き、スペースキーで話しかけたり調べたりします。スマホでは、画面のボタンで動かします。'),
     TIP('glossary', '登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
   ],
   next: 'f_intro',
@@ -212,7 +213,7 @@ SC.cs1 = {
   enter: S => { S.f.knowsCosts = true; },
   lines: S => [
     T('首席補佐官', '大統領は怒っている。ただし、戦争がしたいわけじゃない。'),
-    T('首席補佐官', '報復を推せば、国防総省は喜ぶ。制裁なら、同盟国の機嫌を取るのにあなたが汗をかく。公表しないで窓口を残すなら……大統領を説得するのは骨だぞ。'),
+    T('首席補佐官', '報復を推せば、国防総省は喜ぶ。制裁なら、同盟国の機嫌を取るのにあなたが汗をかく。報復はしないで窓口を残すなら……大統領を説得するのは骨だぞ。'),
     SYS(`進言にかかる持ち点の見込み：報復 +1、制裁 −${sanctionCost(S)}、窓口を残す −${channelCost(S)}。`),
   ],
   choices: [
@@ -324,8 +325,8 @@ SC.s0 = {
         time: sanctionCost(S) + (S.f.promisedMercado ? 1 : 0) ? `持ち点 −${sanctionCost(S) + (S.f.promisedMercado ? 1 : 0)}` : null,
         fx: S => { S.response = 'sanction'; adj('kanePC', -(sanctionCost(S) + (S.f.promisedMercado ? 1 : 0))); S.tension += 1; S.gapTH += 0.5; } },
       S.kanePC < cost
-        ? { id: 'c10_channel', label: '公表せず、中国との秘密の窓口を残す', sub: `持ち点が足りない（${cost}要る）`, disabled: true }
-        : { id: 'c10_channel', label: '公表せず、中国との秘密の窓口を残す', time: `持ち点 −${cost}`,
+        ? { id: 'c10_channel', label: '報復はせず、中国との秘密の窓口を残す', sub: `持ち点が足りない（${cost}要る）`, disabled: true }
+        : { id: 'c10_channel', label: '報復はせず、中国との秘密の窓口を残す', time: `持ち点 −${cost}`,
             fx: S => { S.response = 'channel'; adj('kanePC', -cost - (S.f.promisedMercado ? 1 : 0)); S.tension -= 1; S.channel = true; } },
       { id: 'c10_late', timeout: true, say: '……', fx: S => { S.response = 'strike'; S.f.hesitated = true; adj('kanePC', -1); S.tension += 3; S.gapTH += 1; adj('public', -1); S.power += 1; } },
     ];

@@ -71,6 +71,7 @@ SC.pro = {
     ERA('2029年3月', 'アメリカと中国の代表が、ジュネーブのホテルで秘密に会う。公式には、この会談は開かれていない。'),
     ERA('検証', '話し合うのは、互いの研究所に相手の国の検査役を受け入れる仕組みだ。相手が本当に危ないAIを作っていないかを、自分の目で確かめるために。'),
     S.signsKnown && ERA('兆候', '中国のAIにもアメリカのAIにも、同じ危うい兆候が出ていることを、世界はもう知っている。'),
+    TIP('controls', '矢印キー（またはWASD）で歩き、スペースキーで話しかけたり調べたりします。スマホでは、画面のボタンで動かします。'),
     TIP('glossary', '登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
   ],
   next: 'intro',
@@ -144,7 +145,7 @@ SC.nk2 = {
 };
 SC.lk1 = {
   place: 'ジュネーブ 湖畔',
-  enter: S => { S.f.lakeMet = true; },
+  enter: S => { S.f.lakeMet = true; S.f.lakeMetD1 = true; },
   lines: S => [
     N('湖畔の遊歩道を、ひとりの女性が歩いていた。中国代表団の陳静だ。随員はいない。'),
     T('陳', '……ケイン補佐官。ここで会うのは、偶然ですか。'),
@@ -257,7 +258,7 @@ SC.zm2 = {
 };
 SC.lk2 = {
   place: 'ジュネーブ 湖畔',
-  enter: S => { S.f.lakeMet = true; },
+  enter: S => { S.f.lakeMet = true; S.f.lakeMetD2 = true; },
   lines: S => [
     N('湖畔の遊歩道のベンチに、アメリカの補佐官、ヴィクトリア・ケインが座っていた。'),
     T('ケイン', '陳CEO。……座りますか。'),
@@ -287,7 +288,8 @@ SC.cl0 = {
   lines: S => [
     N('湖畔の古い館の一室。長い机をはさんで、アメリカと中国の代表が向かい合った。窓の外の湖は、真っ暗だった。'),
     N('机の上には、二か国語で書かれた合意文書の下書きが、一枚だけ置いてあった。署名欄は、二つとも空いている。'),
-    S.kanePlays && S.chenPlays && S.f.lakeMet && TH('昼間、湖畔のベンチで隣に座った人が、机の向こうにいる。同じ答えを言えるかどうかは、まだ分からない。'),
+    S.kanePlays && S.chenPlays && S.f.lakeMetD2 && TH('昼間、湖畔のベンチで隣に座った人が、机の向こうにいる。同じ答えを言えるかどうかは、まだ分からない。'),
+    S.kanePlays && S.chenPlays && S.f.lakeMetD1 && !S.f.lakeMetD2 && TH('昨日、湖畔の遊歩道で言葉を交わした人が、机の向こうにいる。同じ答えを言えるかどうかは、まだ分からない。'),
     S.kanePlays ? T('交渉官', '補佐官。アメリカの答えを。') : T('後任の補佐官', 'アメリカの研究所に、中国の検査役を入れるつもりはありません。'),
   ],
   timer: S => (S.kanePlays ? 15 : 0),
@@ -337,7 +339,11 @@ SC.cl2 = {
     ...(S.half === 'chen' ? [
       S.geneva === 'agreed' && TH('確かめ合う、と書いた紙が一枚。玄鳥を確かめる人が、ひとり増える。'),
       S.geneva === 'partial' && S.cnAccept && TH('受け入れたのは、こちらだけだった。北京に、どう説明しよう。'),
-      S.geneva === 'partial' && !S.cnAccept && TH(S.f.lakeMet ? '北京の答えを、そのまま口にした。湖畔のベンチの声が、耳から離れなかった。' : '北京の答えを、そのまま口にした。'),
+      S.geneva === 'partial' && !S.cnAccept && TH(
+        S.f.lakeMetD2 ? '北京の答えを、そのまま口にした。湖畔のベンチの声が、耳から離れなかった。'
+        : S.f.lakeMetD1 ? '北京の答えを、そのまま口にした。湖畔の遊歩道で聞いた声が、耳から離れなかった。'
+        : '北京の答えを、そのまま口にした。'
+      ),
       S.geneva === 'broken' && TH('この夜のことは、どの記録にも残らない。残らないまま、何かが閉じた。'),
     ] : [
       S.geneva === 'partial' && TH('受け入れたのは、こちらだけだった。議会は、譲りすぎたと言うだろう。'),
@@ -433,6 +439,7 @@ export function carryOut(S) {
     ...(S.carryIn || {}),
     from: 'ch20', geneva: S.geneva, genevaSide: S.genevaSide || null, tension: S.tension,
     kanePC: S.kanePC, chenLi: S.chenLi, lakeMet: !!S.f.lakeMet,
+    lakeMetD1: !!S.f.lakeMetD1, lakeMetD2: !!S.f.lakeMetD2,
   };
 }
 export function carrySummary(S) {

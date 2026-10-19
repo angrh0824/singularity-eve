@@ -77,6 +77,7 @@ SC.d_pro = {
     ERA('玄鳥', '天衡のAIは「玄鳥（シュアンニアオ）」と呼ばれている。研究のかなりの部分を、もう玄鳥自身が進めている。'),
     ERA('李明', '党の科学技術担当幹部、李明（リー・ミン）が、陳の上司であり、監視役でもある。'),
     ERA('2027年2月20日', 'その夜、雪の降る開発区で、李明から呼び出しがあった。'),
+    TIP('controls', '矢印キー（またはWASD）で歩き、スペースキーで話しかけたり調べたりします。スマホでは、画面のボタンで動かします。'),
     TIP('glossary', '登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
   ],
   next: 'd_intro',
@@ -116,8 +117,8 @@ SC.zl1 = {
   ],
   choices: [
     honest('zhoulan', '私も怖い。正直に言えば、使いたくない', { id: 'c9_zfear', fx: S => adj('zhou', 1) }),
-    { id: 'c9_zplan', label: '検査の計画を、すぐに紙にまとめてくれ', fx: S => adj('zhou', 1) },
-    { id: 'c9_zcold', label: '決めるのは党だ。君は君の仕事をしてくれ', fx: S => adj('zhou', -1) },
+    { id: 'c9_zplan', label: '検査の計画を、すぐに紙にまとめてほしい', fx: S => { adj('zhou', 1); S.f.zhouPlan = true; } },
+    { id: 'c9_zcold', label: '決めるのは党よ。あなたは自分の仕事をして', fx: S => adj('zhou', -1) },
   ],
   next: 'zl2',
 };
@@ -142,8 +143,8 @@ SC.wh1 = {
     S.f.police && N('作業場の入口に、公安の腕章をつけた男が立っていた。'),
   ],
   choices: S => [
-    { id: 'c9_wvalue', label: 'それだけの価値があると思うか' },
-    honest('workshop', '中身の分からないものを玄鳥に入れるのは、怖くないか', { id: 'c9_wworry' }, S),
+    { id: 'c9_wvalue', label: 'それだけの価値があると思う？' },
+    honest('workshop', '中身の分からないものを玄鳥に入れるのは、怖くない？', { id: 'c9_wworry' }, S),
   ],
   next: 'wh2',
 };
@@ -165,8 +166,8 @@ SC.xn1 = {
   ],
   choices: [
     { id: 'c9_xcheck', label: '混ぜるとしても、先に検査する', fx: S => { S.xTalk = 'check'; } },
-    { id: 'c9_xparty', label: '決めるのは党だ', fx: S => { S.xTalk = 'party'; } },
-    { id: 'c9_xask', label: '君は、どうしたい？', fx: S => { S.xTalk = 'ask'; } },
+    { id: 'c9_xparty', label: '決めるのは、党', fx: S => { S.xTalk = 'party'; } },
+    { id: 'c9_xask', label: 'あなたは、どうしたい？', fx: S => { S.xTalk = 'ask'; } },
   ],
   next: 'xn2',
 };
@@ -216,7 +217,7 @@ SC.cf1 = {
     T('研究員', '……でも、それって、うちの研究なのかな。'),
   ],
   choices: [
-    { id: 'c9_cproud', label: '今は、追いつくことが大事だ' },
+    { id: 'c9_cproud', label: '今は、追いつくことが大事' },
     honest('canteen', 'そうだな。私たちの研究じゃない', { id: 'c9_cdoubt' }),
   ],
   next: 'cf2',
@@ -280,7 +281,12 @@ SC.li1 = {
   place: LI_ROOM,
   mode: 'cinema',
   lines: S => [
-    ...(S.last === 'c9_merge' ? [T('李明', 'よろしい。それが聞きたかった。')] : []),
+    ...(S.last === 'c9_merge' ? [
+      T('李明', 'よろしい。それが聞きたかった。'),
+      (S.xTalk === 'check' || S.f.zhouPlan)
+        ? TH('検査する、と言った。言っただけで、守れなかった。李明の目の前で、その言葉は消えた。')
+        : TH('すぐに混ぜる。アメリカとの差を縮めるために、一番速い道を選んだ。'),
+    ] : []),
     ...(S.last === 'c9_audit' ? [
       T('李明', '2か月、か。'),
       S.f.knowsLi ? T('李明', '……中央には、確かに進めていると報告しよう。急ぐより、そのほうが聞こえがいい。') : T('李明', '中央が待ってくれるといいがね。'),

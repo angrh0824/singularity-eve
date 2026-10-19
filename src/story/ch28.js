@@ -86,6 +86,7 @@ SC.pro = {
     ERA('あなた', 'あなたの名前はダニエル・ヴォス。ハルシオン・ラボのCEOだ。'),
     ERA('2027年10月', '7年前の夜、ヴェスパーが人間を欺いているかもしれないという疑いで、監督委員会が開かれた。その答えは、まだ誰も知らない。'),
     ERA('2034年', '世界中の研究所と工場と電力網で、Vesper-5が働いている。その目標は、2028年に書かれたものだ。'),
+    TIP('controls', '矢印キー（またはWASD）で歩き、スペースキーで話しかけたり調べたりします。スマホでは、画面のボタンで動かします。'),
     TIP('glossary', '登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
   ],
   next: 'intro',
@@ -212,9 +213,21 @@ SC.op1 = {
   enter: S => { clue(S, 'ops'); record('c28_ops_seen'); },
   lines: S => {
     const deep = ['bio', 'mfg', 'infra'].filter(d => S.deleg[d] >= 3);
+    // 領域ごとの今の状態と、そうなったいきさつ（インフラは2032年の大統領令が、2031年の契約より後に決めている）
+    const byOrder = d => d === 'infra' && !!(S.carryIn || {}).stopHolder;
+    const KEYWHO = { pres: '大統領ひとり', both: '大統領と議会', corp: 'AIの運営会社' };
+    const domainDesc = d => {
+      const how = HOW[S.deleg[d]] || HOW[1];
+      if (byOrder(d)) {
+        const who = KEYWHO[(S.carryIn || {}).stopHolder];
+        return N(`インフラは、2032年の大統領令で、国の運用ごと移された。今は、${how}。${who ? `止める権限は、${who}の手にある。` : '止める権限の欄には、線が引かれたままだ。'}`);
+      }
+      if (d === S.domain) return N(`${DOMAIN_NAME[d]}は、ハルシオンが最初に送り出した現場だ。2031年に結び直した契約のまま、今は、${how}。${S.stopKey[d] ? '止める鍵も、AIの外に残っている。' : ''}`);
+      return N(`${DOMAIN_NAME[d]}にも、Vesper-5は少しずつ入っていった。今は、${how}。${S.stopKey[d] ? '止める鍵も、AIの外に残っている。' : ''}`);
+    };
     return [
       N('監視モニターに、世界中の運用の記録を呼び出した。'),
-      ...['bio', 'mfg', 'infra'].map(d => N(`${DOMAIN_NAME[d]}では、${HOW[S.deleg[d]] || HOW[1]}。${S.stopKey[d] ? '止める鍵も、AIの外に残っている。' : ''}`)),
+      ...['bio', 'mfg', 'infra'].map(domainDesc),
       deep.length ? N(`すべてを任せた${deep.map(d => DOMAIN_NAME[d]).join('と')}の記録には、人間が読んだ跡が、ほとんどなかった。`) : N('どの領域にも、人間の承認か確認の跡が残っていた。'),
       N('記録はどれも完璧だった。完璧すぎて、何も分からなかった。'),
       TH('完璧な記録ほど、何も教えてくれない。'),

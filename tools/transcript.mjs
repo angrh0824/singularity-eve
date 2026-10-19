@@ -102,7 +102,8 @@ function playChapter(chId, carry) {
       const pref = (PREFER.length && vis.find(c => PREFER.includes(c.id))) || (vis.every(c => !c.id) && vis[0]);
       const c = pref || (to.length && (Math.random() < pTimeout || !vis.length) ? to[0] : rnd(vis));
       const said = c.say || c.label;
-      say(`　＞ ${said ? String(said).replace(/^「|」$/g, '') : '（答えないまま、時間が過ぎた）'}`);
+      const stripQuotes = s => (s && s.startsWith('「') && s.endsWith('」') ? s.slice(1, -1) : s);
+      say(`　＞ ${said ? stripQuotes(String(said)) : '（答えないまま、時間が過ぎた）'}`);
       S.last = c.id || null;
       S.echo = c.noEcho ? null : said;
       if (c.id) st.record(c.id);

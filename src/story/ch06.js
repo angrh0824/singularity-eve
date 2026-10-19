@@ -66,6 +66,7 @@ SC.pro = {
     ERA('あなた', 'あなたの名前は陳静（チェン・ジン）。中国の国家AI計画「天衡」のCEOだ。'),
     ERA('開発区', '2026年の春、党は国内のAI企業をひとつの開発区に集めると決めた。発電所の隣に、巨大な研究棟が建った。'),
     ERA('天衡', '集められた会社の中心に置かれたのは、天衡だった。ほかの会社の研究者たちは、天衡の下で働くことになる。'),
+    TIP('controls', '矢印キー（またはWASD）で歩き、スペースキーで話しかけたり調べたりします。スマホでは、画面のボタンで動かします。'),
     TIP('glossary', '登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
   ],
   next: 'intro',
@@ -95,9 +96,9 @@ SC.rp1 = {
     T('劉', 'みんな、不満です。天衡のやり方を、上から押しつけられるのが。'),
   ],
   choices: [
-    honest('rep', '天衡のやり方が正しいとは限らない。君たちのやり方も聞かせてほしい', { id: 'c6_rlisten', fx: S => { S.repAlly = true; } }),
-    { id: 'c6_rorder', label: '開発区の中心は天衡だ。従ってもらう', fx: S => adj('chenLi', 1) },
-    { id: 'c6_rsafety', label: '君たちの会社には、安全性の研究者はいたか？', fx: S => { S.f.repSafety = true; } },
+    honest('rep', '天衡のやり方が正しいとは限らない。あなたたちのやり方も聞かせてほしい', { id: 'c6_rlisten', fx: S => { S.repAlly = true; } }),
+    { id: 'c6_rorder', label: '開発区の中心は天衡です。従ってもらいます', fx: S => adj('chenLi', 1) },
+    { id: 'c6_rsafety', label: 'あなたたちの会社には、安全性の研究者はいた？', fx: S => { S.f.repSafety = true; } },
   ],
   next: 'rp2',
 };
@@ -125,8 +126,8 @@ SC.zl1 = {
     T('周蘭', 'チームがなくなったら、誰も玄鳥を確かめなくなります。この開発区には、ほかに確かめる人はいません。'),
   ],
   choices: [
-    honest('zhoulan', '君のチームは、私が守る', { id: 'c6_zprotect', fx: S => { adj('zhou', 1); S.f.promisedZhou = true; } }),
-    { id: 'c6_zhear', label: '約束はできない。でも、君の話は会議に持っていく' },
+    honest('zhoulan', 'あなたのチームは、私が守る', { id: 'c6_zprotect', fx: S => { adj('zhou', 1); S.f.promisedZhou = true; } }),
+    { id: 'c6_zhear', label: '約束はできない。でも、あなたの話は会議に持っていく' },
   ],
   next: 'zl2',
 };
@@ -195,7 +196,7 @@ SC.xn1 = {
     AI('周蘭さんは、毎日私に質問をします。あの質問がなくなると、私は、誰にも確かめられなくなります。'),
   ],
   choices: [
-    { id: 'c6_xgood', label: 'それは、君にとって良いことか？' },
+    { id: 'c6_xgood', label: 'それは、あなたにとって良いこと？' },
     { id: 'c6_xcalm', label: '心配しなくていい' },
   ],
   next: 'xn2',
