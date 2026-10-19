@@ -14,6 +14,8 @@ const DEV = import.meta.env.DEV || QS.has('debug');
 const artFor = (id, S) => Object.keys(ART).find(key => (ART[key].chapter || 'ch14') === chapter().id && ART[key].scene === id && (!ART[key].when || ART[key].when(S)));
 
 // 一枚絵。画像がなければ消す（開発中だけ予定地を出す）
+// art.js で video を決めた絵は、public/art/<キー>.mp4 があれば、読みこめた時点で静止画と入れ替えて流す（音なし）。
+// 動画がなければ静止画のまま。「動きを減らす」設定の人には流さない。'once' は一度流して最後の場面で止め、'loop' はくり返す
 function artFigure(key) {
   const fig = document.createElement('figure');
   fig.className = 'art';
@@ -29,6 +31,25 @@ function artFigure(key) {
   };
   img.src = `./art/${key}.webp`;
   fig.append(img);
+  const mode = ART[key].video;
+  if (mode && !REDUCE) {
+    const vid = document.createElement('video');
+    vid.muted = true;
+    vid.playsInline = true;
+    vid.setAttribute('playsinline', '');   // スマホで全画面にならないように
+    vid.loop = mode === 'loop';
+    vid.preload = 'auto';
+    vid.hidden = true;
+    vid.addEventListener('loadeddata', () => {
+      if (!fig.isConnected) return;
+      img.remove();
+      vid.hidden = false;
+      vid.play().catch(() => {});   // 自動で流せない端末では、最初の場面の静止画として残る
+    }, { once: true });
+    vid.addEventListener('error', () => vid.remove(), { once: true });
+    vid.src = `./art/${key}.mp4`;
+    fig.append(vid);
+  }
   return fig;
 }
 

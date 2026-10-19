@@ -1,7 +1,7 @@
 // dist-artifact/index.html を、Claude のアーティファクトに載せる形にする。
 // アーティファクトは公開のときにページを doctype・html・head・body で包むので、それらの行と charset・viewport の meta を取り除き、
 // ゲーム本体のスクリプトの前に、cdnjs の Phaser を足す。できたページは dist-artifact/page.html。
-// 一緒に載せるファイル（assets、一枚絵、文章で遊ぶ版）の一覧を、Artifact の files に渡せる形で表示する。
+// 一緒に載せるファイル（assets、一枚絵と動画、文章で遊ぶ版）の一覧を、Artifact の files に渡せる形で表示する。
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, copyFileSync } from 'node:fs';
 
 const PHASER = 'https://cdnjs.cloudflare.com/ajax/libs/phaser/3.90.0/phaser.min.js';   // package.json の phaser と同じ版
@@ -29,5 +29,5 @@ ${html}</body></html>
 `);
 
 const list = d => readdirSync(new URL(d, dir)).map(f => `${d}${f}`);
-const files = [...list('assets/'), ...list('art/').filter(f => f.endsWith('.webp')), 'text/committee-night.html'];
+const files = [...list('assets/'), ...list('art/').filter(f => f.endsWith('.webp') || f.endsWith('.mp4')), 'text/committee-night.html'];
 console.log(JSON.stringify(Object.fromEntries(files.map(f => [f, f]))));

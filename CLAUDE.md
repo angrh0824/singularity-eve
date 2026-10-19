@@ -98,7 +98,10 @@
 - スマホ：指で触れる端末では方向ボタンと「決定」を出す。縦長の画面では階の半分を大きく映し、カメラがヴォスを追う。
 - 一枚絵：`src/story/art.js` に入れる場所と内容の説明がある。`public/art/<キー>.webp` を置けば、その場面で表示される。開発中だけ、画像がない場所に予定地の枠が出る。`when` で、同じ場面に2通りの絵を出し分けられる（委員会の開会は、本社なら committee、旧館なら committee-annex）。
   ユーザーが作った元の画像は `art-src/` に置いてもらう（GitHub には上げない）。WebP に変換して軽くしてから `public/art/` に入れる。
-  変換は `python tools/art_webp.py <キー>=<元のファイル名> [--blur <キー>:x0,y0,x1,y1]`（Pillow が要る）。1600×900、1枚100KB前後になる。どの候補を採用したかは、第14章は `docs/art-brief-ch14.md` の「採用した絵」に、ほかの章は `ANTIGRAVITY.md` の一覧の状態欄（「済み（-2）」など）に書く。
+  変換は `python tools/art_webp.py <キー>=<元のファイル名> [--blur <キー>:x0,y0,x1,y1]`（Pillow が要る）。1600×900、1枚100KB前後になる。小さいロゴをぼかすときは、四角の縁10pxが元の絵に戻っていくので、ロゴの周りに20px以上の余白をとる。変換のとき、ぼかしを入れた元の大きさの絵が `art-src/<キー>.png` にも保存される（動画のもとになる）。どの候補を採用したかは、第14章は `docs/art-brief-ch14.md` の「採用した絵」に、ほかの章は `ANTIGRAVITY.md` の一覧の状態欄（「済み（-2）」など）に書く。
+- 動画：`art.js` で `video`（'loop' はくり返し、'once' は一度流して最後の場面で止める）を決めた場面は、`public/art/<キー>.mp4` があれば、読みこめた時点で静止画と入れ替えて流す（音なし。`dialogue.js` の `artFigure`）。動画がなければ静止画のまま。「動きを減らす」設定の人には流さない。
+  動画にする場面（山場の38場面）と指示文は `art-src/ANTIGRAVITY.md` の「動画の一覧」。Antigravity は、番号のない `art-src/<キー>.png`（採用した絵から文字やロゴを消したもの）から作る。一枚絵を採用したら、動画の一覧の「もとの絵」の欄を `<キー>.png` に書きかえる。
+  届いた動画は `python tools/art_video.py <キー>=<元のファイル名>` で、横1280・音なし・8秒までの mp4 にして `public/art/` に置く（imageio-ffmpeg が要る。中に ffmpeg が入っている）。採用したら、動画の一覧の状態を「済み」にする。
 - 体験版は `public/` に置いてあるので、ビルドでそのまま `dist/prototype/` にコピーされる。
   開発用のURLパラメータ：`?truth=deceptive` / `?truth=honest`（AIの本心を固定）、`?debug`（`window.__singularityEve` で状態を見る）。
 - アーティファクト（2D版）を更新するとき：`npx vite build --config vite.artifact.config.js` → `node tools/artifact-page.mjs`（`dist-artifact/page.html` と、一緒に載せるファイルの一覧を出す）→ Artifact で `page.html` を `url` 付きで publish し、`files` にその一覧を、`root` に `dist-artifact` を渡す。

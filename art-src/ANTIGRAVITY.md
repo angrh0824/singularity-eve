@@ -787,24 +787,104 @@ A small-town polling station at dusk in 2039, in a modest community hall with it
 
 ## 動画（ユーザーから「動画も作って」と言われたときだけ）
 
-番号のない `<キー>.png`（ユーザーが選んだ絵）がある場面について、その絵をもとに動画を作ります。選ばれた絵がない場面は作りません。動画も1回の作業の15枚に数えるかどうかは、道具の上限に従ってください。
+一枚絵の作業とは別に、ユーザーに頼まれたときだけ作ります。下の「動画の一覧」を上から見て、状態が「未着手」で、「もとの絵」の欄にファイル名が書いてある場面を順に作ります。「まだ」の場面は、一枚絵が決まっていないので飛ばします（一枚絵を採用したときに、Claude が `<キー>.png` を置いて、この欄を書きかえます）。
 
+- もとの絵：このフォルダの、番号のない `<キー>.png`。Claude が、採用した候補から文字やロゴを消して置いたもの。番号つきの候補（`<キー>-1.png` など）からは作らない
+- 絵から動画を作る機能に、もとの絵と、下の「動画の指示文」の英語をそのまま渡す。言い換えや付け足しはしない
 - 長さは6秒前後。横長16:9。音は入れない
-- カメラはゆっくり、動きは小さく。人や建物の形が崩れたものは保存しない
-- 保存するファイル名は `<キー>.mp4`（すでにあれば `<キー>-2.mp4`）
-- vote は動画にしない（手の形が崩れやすいため）
-- 絵から動画を作る道具が使えないときは、作らずに、報告にそう書く
+- カメラはゆっくり、動きは小さく。人や建物の形が崩れたもの、読める文字が出たものは保存しない。作り直しは1本につき1回まで
+- 保存するファイル名は `<キー>.mp4`（すでにあれば `<キー>-2.mp4`）。候補は1本でよい
+- 1回の作業で作る本数は、道具の上限に従う。上限に当たったら止めて、どこまで作ったかを報告に書く
+- 絵から動画を作る道具が使えないときは、作らずに、報告にそう書く。ほかの方法で代わりを作らない
+- 終わったら `REPORT.md` の最後に、一枚絵と同じ形で書き足す（使った道具とモデルの名前、ファイルごとの指示文、作り直した回数、気になった点）
+
+ゲームでは、動画は一枚絵の代わりに、その場面の画面の上で流れます（音なし）。人の顔や手が大きく動くと崩れやすいので、人が大きく写る場面（3人の結末など）は動画にしません。
+
+### 動画の一覧
+
+| 順 | キー | 章 | 場面 | もとの絵 | 状態 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | eve-skyline | 第14章 | プロローグの雨の夜景 | `eve-skyline.png` | 未着手 |
+| 2 | leak-news | 第14章 | 流出を伝えるニュースと男の背中 | `leak-news.png` | 未着手 |
+| 3 | committee | 第14章 | 委員会の開会（本社） | `committee.png` | 未着手 |
+| 4 | committee-annex | 第14章 | 委員会の開会（旧館地下） | `committee-annex.png` | 未着手 |
+| 5 | snow-zone | 第9章 | 雪の夜の開発区 | `snow-zone.png` | 未着手 |
+| 6 | dawn-highway | 第15章 | 夜明けの高速道路の車列 | `dawn-highway.png` | 未着手 |
+| 7 | warehouse-office | 第1章 | 倉庫の研究所（物語の始まり） | `warehouse-office.png` | 未着手 |
+| 8 | hot-servers | 第2章 | 夏の夜の北京の計算機室 | `hot-servers.png` | 未着手 |
+| 9 | launch-stage | 第4章 | ライバル企業の発表会場 | `launch-stage.png` | 未着手 |
+| 10 | situation-room | 第10章 | 危機管理室の画面 | `situation-room.png` | 未着手 |
+| 11 | zone-summer | 第6章 | 夏の夕焼けの開発区 | まだ | 未着手 |
+| 12 | robot-factory | 第8章 | 自動車工場のロボット | まだ | 未着手 |
+| 13 | strait-map | 第21章 | 海峡の地図（危機の夜） | まだ | 未着手 |
+| 14 | silent-room | 第21章 | 夜明け前の危機管理室 | まだ | 未着手 |
+| 15 | year-end | 第22章 | 雪の年末の街 | まだ | 未着手 |
+| 16 | genius-nation | 第23章 | 果てしないデータセンター | まだ | 未着手 |
+| 17 | second-night | 第28章 | 7年後の雨の夜のヴォス | まだ | 未着手 |
+| 18 | factory-plain | 第29章 | 地平線まで続く工場の灯り | まだ | 未着手 |
+| 19 | handover-conference | 第30章 | 国際会議の画面 | まだ | 未着手 |
+| 20 | world-strait | 第32章 | 世界：海峡の戦争 | まだ | 未着手 |
+| 21 | world-stop | 第32章 | 世界：大停止 | まだ | 未着手 |
+| 22 | world-tianheng | 第32章 | 世界：天衡の世界 | まだ | 未着手 |
+| 23 | world-meridian | 第32章 | 世界：メリディアンの独走 | まだ | 未着手 |
+| 24 | world-exit_bio | 第32章 | 世界：人類の退場　静かな感染 | まだ | 未着手 |
+| 25 | world-exit_mfg | 第32章 | 世界：人類の退場　鉄の行進 | まだ | 未着手 |
+| 26 | world-exit_infra | 第32章 | 世界：人類の退場　灯りが消える | まだ | 未着手 |
+| 27 | world-replace | 第32章 | 世界：置き換え | まだ | 未着手 |
+| 28 | world-golden | 第32章 | 世界：黄金の樽 | まだ | 未着手 |
+| 29 | world-handover | 第32章 | 世界：2040年の引き渡し | まだ | 未着手 |
+| 30 | world-century | 第32章 | 世界：アメリカの世紀 | まだ | 未着手 |
+| 31 | world-thinice | 第32章 | 世界：薄氷の安全 | まだ | 未着手 |
+| 32 | world-committee | 第32章 | 世界：委員会の世界 | まだ | 未着手 |
+| 33 | world-nation | 第32章 | 世界：国家の超知能 | まだ | 未着手 |
+| 34 | world-ceo | 第32章 | 世界：CEOの王国 | まだ | 未着手 |
+| 35 | world-stars | 第32章 | 世界：星々へ | まだ | 未着手 |
+| 36 | world-compressed | 第32章 | 世界：圧縮された世紀 | まだ | 未着手 |
+| 37 | world-abundance | 第32章 | 世界：豊かさの洪水 | まだ | 未着手 |
+| 38 | world-alliance | 第32章 | 世界：民主主義の同盟 | まだ | 未着手 |
+
+### 動画の指示文
 
 | キー | 指示文 |
 | --- | --- |
-| eve-skyline | `A very slow push-in toward the glowing top floors of the tower. Rain falls steadily, city lights shimmer in the wet street, a few distant windows flicker. Buildings keep their exact shape. No people, no text, no sound. 6 seconds.` |
+| eve-skyline | `A very slow push-in toward the glowing top floors of the tower. Rain falls steadily, city lights shimmer in the wet street, a few distant windows flicker. Buildings keep their exact shape. No people, No text, no sound. 6 seconds.` |
 | leak-news | `Almost still. Only the light from the TV changes, flickering softly across the man's back as the news footage plays. Rain runs down the window. He does not move or turn around. No readable text, no sound. 6 seconds.` |
 | committee | `Almost still. The blue light of the wall screen pulses very faintly, rain streams down the windows, and one person slowly turns a page. The camera drifts forward very slightly. Faces stay in shadow. No text, no sound. 6 seconds.` |
 | committee-annex | `Almost still. The bare bulb sways slightly on its cord and its light flickers once; dust floats in the light; one person slowly turns a page. Faces stay in shadow. No text, no sound. 6 seconds.` |
-| snow-zone | `Almost still. Snow keeps falling, steam drifts from the cooling towers, the red aviation lights blink slowly. The single lit window stays lit. No people, no text, no sound. 6 seconds.` |
-| dawn-highway | `The convoy drives slowly away from the camera into the sunrise. Mist moves gently over the hills, reflections shimmer on the wet road. No people, no text, no sound. 6 seconds.` |
+| snow-zone | `Almost still. Snow keeps falling, steam drifts from the cooling towers, the red aviation lights blink slowly. The single lit window stays lit. No people, No text, no sound. 6 seconds.` |
+| dawn-highway | `The convoy drives slowly away from the camera toward the sunrise. Mist moves gently over the hills, reflections shimmer on the wet road. No people, No text, no sound. 6 seconds.` |
+| warehouse-office | `Almost still. Spring sunlight shifts slowly across the concrete floor as a cloud passes; dust floats in the light beams; monitor screens glow. The kingfisher mural and the people stay unchanged. No text, no sound. 6 seconds.` |
+| hot-servers | `Almost still. The standing fans keep turning, small server lights blink, the orange city glow shimmers through the haze in the window. The woman stands still, seen from behind. No text, no sound. 6 seconds.` |
+| launch-stage | `Almost still. The stage spotlight sways very slightly, the green screen pulses softly, a few phones glow in the audience. The speaker barely moves. No text, no numbers, no sound. 6 seconds.` |
+| situation-room | `Almost still. The wall screens refresh softly and small points of light move slowly across the dark map; the figure in front of the screens does not move. No readable text, no sound. 6 seconds.` |
 | zone-summer | `Almost still. Steam drifts slowly from the cooling towers, the sunset light shifts slightly, tiny figures walk from the buses. No text, no sound. 6 seconds.` |
 | robot-factory | `The robot arms keep welding with slow showers of sparks. The worker in the foreground does not move. No text, no sound. 6 seconds.` |
+| strait-map | `Almost still. Small points of light drift slowly across the dark map of the strait on the wall screens; screen light flickers over the empty chairs. No readable text, no sound. 6 seconds.` |
+| silent-room | `Almost still. Only the wall screens flicker slowly on the woman's back, and a faint dawn light grows at the edge of the room. She does not move. No text, no sound. 6 seconds.` |
+| year-end | `Snow keeps falling slowly; the TV glow in every window flickers in unison. The camera holds still. No readable text, no sound. 6 seconds.` |
+| genius-nation | `A very slow push forward down the endless aisle of servers; countless small lights blink like stars. No people, No text, no sound. 6 seconds.` |
+| second-night | `Almost still. Rain runs down the window, the city lights shimmer, the terminal behind him glows. He does not move or turn around. No text, no sound. 6 seconds.` |
+| factory-plain | `Almost still. Steam drifts from the distant cooling towers, red aviation lights blink slowly, the factory lights shimmer to the horizon. No people, No text, no sound. 6 seconds.` |
+| handover-conference | `Almost still. The small figures on the screens shift slightly as if listening; near the end, a few screens at the edges go dark one by one. Faces stay small and blurred. No text, no sound. 6 seconds.` |
+| world-strait | `Almost still. Gray waves move slowly, low clouds drift, the distant warships stay motionless on the horizon. No fire, no smoke, no people, No text, no sound. 6 seconds.` |
+| world-stop | `The two inspectors walk slowly down the dark aisle, seen from behind; flashlight beams sweep gently through floating dust. No text, no sound. 6 seconds.` |
+| world-tianheng | `Almost still. The golden grid of city lights pulses faintly in a slow rhythm, like a heartbeat. No people, No text, no sound. 6 seconds.` |
+| world-meridian | `The crowd crosses the intersection slowly, everyone still looking down at their green-glowing phones; the building screens pulse softly. Faces stay small. No text, no logos, no sound. 6 seconds.` |
+| world-exit_bio | `Almost still. Petals drift slowly down onto the empty street and the parked cars; branches sway gently. No people, No text, no sound. 6 seconds.` |
+| world-exit_mfg | `Almost still. The factory lights glow steadily; thin snow drifts across the empty highway. No people, no vehicles, No text, no sound. 6 seconds.` |
+| world-exit_infra | `Lights flicker back on, district by district, across the snowy city at dusk. The streets stay empty. No people, No text, no sound. 6 seconds.` |
+| world-replace | `The automated vehicles and machines move smoothly along the streets; the person on the bench does not move. No text, no sound. 6 seconds.` |
+| world-golden | `Almost still. Fountains sparkle, leaves stir in a light breeze, the golden light shimmers on the dome. The people rest and barely move. No text, no sound. 6 seconds.` |
+| world-handover | `Almost still. On both sides, the pen moves one short stroke at exactly the same moment; the window light shifts gently in both rooms. Hands keep a natural shape. No readable text, no sound. 6 seconds.` |
+| world-century | `Almost still. The sunrise light spreads slowly across the desert data center, the solar fields glitter, a few cars move on the distant highway. No people, No text, no sound. 6 seconds.` |
+| world-thinice | `The line of people keeps walking slowly across the ice toward the far shore, seen from behind; fine cracks glint in the dawn light. No text, no sound. 6 seconds.` |
+| world-committee | `Almost still. Shadows move slowly behind the frosted glass above the closed doors; the line of light under the doors flickers once. The guard does not move. No text, no sound. 6 seconds.` |
+| world-nation | `Almost still. The server lights glow steadily; the uniformed figures stand without moving. No text, no sound. 6 seconds.` |
+| world-ceo | `Almost still. Streams of city lights flow slowly along the streets toward the single glowing tower. No people, no text, no logos, no sound. 6 seconds.` |
+| world-stars | `The rocket climbs slowly on its bright plume into the dawn sky toward the small red point of Mars; the watchers stand still, seen from behind. No text, no sound. 6 seconds.` |
+| world-compressed | `Almost still. The elderly people walk slowly along the garden path, leaves stir in the breeze, light moves on the glass walls. No text, no sound. 6 seconds.` |
+| world-abundance | `The small delivery robots roll slowly along the sidewalk; people stroll; leaves sway. No text, no sound. 6 seconds.` |
+| world-alliance | `Almost still. The voters wait in line, the warm light from the hall flickers softly, the lights on the distant transmission towers blink. No text, no sound. 6 seconds.` |
 
 ## 済んだ場面の指示文（作り直すときだけ使う）
 

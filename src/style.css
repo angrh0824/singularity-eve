@@ -85,7 +85,7 @@ a { color: var(--halcyon); }
 
 /* 一枚絵の場所（画像がまだないときは、開発中だけ予定地を表示する） */
 .art { margin: 0; aspect-ratio: 16 / 9; max-width: 100%; background: var(--deck); border: 1px solid var(--rule); overflow: hidden; }
-.art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.art img, .art video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .art.is-empty { display: grid; place-items: center; border-style: dashed; }
 .art.is-empty figcaption { font-family: var(--f-mono); font-size: 11.5px; color: var(--dim); padding: 0 16px; text-align: center; line-height: 1.7; }
 .prompt .p-key { font-family: var(--f-mono); font-size: 11px; color: var(--night); background: var(--paper); border-radius: 2px; padding: 0 6px; letter-spacing: 0.06em; }

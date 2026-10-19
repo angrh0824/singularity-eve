@@ -6,6 +6,9 @@
 
     キー=元のファイル名      art-src/<元のファイル名>.png を public/art/<キー>.webp にする
     --blur キー:x0,y0,x1,y1  元の絵（1920x1080）のその四角をぼかす。読める文字を消すのに使う
+                             小さいロゴは、ロゴの周りに20px以上の余白をとる（四角の縁10pxは、元の絵に戻していくため）
+
+ゲーム用の WebP のほかに、ぼかしを入れた元の大きさの絵を art-src/<キー>.png にも保存する（動画のもとになる）。
 
 必要なもの: Pillow（pip install pillow）
 """
@@ -44,6 +47,8 @@ def main():
             mask = Image.new('L', (w, h), 0)
             ImageDraw.Draw(mask).rectangle((10, 10, w - 10, h - 10), fill=255)
             im.paste(blurred, box[:2], mask.filter(ImageFilter.GaussianBlur(6)))
+        # 動画のもとにする絵：文字やロゴを消した、元の大きさのまま。Antigravity が art-src/<キー>.png から動画を作る
+        im.save(os.path.join('art-src', key + '.png'))
         im = im.resize(SIZE, Image.LANCZOS)
         out = os.path.join('public/art', key + '.webp')
         im.save(out, 'WEBP', quality=QUALITY, method=6)
