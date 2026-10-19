@@ -271,3 +271,57 @@ export const FLOORS11 = {
   f1: { ...FLOORS.f1, objects: [...FLOORS.f1.objects, { id: 'stage', x: 11, y: 6, w: 6 }] },
   annex: { ...FLOORS.annex, npcs: [{ id: 'ramirez', x: 10, y: 6, dir: 'down', look: 'ramirez' }] },
 };
+
+// 第15章（2027年10月15日の朝）：ケインはヴォスの階から車でメリディアン本社へ向かう
+// md：メリディアン本社の最上階。左上がマーサーの部屋、右上が安全性チーム、下が研究フロア
+const MD = {
+  name: 'メリディアン本社　最上階',
+  label: 'メリディアン本社',
+  style: 'md',
+  rows: [
+    '##############################',
+    '#WWWWWWWWW####EE#####WWWWWWWW#',
+    '#.........#.........#........#',
+    '#..DDD....#.........#..DD....#',
+    '#...C.....#.........#........#',
+    '#.........#.........#..L.....#',
+    '#==.......#.........#........#',
+    '#P........#.........####..####',
+    '#####..####..................#',
+    '#............................#',
+    '#.DD.DD.DD.DD....DD.DD.DD.DD.#',
+    '#............................#',
+    '#.DD.DD.DD.DD....DD.DD.DD.DD.#',
+    '#............................#',
+    '#P..........KK.....F........P#',
+    '#............................#',
+    '##############################',
+  ],
+  arrive: { elevator: { x: 14, y: 2, dir: 'down' } },
+  objects: [
+    { id: 'elevator', x: 14, y: 1, w: 2 },
+    { id: 'mdesk', x: 3, y: 3, w: 3 },
+    { id: 'mdshelf', x: 23, y: 5 },
+    { id: 'coffee', x: 12, y: 14, w: 2 },
+    { id: 'cooler', x: 19, y: 14 },
+  ],
+  npcs: [
+    { id: 'mercer', x: 4, y: 5, dir: 'down', look: 'mercer' },
+    { id: 'chief', x: 24, y: 4, dir: 'down', look: 'mdsafety' },
+    { id: 'mdres', x: 13, y: 11, dir: 'up', look: 'res1' },
+    { id: 'mdres2', x: 20, y: 13, dir: 'up', look: 'res2' },
+  ],
+  cams: [],
+};
+export const FLOORS15 = {
+  f38: {
+    ...FLOORS.f38,
+    arrive: { ...FLOORS.f38.arrive, kane: { x: 21, y: 7, dir: 'right' } },
+    npcs: [
+      { id: 'voss', x: 24, y: 6, dir: 'left', look: 'voss', when: S => S.group !== 'fired' },
+      { id: 'gideon', x: 24, y: 6, dir: 'left', look: 'gideon', when: S => S.group === 'fired' },
+    ],
+  },
+  f1: { ...FLOORS.f1, objects: FLOORS.f1.objects.map(o => (o.id === 'toAnnex' ? { ...o, id: 'car_door' } : o)) },
+  md: MD,
+};

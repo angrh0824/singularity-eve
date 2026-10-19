@@ -6,8 +6,9 @@ import { setChapter } from './registry.js';
 import * as ch11 from './ch11.js';
 import * as ch12 from './ch12.js';
 import * as ch14 from './ch14.js';
+import * as ch15 from './ch15.js';
 import { WORLD } from './ch14-world.js';
-import { FLOORS, FLOORS11, FLOORS12 } from '../game/maps.js';
+import { FLOORS, FLOORS11, FLOORS12, FLOORS15 } from '../game/maps.js';
 
 const SC14 = Object.assign({}, ch14.SC, WORLD);
 
@@ -126,6 +127,7 @@ export const CHAPTERS = {
     groups: { night: '夜　21:00–02:00', com: '委員会　02:00–06:00', end: '結末' },
     fresh: carry => ch14.fresh(carry),
     carryFrom: 'ch12',
+    resultLabel: c => (ch14.ENDINGS[c.ending] ? ch14.ENDINGS[c.ending].title : '結末'),
     start: skip => (skip ? 'intro1' : 'prologue'),
     startFloor: 'f38', startArrive: 'start',
     floors: FLOORS,
@@ -160,7 +162,43 @@ export const CHAPTERS = {
     cinemaAmbient: 'committee',
   },
 };
-export const ORDER = ['ch11', 'ch12', 'ch14'];
+CHAPTERS.ch15 = {
+  id: 'ch15', no: 15, title: '夜明けのあと', pov: 'ケイン', look: 'kane',
+  date: '2027年10月15日 9:30　サンフランシスコ',
+  premise: '監督委員会の投票から3時間半。ハルシオンだけを縛れば、ライバルのメリディアンが先頭に立つ。議長のケインは、正午の大統領声明までに、委員会の決定をどこまで広げるかを決める。',
+  SC: ch15.SC, ROWS: ch15.ROWS, NODES: ch15.NODES, groups: ch15.GROUPS,
+  fresh: carry => ch15.fresh(carry),
+  carryFrom: 'ch14',
+  start: skip => (skip ? 'c_intro' : 'c_pro'),
+  startFloor: 'f38', startArrive: 'kane',
+  floors: FLOORS15,
+  main: {
+    voss: { key: 'voss', cost: 15, scene: 'voss1', who: 'voss' },
+    gideon: { key: 'gideon', cost: 15, scene: 'gid1', who: 'gideon' },
+    chief: { key: 'chief', cost: 30, scene: 'chief1', who: 'chief' },
+    mdres: { key: 'floor', cost: 10, scene: 'floor1', who: 'floor' },
+  },
+  labels: { ...LABELS, car_door: '車に乗る', mdesk: '机を見る', mdshelf: '棚を見る', mercer: '話す' },
+  deadline: ch15.MEET,
+  route(S) {
+    if (S.pend) { S.clock += S.pend; S.pend = 0; }
+    if (S.clock >= ch15.MEET) return 'w_deadline';
+    return null;
+  },
+  time: {
+    from: ch15.START, to: 12 * 60,
+    marks: [{ t: ch15.START, label: '9:30' }, { t: ch15.MEET, label: '11:00 交渉' }, { t: 12 * 60, label: '12:00 声明' }],
+    left: S => `${S.clock < ch15.MEET ? `交渉まで ${dur(ch15.MEET - S.clock)}` : '交渉'}　持ち点 ${S.kanePC}`,
+    band: () => null,
+  },
+  light: 'day',
+  ambientFor: f => ({ f38: 'f38day', f1: 'f1day', md: 'f14day' }[f] || f),
+  sounds: { c_intro: 'buzz' },
+  sceneAmbient: { c_pro: 'f38day', c_intro: 'f38day', w_car: 'car', pres1: 'car', price1: 'car', nkosi1: 'car', m0: 'f14day', m1: 'f14day', m2: 'f14day' },
+  cinemaAmbient: 'committee',
+};
+
+export const ORDER = ['ch11', 'ch12', 'ch14', 'ch15'];
 
 export function useChapter(id) {
   setChapter(CHAPTERS[id]);

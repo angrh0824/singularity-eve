@@ -652,6 +652,16 @@ export function tally(S) {
   return { s, members, freeze, cont, result: freeze >= 6 ? 'freeze' : 'continue' };
 }
 
+/* ================= 第15章へ引き継ぐもの ================= */
+export function carryOut(S) {
+  const price = S.tally && S.tally.members.find(m => m[0] === 'プライス');
+  return {
+    ...(S.carry || {}),
+    from: 'ch14', ending: S.endingId, isolated: !!S.f.isolated, result: S.tally ? S.tally.result : null,
+    priceFreeze: !!(price && price[2] === true), power: S.power, gapTH: S.gapTH, truth: S.truth,
+  };
+}
+
 /* ================= endings ================= */
 export function pickEnding(S) {
   if (S.f.fired) return ['e_fired', null];

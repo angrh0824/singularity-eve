@@ -27,6 +27,7 @@ const FLOOR = {
   f9: { base: '#242e3d', mark: '#2c3749' },
   f1: { base: '#2a303b', mark: '#333a47' },
   annex: { base: '#24262b', mark: '#2e3137' },
+  md: { base: '#323b49', mark: '#3a4453' },   // メリディアン：明るめの灰色のじゅうたん
 };
 
 function drawFloor(ctx, style) {
@@ -51,8 +52,14 @@ function drawFloor(ctx, style) {
   }
 }
 
-function drawWall(ctx, annex) {
-  if (annex) {
+function drawWall(ctx, annex, md) {
+  if (md) {
+    // メリディアン：白っぽいパネルの壁
+    rect(ctx, '#4a5568', 0, 0, TILE, TILE);
+    rect(ctx, '#5a6680', 0, 0, TILE, 4);
+    rect(ctx, '#323b4c', 0, TILE - 5, TILE, 5);
+    rect(ctx, '#6fdc8c', 0, 8, TILE, 1);
+  } else if (annex) {
     rect(ctx, '#34373d', 0, 0, TILE, TILE);
     rect(ctx, '#3d4047', 0, 0, TILE, 4);
     rect(ctx, '#2a2c31', 0, TILE - 5, TILE, 5);
@@ -385,6 +392,9 @@ export const LOOKS = {
   guard: { h: '#3a2a1a', s: '#c58c63', e: '#1a1410', t: '#2a3a5a', a: '#dfe3ea', b: '#1a2234', f: '#0e0f12', style: 'short' },
   sysadmin: { h: '#1f1a16', s: '#d6a985', e: '#1a1410', t: '#2f4f4f', a: '#6fdc8c', b: '#2b3140', f: '#0e0f12', style: 'long' },
   lowe: { h: '#c4c0b8', s: '#e8c3a6', e: '#1a1410', t: '#1f2430', a: '#8c95a9', b: '#1f2430', f: '#0e0f12', style: 'short' },
+  kane: { h: '#cdbb94', s: '#ecc9ad', e: '#1a1410', t: '#1d2840', a: '#c9cfd8', b: '#1d2840', f: '#0e0f12', style: 'long' },
+  mercer: { h: '#5a3b26', s: '#d9a77f', e: '#1a1410', t: '#3b3f46', a: '#6fdc8c', b: '#2b3140', f: '#0e0f12', style: 'short' },
+  mdsafety: { h: '#1b1410', s: '#b07a55', e: '#120c08', t: '#dfe3ea', a: '#6fdc8c', b: '#2b3140', f: '#0e0f12', style: 'long' },
 };
 
 function setAt(rows, y, x, c) {
@@ -463,6 +473,7 @@ export function makeTextures(scene) {
   });
   canvasTex(scene, 'wall', TILE, TILE, ctx => drawWall(ctx, false));
   canvasTex(scene, 'wall_annex', TILE, TILE, ctx => drawWall(ctx, true));
+  canvasTex(scene, 'wall_md', TILE, TILE, ctx => drawWall(ctx, false, true));
   for (let i = 0; i < 3; i++) {
     canvasTex(scene, `window_${i}`, TILE, TILE, ctx => drawWindow(ctx, 11 + i * 17));
     canvasTex(scene, `windowday_${i}`, TILE, TILE, ctx => drawWindowDay(ctx, 11 + i * 17));

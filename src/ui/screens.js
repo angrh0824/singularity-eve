@@ -4,7 +4,8 @@ import { chapter } from '../story/registry.js';
 import { CHAPTERS, ORDER } from '../story/chapters.js';
 import * as ch11 from '../story/ch11.js';
 import * as ch12 from '../story/ch12.js';
-import { pickEnding, ENDINGS, TRUTH } from '../story/ch14.js';
+import { pickEnding, ENDINGS, TRUTH, carryOut as carryOut14 } from '../story/ch14.js';
+import * as ch15 from '../story/ch15.js';
 import { fmt, found, store, save } from '../story/common.js';
 import { ambient } from '../audio/sound.js';
 
@@ -134,6 +135,7 @@ export function createScreens({ onStart }) {
     const id = chapter().id;
     if (id === 'ch11') showEndMid(ch11, 'ch12', 'あなたの午後', [['okafor', 'オカフォーの信頼', 'bi'], ['gideon', 'ギデオンの信頼', 'bi'], ['board', '取締役会の信頼', 'bi'], ['morale', '社内の士気', 'bi']], notebookSection);
     else if (id === 'ch12') showEndMid(ch12, 'ch14', 'あなたの午後', [['okafor', 'オカフォーの信頼', 'bi'], ['gideon', 'ギデオンの信頼', 'bi'], ['board', '取締役会の信頼', 'bi'], ['kane', 'ケインとの関係', 'bi']], () => '');
+    else if (id === 'ch15') showEnd15();
     else showEnd14();
   }
 
@@ -208,6 +210,9 @@ export function createScreens({ onStart }) {
     const [eid, v] = pickEnding(S);
     if (!S.path.some(p => p.node === eid)) record(eid);
     S.endingId = eid;
+    const carry = carryOut14(S);
+    store.carry.ch14 = carry;
+    save();
     const E = ENDINGS[eid];
     const t = S.tally || { freeze: 0, cont: 0 };
     const epi = E.lines(S, t, v).filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('');
@@ -258,6 +263,42 @@ export function createScreens({ onStart }) {
       <section>
         <h2 class="sec-h">あなたの夜</h2>
         <p class="pct">発見率　${foundPct(chapter())}%</p>
+        <div id="end-chart"></div>
+      </section>
+      ${endActions('<button type="button" class="btn-primary" id="btn-next">第15章へ進む</button>')}`;
+    wireEnd(S.path);
+    $('#btn-next').addEventListener('click', () => start('ch15', { skip: true, carry }));
+  }
+
+  // 第15章：第2幕の最後。マーサーとの交渉の結末と、第2幕のまとめ
+  function showEnd15() {
+    const S = getState();
+    const ch = chapter();
+    const eid = ch15.pickEnding(S);
+    if (!S.path.some(p => p.node === eid)) record(eid);
+    const E = ch15.ENDINGS[eid];
+    store.carry.ch15 = ch15.carryOut(S);
+    save();
+    const epi = [...E.lines(S), ...ch15.closing(S)].filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('');
+    const summary = ch15.act2Summary(S, eid).map(([k, v]) => `<li><b>${esc(k)}</b>　${esc(v)}</li>`).join('');
+    $('#end-in').innerHTML = `
+      <header>
+        <p class="end-kicker">第15章　夜明けのあと　結末</p>
+        <h1 class="end-title">${esc(E.title)}</h1>
+        <p class="end-route">つづく：第3幕「岐路」（準備中）</p>
+      </header>
+      <div class="end-epi">${epi}</div>
+      <section>
+        <h2 class="sec-h">第2幕のまとめ</h2>
+        <ul class="carry-list">${summary}</ul>
+      </section>
+      <section>
+        <h2 class="sec-h">数値</h2>
+        <div class="params">${paramBars(S, [['kanePC', '政治的な持ち点', 'ev'], ['mercer', 'マーサーとの関係', 'bi'], ['power', '権力の集中', 'bi', true], ['tension', '米中の緊張', 'aw', true]])}</div>
+      </section>
+      <section>
+        <h2 class="sec-h">あなたの朝</h2>
+        <p class="pct">発見率　${foundPct(ch)}%</p>
         <div id="end-chart"></div>
       </section>
       ${endActions('')}`;

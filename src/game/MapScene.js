@@ -91,6 +91,7 @@ export class MapScene extends Phaser.Scene {
     this.floor = f;
     this.day = this.ctrl.light() === 'day' && f.style !== 'annex';   // 旧館の地下は、昼でも裸電球の明かり
     this.floorId = id;
+    this.look = this.ctrl.playerLook();   // 章の主人公（ヴォス、ケインなど）
     const S = this.ctrl.state();
 
     for (let y = 0; y < ROWS; y++) {
@@ -101,7 +102,7 @@ export class MapScene extends Phaser.Scene {
         let key;
         let furn = null;
         switch (ch) {
-          case '#': key = f.style === 'annex' ? 'wall_annex' : 'wall'; break;
+          case '#': key = f.style === 'annex' ? 'wall_annex' : f.style === 'md' ? 'wall_md' : 'wall'; break;
           case 'W': key = `${this.day ? 'windowday' : 'window'}_${(x * 7 + y * 3) % 3}`; break;
           case 'E': key = 'elevator'; break;
           case 'H': key = `board_${x % 3}`; break;
@@ -274,7 +275,7 @@ export class MapScene extends Phaser.Scene {
   }
 
   setPlayerFrame(frame) {
-    this.player.setTexture(`voss_${this.dir}_${frame}`);
+    this.player.setTexture(`${this.look || 'voss'}_${this.dir}_${frame}`);
   }
 
   tileAt(x, y) {

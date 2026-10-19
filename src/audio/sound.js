@@ -173,6 +173,8 @@ const AMB = {
   },
   // ロビーの昼：人の話し声のざわめきと空調
   f1day: (g, t) => [loopNoise(g, { type: 'bandpass', freq: 520, q: 0.9, vol: 0.16, rate: 0.7 }), loopNoise(g, { freq: 240, vol: 0.1 })],
+  // 車の中：路面の低い音
+  car: (g, t) => [loopNoise(g, { freq: 140, vol: 0.28 }), hum(g, 46, 0.03)],
   // 22階：サーバーのうなりとファン
   f22: (g, t) => [loopNoise(g, { freq: 420, vol: 0.35, rate: 1.4 }), hum(g, 60, 0.05), hum(g, 120.5, 0.02)],
   // 14階：空調と、ときどきキーボード

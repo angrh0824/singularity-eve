@@ -33,6 +33,7 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
     touch: touch.state,
     floors: () => chapter().floors,
     light: () => chapter().light,
+    playerLook: () => chapter().look || 'voss',
 
     // マップが操作できる間だけ、スマホの操作ボタンを出す
     mapActive(active) {
