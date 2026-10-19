@@ -18,3 +18,6 @@ art-src/*
 
 # アーティファクト用のビルド（vite.artifact.config.js）
 dist-artifact/
+
+# 校閲用に書き出した通しの文章（node tools/transcript.mjs）
+transcripts/
