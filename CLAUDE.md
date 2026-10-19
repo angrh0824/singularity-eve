@@ -14,8 +14,9 @@
   第14章の5枚（eve-skyline / leak-news / committee / committee-annex / vote）の構図、画像を作るAIに渡す英語の指示文、Geminiへの頼み方。
   Antigravity に絵と動画を作らせるための作業指示は `art-src/ANTIGRAVITY.md`（指示文を両方に持っているので、変えるときは両方直す）。作業の記録は同じフォルダの `REPORT.md` に残る。
   同じ内容の Claude Docs 版（https://claude.ai/code/artifact/2c9c3220-6ce8-4c41-ad20-84df98db667d）は最初の版で、更新していない。
-- 第2幕の設計：`docs/act2/`（README.md が全体、ch09〜ch15 が各章）
-  章をまたぐ数値、各章の行き先・山場・選択ごとの変化、第14章が前の章から受け取る値。
+- 全32章の設計：`docs/README.md` が入口（幕の一覧、全体の約束、章をまたぐ数値、9つの判定）。
+  第1幕 `docs/act1.md`、第2幕 `docs/act2/`（章ごとのファイル）、第3幕 `docs/act3.md`、第4幕 `docs/act4.md`、終幕と結末の決まり方 `docs/act5.md`。
+  各章の行き先・山場・選択ごとの変化・次の章へ渡す値と、主人公が退場したときの扱いを書いてある。
 - 体験版「監督委員会の夜」（本編の第14章）：`public/prototype/committee-night.html`
   公開版：https://claude.ai/artifact/4dnpzuuimzskFzb28Bt4Cx
 
