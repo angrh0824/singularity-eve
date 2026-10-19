@@ -364,7 +364,7 @@ export function carryOut(S) {
     ...(S.carryIn || {}),
     from: 'ch3', policy3: S.policy, hesitated3: !!S.f.hesitated,
     kanePC: S.kanePC, kaneVoss: S.kaneVoss, mercer: S.mercer, tension: S.tension, gapTH: S.gapTH,
-    allies: S.allies, forum: S.policy === 'forum', mercerTerms: !!S.f.mercerTerms,
+    allies: S.allies, forum: S.policy === 'forum', mercerTerms: !!S.f.mercerTerms, mercerProphecy: !!S.visited.mercer,
   };
 }
 export function carrySummary(S) {
