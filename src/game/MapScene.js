@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
 import { TILE, COLS, ROWS, SOLID, DECALS } from './maps.js';
-import { makeTextures, WALL_OF } from './textures.js';
+import { makeTextures, WALL_OF, floorTex, wallTopTex, wallFrontTex, sideMountTex, furnTex, decalTex, shadeTex } from './textures.js';
 import { sfx } from '../audio/sound.js';
 
 const HARD_FLOORS = new Set(['f22', 'f9', 'f1', 'annex', 'tn', 'tnroof', 'wh', 'whroof', 'bj', 'plaza']);   // 足音が硬く響く床
 
 // 夜の暗さ。階ごとの基本の暗さに、夜が更けるほど少しずつ足していく
-const DARKNESS = { f38: 0.3, f22: 0.36, f14: 0.28, f9: 0.24, f1: 0.32, annex: 0.48, tn: 0.32, tnroof: 0.42, bj: 0.3, hall: 0.46, wh: 0.3, whroof: 0.4, ww: 0.3, md: 0.3, plaza: 0.3, gv: 0.3, lake: 0.3 };
+const DARKNESS = { f38: 0.22, f22: 0.3, f14: 0.22, f9: 0.18, f1: 0.26, annex: 0.42, tn: 0.26, tnroof: 0.36, bj: 0.24, hall: 0.4, wh: 0.24, whroof: 0.34, ww: 0.24, md: 0.24, plaza: 0.26, gv: 0.24, lake: 0.28 };
 // 昼の章でも窓のない場所（旧館の地下、発表会場）は、夜と同じ明かりで描く
 const INDOOR = new Set(['annex', 'hall']);
 // 昼（第12章）は暗くするかわりに、部屋全体を少し明るく持ち上げる。端末室だけは昼でも薄暗い
@@ -43,7 +43,13 @@ const CEILING = {
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' };
 const STEP_MS = 150;
-const SPRITE_LIFT = 4;   // 人物をマスの中で少し上に描いて、足元をマスの下端に合わせる
+const FOOT = 3;   // 人物の絵は1マス半の高さ。絵の下端をマスの下端より少し下に置いて、足元をマスの下端に合わせる
+// 人物は、手前（下）にいる人ほど前に描く（頭が上のマスにのぞくので、前後の重なりを正しくする）
+const personDepth = y => 5 + y / 100;
+// 壁と、壁に掛かる物（窓、エレベーター、ホワイトボード、テレビ、監視モニター、ポスター、配電盤、音声アシスタント）
+const WALLISH = new Set(['#', 'W', 'E', 'H', 'V', 'A', 'I', 'N', 'J']);
+// 床の模様の描き方（4通り）を、場所で選ぶ
+const varAt = (x, y) => (((x * 73856093) ^ (y * 19349663)) >>> 0) % 4;
 
 // 見下ろし型のマップ。歩く・向く・話しかけるだけを受け持ち、
 // 何が起きるか（会話、時間、移動）は controller に任せる。
@@ -58,7 +64,8 @@ export class MapScene extends Phaser.Scene {
     this.keys = this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,W,A,S,D,SPACE,ENTER,Z');
     this.world = this.add.container(0, 0);
     this.fx = [];   // 暗さ・明かり・雨など、階を移るときに消すもの
-    this.player = this.add.image(0, 0, 'voss_down_0').setDepth(6);
+    this.player = this.add.image(0, 0, 'voss_down_0').setOrigin(0.5, 1).setDepth(personDepth(0));
+    this.stepN = 0;
     this.player.setVisible(false);
     this.dir = 'down';
     this.cell = { x: 0, y: 0 };
@@ -68,6 +75,8 @@ export class MapScene extends Phaser.Scene {
     this.npcs = [];
     this.cams = [];
     this.setupView();
+    // 画面のふちを少し暗く（WebGL で描けるときだけ）
+    if (this.cameras.main.postFX) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.92, 0.28);
     let rz = null;
     window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => this.setupView(), 150); });
     this.ctrl.attachMap(this);
@@ -94,6 +103,8 @@ export class MapScene extends Phaser.Scene {
     for (const o of this.fx) o.destroy();
     this.fx = [];
     this.moving = false;
+    // 人物は背景とは別に置いているので、階を移るときは自分で消す
+    for (const n of this.npcs) { this.tweens.killTweensOf(n.img); n.img.destroy(); }
     this.npcs = [];
     this.cams = [];
     const f = this.ctrl.floors()[id];
@@ -102,33 +113,44 @@ export class MapScene extends Phaser.Scene {
     this.floorId = id;
     this.look = this.ctrl.playerLook();   // 章の主人公（ヴォス、ケインなど）
     const S = this.ctrl.state();
-    const ws = WALL_OF[f.style];
-    const wall = base => (ws ? `${base}_${ws}` : base);
+    const ws = WALL_OF[f.style] || '';
+    const rows = f.rows;
+    const at = (x, y) => (x < 0 || y < 0 || x >= COLS || y >= ROWS ? '#' : rows[y][x]);
+    const isWall = (x, y) => WALLISH.has(at(x, y));
+    const logo = f.style === 'f1' || f.style === 'wh';
+    const rugish = (x, y) => at(x, y) === 'r';
 
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
-        const ch = f.rows[y][x];
-        const px = x * TILE + TILE / 2;
-        const py = y * TILE + TILE / 2;
-        let key;
-        let furn = null;
-        switch (ch) {
-          case '#': key = wall('wall'); break;
-          case 'W': key = `${this.day ? 'windowday' : 'window'}_${(x * 7 + y * 3) % 3}`; break;
-          case 'E': key = 'elevator'; break;
-          case 'H': key = `${wall('board')}_${x % 3}`; break;
-          case 'V': key = wall('tv'); break;
-          case 'A': key = 'assistant'; break;
-          case 'I': key = `monitors_${x % 2}`; break;
-          case 'N': key = wall(f.style === 'f1' || f.style === 'wh' ? 'logo' : 'poster'); break;
-          case 'J': key = 'fusebox'; break;
-          default:
-            key = `floor_${f.style}`;
-            if (DECALS.has(ch)) furn = `decal_${ch}`;
-            else if (ch !== '.') furn = `furn_${f.style}_${ch}`;
+        const ch = at(x, y);
+        const put = key => this.world.add(this.add.image(x * TILE + TILE / 2, y * TILE + TILE / 2, key));
+        // 壁：下に床があれば手前の面、なければ上面
+        if (WALLISH.has(ch)) {
+          if (!isWall(x, y + 1)) {
+            const same = dx => at(x + dx, y) === ch && !isWall(x + dx, y + 1);
+            put(wallFrontTex(this, ws, ch, x, same(-1), same(1), this.day, logo));
+          } else {
+            const bits = (isWall(x, y - 1) ? 0 : 1) | (isWall(x + 1, y) ? 0 : 2) | (isWall(x, y + 1) ? 0 : 4) | (isWall(x - 1, y) ? 0 : 8);
+            put(ch === '#' ? wallTopTex(this, ws, bits) : sideMountTex(this, ws, bits, ch));
+          }
+          continue;
         }
-        this.world.add(this.add.image(px, py, key));
-        if (furn) this.world.add(this.add.image(px, py, furn));
+        // 床
+        put(floorTex(this, f.style, varAt(x, y)));
+        // じゅうたん（椅子の下にも敷く）
+        if (ch === 'r' || (ch === 'C' && (rugish(x - 1, y) || rugish(x + 1, y) || rugish(x, y + 1) || rugish(x, y - 1)))) {
+          // じゅうたんの続き：じゅうたんか、じゅうたんの上の椅子
+          const cr = (dx, dy) => rugish(x + dx, y + dy) || (at(x + dx, y + dy) === 'C' && [[-1, 0], [1, 0], [0, 1], [0, -1]].some(([a, b]) => rugish(x + dx + a, y + dy + b)));
+          put(decalTex(this, 'r', { l: cr(-1, 0), r: cr(1, 0), u: cr(0, -1), d: cr(0, 1) }, varAt(x, y)));
+        } else if (DECALS.has(ch)) put(decalTex(this, ch, { l: false, r: false, u: false, d: false }, varAt(x, y)));
+        // 壁の影
+        if (isWall(x, y - 1)) put(shadeTex(this, 'n'));
+        if (isWall(x - 1, y)) put(shadeTex(this, 'w'));
+        // 家具：となりに同じ家具があるかで、端の描き方を変える
+        if (ch !== '.' && !DECALS.has(ch)) {
+          const nb = { l: at(x - 1, y) === ch, r: at(x + 1, y) === ch, u: at(x, y - 1) === ch, d: at(x, y + 1) === ch };
+          put(furnTex(this, f.style, ch, nb, varAt(x, y), x));
+        }
       }
     }
 
@@ -196,9 +218,9 @@ export class MapScene extends Phaser.Scene {
         // 横に続く家具は、1つおきに明かりを置く
         if (l && !((ch === 'V' || ch === 'I' || ch === 'E' || ch === 'K') && x % 2)) light(px, py + l.dy, l);
         // 窓の明かり。夜は街の灯り、昼は差しこむ日の光
-        if (ch === 'W' && x % 3 === 0) {
-          if (this.day) add(this.add.image(px, py + 30, 'light').setBlendMode(Phaser.BlendModes.ADD).setTint(0xdcecf7).setAlpha(0.2).setScale(1.1, 0.8).setDepth(9));
-          else light(px, py + 6, { color: 0x2f5677, scale: 0.6, alpha: 0.14 });
+        if (ch === 'W' && y + 1 < ROWS && f.rows[y + 1][x] !== '#' && f.rows[y + 1][x] !== 'W') {
+          if (this.day) { if (x % 3 === 0) add(this.add.image(px, py + 30, 'light').setBlendMode(Phaser.BlendModes.ADD).setTint(0xdcecf7).setAlpha(0.2).setScale(1.1, 0.8).setDepth(9)); }
+          else add(this.add.image(px, py + TILE / 2 + 32, 'winglow').setBlendMode(Phaser.BlendModes.ADD).setTint(0x3a6a96).setAlpha(0.14).setDepth(9));
         }
         // サーバーの小さなランプ
         if (ch === 'S') {
@@ -271,8 +293,7 @@ export class MapScene extends Phaser.Scene {
     this.npcs = [];
     for (const n of this.floor.npcs) {
       if (n.when && !n.when(S)) continue;
-      const img = this.add.image(n.x * TILE + TILE / 2, n.y * TILE + TILE / 2 - SPRITE_LIFT, `${n.look}_${n.dir}_0`);
-      this.world.add(img);
+      const img = this.add.image(n.x * TILE + TILE / 2, n.y * TILE + TILE + FOOT, `${n.look}_${n.dir}_0`).setOrigin(0.5, 1).setDepth(personDepth(n.y));
       // 立っている人が、ほんの少しだけ呼吸するように動く
       this.tweens.add({ targets: img, y: img.y - 1, duration: 900 + (n.x * 53) % 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       this.npcs.push({ ...n, img });
@@ -299,7 +320,8 @@ export class MapScene extends Phaser.Scene {
   /* ---------- 位置と向き ---------- */
 
   placePlayer() {
-    this.player.setPosition(this.cell.x * TILE + TILE / 2, this.cell.y * TILE + TILE / 2 - SPRITE_LIFT);
+    this.player.setPosition(this.cell.x * TILE + TILE / 2, this.cell.y * TILE + TILE + FOOT);
+    this.player.setDepth(personDepth(this.cell.y) + 0.001);
   }
 
   setPlayerFrame(frame) {
@@ -382,18 +404,22 @@ export class MapScene extends Phaser.Scene {
       this.refreshPrompt();
       return;
     }
+    const fromY = this.cell.y;
     this.cell = { x: nx, y: ny };
     this.moving = true;
-    this.setPlayerFrame(1);
+    this.stepN++;
+    this.setPlayerFrame(this.stepN % 2 ? 1 : 3);
+    this.player.setDepth(personDepth(Math.max(fromY, ny)) + 0.001);
     this.ctrl.prompt(null);
     sfx(HARD_FLOORS.has(this.floor.style) ? 'stepHard' : 'step');
     this.tweens.add({
       targets: this.player,
       x: nx * TILE + TILE / 2,
-      y: ny * TILE + TILE / 2 - SPRITE_LIFT,
+      y: ny * TILE + TILE + FOOT,
       duration: STEP_MS,
       onComplete: () => {
         this.moving = false;
+        this.player.setDepth(personDepth(ny) + 0.001);
         this.setPlayerFrame(0);
         this.refreshPrompt();
       },
