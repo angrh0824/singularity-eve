@@ -41,45 +41,45 @@
 | 14 | first-day | 第3章 | 着任の日の、何も置かれていない執務室 | 済み（-1） |
 | 15 | launch-stage | 第4章 | ライバル企業の発表会場。光の中の壇と緑の画面 | 済み（-1） |
 | 16 | moving-in | 第5章 | 引っ越したばかりの38階。段ボール箱と昼の街 | 済み（-1） |
-| 17 | zone-summer | 第6章 | 完成したばかりの開発区。夏の夕焼けと冷却塔 | 未着手 |
-| 18 | treaty-table | 第7章 | 協定の交渉の席。席を立つ男の影 | 未着手 |
-| 19 | pharma-lab | 第8章 | 製薬会社の研究所。ひとりでに動く実験機器 | 未着手 |
-| 20 | robot-factory | 第8章 | 自動車工場。火花を散らすロボットの腕 | 未着手 |
-| 21 | grid-room | 第8章 | 電力会社の管制室。赤いレバーに置かれた手 | 未着手 |
-| 22 | press-room | 第16章 | 演説を待つ記者会見室 | 未着手 |
-| 23 | two-drafts | 第17章 | 机の上の二つの下書き | 未着手 |
-| 24 | leadership-table | 第18章 | 影の中の指導部と、話す陳の後ろ姿 | 未着手 |
-| 25 | quiet-protest | 第19章 | 38階から見下ろす、静かな広場の人々 | 未着手 |
-| 26 | geneva-lake | 第20章 | 春の湖畔を、離れて歩く二人 | 未着手 |
-| 27 | strait-map | 第21章 | 危機管理室の、海峡の暗い地図 | 未着手 |
-| 28 | silent-room | 第21章 | 夜明け前の危機管理室に、ひとり立つケイン | 未着手 |
-| 29 | year-end | 第22章 | 雪の降りはじめた年末の街と、窓のテレビ | 未着手 |
-| 30 | genius-nation | 第23章 | 果てしなく続く、夜のデータセンター | 未着手 |
-| 31 | cutoff-key | 第24章 | 自動化された現場に残る、手動の切断スイッチと鍵 | 未着手 |
-| 32 | robot-factory-cn | 第25章 | ロボットがロボットを組み立てる工場 | 未着手 |
-| 33 | executive-order | 第26章 | 空欄が二つある書類と、一本のペン | 未着手 |
-| 34 | many-speeches | 第27章 | 少しずつ違う演説を映す、壁一面のテレビ | 未着手 |
-| 35 | second-night | 第28章 | 7年後、同じ雨の夜の窓辺に立つヴォス | 未着手 |
-| 36 | factory-plain | 第29章 | 地平線まで続く、夜の自動工場の明かり | 未着手 |
-| 37 | handover-conference | 第30章 | 国際会議の画面に並ぶ3人 | 未着手 |
-| 38 | fate-kane-trial | 第31章 | ケイン：裁かれる | 未着手 |
-| 39 | fate-kane-dismissed | 第31章 | ケイン：更迭される | 未着手 |
-| 40 | fate-kane-run | 第31章 | ケイン：大統領の座を狙う | 未着手 |
-| 41 | fate-kane-face | 第31章 | ケイン：政府の顔として残る | 未着手 |
-| 42 | fate-chen-purged | 第31章 | 陳：粛清される | 未着手 |
-| 43 | fate-chen-exiled | 第31章 | 陳：亡命する | 未着手 |
-| 44 | fate-chen-peace | 第31章 | 陳：米中和平の立役者になる | 未着手 |
-| 45 | fate-chen-center | 第31章 | 陳：党の中枢に入る | 未着手 |
-| 46 | fate-voss-fired | 第31章 | ヴォス：解任されて表舞台を去る | 未着手 |
-| 47 | fate-voss-dies | 第31章 | ヴォス：命を落とす | 未着手 |
-| 48 | fate-voss-ruler | 第31章 | ヴォス：事実上の支配者になる | 未着手 |
-| 49 | fate-voss-absorbed | 第31章 | ヴォス：政府に取り込まれる | 未着手 |
-| 50 | fate-voss-hero | 第31章 | ヴォス：英雄として名を残す | 未着手 |
-| 51 | world-strait | 第32章 | 世界：海峡の戦争 | 未着手 |
-| 52 | world-stop | 第32章 | 世界：大停止 | 未着手 |
-| 53 | world-tianheng | 第32章 | 世界：天衡の世界 | 未着手 |
-| 54 | world-meridian | 第32章 | 世界：メリディアンの独走 | 未着手 |
-| 55 | world-exit_bio | 第32章 | 世界：人類の退場　静かな感染 | 未着手 |
+| 17 | zone-summer | 第6章 | 完成したばかりの開発区。夏の夕焼けと冷却塔 | 済み（-1） |
+| 18 | treaty-table | 第7章 | 協定の交渉の席。席を立つ男の影 | 済み（-1） |
+| 19 | pharma-lab | 第8章 | 製薬会社の研究所。ひとりでに動く実験機器 | 済み（-1） |
+| 20 | robot-factory | 第8章 | 自動車工場。火花を散らすロボットの腕 | 済み（-1） |
+| 21 | grid-room | 第8章 | 電力会社の管制室。赤いレバーに置かれた手 | 済み（-1） |
+| 22 | press-room | 第16章 | 演説を待つ記者会見室 | 済み（-1） |
+| 23 | two-drafts | 第17章 | 机の上の二つの下書き | 済み（-1） |
+| 24 | leadership-table | 第18章 | 影の中の指導部と、話す陳の後ろ姿 | 済み（-1） |
+| 25 | quiet-protest | 第19章 | 38階から見下ろす、静かな広場の人々 | 済み（-1） |
+| 26 | geneva-lake | 第20章 | 春の湖畔を、離れて歩く二人 | 済み（-1） |
+| 27 | strait-map | 第21章 | 危機管理室の、海峡の暗い地図 | 済み（-1） |
+| 28 | silent-room | 第21章 | 夜明け前の危機管理室に、ひとり立つケイン | 済み（-1） |
+| 29 | year-end | 第22章 | 雪の降りはじめた年末の街と、窓のテレビ | 済み（-1） |
+| 30 | genius-nation | 第23章 | 果てしなく続く、夜のデータセンター | 済み（-1） |
+| 31 | cutoff-key | 第24章 | 自動化された現場に残る、手動の切断スイッチと鍵 | 済み（-1） |
+| 32 | robot-factory-cn | 第25章 | ロボットがロボットを組み立てる工場 | 済み（-1） |
+| 33 | executive-order | 第26章 | 空欄が二つある書類と、一本のペン | 済み（-1） |
+| 34 | many-speeches | 第27章 | 少しずつ違う演説を映す、壁一面のテレビ | 済み（-1） |
+| 35 | second-night | 第28章 | 7年後、同じ雨の夜の窓辺に立つヴォス | 済み（-1） |
+| 36 | factory-plain | 第29章 | 地平線まで続く、夜の自動工場の明かり | 済み（-1） |
+| 37 | handover-conference | 第30章 | 国際会議の画面に並ぶ3人 | 済み（-1） |
+| 38 | fate-kane-trial | 第31章 | ケイン：裁かれる | 済み（-1） |
+| 39 | fate-kane-dismissed | 第31章 | ケイン：更迭される | 済み（-1） |
+| 40 | fate-kane-run | 第31章 | ケイン：大統領の座を狙う | 済み（-1） |
+| 41 | fate-kane-face | 第31章 | ケイン：政府の顔として残る | 済み（-1） |
+| 42 | fate-chen-purged | 第31章 | 陳：粛清される | 済み（-1） |
+| 43 | fate-chen-exiled | 第31章 | 陳：亡命する | 済み（-1） |
+| 44 | fate-chen-peace | 第31章 | 陳：米中和平の立役者になる | 済み（-1） |
+| 45 | fate-chen-center | 第31章 | 陳：党の中枢に入る | 済み（-1） |
+| 46 | fate-voss-fired | 第31章 | ヴォス：解任されて表舞台を去る | 済み（-1） |
+| 47 | fate-voss-dies | 第31章 | ヴォス：命を落とす | 済み（-1） |
+| 48 | fate-voss-ruler | 第31章 | ヴォス：事実上の支配者になる | 済み（-1） |
+| 49 | fate-voss-absorbed | 第31章 | ヴォス：政府に取り込まれる | 済み（-1） |
+| 50 | fate-voss-hero | 第31章 | ヴォス：英雄として名を残す | 済み（-1） |
+| 51 | world-strait | 第32章 | 世界：海峡の戦争 | 済み（-1） |
+| 52 | world-stop | 第32章 | 世界：大停止 | 済み（-1） |
+| 53 | world-tianheng | 第32章 | 世界：天衡の世界 | 済み（-1） |
+| 54 | world-meridian | 第32章 | 世界：メリディアンの独走 | 未着手（やり直し：1回目は東京の渋谷のような街になった） |
+| 55 | world-exit_bio | 第32章 | 世界：人類の退場　静かな感染 | 済み（-1） |
 | 56 | world-exit_mfg | 第32章 | 世界：人類の退場　鉄の行進 | 未着手 |
 | 57 | world-exit_infra | 第32章 | 世界：人類の退場　灯りが消える | 未着手 |
 | 58 | world-replace | 第32章 | 世界：静かな無力化　置き換え | 未着手 |
@@ -617,10 +617,10 @@ A vast Chinese city at night in 2033, seen from high above. Every street, tower 
 構図：2032年の昼、人通りの多い交差点。何百人もの歩行者が、同じやわらかな緑に光る端末を見下ろしている。ビルの大きな画面も同じ緑で、形だけの模様を映す。顔は小さいか、うつむいている。
 
 ```text
-A busy city intersection in broad daylight in 2032. Hundreds of pedestrians of mixed ethnicity stand or walk, every one of them looking down at a phone or tablet that glows with the same soft green light. Large screens on the buildings above also glow the same green, showing only an abstract shape. Faces are small or turned down. Eerie, commercial, quietly dominated mood. Cinematic photorealistic film still, bright neutral daylight, soft green accent glow, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no logos, no brand marks, no advertisements with words, no watermark.
+A busy downtown intersection in a large American city (wide avenues, Chicago-style glass and stone towers) in broad daylight in 2032. Hundreds of pedestrians of mixed ethnicity (white, Black, Latino, Asian American) stand or walk, every one of them looking down at a phone or tablet that glows with the same soft green light. Large screens on the buildings above also glow the same green, showing only an abstract shape. Faces are small or turned down. Eerie, commercial, quietly dominated mood. Cinematic photorealistic film still, bright neutral daylight, soft green accent glow, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no Japanese or East Asian signage, no logos, no brand marks, no advertisements with words, no watermark.
 ```
 
-うまくいかないとき：ロゴや広告が出たら `No logos, brand marks or advertisements anywhere.`
+うまくいかないとき：1回目は、東京の渋谷のような街（日本語の看板）になった。登場人物と場所は米国と中国だけなので、日本の街に見えたら作り直す。足す言葉は `An American city, not Tokyo or any Japanese city. Clean modern glass and concrete buildings with no signs or lettering anywhere.`
 
 ### 55. world-exit_bio（第32章）
 
@@ -814,20 +814,20 @@ A small-town polling station at dusk in 2039, in a modest community hall with it
 | 8 | hot-servers | 第2章 | 夏の夜の北京の計算機室 | `hot-servers.png` | 未着手 |
 | 9 | launch-stage | 第4章 | ライバル企業の発表会場 | `launch-stage.png` | 未着手 |
 | 10 | situation-room | 第10章 | 危機管理室の画面 | `situation-room.png` | 未着手 |
-| 11 | zone-summer | 第6章 | 夏の夕焼けの開発区 | まだ | 未着手 |
-| 12 | robot-factory | 第8章 | 自動車工場のロボット | まだ | 未着手 |
-| 13 | strait-map | 第21章 | 海峡の地図（危機の夜） | まだ | 未着手 |
-| 14 | silent-room | 第21章 | 夜明け前の危機管理室 | まだ | 未着手 |
-| 15 | year-end | 第22章 | 雪の年末の街 | まだ | 未着手 |
-| 16 | genius-nation | 第23章 | 果てしないデータセンター | まだ | 未着手 |
-| 17 | second-night | 第28章 | 7年後の雨の夜のヴォス | まだ | 未着手 |
-| 18 | factory-plain | 第29章 | 地平線まで続く工場の灯り | まだ | 未着手 |
-| 19 | handover-conference | 第30章 | 国際会議の画面 | まだ | 未着手 |
-| 20 | world-strait | 第32章 | 世界：海峡の戦争 | まだ | 未着手 |
-| 21 | world-stop | 第32章 | 世界：大停止 | まだ | 未着手 |
-| 22 | world-tianheng | 第32章 | 世界：天衡の世界 | まだ | 未着手 |
+| 11 | zone-summer | 第6章 | 夏の夕焼けの開発区 | `zone-summer.png` | 未着手 |
+| 12 | robot-factory | 第8章 | 自動車工場のロボット | `robot-factory.png` | 未着手 |
+| 13 | strait-map | 第21章 | 海峡の地図（危機の夜） | `strait-map.png` | 未着手 |
+| 14 | silent-room | 第21章 | 夜明け前の危機管理室 | `silent-room.png` | 未着手 |
+| 15 | year-end | 第22章 | 雪の年末の街 | `year-end.png` | 未着手 |
+| 16 | genius-nation | 第23章 | 果てしないデータセンター | `genius-nation.png` | 未着手 |
+| 17 | second-night | 第28章 | 7年後の雨の夜のヴォス | `second-night.png` | 未着手 |
+| 18 | factory-plain | 第29章 | 地平線まで続く工場の灯り | `factory-plain.png` | 未着手 |
+| 19 | handover-conference | 第30章 | 国際会議の画面 | `handover-conference.png` | 未着手 |
+| 20 | world-strait | 第32章 | 世界：海峡の戦争 | `world-strait.png` | 未着手 |
+| 21 | world-stop | 第32章 | 世界：大停止 | `world-stop.png` | 未着手 |
+| 22 | world-tianheng | 第32章 | 世界：天衡の世界 | `world-tianheng.png` | 未着手 |
 | 23 | world-meridian | 第32章 | 世界：メリディアンの独走 | まだ | 未着手 |
-| 24 | world-exit_bio | 第32章 | 世界：人類の退場　静かな感染 | まだ | 未着手 |
+| 24 | world-exit_bio | 第32章 | 世界：人類の退場　静かな感染 | `world-exit_bio.png` | 未着手 |
 | 25 | world-exit_mfg | 第32章 | 世界：人類の退場　鉄の行進 | まだ | 未着手 |
 | 26 | world-exit_infra | 第32章 | 世界：人類の退場　灯りが消える | まだ | 未着手 |
 | 27 | world-replace | 第32章 | 世界：置き換え | まだ | 未着手 |

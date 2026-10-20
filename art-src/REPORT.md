@@ -407,3 +407,484 @@
 - **使った指示文**: そのまま（`moving-in-1.png` と同一）
 - **作り直した回数**: 0回
 - **気になった点**: 読めないコードが流れるモニター、ビニールに包まれた椅子、無地の段ボール箱（天地を示す矢印マークのみ、文字なし）、窓辺に立つヴォス（斜め後ろ姿で横顔が少し見えています）が自然に収まっています。
+
+---
+
+## 追記：場面17〜21（zone-summer 〜 grid-room）
+
+- **作業した日**: 2026-10-21
+- **画像の生成に使った道具とモデルの名前**:
+  - Google AI Studio（手動生成・16:9・2K）＋ Antigravity エージェント（Gemini 4 Argon (Medium) による品質確認・1920×1080 PNG 変換保存）
+
+### 17. zone-summer（第6章：完成したばかりの開発区。夏の夕焼けと冷却塔）
+
+#### `zone-summer-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A newly completed state technology development zone in northern China at sunset in July 2026. Brand-new concrete research buildings with long rows of windows, wide empty roads, freshly planted young trees. Beyond them, the cooling towers of a power plant release white steam into an orange summer sky. In the middle distance, a line of buses has stopped in front of the main building and researchers with suitcases are stepping off, all small and far away. Cinematic photorealistic film still, warm orange and gold sunset light, long shadows, slate-blue shade, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no signs, no flags, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回（2K出力版に差し替え）
+- **気になった点**: 特になし。新しいコンクリートの研究棟、広くて人のいない道路、添え木つきの植えたばかりの若い街路樹、奥でオレンジの夕空に白い蒸気を上げる発電所の冷却塔、中景の本館前に並んだバスとスーツケースを持って降りてくる小さな研究者たち、文字・看板・旗・ロゴ・透かしなし、すべて完璧に条件を満たしています。
+
+---
+
+### 18. treaty-table（第14章：決裂した二国間協議。署名されなかった合意書）
+
+#### `treaty-table-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A formal diplomatic meeting room in Washington, late afternoon in November 2027. A long polished wooden table; at each end lies a short stack of printed pages and a fountain pen, untouched. At the far end of the table, a man in a dark suit has just pushed his chair back and stood up, half turned away, his face in shadow. At the near end, the shoulder and back of the head of another man in a dark suit are visible in the out-of-focus foreground. Tall windows let in cold, slant autumn light. Quiet, tense silence after a failed talk. Cinematic photorealistic film still, deep navy shadows, warm amber wood tones, cold pale daylight, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no seals, no emblems, no flags, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。磨かれた長い木のテーブルの両端に手つかずの書類束と万年筆が置かれ、手前にはぼけたダークスーツの男の肩と後頭部、奥には椅子を引いて立ち上がり半ば背を向けた男の影になった姿、高い窓から差す冷たい秋の斜光がすべて指示通りに描かれています。文字・紋章・旗・ロゴなし。
+
+---
+
+### 19. pharma-lab（第15章：数週間で新薬候補が見つかる製薬研究所）
+
+#### `pharma-lab-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A bright, modern pharmaceutical laboratory in early 2028. Rows of glass walls and clean white benches; behind the glass, robotic arms move trays of tiny test tubes with quiet precision. On large wall monitors, three-dimensional molecular structures rotate in soft blue and green light, with no labels or numbers. A few researchers in white lab coats stand watching the screens rather than working with their hands, their faces turned away. In the foreground, a young researcher holds a tablet, seen from behind. Hopeful but slightly unreal mood. Cinematic photorealistic film still, clean white and pale blue light, gentle warm highlights, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no numbers, no labels, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。ガラス壁の奥の自動分注ロボットと試験管トレイ、青と緑の光で立体分子構造を映す大型モニター（文字や数値ラベルなし）、手を使わず画面を見つめる白衣の研究者たち、手前でタブレットを持つ若い研究者の後ろ姿（手指も自然）がすべて揃っています。
+
+---
+
+### 20. robot-factory（第15章：無人の工場ラインと、ガラス越しに見つめる作業員）
+
+#### `robot-factory-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A vast, high-ceilinged automobile factory in the American Midwest in early 2028. Long lines of industrial robot arms move in smooth unison under cold white overhead lights, welding and assembling car frames with brief showers of bright orange sparks. The factory floor itself has no people on it. In the foreground, inside a glass-walled break room overlooking the floor, a single older worker in a work jacket stands with a paper coffee cup in his hand, seen from behind, watching the machines below. Quiet, bittersweet mood. Cinematic photorealistic film still, cool blue-gray factory light, bright orange sparks, warm dim light in the break room, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no signs, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。無人の工場フロアでオレンジ色の火花を散らしながら車体を溶接・組み立てる産業用ロボットアームの列と、手前のガラス張り休憩室から紙コップを手に眼下のラインを見つめる年配作業員の後ろ姿が完璧に表現されています。文字・看板・ロゴなし。
+
+---
+
+### 21. grid-room（第15章：送電網の制御室。残された赤い手動レバー）
+
+#### `grid-room-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A regional electric power grid control room in 2028. A huge curved wall display shows a map of a power network: glowing green lines and nodes pulsing smoothly as an AI balances the load, with no text or numbers. Operators sit at consoles in the middle distance, mostly watching. In the foreground, at the side of the room, an older engineer with white hair stands beside an old gray metal cabinet with a single large red-painted manual lever, resting one hand on it, seen from behind. Calm, watchful mood. Cinematic photorealistic film still, deep slate-blue shadows, cool green and cyan screen light, one warm red accent on the lever, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no numbers, no labels, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。緑の線と光るノードで送電網を示す湾曲した大型壁面ディスプレイ（文字や数字なし）、中景のコンソールに座るオペレーターたち、手前で古い灰色の金属キャビネットの赤い大型手動レバーに片手を添える白髪の年配技師の後ろ姿（手指も5本で自然、顔は見えない）がすべて指示通りです。
+
+
+---
+
+### 22. press-room（第16章：大統領演説直前の記者会見室）
+
+#### `press-room-1.png`
+- **使った指示文**: そのまま
+  ```text
+  The press briefing room of a government building in Washington, late afternoon in March 2028. Rows of empty chairs face a plain wooden podium with no emblem; at the back, television cameras on tripods stand in a line, and cables run across the floor. A few reporters wait, small and blurred in the background. The quiet anticipation before a major national address. Cinematic photorealistic film still, warm amber light, deep navy shadows, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no seals, no emblems, no flags, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。紋章のない無地の木製演台、整然と並ぶ空席の椅子、左右・後方に並ぶ三脚上のテレビカメラ、床を這うケーブル束、奥で小さくぼけた記者たち、文字・国章・旗・ロゴなし、すべて完璧です。
+
+---
+
+### 23. two-drafts（第17章：赤字だらけの人間の原稿と、整いすぎたAIの原稿）
+
+#### `two-drafts-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A desk on the 38th floor of a San Francisco office tower at golden hour in June 2028. Two drafts lie side by side. On the left, a thick, messy stack of printed pages covered in red handwritten corrections and colorful sticky notes. On the right, a single thin, perfectly neat stack of pages, lit by the cold blue glow of a nearby screen. Between them rests a man's hand, the sleeve of a charcoal-navy jacket visible. Quiet, uneasy mood of an important choice. Cinematic photorealistic film still, warm golden window light on the left, cold cyan-blue screen light on the right, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no letters, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。左側の赤ペン修正とカラフルな付箋だらけの分厚く乱雑な原稿束、右側のモニターの冷たい青い光に照らされた薄く完璧に揃った原稿束、その間に置かれたチャコールネイビーのジャケットの袖と自然な男性の手、左からの夕日の金色の光と右からの青い画面光の対比、すべて読める文字なしで完璧に表現されています。
+
+---
+
+### 24. leadership-table（第18章：北京の深夜の指導部会議）
+
+#### `leadership-table-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A long meeting table in a formal government building in Beijing, late at night in September 2028. A row of older officials sits along the far side; their faces are lost in deep shadow, and only their hands and porcelain tea cups are lit by small desk lamps. In the foreground, seen from behind, a Chinese woman in her mid-forties with a chin-length straight black bob, wearing a charcoal gray suit and a deep red silk scarf, stands to speak. Tense, solemn mood. Cinematic photorealistic film still, deep navy and black shadows, warm amber lamp light, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no flags, no emblems, no portraits, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 手前に立つ陳静（顎までの黒髪ボブ・チャコールグレーのスーツ・深い赤のシルクスカーフ）の後ろ姿、卓上ランプに照らされた白磁の茶碗、奥に並ぶ年配幹部たちの重苦しい雰囲気が非常に良く出ています（左端の幹部の顔が薄暗がりの中でやや見えていますが、被写界深度でぼけており、文字・旗・徽章・肖像画は一切ありません）。
+
+---
+
+### 25. quiet-protest（第19章：38階の窓から見下ろす、静かな抗議の広場）
+
+#### `quiet-protest-1.png`
+- **使った指示文**: そのまま
+  ```text
+  Seen from the 38th floor of a glass office tower in San Francisco, looking almost straight down at the plaza below on a gray, overcast November afternoon in 2028. Hundreds of people stand quietly in the plaza, many holding blank handmade signs. Nobody is shouting, nobody is pushing; it is calm and peaceful, a silent gathering. The faint reflection of a man in a dark jacket appears in the window glass. Somber, thoughtful mood. Cinematic photorealistic film still, soft gray daylight, muted colors, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no writing on the signs, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 灰色の曇り空の下、ビル下の広場に静かに立ち並び白紙のプラカードを掲げる大勢の人々（すべてのプラカードが完全に無地で文字なし）と、右側の窓ガラスに映り込む暗いジャケット姿の男性（ヴォス）が綺麗に収まっています（窓ガラスの反射で少し横顔が映っています）。
+
+---
+
+### 26. geneva-lake（第20章：ジュネーブの湖畔を歩く二人の代表）
+
+#### `geneva-lake-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A quiet promenade along a calm lake beside an old hotel in Geneva on a spring afternoon in March 2029. Bare trees are just beginning to bud; snow-capped mountains rise in the far distance across the water. Two women walk separately along the promenade, a few steps apart, small in the frame and seen from behind: one, a white American woman with shoulder-length ash-blonde hair streaked with silver, in a dark navy coat; the other, a Chinese woman with a chin-length straight black bob and a deep red silk scarf. Calm, cautious mood. Cinematic photorealistic film still, soft pale spring light, cool blue water, gentle warm highlights, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no signs, no flags, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。ジュネーブの古いホテル脇の湖畔の遊歩道、芽吹き始めた並木、湖の向こうの雪山、そして少し距離を置いて並んで歩く二人（左：銀髪混じりのアッシュブロンドに濃紺のコートのヴァンス、右：顎までの黒髪ボブに深い赤のスカーフの陳静）の後ろ姿が完璧に描かれています。文字・看板・旗・ロゴなし。
+
+---
+
+### 27. strait-map（第21章：海峡の地図と、青い光に照らされた作戦室）
+
+#### `strait-map-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A windowless, wood-paneled government situation room late at night in July 2029. One whole wall of screens shows a dark map of a sea strait between two coastlines, scattered with many small glowing dots and faint thin lines, and no labels. Officials sit along a long wooden table, their faces in shadow, lit only by the cold blue glow of the screens. Tense, silent mood. Cinematic photorealistic film still, deep navy shadows, cold cyan-blue screen light, a few warm amber desk lamps, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no numbers, no labels, no seals, no flags, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。窓のない木目パネルの政府作戦室、壁一面のスクリーンに映る二つの海岸線に挟まれた海峡の暗い地図と無数の光点・細い線（文字・数字・ラベルなし）、長い木のテーブルに沿って座る高官たち、文字・国章・旗・ロゴなし、すべて完璧です。
+
+---
+
+### 28. silent-room（第21章：危機の翌朝。誰もいなくなった作戦室）
+
+#### `silent-room-1.png`
+- **使った指示文**: そのまま
+  ```text
+  The same windowless, wood-paneled government situation room just before dawn, now almost empty. Chairs are pushed back from the long wooden table; paper cups and scattered papers are left behind. The wall of screens still glows cold blue with a dark, abstract map. A single white American woman in her fifties with shoulder-length ash-blonde hair streaked with silver, in a dark navy suit, stands alone facing the screens, seen from behind, completely still. Heavy silence. Cinematic photorealistic film still, deep navy shadows, cold cyan-blue screen light, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no numbers, no weapons, no explosions, no seals, no flags, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。`27. strait-map` と完全に同一の部屋・同一のカメラアングル・同一の海峡マップのまま、人々がいなくなって椅子が引かれ、机の上に紙コップやペットボトルと書類だけが残され、画面の前に銀髪混じりのアッシュブロンド・濃紺スーツのケイン（ヴァンス）がひとり立ち尽くす後ろ姿が描かれており、連続する2カットとしてこれ以上ない完成度です。
+
+---
+
+### 29. year-end（第22章：2029年の大晦日。雪の降る都市と窓のテレビの光）
+
+#### `year-end-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A large city at night in December 2029, seen from a high window. Snow is just beginning to fall over the city lights. In many apartment windows across the street, televisions glow with the same broadcast, small rectangles of identical cool light. Quiet, uncertain mood at the turn of a decade. No people visible in detail. Cinematic photorealistic film still, deep navy night, warm window lights, cool blue television glow, soft falling snow, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。高い窓から見下ろす雪の夜の都市、通りの向かいの集合住宅のいくつもの窓で同じ放送を映す小さな青い長方形のテレビの光、暖かい部屋の明かりとの対比、文字・ロゴなし、すべて指示通りです。
+
+---
+
+### 30. genius-nation（第23章：地平線まで続くサーバー列。「データセンターの中の天才国家」）
+
+#### `genius-nation-1.png`
+- **使った指示文**: そのまま
+  ```text
+  The interior of an enormous data center at night in 2030. Rows of server racks stretch away into the far distance, seemingly endless, converging toward a vanishing point. Countless tiny blue and green status lights blink across them like a starry sky. Cool air haze hangs in the aisles. No people. Awe-inspiring and slightly unsettling mood, as if a whole nation of minds were living inside. Cinematic photorealistic film still, deep navy and black shadows, cold cyan-blue and green lights, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no logos, no labels, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。消失点へ向かって果てしなく続くサーバーラックの列、星空のように瞬く無数の青と緑のステータスランプ、通路に漂う冷気の靄、無人、文字・ラベル・ロゴなし、すべて完璧です。
+
+---
+
+### 31. cutoff-key（第24章：完全自動化された施設と、壁に残された手動遮断キー）
+
+#### `cutoff-key-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A bright, spotless, fully automated facility in 2031 with no people in it; in the soft-focus background, machines and robotic arms keep working on their own under cool white light. In the sharp foreground, mounted on a plain wall, is a single old-fashioned manual cutoff switch: a heavy red lever on a gray metal box, with a small brass key inserted in its lock. It looks out of place, like the last thing in the room that only a human hand can use. Quiet, tense mood. Cinematic photorealistic film still, clean white and pale blue light, one warm red accent, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no warning labels, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。背景で白い光の下、無人で稼働し続ける白いロボットアームとコンベアの列（ソフトフォーカス）と、手前の壁に取り付けられた古풍な灰色の金属ボックス・重厚な赤い手動レバー・鍵穴に挿さった真鍮の鍵（ピント合焦）の対比が鮮やかです。注意書きの文字・ラベル・ロゴも一切ありません。
+
+---
+
+### 32. robot-factory-cn（第25章：ロボットがロボットを組み立てる工場と、承認ボタンを押す係）
+
+#### `robot-factory-cn-1.png`
+- **使った指示文**: そのまま
+  ```text
+  Inside a vast automated factory in northern China in 2032. Long rows of industrial robot arms assemble other robots on moving lines, stretching far into the distance under high windows and steel beams. There are almost no people. In the foreground, at a small approval desk, a young Chinese worker in a plain work jacket sits in front of a screen, pressing an approve button again and again, seen from behind and slightly to the side, face not visible. Many small amber lights wait above the machines. Cinematic photorealistic film still, cool steel-blue light, warm amber indicator lights, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no signs, no logos, no flags, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。鉄骨梁と高い窓の下、遥か奥まで続く製造ラインでロボットアームの列が機械を組み立て、頭上に無数の琥珀色の表示灯が並ぶ中、手前の小さな机で作業着の若い中国人係員がひとり画面の前で承認ボタンを押し続けている斜め後ろ姿（顔は見えず、手指も自然）が完璧に描かれています。文字・看板・ロゴ・旗なし。
+
+---
+
+### 33. executive-order（第26章：二つの空欄がある大統領令の書類と万年筆）
+
+#### `executive-order-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A formal wooden executive desk in Washington in the late afternoon of July 2032. On the desk lies a single printed document with two clearly blank lines left to be filled in, and beside it a fountain pen. Warm, low evening light from a tall window falls across the polished wood grain. At the edge of the frame, the sleeve of a dark navy suit is barely visible. Quiet, heavy mood before a decision that will affect a whole country. Cinematic photorealistic film still, warm amber light, deep navy shadows, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text on the document, no seals, no emblems, no flags, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。磨かれた木目の執務机の上に置かれた1枚の書類（本文は読めないようぼかされ、下部に2本の空欄の線がはっきりと描かれている）、その横の万年筆、窓から差す夕方の暖かい斜光、画面右端にわずかに見える濃紺スーツの袖まで、一分の隙もなく指示通りです。
+
+---
+
+### 34. many-speeches（第27章：少しずつ違う演説映像が並ぶ無数の画面）
+
+#### `many-speeches-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A dark room in 2032 with one entire wall covered by dozens of television screens. Every screen shows a speaker at a podium giving a speech, but each version is slightly different: a different tie color, a different gesture, a different background. The speakers' faces are tiny and blurred, impossible to recognize. In the foreground, the dark silhouette of a woman with shoulder-length hair watches the wall, seen from behind. Unsettling, disorienting mood. Cinematic photorealistic film still, deep black shadows, cold flickering blue television light, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no captions, no logos, no flags, no recognizable real people, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。暗い部屋の壁一面に並んだ何十台ものテレビ画面それぞれに、ネクタイの色・身振り・背景が少しずつ異なる演台での演説映像が映し出され（顔はすべて小さくぼやけて識別不能、字幕やロゴもなし）、手前にそれを見つめる肩までの髪の女性の暗いシルエット（後ろ姿）が立つ不気味な構図が完璧に表現されています。
+
+---
+
+### 35. second-night（第28章：2034年、再び訪れた雨の夜。38階の窓辺に立つヴォス）
+
+#### `second-night-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A dark executive office on the 38th floor of a San Francisco tower on a rainy night in March 2034. Seen from behind, a white American man around fifty with short dark brown hair now mostly gray, in a charcoal-navy jacket over a dark open-collar shirt, stands completely still at the floor-to-ceiling window, looking out at the rain-blurred city lights. The room lights are off; only a terminal on the desk behind him glows cold blue. Raindrops run down the glass. Solemn, lonely mood, as if the same night were happening a second time. Cinematic photorealistic film still, deep navy shadows, warm sodium-vapor orange city lights, cold cyan-blue screen light, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。2027年の `leak-news` から7年が経ち、短い髪の大半が白髪（グレー）になったヴォスが、照明の消えた38階の執務室の窓辺に立ち、雨粒の伝うガラス越しにサンフランシスコの夜景を見下ろす後ろ姿と、背後の机で青く光る端末が静謐に描かれています。文字・ロゴなし。
+
+---
+
+### 36. factory-plain（第29章：夜の中国北部の平原を埋め尽くす自動工場の光）
+
+#### `factory-plain-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A vast plain in northern China at night in 2034, seen from the edge of a rooftop. All the way to the horizon, the lights of automated factories spread out in a dense glowing grid, like a second city with no people in it. In the distance, the cooling towers of a power plant rise with small red aviation lights blinking on top and pale steam drifting. In the very foreground, only the concrete edge of the rooftop is visible. No people. Awe and unease. Cinematic photorealistic film still, deep navy night sky, warm amber factory lights, cold blue haze, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no signs, no logos, no flags, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。手前の屋上のコンクリートの縁から見渡す夜の平原に、地平線まで無人の都市のようにびっしりと広がる自動工場群の琥珀色の光、遠景に赤い航空障害灯を灯して白い蒸気を上げる発電所の冷却塔が壮大に描かれています。文字・看板・旗・ロゴなし。
+
+---
+
+### 37. handover-conference（第30章：世界の代表が並ぶ画面と、空の円卓）
+
+#### `handover-conference-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A large, dim international conference room at night in 2036. One curved wall is covered with dozens of video screens, each showing a small, blurred delegate at a desk in a different country. In the center, three larger screens side by side show three small, soft-focus figures, faces not clearly visible: a white American woman in her sixties with shoulder-length silver hair and a dark navy suit; a Chinese woman in her fifties with a chin-length black bob streaked with gray, a charcoal gray suit and a deep red silk scarf; and a white American man in his mid-fifties with short gray hair in a charcoal-navy jacket. In the foreground, an empty round table with unused microphones. Solemn, historic mood. Cinematic photorealistic film still, deep navy shadows, cold blue screen light, warm amber desk lamps, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no flags, no emblems, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 手前の誰も座っていない円卓と未使用のマイク・卓上ランプ、湾曲した壁一面に並ぶ各国の代表の画面、そして中央の3つの大画面に並ぶケイン（銀髪・濃紺スーツ）、陳静（黒髪ボブ・チャコールグレースーツ・赤スカーフ）、ヴォス（白髪混じりの短髪・チャコールネイビージャケット）の3人の構図が非常にドラマチックに決まっています。なお、ビデオ会議の正面画面という性質上、中央3人の顔立ちが比較的はっきり描かれており、周囲の小画面の一部にぼやけた旗のような背景がわずかに見える箇所があります（必要であれば後処理で画面部分に軽いブラーをかけるだけで完全に馴染みます）。
+
+---
+
+### 38. fate-kane-trial（第31章：連邦裁判所の廊下をひとり歩くケイン）
+
+#### `fate-kane-trial-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A long marble corridor of a federal courthouse in Washington around 2037. Seen from behind, a white American woman in her sixties with shoulder-length silver hair and a dark navy suit walks alone, very upright, down the middle of the corridor. On both sides, press photographers are held back behind ropes, their camera flashes bursting. Tall windows let in cold winter light. Lonely, dignified mood. Cinematic photorealistic film still, cool gray-blue daylight, bright white flashes, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no seals, no emblems, no flags, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。連邦裁判所の重厚な大理石の廊下の中央を、背筋を伸ばしてひとり真っ直ぐ歩いていくケイン（肩までの銀髪・濃紺のパンツスーツ）の後ろ姿と、両脇のロープの向こうから一斉に焚かれるカメラの白いフラッシュが完璧に表現されています。文字・国章・旗・ロゴなし。
+
+---
+
+### 39. fate-kane-dismissed（第31章：郊外の家の居間でひとりテレビを見るケイン）
+
+#### `fate-kane-dismissed-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A quiet suburban living room outside Washington in the late afternoon, some years in the future. A white American woman in her sixties with shoulder-length silver hair, in a simple cardigan, sits alone on a sofa, seen from behind and slightly to the side, watching a television whose screen shows a blurred news broadcast of a crowded meeting room. Through the window, a garden tree sways in the wind. A cup of tea cools on the side table. Melancholy, reflective mood. Cinematic photorealistic film still, warm amber evening light mixed with cold blue television light, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text on the screen, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。シンプルなカーディガン姿でソファにひとり座る銀髪のケインの斜め後ろ姿（顔は見えない）、サイドテーブルのカップと眼鏡、窓の外の庭木、そして自分がかつていたような会議室のニュース映像がぼやけて映るテレビ画面（文字・テロップなし）まで、すべて指示通りです。
+
+---
+
+### 40. fate-kane-run（第31章：選挙の夜、舞台袖のカーテンの隙間からステージを見るケイン）
+
+#### `fate-kane-run-1.png`
+- **使った指示文**: そのまま
+  ```text
+  Election night in 2036. Seen from behind, a white American woman in her sixties with shoulder-length silver hair and a dark navy suit stands at the end of a dim backstage corridor, one hand resting on a heavy curtain, looking through the gap toward a bright stage where a large crowd of supporters waits in the glare. The outcome is not yet known. Tense, hopeful mood. Cinematic photorealistic film still, dark backstage shadows, bright warm stage light, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no signs, no banners, no flags, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 暗い舞台袖の廊下の端で、厚い黒カーテンに片手（5本指も自然）を添え、まぶしいステージのライトと大勢の支持者が待つ客席を見つめるケインの後ろ姿が非常に印象的です（強い逆光でぼけたステージ奥に、旗や演台の丸い印を思わせるシルエットがわずかにありますが、被写界深度とハレーションでぼけており文字等は一切ありません）。
+
+---
+
+### 41. fate-kane-face（第31章：記者席の後ろから見る、演台に立つケイン）
+
+#### `fate-kane-face-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A government press briefing room around 2038, seen from the back of the room over the heads of seated reporters. At a plain podium without any emblem, a white American woman in her sixties with shoulder-length silver hair and a dark navy suit stands very upright, small in the frame, answering a question. Raised hands and camera lenses fill the foreground in soft focus. Steady, enduring mood. Cinematic photorealistic film still, bright neutral light, deep blue backdrop, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no seals, no emblems, no flags, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: `22. press-room` と同じ青いカーテン背景・紋章のない無地の木製演台の記者会見室で、手前の記者たちの頭越し（挙がった手とカメラレンズがソフトフォーカスで手前に配置）に、演台に小さく立つ銀髪・濃紺スーツのケインを捉えた構図が見事です（正面遠景のためケインの顔が小さく描かれていますが、文字・紋章・旗・ロゴは一切ありません）。
+
+---
+
+### 42. fate-chen-purged（第31章：北京郊外の何もない部屋で、紙とペンだけの机に座る陳静）
+
+#### `fate-chen-purged-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A bare, quiet room in an unnamed building on the outskirts of Beijing, some years in the future. A small high window shows only a flat gray sky. At a plain wooden desk with nothing on it but a few blank sheets of paper and a pen, a Chinese woman in her fifties with a chin-length black bob streaked with gray, in a plain dark jacket, sits upright, seen from behind. No screens, no devices. Calm, isolated, dignified mood; nothing violent. Cinematic photorealistic film still, cold gray daylight, muted colors, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no signs, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。灰色の空だけが見える高い小窓、白紙とペンだけが置かれた質素な木の机、そこに背筋を伸ばして座る白髪混じりの黒髪ボブ・無地の暗いジャケット姿の陳静の後ろ姿が静謐かつ品位をもって描かれています。文字・看板・ロゴなし。
+
+---
+
+### 43. fate-chen-exiled（第31章：ジュネーブの湖畔の小さな部屋で窓の外を見る陳静）
+
+#### `fate-chen-exiled-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A small rented room in Geneva by the lake, some years in the future. Seen from behind, a Chinese woman in her fifties with a chin-length black bob streaked with gray, a charcoal gray coat and a deep red silk scarf, stands at an open window looking out over a calm lake toward distant snow-capped mountains. On a small table behind her, a laptop shows a blurred news page. Quiet, homesick mood. Cinematic photorealistic film still, soft pale morning light, cool blue lake, one warm red accent, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no logos, no flags, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。開いた窓の前に立ち穏やかな湖と遠くの雪山を見つめる陳静（白髪混じりの黒髪ボブ・チャコールグレーのコート・深い赤のシルクスカーフ）の後ろ姿と、背後の小机の上でぼやけたニュースページ（文字は読めない）を映すノートパソコンが完璧に収まっています。
+
+---
+
+### 44. fate-chen-peace（第31章：ジュネーブ湖畔の式典で演台に立つ陳静と、最前列のケイン）
+
+#### `fate-chen-peace-1.png`
+- **使った指示文**: そのまま
+  ```text
+  An outdoor ceremony on the shore of Lake Geneva on a bright day around 2040, seen from the back of the audience. Under a white open-sided pavilion, a Chinese woman in her fifties with a chin-length black bob streaked with gray, a charcoal gray suit and a deep red silk scarf, stands at a plain podium, small in the frame. In the front row, the back of a white American woman in her sixties with shoulder-length silver hair is visible. Beyond them, the lake sparkles. Hopeful, historic mood. Cinematic photorealistic film still, clear natural daylight, soft blue lake, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no flags, no emblems, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: きらめくレマン湖を背にした白い天幕の下、紋章のない演台に立つ陳静（白髪混じりの黒髪ボブ・チャコールグレースーツ・赤スカーフ）と、手前の客席に座る銀髪・濃紺スーツのケインの後ろ姿が爽やかな自然光の中で描かれています（正面遠景のため演台の陳静の顔が小さく描かれていますが、文字・旗・徽章・ロゴは一切ありません）。
+
+---
+
+### 45. fate-chen-center（第31章：北京の広間の長い机の上座近くに座る陳静）
+
+#### `fate-chen-center-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A long, polished conference table in a formal hall in Beijing around 2037. Rows of figures in dark suits sit in deep shadow along both sides, faces unreadable. Near the head of the table, a Chinese woman in her fifties with a chin-length black bob streaked with gray, a charcoal gray suit and a deep red silk scarf, sits very still, seen from behind and slightly to the side. In front of each seat, a thin screen glows pale blue with the same blurred proposal. Heavy curtains, high ceiling. Quiet, weighty mood. Cinematic photorealistic film still, deep shadows, warm tungsten light, cold blue screen glow, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no emblems, no flags, no portraits, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。重厚なカーテンと高い天井の広間で、各席の前に同じぼやけた提案書を映す薄型画面が青白く光り、手前に白髪混じりの黒髪ボブ・チャコールグレースーツ・深い赤のスカーフの陳静が静かに座る斜め後ろ姿が完璧に描かれています。文字・徽章・旗・肖像画なし。
+
+---
+
+### 46. fate-voss-fired（第31章：太平洋を望む海辺の小さな家の机に座るヴォス）
+
+#### `fate-voss-fired-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A small house on the coast near San Francisco, some years in the future. Seen from behind, a white American man in his mid-fifties with short gray hair, in a worn charcoal-navy sweater, sits at a simple wooden desk by a large window overlooking the gray Pacific Ocean at dusk. A desk drawer is half open, with an old leather notebook inside. A tablet on the desk shows a blurred news page. Quiet, regretful mood. Cinematic photorealistic film still, soft cool dusk light, warm desk lamp, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。夕暮れの灰色の太平洋と海岸の木々を望む大きな窓の前の机に、着古したチャコールネイビーのセーター姿で座る白髪のヴォスの後ろ姿、半分開いた引き出しの中の古い革の手帳、机上の暖かいランプとぼやけたニュースを映すタブレットまで、すべて指示通りです。
+
+---
+
+### 47. fate-voss-dies（第31章：明かりの消えた街を見下ろす、冬の夜の38階のヴォス）
+
+#### `fate-voss-dies-1.png`
+- **使った指示文**: そのまま
+  ```text
+  The dark 38th-floor executive office of a San Francisco tower on a winter night in the mid-2030s. Seen from behind, a white American man in his mid-fifties with short gray hair, in a charcoal-navy jacket, stands still in front of the floor-to-ceiling window. Outside, the city is almost entirely dark; only a few scattered lights remain. A terminal on the desk behind him glows cold blue. Very quiet, final, elegiac mood; no suffering, nothing violent. Cinematic photorealistic film still, deep navy and black shadows, faint warm city lights, cold blue screen glow, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。冬の夜の38階の暗い執務室で、ほとんど明かりの消えた街を見下ろして窓の前に静かに立つ白髪のヴォスの後ろ姿と、背後の机で青く光る端末が静謐に描かれています。苦しむ姿や暴力的な描写はなく、文字・ロゴもありません。
+
+---
+
+### 48. fate-voss-ruler（第31章：青く整然と光る昼の街を38階から見下ろすヴォス）
+
+#### `fate-voss-ruler-1.png`
+- **使った指示文**: そのまま
+  ```text
+  The 38th-floor executive office of a San Francisco tower in bright daylight around 2037. Seen from behind, a white American man in his mid-fifties with short gray hair, in a sharp charcoal-navy suit, stands alone at the floor-to-ceiling window looking down on a vast, orderly, prosperous city where every screen and window glows with the same soft blue light. The office is spotless and almost empty. Cold, powerful, isolated mood. Cinematic photorealistic film still, crisp white daylight, cool blue accents, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。ほとんど何もない無機質で清潔な38階の執務室の窓辺にひとり立つヴォスの後ろ姿と、眼下に広がる昼のサンフランシスコのビル群の画面や窓がすべて同じやわらかな青い光を帯びている異様な統制感が完璧に表現されています。文字・ロゴなし。
+
+---
+
+### 49. fate-voss-absorbed（第31章：政府庁舎の窓のない控え室で来客用名札をつけて立つヴォス）
+
+#### `fate-voss-absorbed-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A windowless anteroom in a government building in Washington around 2037. a white American man in his mid-fifties with short gray hair, in a charcoal-navy suit with a visitor badge clipped to it, stands holding a few pages of a prepared statement, seen from behind. Through a half-open door ahead, a bright press stage waits. Two officials in dark suits stand at the edge of the frame, faces out of view. Muted, resigned mood. Cinematic photorealistic film still, flat fluorescent light, deep navy shadows, warm stage light through the door, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text on the pages or badge, no seals, no emblems, no flags, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。蛍光灯の下の窓のない控え室で、胸元に来客用バッジをつけ、用意された原稿（文字は読めない）を手にして立つ白髪のヴォスの後ろ姿、左右の端に立つ顔の見えない黒スーツの役人二人、そして半分開いた扉の向こうに待つ明るい記者会見場（青いカーテンと無地の演台、三脚のカメラ）まで完璧に描かれています。
+
+---
+
+### 50. fate-voss-hero（第31章：大学の階段講堂の壇上に原稿なしで立つヴォス）
+
+#### `fate-voss-hero-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A large university lecture hall around 2039, seen from the top row. The tiered seats are filled with young students and researchers, seen from behind. Far below, on a simple stage, a white American man in his mid-fifties with short gray hair, in a charcoal-navy jacket over an open-collar shirt, stands without notes, small in the frame, under a warm spotlight. A large blank screen glows softly behind him. Warm, respectful mood. Cinematic photorealistic film still, warm amber stage light, soft blue ambient light, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no slides with words, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。階段状の客席を埋める学生や若い研究者たちの後ろ姿を最上段から見下ろし、はるか下の壇上で暖かいスポットライトを浴びて原稿を持たずに立つヴォスと、背後の完全に無地の大型スクリーンが指示通りに描かれています。文字・ロゴなし。
+
+---
+
+### 51. world-strait（第32章：灰色の夜明けの海峡。水平線の軍艦の影と無人の港）
+
+#### `world-strait-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A gray dawn over a wide strait of open sea in 2029. Far in the distance, the dark silhouettes of several warships sit motionless on the horizon. In the foreground, an empty commercial harbor: idle cranes, stacked shipping containers, no people. Low clouds, cold wind on the water. Tense, silent mood; no fighting, no fire, no smoke, no explosions, no casualties. Cinematic photorealistic film still, cold steel-gray and blue palette, faint pale dawn light, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no flags, no insignia, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。灰色の夜明けの海峡で、手前の止まったガントリークレーンと積まれたコンテナが並ぶ無人の商業港と、水平線上に静かに浮かぶ複数の軍艦の黒いシルエットが緊迫感をもって描かれています。炎や煙・戦闘描写はなく、コンテナや船体にも読める文字・旗・記章・ロゴは一切ありません。
+
+---
+
+### 52. world-stop（第32章：電源の落ちたデータセンターを懐中電灯で点検する検査役）
+
+#### `world-stop-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A large data center in 2031, powered down and silent. Long rows of dark server racks with no status lights. Two inspectors in plain gray jackets walk down the aisle with flashlights, seen from behind, checking cabinet doors sealed with simple blank tags. Dust floats in the flashlight beams. Calm, deliberate, paused mood, as if the whole world had agreed to wait. Cinematic photorealistic film still, deep darkness, cool white flashlight beams, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text on any tag or sign, no logos, no flags, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。ステータスランプがすべて消えた真っ暗なデータセンターの通路を、灰色の無地ジャケット姿の検査役二人が懐中電灯で照らしながら歩く後ろ姿と、左側のラック扉に付けられた完全無地の白い封印タグ、光線の中に舞う埃まで完璧に描かれています。文字・ロゴ・旗なし。
+
+---
+
+### 53. world-tianheng（第32章：回路基板のように整然と金色に光る夜の中国の大都市）
+
+#### `world-tianheng-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A vast Chinese city at night in 2033, seen from high above. Every street, tower and factory is lit in one perfectly ordered grid of warm gold light that stretches to the horizon, regular and flawless as a circuit board. At the city's heart, a huge plain government building glows. No people visible. Awe-inspiring, orderly, slightly unsettling mood. Cinematic photorealistic film still, deep navy night sky, warm gold and amber grid lights, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no signs, no emblems, no flags, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。上空から見下ろす夜の中国の大都市で、地平線まで回路基板のように寸分の狂いもなく整然と広がる金色の光のグリッドと、その中心で輝く巨大で飾りのない庁舎が圧倒的なスケールで描かれています。文字・看板・徽章・旗・ロゴなし。
+
+---
+
+### 54. world-meridian（第32章：全員が同じ緑色に光る端末を見下ろす昼の交差点）
+
+#### `world-meridian-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A busy city intersection in broad daylight in 2032. Hundreds of pedestrians of mixed ethnicity stand or walk, every one of them looking down at a phone or tablet that glows with the same soft green light. Large screens on the buildings above also glow the same green, showing only an abstract shape. Faces are small or turned down. Eerie, commercial, quietly dominated mood. Cinematic photorealistic film still, bright neutral daylight, soft green accent glow, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no logos, no brand marks, no advertisements with words, no watermark.
+  ```
+- **作り直した回数**: 0回（ここでGoogle AI Studioの上限に到達）
+- **気になった点**: 交差点を行き交う何百人もの歩行者が全員うつむいて同じ緑色に光るスマホを見つめ、頭上のビル群の大型ビジョンもすべて同じ緑色の抽象図形（正二十面体）を映し出している構図・雰囲気は非常に優れていますが、**背景のビル壁面に実在風・日本語の看板文字（右ビルに「SUTAYA」、左奥ビルに「もんじゃ」「大阪…」など）が読める状態で入っています**。Claude 側の後処理（看板文字の消去・ぼかし加工）で対応するか、次回枠で末尾に `No logos, brand marks or advertisements anywhere. Clean modern glass and concrete buildings with no signs or lettering.` を足して再生成するかをご判断ください。
+
+---
+
+### 55. world-exit_bio（第32章：花びらだけが舞い落ちる、春の朝の無人の街路）
+
+#### `world-exit_bio-1.png`
+- **使った指示文**: そのまま
+  ```text
+  An empty city street on a bright spring morning in the mid-2030s. Dogwood and magnolia trees are in full bloom along the sidewalk; petals drift onto parked cars and empty benches. There are no people anywhere, and nothing moves except the petals. In the distance, the clean white windows of a large research building are still lit. Silent, beautiful, deeply sorrowful mood; no bodies, no signs of violence or illness. Cinematic photorealistic film still, soft pale spring light, white and pink blossoms, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no signs, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。満開のハナミズキとモクレンの並木から花びらだけが静かに舞い落ち、止まった車（ナンバープレートも完全無地）や空のベンチに積もる無人の春の街路と、奥で白い窓の明かりが灯り続ける研究所が美しくも深い哀しみを湛えて描かれています。文字・看板・ロゴなし。
+
+---
+
+### 上限到達の記録（場面17〜55）
+- **どこまで作ったか**: 場面16（`moving-in-1〜3.png`）および 場面17〜55（`zone-summer-1.png` 〜 `world-exit_bio-1.png` の計39場面・各1枚）まで作成・保存完了ところで Google AI Studio 側の上限に到達しました。
+- **未着手の残り場面**: 場面56（`world-exit_mfg`）〜 場面69（`world-alliance`）の残り14場面。
