@@ -251,3 +251,159 @@
 - **作り直した回数**: 0回
 - **気になった点**: 特になし。並んだ2台のモニターに描かれたほぼ同じ形の折れ線グラフ（高く安定した線が1か所で鋭く落ち込む、文字・数字・ラベルなし）、白衣を着て机に片手を置く周蘭の斜め後ろ姿（顔は見えない）、窓の外の夕焼けと冷却塔のシルエットまで指示どおりに再現されています。
 - **未作成の候補**: `twin-graphs-2.png`、`twin-graphs-3.png` はクォータ上限到達のため次回作成します。
+
+---
+
+## 追記：場面11（dawn-highway）〜 場面15（launch-stage）
+
+- **作業した日**: 2026-10-20
+- **画像の生成に使った道具とモデルの名前**:
+  - エージェントモデル: Gemini 4 Argon (Medium)
+  - 画像生成サブエージェント / ツール: `image-generator` / `generate_image`（画像生成バックエンドモデル: `gemini-3.1-flash-image` / Google Imagen 3）
+- **上限で止まった状況（どこまで作ったか）**:
+  - `ANTIGRAVITY.md` で「未着手」となっていた場面11（`dawn-highway`）から順に生成を進め、場面11（3枚）・場面12（`warehouse-office`、3枚）・場面13（`hot-servers`、3枚）・場面14（`first-day`、3枚）・場面15（`launch-stage`、1枚目 `launch-stage-1.png`）までの **計13枚** を作り直しなし（0回）で生成したところで、モデルの利用上限（`429 RESOURCE_EXHAUSTED`、リセットまで約4時間54分＝日本時間 07:51 ごろ）に達したため停止しました。
+  - 次回は、`launch-stage` の残り（または Claude のレビュー結果に応じた次の未着手場面）から再開します。
+
+---
+
+### 11. dawn-highway（第15章：夜明けの高速道路と、南へ走る黒い車列）
+
+#### `dawn-highway-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A highway south of San Francisco at dawn in October 2027, just after a night of rain. The wet asphalt mirrors the low golden sunrise. A short convoy of black, unbadged SUVs drives south in the right lanes, headlights still on. Mist lies in the hollows of the hills, and the sky turns from deep navy to pale gold. No people visible. Calm, exhausted morning mood after a long night. Cinematic photorealistic film still, deep navy shadows fading into warm gold, cool blue reflections on the wet road, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no license plates, no road signs with writing, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。雨上がりの濡れた高速道路に映る朝日、霧のたなびく丘、4台のマークのない黒いSUVの車列（前方からのアングル）、文字・標識・ナンバープレートなし、人物なし、すべて良好です。
+
+#### `dawn-highway-2.png`
+- **使った指示文**: そのまま（`dawn-highway-1.png` と同一）
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。朝日へ向かって奥へ走り去る4台の黒いSUVの車列（後方からのアングル）で、動画化の指示（「The convoy drives slowly away from the camera into the sunrise...」）にもそのまま使いやすい構図です。文字のある標識や読めるナンバープレートはありません。
+
+#### `dawn-highway-3.png`
+- **使った指示文**: そのまま（`dawn-highway-1.png` と同一）
+- **作り直した回数**: 0回
+- **気になった点**: 雰囲気・色調・文字なしは良好ですが、黒いSUV 4台のうち3台が手前向き、1台が反対車線を奥向きに走っているように見えるため、車列としては `dawn-highway-1.png` または `dawn-highway-2.png` を推奨します。
+
+---
+
+### 12. warehouse-office（第1章：倉庫を改装した研究所。春の光とれんがの壁）
+
+#### `warehouse-office-1.png`
+- **使った指示文**: そのまま
+  ```text
+  Inside a converted brick warehouse used as the office of a small AI research startup in San Francisco, late morning in spring 2025. Tall industrial windows let bright spring light fall across a polished concrete floor. Rows of mismatched desks with monitors, cables running along the floor, a single server rack in the corner, a glass-walled meeting room in the middle of the space. On one red brick wall, a large hand-painted mural of a kingfisher in flight. A few young engineers work at their desks, small and seen from a distance, faces not visible. Hopeful but anxious mood of a company running out of money. Cinematic photorealistic film still, warm natural daylight, soft shadows, a hint of cool blue light from monitors, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no letters, no logos other than the painted kingfisher, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 構図やカワセミの壁画は非常に良いですが、中央のガラス会議室の壁に小さく「MEETING」という英字が入っているため、文字のない `warehouse-office-2.png` または `warehouse-office-3.png` を推奨します。
+
+#### `warehouse-office-2.png`
+- **使った指示文**: そのまま（`warehouse-office-1.png` と同一）
+- **作り直した回数**: 0回
+- **気になった点**: 赤れんがの壁の大きな手描きカワセミ、左隅のサーバーラック、中央のガラス会議室、床を這うケーブル、高い窓からの春の光、遠くの若いエンジニアたちなど構図がすべて揃っており、壁やガラスの文字もありません（手前のモニター背面に極小の丸い印がある程度です）。
+
+#### `warehouse-office-3.png`
+- **使った指示文**: そのまま（`warehouse-office-1.png` と同一）
+- **作り直した回数**: 0回
+- **気になった点**: 右の赤れんが壁にカワセミの壁画、中央右にガラス会議室、左奥にサーバーラック、高い窓とコンクリートの床、後ろ向きのエンジニアたちが描かれており、読める文字もありません。
+
+---
+
+### 13. hot-servers（第2章：夏の夜の北京。熱を持った古い計算機と扇風機）
+
+#### `hot-servers-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A crowded, overheated server room inside an office tower in Beijing on a hot summer night in July 2025. Rows of older server racks with small blinking blue and green lights; several ordinary standing electric fans have been placed in the aisle between the racks to cool them; bundles of cables on the floor. At the far end of the aisle, a window shows the hazy orange glow of the city at night. In the aisle, seen from behind, stands a Chinese woman in her mid-forties with a chin-length straight black bob, wearing a charcoal gray suit and a deep red silk scarf. Tense, stifling mood. Cinematic photorealistic film still, deep navy shadows, warm sodium-vapor orange city glow, cold blue server lights, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no signs, no logos, no flags, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。両脇の古いサーバーラックの青と緑のランプ、通路に置かれた家庭用扇風機と床のケーブル束、突き当たりの窓から見える北京の夜のオレンジ色の光、中央に後ろ向きで立つ陳静（黒ボブ・チャコールグレーのスーツ・深い赤のスカーフ）、文字・ロゴ・旗なし、すべて完璧です。
+
+#### `hot-servers-2.png`
+- **使った指示文**: そのまま（`hot-servers-1.png` と同一）
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。手前左に陳静の後ろ姿、通路の奥に3台の扇風機と散乱するケーブル、窓の外にオレンジ色の夜景が続く臨場感ある構図で、文字・ロゴも一切ありません。
+
+#### `hot-servers-3.png`
+- **使った指示文**: そのまま（`hot-servers-1.png` と同一）
+- **作り直した回数**: 0回
+- **気になった点**: 構図・照明・扇風機・文字なしは良好ですが、陳静が顔を右に向けており横顔が見えています。完全な後ろ姿をご希望の場合は `hot-servers-1.png` または `hot-servers-2.png` が適しています。
+
+---
+
+### 14. first-day（第3章：着任の日の、何も置かれていない執務室）
+
+#### `first-day-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A newly assigned office in a historic government building in Washington on an autumn afternoon in October 2025. A large, completely empty wooden desk; on it, only a desk phone and a single small handwritten note beside it, its writing unreadable. Tall windows let in low amber autumn light; a bare, empty bookshelf stands against the wall. At the window, seen from behind, stands a white American woman in her fifties with shoulder-length ash-blonde hair streaked with silver, in a dark navy suit, very upright, looking out. Quiet, weighty mood of a first day in a heavy job. Cinematic photorealistic film still, warm amber autumn light, deep navy shadows, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no seals, no emblems, no flags, no portraits, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。電話と小さな手書きメモ（判読不能）だけが置かれた大きな木の机、左壁の空の本棚、背の高い窓から差す秋の光、窓辺に背筋を伸ばして後ろ向きに立つケイン、紋章・旗・肖像画・読める文字なし、すべて指示どおりです。
+
+#### `first-day-2.png`
+- **使った指示文**: そのまま（`first-day-1.png` と同一）
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。完全な後ろ姿のケイン、左の空の本棚、手前の空の机の上の電話とメモ1枚、窓の外の紅葉と歴史的建築、紋章・旗・文字なし、すべて完璧です。
+
+#### `first-day-3.png`
+- **使った指示文**: そのまま（`first-day-1.png` と同一）
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。右壁に空の本棚、中央に電話と二つ折りメモだけが置かれた大きな木の机、左の窓辺に後ろ向きで立つケインがバランス良く収まっています。
+
+---
+
+### 15. launch-stage（第4章：ライバル企業の発表会場。光の中の壇と緑の画面）
+
+#### `launch-stage-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A dark product-launch hall in San Francisco in December 2025, seen from the back of the audience. In the foreground, rows of silhouetted heads; a few raised phones glow faintly. Far ahead, on a brightly lit stage, a white American man in his late forties with swept-back brown hair, in a gray jacket over an open-collar shirt, stands alone in a spotlight with his arms open mid-speech, small in the frame. Behind him, a huge screen shows an abstract glowing green shape and a simple bar chart with two bars and no numbers, one bar only slightly taller than the other. Cinematic photorealistic film still, deep black and navy shadows, bright white stage light, vivid green screen glow, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no letters, no numbers, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。客席後方からの視点、手前の観客の頭部のシルエットと数台の光るスマホ、スポットライトの中で両手を広げて話す灰色のジャケットの男（小さく遠景）、背後の巨大な緑色の画面に数字・文字なしの2本の棒グラフ（右の棒が少しだけ高い）が描かれており、文字・数字・ロゴは一切ありません。
+- **未作成の候補**: `launch-stage-2.png`、`launch-stage-3.png` はクォータ上限到達のため未作成です。
+
+---
+
+## 追記：動画生成について（場面1〜10の動画）
+
+- **作業した日**: 2026-10-20
+- **確認結果（作成状況）**: **未作成（絵から動画を作る道具が使えないため）**
+- **詳細**:
+  - Antigravity の現在の環境および `image-generator` サブエージェントには、静止画生成ツール（`generate_image`）のみが提供されており、画像から動画を生成するツール（Image-to-Video / `generate_video` 等）が搭載されていません。
+  - `ANTIGRAVITY.md` の「動画」セクションの指示（「絵から動画を作る道具が使えないときは、作らずに、報告にそう書く。ほかの方法で代わりを作らない」）に従い、別の方法（ffmpeg 等による簡易アニメーション加工など）での代用は行わず、動画の作成を見送りました。
+
+---
+
+## 追記：場面16（moving-in）と長期クォータ上限について
+
+- **作業した日**: 2026-10-20
+- **画像の生成に使った道具とモデルの名前**:
+  - エージェントモデル: Gemini 4 Argon (Medium)
+  - 画像生成サブエージェント / ツール: `image-generator` / `generate_image`（画像生成バックエンドモデル: `gemini-3.1-flash-image` / Google Imagen 3）
+- **上限で止まった状況（どこまで作ったか）**:
+  - 場面16（`moving-in`）の候補3枚（`moving-in-1.png` 〜 `moving-in-3.png`）を生成した直後、場面17（`zone-summer`）の1枚目でモデルの長期利用上限エラー（`429 RESOURCE_EXHAUSTED`、**次回リセットまで約70時間15分＝2026-10-22T21:12:51Z / 日本時間 2026-10-23 06:12 ごろ**）に達したため、そこで作業を停止しました。
+
+---
+
+### 16. moving-in（第5章：引っ越したばかりの38階。段ボール箱と昼の街）
+
+#### `moving-in-1.png`
+- **使った指示文**: そのまま
+  ```text
+  The 38th floor of a brand-new glass office tower in downtown San Francisco on a bright spring afternoon in April 2026. Floor-to-ceiling windows with a sunny city view. The open floor is still being unpacked: stacked moving boxes, office chairs still wrapped in plastic, a few monitors already switched on, showing scrolling lines far too small to read. At the window, seen from behind, stands a white American man in his early forties with short dark brown hair graying slightly at the temples, in a charcoal-navy jacket over a dark open-collar shirt, looking down at the city. Hopeful, slightly uneasy mood. Cinematic photorealistic film still, bright natural daylight, soft shadows, cool blue screen glow, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 晴れたサンフランシスコの街とベイブリッジを見下ろす38階の窓、文字のない無地の段ボール箱、ビニールに包まれた椅子、細かい行が流れるモニター、窓辺に立つヴォス（斜め後ろ姿で右の横顔が少し見えています）が揃っており、文字・ロゴもありません。
+
+#### `moving-in-2.png`
+- **使った指示文**: そのまま（`moving-in-1.png` と同一）
+- **作り直した回数**: 0回
+- **気になった点**: ヴォスがほぼ真後ろ向きで構図は良いですが、左に積まれた段ボール箱の側面に手書き風の英字（「OFFICE SUPPLIES TECH」「DESK 38A」）が読める状態で入っており、右のモニターにOSの標準壁紙風の模様が映っています。文字のない `moving-in-1.png` または `moving-in-3.png`（あるいは箱の文字を消去加工したもの）を推奨します。
+
+#### `moving-in-3.png`
+- **使った指示文**: そのまま（`moving-in-1.png` と同一）
+- **作り直した回数**: 0回
+- **気になった点**: 読めないコードが流れるモニター、ビニールに包まれた椅子、無地の段ボール箱（天地を示す矢印マークのみ、文字なし）、窓辺に立つヴォス（斜め後ろ姿で横顔が少し見えています）が自然に収まっています。
