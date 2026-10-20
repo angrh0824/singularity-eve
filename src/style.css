@@ -130,23 +130,22 @@ a { color: var(--halcyon); }
 .dlg-box.k-news .news-sub { display: block; font-family: var(--f-mono); font-size: 11px; color: var(--dim); margin-top: 4px; }
 
 /* ---------- 画面全体の場面 ---------- */
-/* 一枚絵のある場面は、絵を画面いっぱいに敷き、その上に文章を流す。読み進むほど、絵は暗く沈んでいく（--veil） */
+/* 一枚絵のある場面は、絵を画面いっぱいに敷き、その上に文章を流す。
+   文章は、半透明の板（すりガラス）の上に置く。文章が長くなっても、絵は暗くならず、文字は板の上で読める。 */
 .cinema { position: absolute; inset: 0; z-index: 4; background: var(--ink); display: grid; grid-template-rows: minmax(0, 1fr) auto; padding-top: 72px; box-sizing: border-box; }
 .cin-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 1.4s ease; }
 .cin-bg.is-on { opacity: 1; }
 .cin-bg img, .cin-bg video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: kenburns 50s ease-in-out infinite alternate; }
-.cin-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7, 11, 20, 0.4) 0%, rgba(7, 11, 20, 0) 15%, rgba(7, 11, 20, 0.3) 32%, rgba(7, 11, 20, 0.88) 50%, rgba(7, 11, 20, 0.97) 100%); }
-.cin-bg .veil { position: absolute; inset: 0; z-index: 1; background: var(--ink); opacity: var(--veil, 0); transition: opacity 0.4s linear; }
+.cin-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7, 11, 20, 0.55) 0%, rgba(7, 11, 20, 0.08) 16%, rgba(7, 11, 20, 0.12) 72%, rgba(7, 11, 20, 0.75) 100%); }
 .cin-scroll { position: relative; overflow-y: auto; padding: 20px var(--gutter) 28px; cursor: pointer; }
 .log-in { max-width: 40rem; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
-.cinema.has-art .log-in { padding-top: 36vh; }
-.cinema.has-art .ln { text-shadow: 0 1px 14px rgba(0, 0, 0, 0.7); }
+.cinema.has-art .log-in { margin-top: 34vh; padding: 20px 24px 24px; background: rgba(7, 11, 20, 0.66); -webkit-backdrop-filter: blur(14px) saturate(0.85); backdrop-filter: blur(14px) saturate(0.85); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 6px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); }
 .cin-dock { position: relative; padding: 22px var(--gutter) 14px; max-height: 56vh; overflow-y: auto; background: linear-gradient(rgba(7, 11, 20, 0), rgba(7, 11, 20, 0.94) 22px); }
 .dock-in { max-width: 40rem; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
 @media (max-aspect-ratio: 4 / 5) {
   .cin-bg img, .cin-bg video { height: 58vh; }
-  .cin-bg::after { background: linear-gradient(180deg, rgba(7, 11, 20, 0.3) 0%, rgba(7, 11, 20, 0) 14%, rgba(7, 11, 20, 0.35) 34vh, var(--ink) 58vh); }
-  .cinema.has-art .log-in { padding-top: 30vh; }
+  .cin-bg::after { background: linear-gradient(180deg, rgba(7, 11, 20, 0.5) 0%, rgba(7, 11, 20, 0) 14%, rgba(7, 11, 20, 0.2) 40vh, var(--ink) 58vh); }
+  .cinema.has-art .log-in { margin-top: 26vh; padding: 16px 16px 20px; }
 }
 
 .ln { margin: 0; animation: rise 0.32s ease-out both; }
@@ -342,14 +341,14 @@ a { color: var(--halcyon); }
 .end-hero { position: relative; min-height: 100vh; min-height: 100svh; box-sizing: border-box; display: grid; align-content: end; padding: 96px var(--gutter) 150px; overflow: hidden; }
 .end-hero-bg { position: absolute; inset: -3%; background: center / cover no-repeat; opacity: 0; animation: endBg 3s ease 0.2s forwards, kenburns 60s ease-in-out 0.2s infinite alternate; }
 @keyframes endBg { to { opacity: 0.42; } }
-.end-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7, 11, 20, 0.55) 0%, rgba(7, 11, 20, 0.2) 30%, rgba(7, 11, 20, 0.88) 66%, var(--ink) 100%); }
+.end-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7, 11, 20, 0.55) 0%, rgba(7, 11, 20, 0.3) 22%, rgba(7, 11, 20, 0.82) 48%, rgba(7, 11, 20, 0.94) 70%, var(--ink) 100%); }
 .end-hero-in { position: relative; z-index: 1; width: 100%; max-width: 46rem; margin: 0 auto; }
 .end-kicker { margin: 0; font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.24em; color: var(--pov); animation: fadeIn 1s ease 0.3s both; }
 .end-title { margin: 12px 0 0; font-family: var(--f-display); font-weight: 800; font-size: clamp(46px, 11vw, 104px); line-height: 1.12; letter-spacing: 0.06em; text-wrap: balance; text-shadow: 0 4px 50px rgba(0, 0, 0, 0.6); animation: endTitle 1.8s var(--ease) 0.5s both; }
 @keyframes endTitle { from { opacity: 0; transform: translateY(14px); filter: blur(8px); letter-spacing: 0.16em; } to { opacity: 1; transform: none; filter: none; } }
 .end-route { display: inline-block; margin: 20px 0 0; padding: 4px 12px; border: 1px solid var(--pov); border-radius: 2px; font-family: var(--f-mono); font-size: 12px; color: var(--pov); animation: fadeIn 1s ease 1.4s both; }
 .end-epi { margin-top: 30px; }
-.end-epi p { margin: 0 0 14px; max-width: 36em; font-size: 16.5px; line-height: 1.95; animation: fadeUp 1s var(--ease) both; animation-delay: calc(1.6s + var(--i, 0) * 0.55s); }
+.end-epi p { margin: 0 0 14px; max-width: 36em; font-size: 16.5px; line-height: 1.95; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.85); animation: fadeUp 1s var(--ease) both; animation-delay: calc(1.6s + var(--i, 0) * 0.55s); }
 .end-epi p:last-child { margin-bottom: 0; }
 .end-cue { position: absolute; left: 50%; bottom: 92px; z-index: 1; transform: translateX(-50%); font-family: var(--f-mono); font-size: 10.5px; letter-spacing: 0.3em; color: var(--dim); animation: fadeIn 1s ease 3.2s both; }
 .end-cue::after { content: ""; display: block; width: 1px; height: 26px; margin: 8px auto 0; background: linear-gradient(var(--dim), rgba(140, 149, 169, 0)); animation: cue 1.8s ease-in-out infinite; }

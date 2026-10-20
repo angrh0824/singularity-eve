@@ -51,9 +51,6 @@ function backdropMedia(key, bg) {
     vid.src = `./art/${key}.mp4`;
     bg.append(vid);
   }
-  const veil = document.createElement('div');
-  veil.className = 'veil';
-  bg.append(veil);
 }
 
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -107,7 +104,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     document.body.style.setProperty('--pov', `var(--${key ? POV_KEY[key] : 'voss'})`);
   }
 
-  // 画面全体の場面の背景。同じ絵が続くときは、そのまま残す。読み進むほど暗く沈める
+  // 画面全体の場面の背景。同じ絵が続くときは、そのまま残す（文章は半透明の板の上に置くので、絵は暗くしない）
   let bgKey = null;
   function setBackdrop(key) {
     if (key && artKnown(key) === false) key = null;
@@ -115,7 +112,6 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     bgKey = key;
     C.bg.classList.remove('is-on');
     C.bg.innerHTML = '';
-    C.bg.style.setProperty('--veil', 0);
     C.root.classList.toggle('has-art', !!key);
     if (!key) return;
     backdropMedia(key, C.bg);
@@ -123,10 +119,6 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     if (artKnown(key)) on();
     else probeArt(key).then(ok => { if (ok) on(); else if (bgKey === key) setBackdrop(null); });
   }
-  C.scroller.addEventListener('scroll', () => {
-    if (!bgKey) return;
-    C.bg.style.setProperty('--veil', Math.min(0.8, C.scroller.scrollTop / (innerHeight * 0.55)).toFixed(3));
-  }, { passive: true });
 
   function setMode(m) {
     mode = m;
