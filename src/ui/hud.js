@@ -22,6 +22,15 @@ export function createHud() {
 
   // 章が変わったら、帯の目盛りを描き直す
   function configure(ch) {
+    const title = $('#hud-title');
+    title.innerHTML = '';
+    const no = document.createElement('span');
+    no.className = 'no';
+    no.textContent = `第${ch.no}章`;
+    const tt = document.createElement('span');
+    tt.className = 'tt';
+    tt.textContent = ch.title;
+    title.append(no, tt);
     el.marks.innerHTML = '';
     const last = ch.time.marks.length - 1;
     ch.time.marks.forEach((m, i) => {

@@ -6,7 +6,7 @@
 <title>SINGULARITY EVE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+JP:wght@400;500;600&family=M+PLUS+1+Code:wght@400;500&family=Shippori+Mincho+B1:wght@600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=IBM+Plex+Sans+JP:wght@400;500;600&family=M+PLUS+1+Code:wght@400;500&family=Shippori+Mincho+B1:wght@600;800&display=swap">
 </head>
 <body>
 <div id="stage">
@@ -16,10 +16,11 @@
     <!-- 画面上部の帯 -->
     <header id="hud" hidden>
       <div class="hud-row">
-        <div class="hud-title"><b>SINGULARITY <span>EVE</span></b></div>
+        <div class="hud-title" id="hud-title"><b>SINGULARITY <span>EVE</span></b></div>
         <div class="hud-place" id="hud-place"></div>
         <button type="button" class="hud-btn" id="btn-sound" aria-pressed="true">音：オン</button>
         <button type="button" class="hud-btn" id="btn-gloss">人物・用語</button>
+        <button type="button" class="hud-btn" id="btn-settings" aria-label="設定">設定</button>
         <div class="hud-clock"><div id="hud-time">21:00</div><div id="hud-left">開会まで 5:00</div></div>
       </div>
       <div class="night" aria-hidden="true">
@@ -65,6 +66,7 @@
 
     <!-- 画面全体を使う場面（プロローグ、委員会） -->
     <section class="cinema" id="cinema" hidden>
+      <div class="cin-bg" id="cin-bg" aria-hidden="true"></div>
       <div class="cin-scroll" id="cin-scroll"><div class="log-in" id="cin-log" aria-live="polite"></div></div>
       <footer class="cin-dock">
         <div class="dock-in">
@@ -75,31 +77,36 @@
     </section>
 
     <!-- タイトル -->
-    <section class="screen" id="scr-title">
-      <div class="title-in">
-        <p class="kicker">開発中　第1幕「加速」から終幕「yyyy」まで</p>
-        <h1 class="wordmark">SINGULARITY <span>EVE</span></h1>
-        <p class="premise">2025年。AIが人の代わりに働きはじめ、アメリカと中国が「超知能」の開発を競いはじめる。アメリカのAI企業のCEO、中国の国家AI計画のCEO、大統領の補佐官。3人の選択が、世界の行く先を分けていく。</p>
-        <div class="resume" id="resume" hidden></div>
-        <div class="chapters" id="chapters"></div>
-        <div class="title-actions">
-          <button type="button" id="btn-gloss-title" class="btn-ghost">人物と用語</button>
-          <button type="button" id="btn-chart" class="btn-ghost">フローチャート</button>
+    <section class="screen scr-title" id="scr-title">
+      <div class="t-bg" aria-hidden="true">
+        <div class="t-art" id="t-art"></div>
+        <canvas class="rain" id="t-rain"></canvas>
+        <div class="t-shade"></div>
+      </div>
+      <div class="t-in">
+        <div class="t-head">
+          <p class="t-years"><span>2025</span><i></i><span class="yyyy" id="t-yyyy">yyyy</span></p>
+          <h1 class="wordmark"><span class="w1">SINGULARITY</span> <span class="w2">EVE</span></h1>
+          <p class="t-premise">2025年。AIが人の代わりに働きはじめ、アメリカと中国が「超知能」の開発を競いはじめる。アメリカのAI企業のCEO、中国の国家AI計画のCEO、大統領の補佐官。3人の選択が、世界の行く先を分けていく。</p>
         </div>
-        <div class="toggles">
-          <label class="toggle" for="opt-timers"><input type="checkbox" id="opt-timers" checked> 制限時間つきの選択</label>
-          <label class="toggle" for="opt-sound"><input type="checkbox" id="opt-sound" checked> 音を鳴らす</label>
-          <label class="toggle"><input type="checkbox" data-opt="music" checked> 音楽を鳴らす</label>
-          <label class="toggle">文字の速さ <select data-opt="speed"><option value="slow">ゆっくり</option><option value="normal">ふつう</option><option value="fast">速い</option><option value="instant">すぐ全部</option></select></label>
-          <label class="toggle"><input type="checkbox" data-opt="large"> 文字を大きく</label>
+        <div class="t-host" id="t-host" aria-live="polite">
+          <span class="t-host-who">VESPER</span>
+          <p class="t-host-txt" id="t-host-txt"></p>
         </div>
-        <ul class="tips">
-          <li><b>歩く</b>矢印キーかWASDで歩き、スペースキーで話しかけたり調べたりします。スマホでは画面の方向ボタンと「決定」で操作します。</li>
-          <li><b>時間</b>会話や移動には時間がかかります。章ごとに締め切りがあるので、全員には会えません。</li>
-          <li><b>引き継ぎ</b>章の結果は、次の章に引き継がれます。章の終わりの「次の章へ進む」で、続けて遊べます。</li>
-          <li><b>隠された数値</b>人間関係の変化だけが通知されます。ほかの数値は、結末で明かされます。</li>
-        </ul>
-        <p class="credit">開発中の2D版です。第1章から第32章まで、最後まで遊べます。スマホでは画面のボタンで操作できます。<a href="./prototype/committee-night.html">文章で遊ぶ版はこちら</a>。この物語はフィクションです。登場する企業・人物・AIはすべて架空のものです。AI Futures Projectのシナリオ <a href="https://ai-2027.com/" target="_blank" rel="noopener">AI 2027</a> と <a href="https://ai-2040.com/" target="_blank" rel="noopener">AI 2040</a> に着想を得ています。</p>
+        <nav class="t-menu" id="t-menu" aria-label="メニュー"></nav>
+        <p class="t-foot">この物語はフィクションです。登場する企業・人物・AIはすべて架空のものです。</p>
+      </div>
+    </section>
+
+    <!-- 章を選ぶ（たどり着いた章だけ） -->
+    <section class="screen scr-chapters" id="scr-chapters" hidden>
+      <div class="cs-in">
+        <header class="cs-top">
+          <button type="button" class="btn-back" id="cs-back">タイトルへ</button>
+          <h2 class="cs-h">章を選ぶ</h2>
+          <p class="cs-count" id="cs-count"></p>
+        </header>
+        <div class="cs-list" id="cs-list"></div>
       </div>
     </section>
 
@@ -113,7 +120,7 @@
       <div class="end-in">
         <div class="chart-top">
           <h2>フローチャート</h2>
-          <button type="button" id="btn-chart-back" class="btn-ghost">タイトルへ</button>
+          <button type="button" id="btn-chart-back" class="btn-back">章を選ぶへ</button>
         </div>
         <div class="chart-tabs" id="chart-tabs" role="tablist"></div>
         <div>
@@ -127,11 +134,6 @@
     <div class="gloss" id="gloss" role="dialog" aria-modal="true" aria-labelledby="gloss-h" hidden>
       <div class="gloss-in">
         <div class="gloss-top"><h2 id="gloss-h">人物と用語</h2><button type="button" class="btn-ghost" id="gloss-close">閉じる</button></div>
-        <div class="toggles gloss-opts" aria-label="設定">
-          <label class="toggle"><input type="checkbox" data-opt="music" checked> 音楽を鳴らす</label>
-          <label class="toggle">文字の速さ <select data-opt="speed"><option value="slow">ゆっくり</option><option value="normal">ふつう</option><option value="fast">速い</option><option value="instant">すぐ全部</option></select></label>
-          <label class="toggle"><input type="checkbox" data-opt="large"> 文字を大きく</label>
-        </div>
         <h3 class="gloss-sec">人物</h3>
         <dl class="gloss-list">
           <dt>ダニエル・ヴォス</dt><dd>2022年にハルシオン・ラボを立ち上げたCEO。第14章では監督委員会の委員も務める。</dd>
@@ -190,6 +192,37 @@
           <dt>国防生産法</dt><dd>国の安全のために、政府が民間企業に協力や生産を命じられるアメリカの法律。</dd>
         </dl>
       </div>
+    </div>
+
+    <!-- 設定と遊び方 -->
+    <div class="gloss modal" id="settings" role="dialog" aria-modal="true" aria-labelledby="set-h" hidden>
+      <div class="gloss-in">
+        <div class="gloss-top"><h2 id="set-h">設定</h2><button type="button" class="btn-ghost" id="set-close">閉じる</button></div>
+        <div class="set-list">
+          <label class="set-row" for="opt-sound"><span>効果音と環境音</span><input type="checkbox" id="opt-sound" checked></label>
+          <label class="set-row"><span>音楽</span><input type="checkbox" data-opt="music" checked></label>
+          <label class="set-row"><span>文字の速さ</span><select data-opt="speed"><option value="slow">ゆっくり</option><option value="normal">ふつう</option><option value="fast">速い</option><option value="instant">すぐ全部</option></select></label>
+          <label class="set-row"><span>文字を大きく</span><input type="checkbox" data-opt="large"></label>
+          <label class="set-row" for="opt-timers"><span>制限時間つきの選択<small>切ると、時間切れで勝手に選ばれることがなくなります</small></span><input type="checkbox" id="opt-timers" checked></label>
+        </div>
+        <h3 class="gloss-sec">遊び方</h3>
+        <ul class="tips">
+          <li><b>歩く</b>矢印キーかWASDで歩き、スペースキーで話しかけたり調べたりします。スマホでは画面の方向ボタンと「決定」で操作します。</li>
+          <li><b>時間</b>会話や移動には時間がかかります。章ごとに締め切りがあるので、全員には会えません。</li>
+          <li><b>引き継ぎ</b>章の結果は、次の章に引き継がれます。一度たどり着いた章は「章を選ぶ」から遊び直せます。</li>
+          <li><b>隠された数値</b>人間関係の変化だけが通知されます。ほかの数値は、結末で明かされます。</li>
+        </ul>
+        <h3 class="gloss-sec">この作品について</h3>
+        <p class="credit">開発中の2D版です。<a href="./prototype/committee-night.html">第14章を文章で遊ぶ版はこちら</a>。この物語はフィクションです。登場する企業・人物・AIはすべて架空のものです。AI Futures Projectのシナリオ <a href="https://ai-2027.com/" target="_blank" rel="noopener">AI 2027</a> と <a href="https://ai-2040.com/" target="_blank" rel="noopener">AI 2040</a> に着想を得ています。</p>
+      </div>
+    </div>
+
+    <!-- 章の扉 -->
+    <div class="card" id="card" hidden>
+      <div class="card-bg" id="card-bg"></div>
+      <canvas class="rain" id="card-rain"></canvas>
+      <div class="card-shade"></div>
+      <div class="card-in" id="card-in"></div>
     </div>
   </div>
 </div>

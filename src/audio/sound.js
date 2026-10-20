@@ -130,6 +130,10 @@ const SFX = {
   down: () => tone({ freq: 523, to: 349, dur: 0.22, vol: 0.06 }),
   vote: () => tone({ freq: 150, to: 60, dur: 0.35, vol: 0.18 }),
   verdict: () => { for (const [f, d] of [[110, 0], [165, 0.05], [220, 0.1]]) tone({ freq: f, dur: 2.6, vol: 0.06, attack: 0.3, delay: d }); },
+  // 章の扉：低い一打と、遠くで鳴る高い音
+  card: () => { tone({ freq: 62, to: 38, dur: 2.4, vol: 0.16, attack: 0.01 }); tone({ type: 'sine', freq: 1318, dur: 1.8, vol: 0.018, attack: 0.4, delay: 0.15 }); },
+  // フローチャートの節目がひとつ灯る
+  lit: () => tone({ type: 'sine', freq: 784 + Math.random() * 20, dur: 0.3, vol: 0.03 }),
 };
 
 export function sfx(name) {

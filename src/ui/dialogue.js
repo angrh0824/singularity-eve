@@ -6,6 +6,7 @@ import { fmt, store, save, QS } from '../story/common.js';
 import { ART } from '../story/art.js';
 import { sfx, ambient, music } from '../audio/sound.js';
 import { speedFactor } from './settings.js';
+import { POV_KEY, artKnown, probeArt, chapterArt } from './card.js';
 
 // 場面の中身と、場面に合わせて鳴らす音は、章ごとに src/story/chapters.js にある
 const SC = () => chapter().SC;
@@ -14,24 +15,23 @@ const DEV = import.meta.env.DEV || QS.has('debug');
 // その場面で出す一枚絵のキー（場所などで絵が変わる場面もある）
 const artFor = (id, S) => Object.keys(ART).find(key => (ART[key].chapter || 'ch14') === chapter().id && ART[key].scene === id && (!ART[key].when || ART[key].when(S)));
 
-// 一枚絵。画像がなければ消す（開発中だけ予定地を出す）
+// 一枚絵の予定地（開発中だけ、画像がない場面に出す）
+function artPlaceholder(key) {
+  const fig = document.createElement('figure');
+  fig.className = 'art is-empty';
+  const cap = document.createElement('figcaption');
+  cap.textContent = `一枚絵の予定地（public/art/${key}.webp）：${ART[key].desc}`;
+  fig.append(cap);
+  return fig;
+}
+// 一枚絵を、画面全体の場面の背景に敷く（絵があるときだけ）。
 // art.js で video を決めた絵は、public/art/<キー>.mp4 があれば、読みこめた時点で静止画と入れ替えて流す（音なし）。
 // 動画がなければ静止画のまま。「動きを減らす」設定の人には流さない。'once' は一度流して最後の場面で止め、'loop' はくり返す
-function artFigure(key) {
-  const fig = document.createElement('figure');
-  fig.className = 'art';
+function backdropMedia(key, bg) {
   const img = new Image();
   img.alt = '';
-  img.onerror = () => {
-    img.remove();
-    if (!DEV) { fig.remove(); return; }
-    fig.classList.add('is-empty');
-    const cap = document.createElement('figcaption');
-    cap.textContent = `一枚絵の予定地（public/art/${key}.webp）：${ART[key].desc}`;
-    fig.append(cap);
-  };
   img.src = `./art/${key}.webp`;
-  fig.append(img);
+  bg.append(img);
   const mode = ART[key].video;
   if (mode && !REDUCE) {
     const vid = document.createElement('video');
@@ -42,16 +42,18 @@ function artFigure(key) {
     vid.preload = 'auto';
     vid.hidden = true;
     vid.addEventListener('loadeddata', () => {
-      if (!fig.isConnected) return;
+      if (!vid.isConnected) return;
       img.remove();
       vid.hidden = false;
       vid.play().catch(() => {});   // 自動で流せない端末では、最初の場面の静止画として残る
     }, { once: true });
     vid.addEventListener('error', () => vid.remove(), { once: true });
     vid.src = `./art/${key}.mp4`;
-    fig.append(vid);
+    bg.append(vid);
   }
-  return fig;
+  const veil = document.createElement('div');
+  veil.className = 'veil';
+  bg.append(veil);
 }
 
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -79,7 +81,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     choices: $('#dlg-choices'), timer: $('#dlg-timer'), bar: $('#dlg-timer-bar'), n: $('#dlg-timer-n'),
   };
   const C = {
-    root: $('#cinema'), scroller: $('#cin-scroll'), log: $('#cin-log'),
+    root: $('#cinema'), bg: $('#cin-bg'), scroller: $('#cin-scroll'), log: $('#cin-log'),
     choices: $('#cin-choices'), timer: $('#cin-timer'), bar: $('#cin-timer-bar'), n: $('#cin-timer-n'),
   };
 
@@ -96,6 +98,35 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
   let tmr = null;
 
   const R = () => (mode === 'cinema' ? C : P);
+  const stage = $('#stage');
+
+  // いま動かしている人の色（心の声、選択肢の印など）
+  function setPov() {
+    const name = povName() || '';
+    const key = Object.keys(POV_KEY).find(k => name.includes(k));
+    document.body.style.setProperty('--pov', `var(--${key ? POV_KEY[key] : 'voss'})`);
+  }
+
+  // 画面全体の場面の背景。同じ絵が続くときは、そのまま残す。読み進むほど暗く沈める
+  let bgKey = null;
+  function setBackdrop(key) {
+    if (key && artKnown(key) === false) key = null;
+    if (key === bgKey) return;
+    bgKey = key;
+    C.bg.classList.remove('is-on');
+    C.bg.innerHTML = '';
+    C.bg.style.setProperty('--veil', 0);
+    C.root.classList.toggle('has-art', !!key);
+    if (!key) return;
+    backdropMedia(key, C.bg);
+    const on = () => { if (bgKey === key) requestAnimationFrame(() => C.bg.classList.add('is-on')); };
+    if (artKnown(key)) on();
+    else probeArt(key).then(ok => { if (ok) on(); else if (bgKey === key) setBackdrop(null); });
+  }
+  C.scroller.addEventListener('scroll', () => {
+    if (!bgKey) return;
+    C.bg.style.setProperty('--veil', Math.min(0.8, C.scroller.scrollTop / (innerHeight * 0.55)).toFixed(3));
+  }, { passive: true });
 
   function setMode(m) {
     mode = m;
@@ -134,6 +165,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     cur = id;
     if (sc.enter) sc.enter(S);
     setMode(sc.mode || 'panel');
+    setPov();
     open = true;
     stopTimer();
     const ch = chapter();
@@ -151,8 +183,12 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
 
     if (mode === 'cinema') {
       C.log.innerHTML = '';
-      const art = artFor(id, S);
-      if (art) C.log.append(artFigure(art));
+      // 「ここまでのこと」には、章の扉と同じ絵を敷いて、扉からそのまま物語に入る
+      const dl = typeof sc.dateline === 'function' ? sc.dateline(S) : sc.dateline;
+      const sceneArt = artFor(id, S);
+      const art = sceneArt || (typeof dl === 'string' && dl.startsWith('PROLOGUE') ? chapterArt(ch.id) : null);
+      setBackdrop(art || null);
+      if (sceneArt && DEV && artKnown(sceneArt) === false) C.log.append(artPlaceholder(sceneArt));
       const dateline = typeof sc.dateline === 'function' ? sc.dateline(S) : sc.dateline;
       C.log.append(mk('p', 'ln-date', dateline || `${fmt(S.clock)}　${place}`));
       if (S.echo) {
@@ -268,6 +304,8 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     vis.forEach((c, i) => {
       const b = mk('button', 'choice');
       b.type = 'button';
+      b.style.setProperty('--i', i);
+      c._btn = b;
       b.innerHTML = `<span class="k">${i + 1}</span><span class="lab">${esc(c.label)}${c.sub ? `<span class="sub">${esc(c.sub)}</span>` : ''}</span><span class="tm">${c.time ? esc(c.time) : ''}</span>`;
       if (c.disabled) b.disabled = true;
       b.addEventListener('click', e => { e.stopPropagation(); pick(c); });
@@ -303,6 +341,8 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     busy = true;
     stopTimer();
     sfx('confirm');
+    const box = R().choices;
+    if (c._btn && c._btn.isConnected) { c._btn.classList.add('is-picked'); box.classList.add('is-locked'); }
     const S = getState();
     S.last = c.id || null;
     S.echo = c.noEcho ? null : (c.say || c.label);
@@ -311,7 +351,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     hud.night();
     const sc = SC()[cur];
     const nx = c.next || (typeof sc.next === 'function' ? sc.next(S) : sc.next);
-    setTimeout(() => { busy = false; go(nx); }, 140);
+    setTimeout(() => { busy = false; box.classList.remove('is-locked'); go(nx); }, REDUCE || !c._btn ? 140 : 460);
   }
 
   /* ----- 制限時間 ----- */
@@ -332,6 +372,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
       r.bar.style.transform = `scaleX(${Math.max(0, left / (sec * 1000))})`;
       r.n.textContent = (Math.max(0, left) / 1000).toFixed(1);
       r.timer.classList.toggle('is-low', left < 3000);
+      stage.classList.toggle('is-urgent', left < 3000 && left > 0);
       if (left <= 0) { stopTimer(); onEnd(); }
     };
     step();
@@ -343,6 +384,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     tmr = null;
     P.timer.hidden = true;
     C.timer.hidden = true;
+    stage.classList.remove('is-urgent');
   }
 
   /* ----- 投票の開票 ----- */
