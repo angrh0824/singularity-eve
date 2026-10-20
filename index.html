@@ -80,6 +80,7 @@
         <p class="kicker">開発中　第1幕「加速」から終幕「yyyy」まで</p>
         <h1 class="wordmark">SINGULARITY <span>EVE</span></h1>
         <p class="premise">2025年。AIが人の代わりに働きはじめ、アメリカと中国が「超知能」の開発を競いはじめる。アメリカのAI企業のCEO、中国の国家AI計画のCEO、大統領の補佐官。3人の選択が、世界の行く先を分けていく。</p>
+        <div class="resume" id="resume" hidden></div>
         <div class="chapters" id="chapters"></div>
         <div class="title-actions">
           <button type="button" id="btn-gloss-title" class="btn-ghost">人物と用語</button>
@@ -88,6 +89,9 @@
         <div class="toggles">
           <label class="toggle" for="opt-timers"><input type="checkbox" id="opt-timers" checked> 制限時間つきの選択</label>
           <label class="toggle" for="opt-sound"><input type="checkbox" id="opt-sound" checked> 音を鳴らす</label>
+          <label class="toggle"><input type="checkbox" data-opt="music" checked> 音楽を鳴らす</label>
+          <label class="toggle">文字の速さ <select data-opt="speed"><option value="slow">ゆっくり</option><option value="normal">ふつう</option><option value="fast">速い</option><option value="instant">すぐ全部</option></select></label>
+          <label class="toggle"><input type="checkbox" data-opt="large"> 文字を大きく</label>
         </div>
         <ul class="tips">
           <li><b>歩く</b>矢印キーかWASDで歩き、スペースキーで話しかけたり調べたりします。スマホでは画面の方向ボタンと「決定」で操作します。</li>
@@ -123,6 +127,11 @@
     <div class="gloss" id="gloss" role="dialog" aria-modal="true" aria-labelledby="gloss-h" hidden>
       <div class="gloss-in">
         <div class="gloss-top"><h2 id="gloss-h">人物と用語</h2><button type="button" class="btn-ghost" id="gloss-close">閉じる</button></div>
+        <div class="toggles gloss-opts" aria-label="設定">
+          <label class="toggle"><input type="checkbox" data-opt="music" checked> 音楽を鳴らす</label>
+          <label class="toggle">文字の速さ <select data-opt="speed"><option value="slow">ゆっくり</option><option value="normal">ふつう</option><option value="fast">速い</option><option value="instant">すぐ全部</option></select></label>
+          <label class="toggle"><input type="checkbox" data-opt="large"> 文字を大きく</label>
+        </div>
         <h3 class="gloss-sec">人物</h3>
         <dl class="gloss-list">
           <dt>ダニエル・ヴォス</dt><dd>2022年にハルシオン・ラボを立ち上げたCEO。第14章では監督委員会の委員も務める。</dd>

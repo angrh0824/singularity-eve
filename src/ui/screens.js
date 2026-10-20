@@ -9,7 +9,7 @@ import * as ch32 from '../story/ch32.js';
 import { FATES } from '../story/finale.js';
 import { withPersonal } from '../story/personal.js';
 import { fmt, found, store, save } from '../story/common.js';
-import { ambient } from '../audio/sound.js';
+import { ambient, music } from '../audio/sound.js';
 
 const $ = s => document.querySelector(s);
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -58,6 +58,7 @@ export function createScreens({ onStart }) {
     if (name === 'title') {
       renderTitle();
       ambient(null);
+      music('theme');
     }
   }
 
@@ -73,6 +74,7 @@ export function createScreens({ onStart }) {
   // 飛ばした章：その人の代わりに誰が何を決めたかを、ニュースの形で伝える
   function showSkipped(id, carry) {
     const ch = CHAPTERS[id];
+    music('theme');
     const r = ch.mod.skipped(carry);   // { title, why, lines, summary, carry }
     // jump：その章まで飛ぶ（第4幕が来ないときは第31章へ）。間の章にも同じ結果を残し、タイトルから続きを遊べるようにする
     const nextId = r.end ? null : r.jump || ORDER[ORDER.indexOf(id) + 1];
@@ -110,8 +112,26 @@ export function createScreens({ onStart }) {
       </section>`;
   }
 
+  /* ----- タイトル：続きから ----- */
+  // 結果が残っている章のうち、いちばん後の章の、次の章を、その結果を引き継いで始める
+  function renderContinue() {
+    const box = $('#resume');
+    const done = ORDER.filter(id => store.carry && store.carry[id]);
+    const lastId = done[done.length - 1];
+    const nextId = lastId && ORDER[ORDER.indexOf(lastId) + 1];
+    box.hidden = !nextId;
+    box.innerHTML = '';
+    if (!nextId) return;
+    const next = CHAPTERS[nextId], prev = CHAPTERS[lastId];
+    const b = mk('button', 'btn-primary', `続きから　第${next.no}章「${next.title}」`);
+    b.type = 'button';
+    b.addEventListener('click', () => start(nextId, { skip: false, carry: store.carry[lastId] }));
+    box.append(b, mk('p', 'resume-note', `第${prev.no}章「${prev.title}」までの結果を引き継いで始めます。`));
+  }
+
   /* ----- タイトル：章を選ぶ ----- */
   function renderTitle() {
+    renderContinue();
     const box = $('#chapters');
     box.innerHTML = '';
     let act = null;
@@ -186,6 +206,7 @@ export function createScreens({ onStart }) {
   // 第14章と第15章だけは専用の結末。ほかの章は、章の設定（chapters.js）の数値と見出しで同じ形に描く
   function showEnd() {
     const ch = chapter();
+    if (ch.id !== 'ch32') music('theme');
     if (ch.id === 'ch14') return showEnd14();
     if (ch.id === 'ch15') return showEnd15();
     if (ch.id === 'ch32') return showEnd32();

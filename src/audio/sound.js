@@ -1,19 +1,34 @@
 // 効果音と環境音。音のファイルは使わず、ブラウザの中で合成する（あとで本物の音に差し替えられる）。
 // ブラウザの決まりで、最初にクリックかキー入力があるまでは鳴らせない。
 import { store, save } from '../story/common.js';
+import { CUES, playCue } from './music.js';
 
 let ctx = null;
 let master = null;
 let sfxBus = null;
 let ambBus = null;
+let musicBus = null;
 let noise = null;
 let enabled = store.sound !== false;
+let musicEnabled = store.music !== false;
 let wanted = null;          // 鳴らせるようになる前に頼まれた環境音
+let wantedMusic;            // 鳴らせるようになる前に頼まれた音楽（undefined なら頼まれていない）
 let amb = null;             // { name, gain, stops: [], timers: [] }
+let mus = null;             // いま鳴っている音楽 { name, stop }
 
 const MASTER = 0.8;
+const MUSIC = 0.2;
 
 export const soundOn = () => enabled;
+export const musicOn = () => musicEnabled;
+
+// 音楽だけを切り替える（効果音と環境音は「音」のほう）
+export function setMusic(on) {
+  musicEnabled = on;
+  store.music = on;
+  save();
+  if (musicBus) musicBus.gain.setTargetAtTime(on ? MUSIC : 0, ctx.currentTime, 0.3);
+}
 
 export function setSound(on) {
   enabled = on;
@@ -39,8 +54,12 @@ export function unlockAudio() {
   ambBus = ctx.createGain();
   ambBus.gain.value = 0.32;
   ambBus.connect(master);
+  musicBus = ctx.createGain();
+  musicBus.gain.value = musicEnabled ? MUSIC : 0;
+  musicBus.connect(master);
   noise = makeNoise(2);
   if (wanted) { const w = wanted; wanted = null; ambient(w); }
+  if (wantedMusic !== undefined) { const m = wantedMusic; wantedMusic = undefined; music(m); }
 }
 
 // 茶色寄りのノイズ（雨、空調、足音の素）
@@ -232,3 +251,15 @@ export function ambient(name) {
   const stops = AMB[name](g, timers);
   amb = { name, gain: g, stops, timers };
 }
+
+/* ---------- 音楽（曲の中身は music.js） ---------- */
+// 音楽を替える。name が null なら、ゆっくり止める。同じ曲なら何もしない
+export function music(name) {
+  if (!ctx) { wantedMusic = name; return; }
+  if (mus && mus.name === name) return;
+  if (mus) mus.stop();
+  mus = null;
+  if (!name || !CUES[name]) return;
+  mus = playCue(ctx, musicBus, name);
+}
+export const currentMusic = () => (mus ? mus.name : null);

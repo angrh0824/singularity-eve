@@ -7,6 +7,7 @@ import { createHud } from './ui/hud.js';
 import { createScreens } from './ui/screens.js';
 import { createTouch } from './ui/touch.js';
 import { unlockAudio, setSound, soundOn } from './audio/sound.js';
+import { initSettings } from './ui/settings.js';
 import { setNotifier, getState } from './story/state.js';
 import { QS } from './story/common.js';
 
@@ -47,6 +48,7 @@ const game = new Phaser.Game(config);
 // 音：最初のクリックかキー入力で鳴らせるようになる。タイトルと上の帯で切り替えられる
 window.addEventListener('pointerdown', unlockAudio, { capture: true });
 window.addEventListener('keydown', unlockAudio, { capture: true });
+initSettings();
 const soundBox = document.querySelector('#opt-sound');
 const soundBtn = document.querySelector('#btn-sound');
 function showSound() {

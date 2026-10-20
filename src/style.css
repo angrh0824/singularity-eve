@@ -216,6 +216,16 @@ a { color: var(--halcyon); }
 .toggles { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 18px; }
 .toggle { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--dim); cursor: pointer; width: max-content; max-width: 100%; }
 .toggle input { accent-color: var(--sodium); width: 16px; height: 16px; margin: 0; }
+.toggle select { background: var(--night); color: var(--paper); border: 1px solid var(--rule); border-radius: 2px; padding: 4px 6px; font: inherit; }
+.resume { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 26px; }
+.resume-note { margin: 0; font-size: 13px; color: var(--dim); }
+.gloss-opts { margin: 10px 0 4px; }
+/* 設定の「文字を大きく」 */
+.text-large .ln-n, .text-large .ln-s .txt, .text-large .ln-m .txt, .text-large .ln-ai .txt { font-size: 19.5px; }
+.text-large .ln-th { font-size: 19.5px; }
+.text-large .dlg-text { font-size: 19.5px; }
+.text-large .dlg-box.k-ai .dlg-text { font-size: 18.5px; }
+.text-large .choice .lab { font-size: 17px; }
 .tips { list-style: none; margin: 32px 0 0; padding: 20px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 28px; border-top: 1px solid var(--rule); }
 .tips li { font-size: 13.5px; color: var(--dim); line-height: 1.7; }
 .tips b { display: block; color: var(--paper); font-weight: 600; margin-bottom: 2px; }

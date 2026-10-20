@@ -4,7 +4,8 @@ import { getState, record } from '../story/state.js';
 import { chapter } from '../story/registry.js';
 import { fmt, store, save, QS } from '../story/common.js';
 import { ART } from '../story/art.js';
-import { sfx, ambient } from '../audio/sound.js';
+import { sfx, ambient, music } from '../audio/sound.js';
+import { speedFactor } from './settings.js';
 
 // 場面の中身と、場面に合わせて鳴らす音は、章ごとに src/story/chapters.js にある
 const SC = () => chapter().SC;
@@ -111,9 +112,21 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     mode = null;
   }
 
+  // 場面に合わせて音楽を選ぶ。undefined なら、いま鳴っている曲のまま。
+  // 章の「ここまでのこと」は始まりの曲、制限時間つきの決断は張りつめた曲（章の終わりまで続く）、章の終わりの家族の場面は家族の曲。
+  // マップに戻ると止める（歩いているあいだは環境音だけ）。章ごとに決めたいときは、章の設定の musicFor(場面, 状態) で
+  function musicFor(ch, id, sc, S) {
+    if (ch.musicFor) { const m = ch.musicFor(id, S); if (m !== undefined) return m; }
+    if (id === 'coda' || id === 'coda2') return 'family';
+    if (typeof sc.dateline === 'string' && sc.dateline.startsWith('PROLOGUE')) return 'theme';
+    const timed = typeof sc.timer === 'function' ? sc.timer(S) : sc.timer;
+    if (sc.mode === 'cinema' && timed) return 'tension';
+    return undefined;
+  }
+
   function go(id) {
     const S = getState();
-    if (id === 'hub') { close(); onHub(); return; }
+    if (id === 'hub') { close(); music(null); onHub(); return; }
     if (id === '__end') { close(); onEnd(); return; }
     const sc = SC()[id];
     if (!sc) { console.error('scene not found:', id); close(); onHub(); return; }
@@ -126,6 +139,8 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     const ch = chapter();
     if (ch.sounds[id]) sfx(ch.sounds[id]);
     if (mode === 'cinema') ambient(ch.sceneAmbient[id] || ch.cinemaAmbient);
+    const cue = musicFor(ch, id, sc, S);
+    if (cue !== undefined) music(cue);
     const place = typeof sc.place === 'function' ? sc.place(S) : (sc.place || '');
     hud.update(prev, mode === 'cinema' ? place : null);
 
@@ -219,6 +234,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
 
   // 1文字ずつ出す。blip を渡すと、数文字ごとに小さな音を鳴らす
   function typeInto(el, text, speed, done, blip) {
+    speed = speed ? Math.round(speed * speedFactor()) : 0;   // 設定の「文字の速さ」
     if (!speed) { el.textContent = text; done(); return; }
     const chars = [...text];
     let i = 0;
