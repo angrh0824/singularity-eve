@@ -153,7 +153,7 @@ SC.gd1 = {
   enter: S => { record('c17_gid_seen'); },
   lines: S => [
     T('ギデオン', 'ダニエル。半年は待てない。'),
-    T('ギデオン', `天衡との差は、もう${months(Math.max(0.5, S.gapTH))}しかない。${S.national ? '計画の中では、メリディアン組も、自分たちの設計を推している。' : 'メリディアンも、自分たちの次のAIを準備している。'}`),
+    T('ギデオン', `${S.gapTH > 0 ? `天衡との差は、もう${months(Math.max(0.5, S.gapTH))}しかない。` : '天衡には、もう並ばれた。'}${S.national ? '計画の中では、メリディアン組も、自分たちの設計を推している。' : 'メリディアンも、自分たちの次のAIを準備している。'}`),
     T('ギデオン', 'Vesper-4に書かせれば3日。人間が書けば半年。答えは決まっているだろう。'),
     ({ speed: T('ギデオン', '2025年の倉庫で、君は投資家に「速さ」を約束した。あの約束のおかげで、今のハルシオンがある。'),
       safe: T('ギデオン', '2025年の倉庫で、君は投資家に「安全」を約束した。それでも、ここまで来られたのは、速かったからだ。') }[(S.carryIn || {}).pledge]
@@ -313,7 +313,7 @@ export function pickEnding(S) {
 export const ENDINGS = {
   e17_human: { title: '人間の手で', lines: S => [
     'Vesper-5の目標は、人間のチームが半年かけて書いた。抜けも矛盾も、ひとつずつ人間が埋めた。',
-    'そのあいだに、天衡とメリディアンとの差は縮まった。',
+    S.national ? 'そのあいだに、天衡との差は縮まった。計画の中では、メリディアン組の設計が前に出てきた。' : 'そのあいだに、天衡とメリディアンとの差は縮まった。',
   ] },
   e17_review: { title: '読んで確かめる', lines: S => [
     'Vesper-5の目標は、Vesper-4が書き、人間が一行ずつ読んで確かめた。',
@@ -337,7 +337,7 @@ export function carryOut(S) {
 export function carrySummary(S) {
   return [
     { human: 'Vesper-5の目標は、人間だけで書いた', review: 'Vesper-5の目標は、Vesper-4が書き、人間が読んで確かめた', delegate: 'Vesper-5の目標は、Vesper-4に任せた' }[S.method],
-    S.method === 'human' ? '天衡とメリディアンとの差が縮まった' : S.method === 'delegate' ? '天衡とメリディアンとの差が開いた' : null,
+    S.method === 'human' ? (S.national ? '天衡との差が縮まった' : '天衡とメリディアンとの差が縮まった') : S.method === 'delegate' ? (S.national ? '天衡との差が開いた' : '天衡とメリディアンとの差が開いた') : null,
   ].filter(Boolean);
 }
 
@@ -351,7 +351,7 @@ export function skipped(c) {
       c.okaforGone ? '安全性チームのノアは、下書きを最後まで読ませてほしいと頼んだ。ギデオンは、時間がないと答えた。' : 'オカフォーは、下書きを最後まで読ませてほしいと頼んだ。ギデオンは、時間がないと答えた。',
       'ヴォスは、そのニュースを、もう自分のものではない会社の外で聞いた。',
     ],
-    summary: ['Vesper-5の目標は、Vesper-4に任された', '天衡とメリディアンとの差が開いた'],
+    summary: ['Vesper-5の目標は、Vesper-4に任された', c.integrate16 === 'full' ? '天衡との差が開いた' : '天衡とメリディアンとの差が開いた'],
     carry,
   };
 }

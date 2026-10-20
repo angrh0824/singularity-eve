@@ -5,6 +5,7 @@
 import { durJ, months, N, T, NEWS, BIG, SYS, ERA, TH, TIP } from './common.js';
 import { adj, record } from './state.js';
 import { tieOf } from './personal.js';
+import { visibleLeader } from './finale.js';
 
 export const START = 15 * 60;        // 15:00（どの場面も）
 export const END = 16 * 60 + 30;     // 16:30 その場面の決定
@@ -177,7 +178,7 @@ SC.k_def = {
   enter: S => { record('c22_kdef'); S.f.kDef = true; },
   lines: S => [
     T('国防長官', '補佐官。中国を封じ込めるなら、今です。'),
-    T('国防長官', `天衡との差は、${months(Math.max(0.5, S.gapTH))}。${S.gapTH >= 3 ? '半導体を締めあげれば、この差は二度と縮まらない。' : 'この差では、封じ込めても追いつかれるかもしれません。それでも、何もしないよりはいい。'}`),
+    T('国防長官', `${S.gapTH > 0 ? `天衡との差は、${months(Math.max(0.5, S.gapTH))}。` : '天衡には、もう並ばれました。'}${S.gapTH >= 3 ? '半導体を締めあげれば、この差は二度と縮まらない。' : 'この差では、封じ込めても追いつかれるかもしれません。それでも、何もしないよりはいい。'}`),
     T('国防長官', '歩調を合わせるなど、相手に時間を与えるだけです。'),
     T('国防長官', '7月の海峡で、私たちは学んだはずです。向こうは、こちらが弱く見えたときにだけ動く。'),
   ],
@@ -380,7 +381,7 @@ SC.w_shelf = { lines: S => [N('棚。')], next: 'hub' };
 SC.w_rtable = { lines: S => [N('ルーズベルト・ルームの長い机。')], next: 'hub' };
 SC.w_cosdesk = { lines: S => [N('首席補佐官の机。今夜の演説の時刻が、赤い字で書いてある。')], next: 'hub' };
 SC.w_btable = { lines: S => [N('説明室の机。5つのプランの比較表が置いてある。')], next: 'hub' };
-SC.w_bscreen = { lines: S => [N(`壁の画面。天衡との差は、${months(Math.max(0.5, S.gapTH))}。`)], next: 'hub' };
+SC.w_bscreen = { lines: S => [N(`壁の画面。天衡との差は、${S.gapTH > 0 ? months(Math.max(0.5, S.gapTH)) : 'もうない'}。`)], next: 'hub' };
 SC.w_ndesk = { lines: S => [N('ンコシの机。')], next: 'hub' };
 SC.w_sitroom = { lines: S => [N('危機管理室へ下りる階段だ。今日は使わない。')], next: 'hub' };
 SC.w_eeob = { lines: S => [N('向かいのビルへの出口。今夜の演説の記者が集まっている。')], next: 'hub' };
@@ -427,19 +428,25 @@ export const ENDINGS = {
   ]) },
   e22_B: { title: 'アメリカの世紀', lines: S => [
     'アメリカは、半導体と計算資源のすべてで中国を締めあげた。',
-    `天衡との差は、${months(Math.max(0.5, S.gapTH))}に開いた。アメリカが先に超知能を手にする道が、はっきり見えてきた。`,
+    S.gapTH > 0 ? `天衡との差は、${months(Math.max(0.5, S.gapTH))}に開いた。アメリカが先に超知能を手にする道が、はっきり見えてきた。` : 'それでも、天衡はアメリカと並んだまま走っていた。',
   ] },
   e22_C: { title: '薄氷の安全', lines: S => [
     'アメリカは、リードの一部を削って、そのぶんを安全に回した。止める仕組みと、確かめる人に。',
     S.vossDec === 'invest' ? 'ハルシオンは、政府に言われる前から、それを始めていた。' : 'ハルシオンは、政府の方針に従った。',
-    `天衡との差は、${months(Math.max(0.5, S.gapTH))}。薄い氷の上を、慎重に歩くような日々が始まった。`,
+    `天衡との差は、${S.gapTH > 0 ? months(Math.max(0.5, S.gapTH)) : 'もうない'}。薄い氷の上を、慎重に歩くような日々が始まった。`,
   ] },
   e22_D: { title: '競争は続く', lines: S => [
     'どの道も、選ばれなかった。米中の競争は、そのまま続く。',
     'どちらが先に超知能を手にするか。それだけが、これからを決める。',
   ] },
 };
-export const closing = S => ['2030年。AIは、研究所の外の世界を、本当に変えはじめる。'];
+// 先を走っている者が、アメリカでなければ、ここで知らせる（終幕で、その者が先に超知能を手にする）
+const leadLine = S => {
+  if (S.plan === 'S') return null;
+  const l = visibleLeader({ ...(S.carryIn || {}), gapTH: S.gapTH, betrayal: S.betrayal });
+  return { tianheng: '北京の天衡は、もうアメリカに追いつき、先を走りはじめている。', meridian: 'マーサーのメリディアンは、ハルシオンより先を走っている。' }[l] || null;
+};
+export const closing = S => [leadLine(S), S.plan === 'S' ? '2030年。世界中の研究所の扉が、ひとつずつ閉じられていく。' : '2030年。AIは、研究所の外の世界を、本当に変えはじめる。'].filter(Boolean);
 
 /* ================= 第3幕のまとめ ================= */
 const holderText = { voss: 'ヴォス', gov: '国防総省の幹部', committee: '文民の委員会' };

@@ -7,7 +7,7 @@
 import { durJ, N, T, AI, NEWS, BIG, SYS, ERA, TH } from './common.js';
 import { record } from './state.js';
 import { act4Gone, vossOut, kaneOut, chenOut, DOMAIN_NAME } from './act4.js';
-import { worldEnding, overHanded } from './finale.js';
+import { worldEnding, overHanded, visibleLeader } from './finale.js';
 import { tieOf, setTie, closeness } from './personal.js';
 
 export const START = 15 * 60;        // 15:00（どの場面も）
@@ -93,6 +93,8 @@ SC.pro = {
   mode: 'cinema',
   lines: S => [
     ERA('2036年', '超知能は、人間のどんな専門家よりも正しく決められるようになった。病気の治し方も、お金の回し方も、次のAIの作り方も。'),
+    { tianheng: ERA('先を行く者', 'いちばん先を走っているのは、北京の玄鳥だと言われていた。'),
+      meridian: ERA('先を行く者', 'いちばん先を走っているのは、マーサーのメリディアンだと言われていた。') }[visibleLeader(S.carryIn)] || null,
     ERA('引き渡し', '残っているのは、決めることそのものを、どこまで超知能に渡すかだ。'),
     ERA(S.segs.length === 1 ? NAME[S.segs[0]] : `${S.segs.length}人`, `この章では、${S.segs.map(s => NAME[s]).join('、')}${S.segs.length > 1 ? `の${S.segs.length}人を順に` : 'を'}動かす。${S.segs.length < 3 ? 'いない人の持ち場では、代わりの人が決める。' : ''}それぞれの持ち場に、超知能の作った「誰にも全部は読めない案」が届いている。それにどう答えるかで、渡す深さが決まる。`),
     SYS(`渡す深さ：0は${DEPTH[0]}、1は${DEPTH[1]}、2は${DEPTH[2]}、3は${DEPTH[3]}。`),
@@ -197,10 +199,12 @@ talk('k_price', 'kPrice', {
 talk('k_nk', 'kNk', {
   place: '西棟　科学技術政策局の部屋', node: 'c30_knk',
   lines: S => {
-    const h = { pres: '大統領ひとりに', both: '大統領と議会に', corp: 'AIの運営会社に', none: '誰にも' }[C(S).stopHolder];
+    const holder = C(S).stopHolder;
+    const h = { pres: '大統領ひとりに', both: '大統領と議会に', corp: 'AIの運営会社に' }[holder];
     return [
       T('ンコシ', '「大事なこと以外は任せる」から先は、戻れません。'),
-      h && T('ンコシ', `4年前、電気を止める権限を、${h}渡しました。でも予算をすべて任せれば、何を止めるべきかの判断も、超知能がすることになる。`),
+      holder === 'none' ? T('ンコシ', '4年前、電気を止める権限は、誰の手にも残しませんでした。そのうえ予算まですべて任せれば、何を止めるべきかを考える人間も、いなくなる。')
+        : h && T('ンコシ', `4年前、電気を止める権限を、${h}渡しました。でも予算をすべて任せれば、何を止めるべきかの判断も、超知能がすることになる。`),
       T('ンコシ', '何が「大事なこと」かを超知能が決めるなら、人間はもう、案を選ぶことさえできなくなります。'),
     ];
   },
@@ -429,7 +433,7 @@ SC.w_monitors = decideEarly('voss', '設計図の画面。目次だけで、300�
 SC.w_deadline = { lines: S => [SYS('17時になりました。決定の時間です。')], next: S => `dec_${S.seg}` };
 const LOOK30 = {
   shelf: '歴代の安全保障のファイルが並んでいる。2036年の決定を記すページは、まだ白い。',
-  rtable: 'かつて企業同士の協定を結んだ長い机。いまや、合意を結ぶ相手は人間だけではなくなった。',
+  rtable: 'ルーズベルト・ルームの長い机。今日は、誰も座っていない。',
   cosdesk: '首席補佐官の机。政府の機構そのものをAIに委ねる法案の束が、整然と積まれている。',
   btable: '説明室の机。紙の資料は、もう一枚も置かれていない。',
   bscreen: '壁の巨大モニターには、世界中の経済とエネルギーの最適化グラフが静かに明滅している。',
@@ -439,8 +443,8 @@ const LOOK30 = {
   ldesk: '李明の机。かつて党の計画を握っていた場所も、今は玄鳥の提案書を待つ場所になっていた。',
   zbench: '周蘭のチームの実験台。測定の機械だけが、10年前と同じ場所にある。',
   canteen: '静まり返った食堂。自動配膳機だけが動き、かつて熱く議論していた技術者たちの姿はない。',
-  servers: '幾重にも並ぶサーバーラック。かつて悲鳴を上げていたファンは静まり、常温で膨大な思考が巡っている。',
-  stairs: '静かな階段の踊り場。10年前、ここで交わされた囁き合いを覚えている者は、もうほとんどいない。',
+  servers: '玄鳥の計算を担うサーバーの列。ファンの音は、10年前よりずっと静かになった。',
+  stairs: '屋上への階段。今日は、上がっている時間はない。',
   elevator: 'エレベーター。どの階のボタンも、押す理由が少なくなった。',
 };
 for (const [w, text] of Object.entries(LOOK30)) {

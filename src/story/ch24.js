@@ -210,7 +210,7 @@ SC.dl0 = {
   enter: S => { S.clock = Math.max(S.clock + S.pend, DECIDE); S.pend = 0; },
   lines: S => [
     N('契約書の最後のページに、この現場に残る人間の名前が並んでいた。'),
-    S.f.heardWorker && TH(`${HEARD[S.domain] || HEARD.bio}現場で聞いた声が、まだ残っていた。`),
+    S.f.heardWorker && TH(`「${HEARD[S.domain] || HEARD.bio}」。現場で聞いた声が、耳から離れなかった。`),
     N('AIの提案をひとつずつ承認する係が、12人。AIのしたことをあとから確かめる係が、4人。'),
     T(site(S).head, 'ヴォスさん。まず、承認の係です。残しますか。全員外せば、仕事は3倍速く進みます。'),
   ],

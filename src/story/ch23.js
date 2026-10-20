@@ -5,6 +5,7 @@ import { durJ, N, T, AI, NEWS, BIG, SYS, ERA, TH, TIP } from './common.js';
 import { adj, record } from './state.js';
 import { FLOORS23, ELEVATOR_STOPS } from '../game/maps.js';
 import { act4Gone, act4GoneScreen, vossOut } from './act4.js';
+import { visibleLeader } from './finale.js';
 
 export const START = 14 * 60 + 30;   // 14:30
 export const ANNOUNCE = 17 * 60;     // 17:00 提供の方針を発表する
@@ -65,6 +66,8 @@ SC.pro = {
     ERA('あなた', 'あなたの名前はダニエル・ヴォス。ハルシオン・ラボのCEOだ。'),
     ERA('2030年', `人間のどの専門家よりも優れたAI、Vesper-5が完成した。${PLAN_LINE[S.plan] || ''}`),
     ERA('天才の国', '何千万ものVesper-5のコピーが、昼も夜も働いている。それは、天才だけが住む国がひとつ、データセンターの中に生まれたようなものだった。'),
+    { tianheng: ERA('北京', 'ただ、北京の天衡は、もうアメリカに追いついている。先を走っている、と言う人もいる。'),
+      meridian: ERA('メリディアン', 'ただ、ハルシオンの外では、マーサーのメリディアンが、Vesper-5より先を走っている。') }[visibleLeader(S.carryIn)] || null,
     TIP('controls', '矢印キー（またはWASD）で歩き、スペースキーで話しかけたり調べたりします。スマホでは、画面のボタンで動かします。'),
     TIP('glossary', '登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
   ],

@@ -42,6 +42,7 @@ export function fresh(carry) {
     board: clamp(c.board, -3, 3), gideon: clamp(c.gideon, -3, 3), okafor: clamp(c.okafor, -3, 3), public: clamp(c.public, -4, 4),
     power: c.power || 0, morale: c.morale || 0,
     laidOff: c.staff === 'layoff', okaforGone: !!c.okaforGone, absorbed: c.vossState === 'absorbed', domain: c.domain || null,
+    national: c.integrate16 === 'full',
     aware: 0, awareLog: [], f: { noCams: c.aiWatch === false }, visited: {}, path: [], last: null, echo: null,
     dist: null,
   };
@@ -60,6 +61,7 @@ SC.pro = {
     ERA('あなた', S.absorbed ? 'あなたの名前はダニエル・ヴォス。ハルシオンのCEOで、国家計画の責任者も兼ねている。' : 'あなたの名前はダニエル・ヴォス。AI企業「ハルシオン・ラボ」のCEOだ。'),
     ERA('2028年', 'AIは、研究所の外のあらゆる仕事に入りこんだ。事務、翻訳、設計、運転、診断。会社の利益は、毎月記録を更新している。'),
     ERA('仕事', 'そのぶん、仕事を失う人が増えた。この秋、失業した人の数は、10年ぶりの多さになった。'),
+    S.national && ERA('国家計画', '研究は国の計画にまとめられたが、ハルシオンは会社として残っている。AIを売った利益は、今も株主のものだ。'),
     TIP('controls', '矢印キー（またはWASD）で歩き、スペースキーで話しかけたり調べたりします。スマホでは、画面のボタンで動かします。'),
     TIP('glossary', '登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
   ],
@@ -68,7 +70,7 @@ SC.pro = {
 
 SC.intro = {
   place: '本社 38階',
-  dateline: '2028年11月8日　14:15　ハルシオン・ラボ 本社 38階',
+  dateline: S => `2028年11月8日　14:15　${S.national ? '国家計画の研究所（もとのハルシオン本社）' : 'ハルシオン・ラボ 本社'} 38階`,
   mode: 'cinema',
   lines: S => [
     N('38階の窓から見下ろすと、本社の前の広場が人で埋まっていた。手書きのプラカードが、いくつも揺れている。'),

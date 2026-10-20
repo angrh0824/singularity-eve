@@ -12,6 +12,12 @@ export function firstASI(c) {
   if (c.gapMD != null && c.gapMD <= -1 && c.integrate16 !== 'full') return 'meridian';   // メリディアンが1か月以上先
   return 'us';
 }
+// 先を走っている者のうち、表から見えているもの（約束破りは隠れているので数えない）。
+// 第22章から第30章で、終幕より前に知らせておくために使う。アメリカが先なら null
+export function visibleLeader(c) {
+  const f = firstASI(c || {});
+  return f === 'us' || (c && c.betrayal) ? null : f;
+}
 // いちばん深く任せた領域（深さ3の領域。複数あれば第8章の領域を優先。製造はアメリカと中国の深いほう）
 export function deepest(c) {
   const d = delegOf(c);

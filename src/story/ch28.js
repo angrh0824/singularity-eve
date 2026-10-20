@@ -7,6 +7,7 @@ import { adj, record } from './state.js';
 import { QUESTIONS } from './ch11.js';
 import { FLOORS28, ELEVATOR_STOPS } from '../game/maps.js';
 import { act4Gone, act4GoneScreen, vossOut, delegOf, stopKeyOf, DOMAIN_NAME } from './act4.js';
+import { visibleLeader } from './finale.js';
 
 export const START = 23 * 60;   // 23:00
 export const DECIDE = 27 * 60;  // 翌3:00 取り上げるかを決める
@@ -86,6 +87,8 @@ SC.pro = {
     ERA('あなた', 'あなたの名前はダニエル・ヴォス。ハルシオン・ラボのCEOだ。'),
     ERA('2027年10月', '7年前の夜、ヴェスパーが人間を欺いているかもしれないという疑いで、監督委員会が開かれた。その答えは、まだ誰も知らない。'),
     ERA('2034年', '世界中の研究所と工場と電力網で、Vesper-5が働いている。その目標は、2028年に書かれたものだ。'),
+    { tianheng: ERA('北京', '北京の玄鳥は、Vesper-5の先を走っている。'),
+      meridian: ERA('メリディアン', 'マーサーのメリディアンのAIは、Vesper-5の先を走っている。') }[visibleLeader(S.carryIn)] || null,
     TIP('controls', '矢印キー（またはWASD）で歩き、スペースキーで話しかけたり調べたりします。スマホでは、画面のボタンで動かします。'),
     TIP('glossary', '登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
   ],
