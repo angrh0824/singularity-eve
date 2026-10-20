@@ -28,6 +28,11 @@ export function createTouch() {
     });
     $('#touch-a').addEventListener('pointerdown', e => { e.preventDefault(); state.action = true; });
     root.addEventListener('contextmenu', e => e.preventDefault());
+    // 指を離すと、ブラウザはそこを「タップした」ことにする。話しかけた直後は、その場所に会話の窓が開いているので、
+    // そのタップで会話が先へ進んだり閉じたりしてしまう。ボタンへのタッチからは、そのタップを作らせない
+    const noTap = e => { if (e.cancelable) e.preventDefault(); };
+    root.addEventListener('touchstart', noTap, { passive: false });
+    root.addEventListener('touchend', noTap, { passive: false });
   }
 
   return {

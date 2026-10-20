@@ -93,6 +93,8 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
   let contBtn = null;
   let busy = false;
   let tmr = null;
+  let openedAt = 0;   // マップから会話に入った時刻。その直後のタップは数えない
+  const tooSoon = () => performance.now() - openedAt < 400;
 
   const R = () => (mode === 'cinema' ? C : P);
   const stage = $('#stage');
@@ -154,6 +156,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     const sc = SC()[id];
     if (!sc) { console.error('scene not found:', id); close(); onHub(); return; }
     const prev = S.clock;
+    if (!open) openedAt = performance.now();
     cur = id;
     if (sc.enter) sc.enter(S);
     setMode(sc.mode || 'panel');
@@ -300,7 +303,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
       c._btn = b;
       b.innerHTML = `<span class="k">${i + 1}</span><span class="lab">${esc(c.label)}${c.sub ? `<span class="sub">${esc(c.sub)}</span>` : ''}</span><span class="tm">${c.time ? esc(c.time) : ''}</span>`;
       if (c.disabled) b.disabled = true;
-      b.addEventListener('click', e => { e.stopPropagation(); pick(c); });
+      b.addEventListener('click', e => { e.stopPropagation(); if (!tooSoon()) pick(c); });
       box.append(b);
     });
     shown = vis;
@@ -412,8 +415,8 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
 
   /* ----- 入力 ----- */
 
-  P.box.addEventListener('click', () => advance());
-  C.scroller.addEventListener('click', () => advance());
+  P.box.addEventListener('click', () => { if (!tooSoon()) advance(); });
+  C.scroller.addEventListener('click', () => { if (!tooSoon()) advance(); });
 
   function key(e) {
     if (!open) return false;
