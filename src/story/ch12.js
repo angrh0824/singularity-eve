@@ -46,7 +46,7 @@ export function fresh(carry) {
   const S = {
     clock: START, pend: 0, floor: 'f38',
     okafor: 0, gideon: 0, board: 0, kane: 0,       // 通知される人間関係（kane はケインとヴォスの関係）
-    aware: 0, awareLog: [], f: {}, visited: {}, path: [], last: null, echo: null,
+    aware: 0, awareLog: [], f: { noCams: !!carry && carry.aiWatch === false }, visited: {}, path: [], last: null, echo: null,
     watchers: false,                                // 第11章で研究員を「確かめる係」に移したか
     alloc: null, auditByVesper: false, vKnowsAudit: false, toldKane: null,
     playedOn: !!carry,                              // 前の章から続けて遊んでいる（前置きを短くする）
@@ -112,6 +112,8 @@ SC.a_intro = {
     BIG('計算資源の何割を、ヴェスパーの調査に回すか。'),
     SYS('取締役会は16:00に、38階の役員会議室で開かれます。会話やエレベーターでの移動には時間がかかるので、全員には会えません。'),
     SYS('安全性ラボは9階、研究フロアは14階、端末室は22階。ここ38階の机の電話から、ホワイトハウスにかけることもできます。'),
+    S.aiWatch && N('この建物の監視カメラの映像は、いまはヴェスパーが見ている。'),
+    S.aiWatch && TIP('eyes', '監視カメラの赤い視界に入ると、右上の「ヴェスパーの目」がたまります。たまりきると、ヴェスパーに動きを読まれます。カメラが向こうを向いたすきに通り抜けてください。'),
   ],
   next: 'hub',
 };

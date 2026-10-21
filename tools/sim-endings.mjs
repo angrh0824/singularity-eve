@@ -48,6 +48,12 @@ function playChapter(chId, carry) {
   let steps = 0;
   const hub = () => {
     if (S.travel) { S.floor = S.travel.to; S.travel = null; }
+    // 見られずに動く（章の設定の watch）：この遊び手は歩かないので、マップに戻るたびに一定の確率で監視カメラに見られたことにする（NOEYE=1 で切る）
+    const w = ch.watch;
+    if (w && !process.env.NOEYE && !S.f.noCams && !(w.off && w.off(S)) && (S.eyeHits || 0) < (w.max || 1) && Math.random() < (MODE === 'careful' ? 0.15 : 0.3)) {
+      S.eyeHits = (S.eyeHits || 0) + 1;
+      w.onFull(S, '社内');
+    }
     const r = ch.route(S);
     if (r) return r;
     const floors = segmented ? [S.floor] : Object.keys(ch.floors);

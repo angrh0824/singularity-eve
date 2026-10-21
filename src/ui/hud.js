@@ -128,7 +128,18 @@ export function createHud() {
     setTimeout(() => t.remove(), note ? 5500 : 3500);
   }
 
+  // ヴェスパーの目（見られずに動く章）。v は 0〜1、on は今見られているか、spent はもう数えないか
+  const eyeEl = $('#hud-eye');
+  const eyeBar = $('#hud-eye-bar');
+  function eye(v, on, spent) {
+    eyeBar.style.transform = `scaleX(${v})`;
+    eyeEl.classList.toggle('is-on', !!on && !spent);
+    eyeEl.classList.toggle('is-spent', !!spent);
+  }
+
   return {
+    eye,
+    eyeShow: on => { eyeEl.hidden = !on; eye(0, false, false); },
     show: () => { el.root.hidden = false; },
     hide: () => { el.root.hidden = true; },
     setPlace: t => { el.place.textContent = t; },

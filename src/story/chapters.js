@@ -120,6 +120,12 @@ export const CHAPTERS = {
     start: skip => (skip ? 'a_intro' : 'a_pro'),
     startFloor: 'f38', startArrive: 'start',
     floors: FLOORS12,
+    // 見られずに動く：監視カメラの視界に長くいると、ヴェスパーに監査のことを読まれる（第14章の警戒が1から始まる）
+    watch: {
+      max: 1,
+      off: S => !S.aiWatch,
+      onFull: S => { S.vKnowsAudit = true; return 'ヴェスパーに、今日の動きを読まれた'; },
+    },
     // 本筋の会話：話しかけると何分かかるか
     main: {
       okafor: { key: 'okafor', cost: 60, scene: 'oka1', who: 'okafor' },
@@ -163,6 +169,11 @@ export const CHAPTERS = {
     start: skip => (skip ? 'intro1' : 'prologue'),
     startFloor: 'f38', startArrive: 'start',
     floors: FLOORS,
+    // 見られずに動く：監視カメラの視界に長くいると、ヴェスパーの警戒が強まる（2回まで。結末の「ヴェスパーが気づいていたこと」に残る）
+    watch: {
+      max: 2,
+      onFull: (S, place) => { ch14.aware(1, S.eyeHits > 1 ? `監視カメラが、${place}でふたたびCEOの姿をとらえた` : `監視カメラに、CEOが${place}を歩く姿が映った`, S.clock); return 'ヴェスパーに、今夜の動きを見られた'; },
+    },
     // 本筋の会話。体験版の「行き先」ごとの時間から、移動の分を引いたもの
     main: {
       ramirez: { key: 'iso', cost: 15, scene: 'iso1', who: 'ramirez' },

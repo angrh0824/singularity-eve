@@ -59,6 +59,14 @@ a { color: var(--halcyon); }
 .hud-clock { text-align: right; flex: none; }
 #hud-time { font-family: var(--f-mono); font-weight: 500; font-size: 26px; line-height: 1.05; color: var(--sodium); font-variant-numeric: tabular-nums; }
 #hud-left { font-family: var(--f-mono); font-size: 10.5px; color: var(--dim); letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+/* ヴェスパーの目：監視カメラの視界にいるあいだ、たまっていく */
+.eye { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 4px; font-family: var(--f-mono); font-size: 10px; letter-spacing: 0.06em; color: var(--dim); transition: color 0.2s; }
+.eye::before { content: ""; width: 7px; height: 7px; border-radius: 50%; border: 1px solid currentColor; box-sizing: border-box; }
+.eye-track { width: 56px; height: 3px; background: var(--rule); overflow: hidden; }
+.eye-track i { display: block; height: 100%; background: var(--down); transform: scaleX(0); transform-origin: left center; transition: transform 0.12s linear; }
+.eye.is-on { color: var(--down); }
+.eye.is-on::before { background: var(--down); box-shadow: 0 0 8px var(--down); animation: pulse 0.8s ease-in-out infinite; }
+.eye.is-spent { opacity: 0.45; }
 .night { position: relative; max-width: 62rem; margin: 6px auto 0; height: 26px; }
 .night-track, .night-fill, .night-plan { position: absolute; bottom: 7px; height: 3px; }
 .night-track { left: 0; right: 0; background: var(--rule); }

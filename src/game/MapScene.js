@@ -44,6 +44,9 @@ const CEILING = {
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' };
 const STEP_MS = 150;
+// 監視カメラの視界：長さ5マス、左右に約18度ずつ開く。章が「見られずに動く」を使うとき（章の設定の watch）、この中に入ると見られる
+const CONE_LEN = 160;
+const CONE_HALF = 0.32;
 const FOOT = 3;   // 人物の絵は1マス半の高さ。絵の下端をマスの下端より少し下に置いて、足元をマスの下端に合わせる
 // 人物は、手前（下）にいる人ほど前に描く（頭が上のマスにのぞくので、前後の重なりを正しくする）
 const personDepth = y => 5 + y / 100;
@@ -205,8 +208,9 @@ export class MapScene extends Phaser.Scene {
       const x = c.x * TILE + TILE / 2;
       const y = c.y * TILE + 4;
       const cone = this.add.graphics({ x, y }).setDepth(9);
+      const half = CONE_LEN * Math.tan(CONE_HALF);
       cone.fillStyle(0xe7796c, 1);
-      cone.fillTriangle(0, 0, 120, -34, 120, 34);
+      cone.fillTriangle(0, 0, CONE_LEN, -half, CONE_LEN, half);
       cone.setAlpha(0.05);
       cone.setBlendMode(Phaser.BlendModes.ADD);
       const cam = this.add.image(x, y, 'cam').setOrigin(0.15, 0.5);
@@ -215,7 +219,7 @@ export class MapScene extends Phaser.Scene {
       cam.rotation = cone.rotation = Math.PI / 2;
       this.world.add(cam);
       this.fx.push(cone, led);
-      this.cams.push({ cam, cone });
+      this.cams.push({ cam, cone, seeing: false });
     }
 
     const a = f.arrive[arriveKey] || f.arrive.elevator || Object.values(f.arrive)[0];
@@ -402,8 +406,8 @@ export class MapScene extends Phaser.Scene {
 
   /* ---------- 毎フレーム ---------- */
 
-  update(time) {
-    this.updateCams(time);
+  update(time, delta) {
+    this.updateCams(time, delta);
     if (this.paused || this.moving || !this.floor || this.ctrl.uiBlocked()) return;
     const k = this.keys;
     const touch = this.ctrl.touch;
@@ -459,18 +463,43 @@ export class MapScene extends Phaser.Scene {
     });
   }
 
-  // 監視カメラ。ヴェスパーの警戒が強まると、あなたを追いはじめる
-  updateCams(time) {
+  // 監視カメラ。ヴェスパーの警戒が強まると、あなたを追いはじめる。
+  // 「見られずに動く」章では、視界に入っているあいだ「ヴェスパーの目」がたまる（たまったときのことは controller の seen と章の watch）
+  updateCams(time, delta = 16) {
     const S = this.ctrl.state();
     if (!S || !this.cams.length) return;
     const tracking = S.aware >= 2;
-    for (const { cam, cone } of this.cams) {
+    const watch = this.ctrl.watching();
+    const live = watch && !this.paused && !this.ctrl.uiBlocked() && !this.ctrl.talking() && this.player.visible;
+    const px = this.player.x, py = this.player.y - 18;   // 体のまんなか
+    let seen = false;
+    for (const c of this.cams) {
+      const { cam, cone } = c;
       const goal = tracking
         ? Phaser.Math.Angle.Between(cam.x, cam.y, this.player.x, this.player.y)
         : Math.PI / 2 + Math.sin(time / 1500 + cam.x) * 0.7;
       cam.rotation = Phaser.Math.Angle.RotateTo(cam.rotation, goal, 0.04);
       cone.rotation = cam.rotation;
-      cone.alpha += ((tracking ? 0.16 : 0.05) - cone.alpha) * 0.05;
+      c.seeing = live && this.inSight(cam, px, py);
+      if (c.seeing) seen = true;
+      const want = watch ? (c.seeing ? 0.36 : tracking ? 0.2 : 0.12) : (tracking ? 0.16 : 0.05);
+      cone.alpha += (want - cone.alpha) * (c.seeing ? 0.25 : 0.05);
     }
+    if (!watch) return;
+    if (this.player.setTint) { if (seen) this.player.setTint(0xffbdb4); else this.player.clearTint(); }
+    if (live) this.ctrl.seen(Math.min(delta, 100) / 1000, seen);
+  }
+
+  // カメラの視界の中にいて、あいだに壁がないか
+  inSight(cam, px, py) {
+    const dx = px - cam.x, dy = py - cam.y;
+    const d = Math.hypot(dx, dy);
+    if (d > CONE_LEN) return false;
+    if (Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(dy, dx) - cam.rotation)) > CONE_HALF) return false;
+    for (let s = 12; s < d; s += 8) {
+      const tx = Math.floor((cam.x + dx * s / d) / TILE), ty = Math.floor((cam.y + dy * s / d) / TILE);
+      if (WALLISH.has(this.tileAt(tx, ty))) return false;
+    }
+    return true;
   }
 }

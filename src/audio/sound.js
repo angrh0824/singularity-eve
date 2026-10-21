@@ -134,6 +134,7 @@ const SFX = {
   card: () => { tone({ freq: 62, to: 38, dur: 2.4, vol: 0.16, attack: 0.01 }); tone({ type: 'sine', freq: 1318, dur: 1.8, vol: 0.018, attack: 0.4, delay: 0.15 }); },
   // フローチャートの節目がひとつ灯る
   lit: () => tone({ type: 'sine', freq: 784 + Math.random() * 20, dur: 0.3, vol: 0.03 }),
+  seen: () => { tone({ type: 'sine', freq: 740, dur: 0.1, vol: 0.035 }); tone({ type: 'sine', freq: 554, dur: 0.16, vol: 0.03, delay: 0.09 }); },   // 監視カメラの視界に入った
   loc: () => { tone({ freq: 98, to: 82, dur: 1.1, vol: 0.08, attack: 0.02 }); tone({ type: 'sine', freq: 1568, dur: 0.9, vol: 0.012, attack: 0.25, delay: 0.1 }); },   // 時と場所の札（章の扉より軽く）
 };
 

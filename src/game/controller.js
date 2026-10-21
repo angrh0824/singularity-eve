@@ -18,6 +18,7 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
   promptEl.classList.toggle('lifted', touch.enabled);
 
   let bannerTimer = null;
+  let eyeOn = false;
   function banner(text) {
     bannerEl.hidden = true;
     void bannerEl.offsetWidth;   // アニメーションを最初からやり直す
@@ -30,6 +31,7 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
   const ctl = {
     state: getState,
     uiBlocked: () => screens.glossOpen(),
+    talking: () => dialogue.isOpen(),
     touch: touch.state,
     floors: () => chapter().floors,
     light: () => chapter().light,
@@ -39,6 +41,33 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
     // マップが操作できる間だけ、スマホの操作ボタンを出す
     mapActive(active) {
       touch.show(active);
+    },
+
+    // 見られずに動く：章の設定の watch がある章で、監視カメラがあるときだけ
+    watching() {
+      const w = chapter().watch;
+      const S = getState();
+      return !!(w && S && !S.f.noCams && !(w.off && w.off(S)));
+    },
+    // カメラの視界にいるあいだ「ヴェスパーの目」がたまり（2秒あまりでいっぱい）、外では少しずつ引く。
+    // いっぱいになると章の watch.onFull が呼ばれる（章ごとに max 回まで）
+    seen(dt, on) {
+      const S = getState();
+      const w = chapter().watch;
+      if (S.eye == null) { S.eye = 0; S.eyeHits = 0; }
+      const spent = S.eyeHits >= (w.max || 1);
+      if (on && !eyeOn) sfx('seen');
+      eyeOn = on;
+      S.eye = spent ? 0 : Math.max(0, Math.min(1, S.eye + (on ? 0.45 : -0.08) * dt));
+      hud.eye(S.eye, on, spent);
+      if (S.eye >= 1) {
+        S.eye = 0;
+        S.eyeHits++;
+        const place = ((chapter().floors[S.floor] || {}).name || '').replace(/^本社\s*/, '').replace(/　/g, ' ');
+        const msg = w.onFull(S, place);
+        hud.toast(msg || 'ヴェスパーに、動きを見られた', false);
+        hud.night();
+      }
     },
 
     attachMap(m) {
@@ -57,6 +86,7 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
       map.loadFloor(ch.startFloor, ch.startArrive);
       map.pause();
       if (ch.noHud) hud.hide(); else hud.show();   // 全画面の場面だけの章（第31・32章）は、上の帯を出さない
+      hud.eyeShow(ctl.watching());
       hud.setPlace(ch.floors[ch.startFloor].name);
       hud.update(null);
       dialogue.start(ch.start(skip));
