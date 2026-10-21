@@ -10,6 +10,7 @@ import { POV_KEY, artKnown, probeArt, chapterArt } from './card.js';
 import { runAnalysis } from './analysis.js';
 import { runTestimony } from './testimony.js';
 import { runShutdown } from './shutdown.js';
+import { runCrisis } from './crisis.js';
 import { faceOf } from './faces.js';
 
 // 場面の中身と、場面に合わせて鳴らす音は、章ごとに src/story/chapters.js にある
@@ -380,6 +381,17 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     if (sc.custom === 'analysis') {
       const at = cur;
       runAnalysis(sc.analysis(S), r => {
+        if (cur !== at) return;
+        sc.result(getState(), r);
+        hud.night();
+        go(typeof sc.next === 'function' ? sc.next(getState()) : sc.next);
+      }, paused);
+      return;
+    }
+    // 同時に起きる危機をさばく：画面全体に重ねて遊び、終わったら結果を状態に書いて、次の場面へ
+    if (sc.custom === 'crisis') {
+      const at = cur;
+      runCrisis(sc.crisis(S), r => {
         if (cur !== at) return;
         sc.result(getState(), r);
         hud.night();

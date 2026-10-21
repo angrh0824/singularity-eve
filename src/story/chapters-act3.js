@@ -256,6 +256,8 @@ export const ACT3 = {
       if (S.clock >= ch21.DECIDE) return 'w_deadline';
       // 午前2時、母の施設から電話が来る（personal.js の個人的な糸）
       if (!S.f.momRang && S.clock >= 26 * 60 && S.clock + 15 <= ch21.DECIDE) return 'mom1';
+      // 午前2時20分、海峡で、いくつもの出来事が同時に起きる（同時に起きる危機をさばく）
+      if (!S.f.crisis && S.clock >= ch21.CRISIS && S.clock < ch21.DECIDE) return 'cr0';
       return null;
     },
     time: {

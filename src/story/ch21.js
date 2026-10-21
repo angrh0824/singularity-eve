@@ -9,6 +9,8 @@ import { tieOf } from './personal.js';
 export const START = 25 * 60 + 30;   // 1:30
 export const DECIDE = 27 * 60;       // 3:00 大統領への進言
 const ORDER = 28 * 60;               // 4:00 大統領が命令を出す
+export const CRISIS = 26 * 60 + 20;  // 2:20 海峡で、いくつもの出来事が同時に起きる
+const CRISIS_MIN = 15;
 
 /* ================= flowchart model ================= */
 export const ROWS = {
@@ -17,6 +19,7 @@ export const ROWS = {
   c21_nkosi: { t: 'ンコシ',             g: 'night' },
   c21_pres:  { t: '大統領',             g: 'night' },
   c21_momr:  { t: '母の電話',           g: 'night' },
+  c21_crs:   { t: '同時に起きた出来事', g: 'night' },
   c21_adv:   { t: '大統領への進言',     g: 'adv' },
   c21_end:   { t: '結末',               g: 'end' },
 };
@@ -26,6 +29,7 @@ export const NODES = {
   c21_nk_seen: ['c21_nkosi', '話を聞いた'],
   c21_pres_seen: ['c21_pres', '呑める範囲を聞いた'],
   c21_mom: ['c21_momr', '廊下で母と話した'],
+  c21_crs_calm: ['c21_crs', 'すべて収めた'], c21_crs_some: ['c21_crs', 'ひとつ悪くなった'], c21_crs_bad: ['c21_crs', 'いくつも悪くなった'],
   c21_ease: ['c21_adv', '緩める'], c21_push: ['c21_adv', '押し返す'], c21_mil: ['c21_adv', '軍に任せる'],
   e21_ease: ['c21_end', '同時に引く'], e21_first: ['c21_end', '先に引いた'], e21_push: ['c21_end', '押し返した'], e21_mil: ['c21_end', '軍に任せた'], e21_war: ['c21_end', '海峡の戦争'],
 };
@@ -190,8 +194,87 @@ SC.ps2 = {
   next: 'hub',
 };
 
+/* ----- 同時に起きる危機をさばく（2:20。早く進言に向かったときは、その前に） ----- */
+// 出来事はどれも、画面の地図と報告と電話の声だけで描く。戦闘は描かない
+export function crisisEvents(S) {
+  return [
+    { id: 'ships', at: 0, limit: 14, x: 48, y: 38, title: '艦船どうしが、300メートルまで近づいた', desc: '米中の艦船が、同じ海域で向き合っている。どちらも、先に向きを変えようとしない。',
+      options: [
+        { id: 'apart', label: '現場に、距離をとるよう命じる', result: '艦船は、ゆっくりと距離をとった。', esc: false },
+        { id: 'hold', label: 'そのまま待つ', result: '艦船は向き合ったまま、互いの警告の汽笛だけが響いた。', esc: true },
+      ],
+      expire: { result: '誰も命じないまま、艦船は200メートルまで近づいた。', esc: true } },
+    { id: 'cable', at: 4, limit: 16, x: 30, y: 48, title: '海底ケーブルが1本、切れた', desc: '海峡を通る通信の線が、1本だけ途切れた。原因は、まだ分からない。',
+      options: [
+        { id: 'wait', label: '原因が分かるまで、何も言わない', result: '数時間後、原因は古い船の錨だと分かった。', esc: false },
+        { id: 'blame', label: '中国のしわざだと発表する', sub: '持ち点 +1', result: '発表は、北京を怒らせた。原因は、古い船の錨だった。', esc: true },
+      ],
+      expire: { result: '誰も触れないまま、朝になった。原因は、古い船の錨だった。', esc: false } },
+    { id: 'video', at: 9, limit: 14, x: 70, y: 22, title: '「米艦が発砲した」という映像が広がっている', desc: '中国の動画サイトで、何百万回も再生されている。AIが作った偽物らしい。',
+      options: [
+        S.channel
+          ? { id: 'line', label: '北京の窓口に、偽物だと伝える', sub: '持ち点 −1', result: '一時間後、映像は向こうのサイトから消えはじめた。', esc: false }
+          : { id: 'line', label: '北京の窓口に、偽物だと伝える', sub: '窓口がない', disabled: true, result: '', esc: false },
+        { id: 'deny', label: '偽物だと、すぐに発表する', sub: '持ち点 −1', result: 'アメリカの発表は、向こうでは「言い訳」と呼ばれた。それでも、広がる速さは落ちた。', esc: false },
+        { id: 'ignore', label: '相手にしない', result: '映像は広がり続け、北京の前で人々が抗議の声を上げはじめた。', esc: true },
+      ],
+      expire: { result: '映像は広がり続け、北京の前で人々が抗議の声を上げはじめた。', esc: true } },
+    { id: 'drone', at: 15, limit: 12, x: 60, y: 50, title: '無人機が1機、相手の防空圏に入った', desc: 'アメリカの偵察用の無人機が、風に流されて境界を越えた。',
+      options: [
+        { id: 'back', label: 'すぐに引き返させる', result: '無人機は、境界の外へ戻った。', esc: false },
+        { id: 'warn', label: '向こうに警告だけ出す', result: '向こうの戦闘機が、無人機の横に並んだ。何も起きなかった。今度は。', esc: true },
+      ],
+      expire: { result: '向こうの戦闘機が、無人機の横に並んだ。', esc: true } },
+  ];
+}
+SC.cr0 = {
+  place: SIT,
+  mode: 'cinema',
+  enter: S => { S.f.crisis = true; },
+  lines: S => [
+    N('そのとき、画面の地図の上で、いくつもの光が同時に赤く変わった。'),
+    T('当直の士官', '補佐官、報告が重なっています。どれから聞きますか。'),
+    TH('全部は、手が回らない。どれが火種になるかを、見分けなければ。'),
+    TIP('crisis', '地図の上に、出来事が次々に起きます。それぞれに締め切りがあり、対応しているあいだは、ほかには手を出せません。大事なものから選んでください。締め切りを過ぎたり、まずい対応をしたりすると、米中の緊張が高まります。'),
+  ],
+  custom: 'crisis',
+  crisis: S => ({ kicker: 'SITUATION　海峡で、同時に起きていること', work: 3, doneLabel: '危機管理室に戻る', events: crisisEvents(S) }),
+  // 文章だけで遊ぶ道具（tools/）は操作できないので、悪くなった数を0〜2で決める（0が4割、1が4割、2が2割）
+  simulate: S => {
+    const r = Math.random();
+    const esc = r < 0.4 ? 0 : r < 0.8 ? 1 : 2;
+    return { picks: {}, esc, ok: 4 - esc };
+  },
+  result: (S, r) => {
+    const p = r.picks || {};
+    if (p.video === 'line' || p.video === 'deny') adj('kanePC', -1);
+    if (p.cable === 'blame') adj('kanePC', 1);
+    S.crisisEsc = r.esc;
+    S.tension += Math.min(2, r.esc);
+    if (r.esc === 0) S.tension -= 1;   // 火種をひとつも大きくしなかった
+    if (!S.f.crisisThen) S.pend += CRISIS_MIN;   // 進言の直前に起きたときは、進言の時刻を動かさない
+    record(r.esc === 0 ? 'c21_crs_calm' : r.esc === 1 ? 'c21_crs_some' : 'c21_crs_bad');
+  },
+  next: 'cr1',
+};
+SC.cr1 = {
+  place: SIT,
+  mode: 'cinema',
+  lines: S => [
+    S.crisisEsc === 0 && N('15分後、地図の上の赤い光は、ひとつずつ消えていった。'),
+    S.crisisEsc === 0 && T('当直の士官', '……全部、収まりました。'),
+    S.crisisEsc === 1 && N('15分後、赤い光のほとんどは消えた。ひとつだけが、消えずに残った。'),
+    S.crisisEsc >= 2 && N('15分後も、地図の上には赤い光がいくつも残っていた。'),
+    S.crisisEsc >= 2 && T('当直の士官', '向こうの動きが、速くなっています。'),
+    S.crisisEsc >= 1 && TH('小さな火種が、海峡の緊張を一段押し上げた。'),
+  ],
+  next: S => S.f.crisisThen || 'hub',
+};
+
 /* ----- 進言（3:00） ----- */
-SC.w_deadline = { lines: S => [SYS('午前3時になりました。大統領に進言します。')], next: 'ad0' };
+// 進言に向かうとき、まだ危機が起きていなければ、その前に起きる
+const toAdvice = S => { if (S.f.crisis) return 'ad0'; S.f.crisisThen = 'ad0'; return 'cr0'; };
+SC.w_deadline = { lines: S => [SYS('午前3時になりました。大統領に進言します。')], next: toAdvice };
 
 /* ----- 個人的な糸：午前2時、母の電話 ----- */
 const momCall = S => ({
@@ -228,9 +311,9 @@ SC.mom2 = {
 };
 SC.w_table = {
   lines: S => [N('危機管理室の長い机。大統領の席の前に、命令書の下書きが置いてある。'), N(`進言まで、あと${durJ(DECIDE - S.clock)}。`)],
-  choices: [
-    { label: 'いま、進言する', sub: '進言が始まります', noEcho: true, next: 'ad0' },
-    { label: 'まだ待つ', noEcho: true },
+  choices: S => [
+    { label: 'いま、進言する', sub: '進言が始まります', noEcho: true, next: toAdvice(S) },
+    { label: 'まだ待つ', noEcho: true, fx: S => { S.f.crisisThen = null; } },
   ],
   next: 'hub',
 };

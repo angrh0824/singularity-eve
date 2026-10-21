@@ -95,7 +95,10 @@ function playChapter(chId, carry) {
       say(L.k === 'n' ? L.t : L.k === 'big' ? `　　${L.t}` : L.k === 'news' ? `【ニュース】${L.t}　${L.sub || ''}` : `${who}「${L.t}」`);
     });
     if (sc.custom === 'analysis') sc.result(S, { found: sc.simulate ? sc.simulate(S) : [] });
-    if (sc.custom === 'shutdown') sc.result(S, sc.simulate(S));   // 止める操作も、結果だけまねる
+    if (sc.custom === 'crisis') {   // 危機は画面でしか遊べないので、出来事と対応を書き出す
+      for (const ev of sc.crisis(S).events) say(`［出来事］${ev.title}　${ev.desc}　→　${ev.options.filter(o => !o.disabled).map(o => o.label).join('／')}`);
+    }
+    if (sc.custom === 'shutdown' || sc.custom === 'crisis') sc.result(S, sc.simulate(S));   // 止める操作と危機も、結果だけまねる
     if (sc.custom === 'testimony') {   // 反論は画面でしか遊べないので、主張と手帳を書き出し、崩した主張の言葉を並べる
       const def = sc.testimony(S);
       const r = sc.simulate(S);

@@ -98,7 +98,7 @@ function playChapter(chId, carry) {
     (sc.lines ? sc.lines(S) : []).filter(Boolean).forEach(L => { if (!L.k) throw new Error('bad line in ' + id); });
     val(sc.dateline, S); val(sc.place, S);
     if (sc.custom === 'analysis') sc.result(S, { found: sc.simulate ? sc.simulate(S) : [] });
-    if (sc.custom === 'shutdown') sc.result(S, sc.simulate(S));   // 止める操作も、結果だけまねる
+    if (sc.custom === 'shutdown' || sc.custom === 'crisis') sc.result(S, sc.simulate(S));   // 止める操作と危機も、結果だけまねる
     if (sc.custom === 'testimony') sc.result(S, sc.simulate(S));   // 謎解きと反論（画面でしか遊べない）は、結果だけまねる
     const cs = (val(sc.choices, S) || []).filter(c => !c.disabled);
     if (cs.length) {
