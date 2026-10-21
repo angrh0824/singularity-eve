@@ -35,6 +35,7 @@ export const ACT5 = {
     povFor: ch30.povFor, lookFor: ch30.lookFor, aiNameFor: ch30.aiNameFor,
     date: '2036年3月18日 15:00　ワシントン／開発区／サンフランシスコ',
     premise: '超知能が、人間のどんな専門家よりも正しく決められるようになった。ケイン、陳、ヴォスの3人を順に動かし、政治と経済と研究の決定を、どこまで超知能に渡すかを決める。',
+    goal: '17時までに、決定をどこまで超知能に渡すかを、3人それぞれが決める',   // 上の帯に出す「目的」
     SC: ch30.SC, ROWS: ch30.ROWS, NODES: ch30.NODES, groups: ch30.GROUPS,
     fresh: carry => ch30.fresh(carry), absent: ch30.absent,
     carryFrom: 'ch29',

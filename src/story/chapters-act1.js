@@ -17,6 +17,7 @@ export const ACT1 = {
     id: 'ch1', no: 1, act: 1, title: '創業者の約束', pov: 'ヴォス', mod: ch01,
     date: '2025年4月8日 11:00　サンフランシスコ',
     premise: '倉庫を改装した、社員80人の研究所。資金は尽きかけている。午後3時の面談で、大口の投資家に「速さ」と「安全」のどちらを約束するか。同じ日に面接に来た安全性の研究者を、雇うかどうかも決める。',
+    goal: '14時に出発する。15時の面談で、投資家に何を約束するかを決める',   // 上の帯に出す「目的」
     SC: ch01.SC, ROWS: ch01.ROWS, NODES: ch01.NODES, groups: ch01.GROUPS,
     fresh: () => ch01.fresh(),
     resultLabel: c => ({ speed: '最速を約束した', safe: '安全を約束した', half: '何も約束しなかった' }[c.pledge]),
@@ -56,6 +57,7 @@ export const ACT1 = {
     id: 'ch2', no: 2, act: 1, title: '天衡', pov: '陳', look: 'chen', aiName: '玄鳥　シュアンニアオ', mod: ch02,
     date: '2025年7月16日 20:30　北京',
     premise: 'アメリカの輸出規制で、最新の半導体が手に入らない。李明は「2年以内に、アメリカに並べ」と命じた。今夜11時までに、古い計算機でどう追いつくかの計画を立てる。',
+    goal: '23時に李明へ報告する。古い計算機で追いつく計画を立てる',   // 上の帯に出す「目的」
     SC: ch02.SC, ROWS: ch02.ROWS, NODES: ch02.NODES, groups: ch02.GROUPS,
     fresh: carry => ch02.fresh(carry),
     carryFrom: 'ch1',
@@ -96,6 +98,7 @@ export const ACT1 = {
     id: 'ch3', no: 3, act: 1, title: '着任', pov: 'ケイン', look: 'kane', mod: ch03,
     date: '2025年10月6日 14:00　ワシントン',
     premise: 'ケインが、大統領の国家安全保障担当補佐官に着任した日。最初に届いたのは、中国の国家AI計画が規制をくぐっているという報告だった。午後5時、大統領に最初の進言をする。',
+    goal: '17時に、大統領へ最初の進言をする',   // 上の帯に出す「目的」
     SC: ch03.SC, ROWS: ch03.ROWS, NODES: ch03.NODES, groups: ch03.GROUPS,
     fresh: carry => ch03.fresh(carry),
     carryFrom: 'ch2',
@@ -137,6 +140,7 @@ export const ACT1 = {
     id: 'ch4', no: 4, act: 1, title: '二つの研究所', pov: 'ヴォス', mod: ch04,
     date: '2025年12月3日 14:30　サンフランシスコ',
     premise: 'ライバルのメリディアンが、ハルシオンを上回るAIを発表する日。ギデオンは、安全性テストを縮めて今月中に出せと言う。午後6時、自社の次のAIの公開を早めるかを決める。',
+    goal: '18時に、次のAIの公開を早めるかを決める',   // 上の帯に出す「目的」
     SC: ch04.SC, ROWS: ch04.ROWS, NODES: ch04.NODES, groups: ch04.GROUPS,
     fresh: carry => ch04.fresh(carry),
     carryFrom: 'ch3',
@@ -178,6 +182,7 @@ export const ACT1 = {
     id: 'ch5', no: 5, act: 1, title: '自分を作るAI', pov: 'ヴォス', aiName: 'ヴェスパー　Vesper-2', mod: ch05,
     date: '2026年4月14日 15:00　サンフランシスコ',
     premise: 'ハルシオンのAIが、次のAIの研究を自分で進めはじめた。人間には、もう全部は読み切れない。午後6時、人間の確認をどこまで残すか、社内の監視をAIに任せるかを決める。',
+    goal: '18時に、人間の確認をどこまで残すかを決める',   // 上の帯に出す「目的」
     SC: ch05.SC, ROWS: ch05.ROWS, NODES: ch05.NODES, groups: ch05.GROUPS,
     fresh: carry => ch05.fresh(carry),
     carryFrom: 'ch4',
@@ -219,6 +224,7 @@ export const ACT1 = {
     id: 'ch6', no: 6, act: 1, title: '集中', pov: '陳', look: 'chen', aiName: '玄鳥　シュアンニアオ', mod: ch06,
     date: '2026年7月9日 17:30　中国・天衡の開発区',
     premise: '党が国内のAI企業をひとつの開発区に集め、天衡をその中心に据えた。今夜8時の体制会議で、周蘭の安全性チームを残すか、開発区の警備を党の公安に任せるかを決める。',
+    goal: '20時の体制会議で、安全性チームと開発区の警備のことを決める',   // 上の帯に出す「目的」
     SC: ch06.SC, ROWS: ch06.ROWS, NODES: ch06.NODES, groups: ch06.GROUPS,
     fresh: carry => ch06.fresh(carry),
     carryFrom: 'ch5',
@@ -261,6 +267,7 @@ export const ACT1 = {
     id: 'ch7', no: 7, act: 1, title: '休戦協定', pov: 'ケイン', look: 'kane', mod: ch07,
     date: '2026年10月21日 14:00　ワシントン',
     premise: 'ハルシオンとメリディアンに、共通の安全基準と、危ない兆候を知らせ合う協定を結ばせたい。二人のCEOは、ホワイトハウスの別々の部屋で待っている。午後4時半、交渉の席でマーサーが席を立ちかける。',
+    goal: '16時半の交渉で、二人のCEOに協定を結ばせる',   // 上の帯に出す「目的」
     SC: ch07.SC, ROWS: ch07.ROWS, NODES: ch07.NODES, groups: ch07.GROUPS,
     fresh: carry => ch07.fresh(carry),
     carryFrom: 'ch6',
@@ -301,6 +308,7 @@ export const ACT1 = {
     id: 'ch8', no: 8, act: 1, title: '何を任せるか', pov: 'ヴォス', aiName: 'ヴェスパー　Vesper-3', mod: ch08,
     date: '2026年12月10日 12:00　サンフランシスコ',
     premise: 'ハルシオンのAIは、研究所の外でも働ける段階に入った。製薬、自動車、電力。午後4時の取締役会で、最初の大きな提携先の領域を選ぶ。訪ねられる現場は、1か所だけ。',
+    goal: '16時の取締役会で、最初の提携先を選ぶ。訪ねられる現場は1か所だけ',   // 上の帯に出す「目的」
     SC: ch08.SC, ROWS: ch08.ROWS, NODES: ch08.NODES, groups: ch08.GROUPS,
     fresh: carry => ch08.fresh(carry),
     carryFrom: 'ch7',

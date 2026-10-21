@@ -9,6 +9,7 @@ const HARD_FLOORS = new Set(['f22', 'f9', 'f1', 'annex', 'tn', 'tnroof', 'wh', '
 const DARKNESS = { f38: 0.22, f22: 0.3, f14: 0.22, f9: 0.18, f1: 0.26, annex: 0.42, tn: 0.26, tnroof: 0.36, bj: 0.24, hall: 0.4, wh: 0.24, whroof: 0.34, ww: 0.24, md: 0.24, plaza: 0.26, gv: 0.24, lake: 0.28 };
 // 昼の章でも窓のない場所（旧館の地下、発表会場）は、夜と同じ明かりで描く
 const INDOOR = new Set(['annex', 'hall']);
+const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // 昼（第12章）は暗くするかわりに、部屋全体を少し明るく持ち上げる。端末室だけは昼でも薄暗い
 const DAY_LIFT = { f22: 0.03 };
 const DAY_GLOW = 0.35;   // 昼は家具の明かりを弱める
@@ -91,13 +92,45 @@ export class MapScene extends Phaser.Scene {
     const cam = this.cameras.main;
     cam.setSize(w, h);
     cam.setBounds(0, 0, COLS * TILE, h);
+    this.portraitView = portrait;
+    this.focused = false;
+    cam.zoomEffect.reset(); cam.panEffect.reset();
+    cam.setZoom(1);
+    cam.setFollowOffset(0, 0);
     if (portrait) cam.startFollow(this.player, true, 0.25, 0.25);
     else { cam.stopFollow(); cam.setScroll(0, 0); }
+  }
+
+  // 話しかけたとき、カメラを自分と相手のあいだへ少し寄せる。会話の窓に隠れないよう、二人を画面の少し上に映す
+  focus(cx, cy) {
+    if (REDUCE || this.focused) return;
+    const cam = this.cameras.main;
+    const Z = this.portraitView ? 1.2 : 1.32;
+    const lift = cam.height * 0.13 / Z;
+    this.focused = true;
+    if (this.portraitView) cam.setFollowOffset(0, -lift);
+    else {
+      const mx = (this.player.x + cx * TILE + TILE / 2) / 2;
+      const my = (this.player.y - TILE * 0.75 + cy * TILE + TILE / 2) / 2;
+      cam.pan(mx, my + lift, 460, 'Sine.easeInOut', true);
+    }
+    cam.zoomTo(Z, 460, 'Sine.easeInOut', true);
+  }
+
+  unfocus(instant) {
+    if (!this.focused) return;
+    if (instant) { this.setupView(); return; }
+    this.focused = false;
+    const cam = this.cameras.main;
+    cam.zoomTo(1, 380, 'Sine.easeInOut', true);
+    if (this.portraitView) cam.setFollowOffset(0, 0);
+    else cam.pan(cam.width / 2, cam.height / 2, 380, 'Sine.easeInOut', true);
   }
 
   /* ---------- 階の読み込み ---------- */
 
   loadFloor(id, arriveKey) {
+    this.unfocus(true);
     this.world.removeAll(true);
     this.tweens.killAll();
     for (const o of this.fx) o.destroy();
@@ -354,7 +387,7 @@ export class MapScene extends Phaser.Scene {
     const npc = this.npcAt(x, y);
     if (npc) return { kind: 'npc', id: npc.id, npc };
     const obj = this.objectAt(x, y);
-    if (obj) return { kind: 'object', id: obj.id };
+    if (obj) return { kind: 'object', id: obj.id, obj };
     return null;
   }
 

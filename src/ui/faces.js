@@ -1,0 +1,68 @@
+// 会話の窓の、話し手の顔と肩書き。
+// 顔は、マップの人物と同じドット絵の胸から上（textures.js の bustUrl）。
+// public/art/face-<見た目>.webp を置けば、その絵を代わりに使う（写実寄りの顔を作ったとき）。
+// 名前の書いていない話し手（記者、取締役など）には顔を出さない。肩書きは、章が進んでも変わらない言い方にしてある。
+import { bustUrl } from '../game/textures.js';
+import { probeArt } from './card.js';
+
+// 話し手の名前 → [マップの人物の見た目, 肩書き]
+const CAST = {
+  'ヴォス': ['voss', ''],
+  'ケイン': ['kane', ''],
+  '陳': ['chen', ''],
+  'オカフォー': ['okafor', 'アラインメントの研究者'],
+  'ギデオン': ['gideon', 'ハルシオン　研究部門の長'],
+  'ノア': ['noah', 'オカフォーのチームの研究者'],
+  'ラミレス': ['ramirez', 'ハルシオンの警備'],
+  'ロウ': ['lowe', 'ハルシオンの取締役'],
+  'エレン': ['acct', 'ハルシオンの経理'],
+  'マーサー': ['mercer', 'メリディアンのCEO'],
+  '安全性責任者': ['mdsafety', 'メリディアン'],
+  '李明': ['liming', '党の科学技術担当'],
+  '周蘭': ['zhoulan', '天衡の安全性研究者'],
+  '王浩': ['wanghao', '天衡の技術者'],
+  '劉': ['cnrep', '開発区の研究者の代表'],
+  '長老': ['elder', '引退した党の長老'],
+  '公安の担当者': ['gongan', ''],
+  '娘': ['daughter', '陳の娘'],
+  '大統領': ['president', ''],
+  '首席補佐官': ['cos', ''],
+  '国防長官': ['secdef', ''],
+  'プライス': ['price', '上院議員'],
+  'メルカド': ['mercado', '国防次官'],
+  'ホイットフィールド': ['whitfield', '商務省'],
+  'ンコシ': ['nkosi', '科学技術政策局'],
+  '分析官': ['analyst', ''],
+  '交渉官': ['diplomat', ''],
+  '随員': ['cndiplomat', ''],
+  '国防総省の担当者': ['officer', ''],
+  '商務省の担当者': ['commerce', ''],
+  '業界団体の代表': ['lobbyist', ''],
+  '警備員': ['guard', ''],
+  'システム管理者': ['sysadmin', ''],
+  '秘書': ['aide', ''],
+};
+// 中国の側の章では、同じ呼び名でも別の人
+const CN = { '研究員': 'cnres1', '研究者': 'cnres2' };
+const US = { '研究員': 'res1', '研究者': 'res2' };
+
+const painted = {};   // 見た目 → 写実の顔があるか（true / false / 確かめ中）
+function faceUrl(look) {
+  if (painted[look] === true) return `./art/face-${look}.webp`;
+  if (painted[look] === undefined) {
+    painted[look] = null;
+    probeArt(`face-${look}`).then(ok => { painted[look] = !!ok; });
+  }
+  return bustUrl(look);
+}
+
+// name：話し手の名前、pov：いまの主人公の見た目（'voss' / 'kane' / 'chen'）。
+// 主人公自身（選んだ言葉と心の声）は、名前の代わりに見た目（self）で渡す
+export function faceOf(name, pov, self) {
+  const side = pov === 'chen' ? CN : US;
+  const hit = name ? CAST[name] : null;
+  const look = self || (hit ? hit[0] : side[name]);
+  if (!look) return null;
+  const url = faceUrl(look);
+  return url ? { look, url, painted: painted[look] === true, role: hit ? hit[1] : '' } : null;
+}

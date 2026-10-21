@@ -8,6 +8,7 @@ import { sfx, ambient, music } from '../audio/sound.js';
 import { speedFactor } from './settings.js';
 import { POV_KEY, artKnown, probeArt, chapterArt } from './card.js';
 import { runAnalysis } from './analysis.js';
+import { faceOf } from './faces.js';
 
 // 場面の中身と、場面に合わせて鳴らす音は、章ごとに src/story/chapters.js にある
 const SC = () => chapter().SC;
@@ -62,6 +63,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 // いまの主人公の名前とAIの名前。章の途中で視点が変わる章は povFor / aiNameFor を持つ
 const povName = () => { const ch = chapter(); return ch.povFor ? ch.povFor(getState()) : ch.pov; };
 const aiName = () => { const ch = chapter(); return (ch.aiNameFor ? ch.aiNameFor(getState()) : ch.aiName) || 'ヴェスパー　Vesper-4'; };
+const povLook = () => { const ch = chapter(); return (ch.lookFor ? ch.lookFor(getState()) : ch.look) || 'voss'; };
 
 const WHO = {
   ai: () => aiName(),
@@ -75,11 +77,11 @@ const WHO = {
 
 export function createDialogue({ hud, onHub, onEnd, paused }) {
   const P = {
-    root: $('#dlg'), box: $('#dlg-box'), who: $('#dlg-who'), text: $('#dlg-text'), next: $('#dlg-next'),
+    root: $('#dlg'), box: $('#dlg-box'), face: $('#dlg-face'), who: $('#dlg-who'), text: $('#dlg-text'), next: $('#dlg-next'),
     choices: $('#dlg-choices'), timer: $('#dlg-timer'), bar: $('#dlg-timer-bar'), n: $('#dlg-timer-n'),
   };
   const C = {
-    root: $('#cinema'), bg: $('#cin-bg'), scroller: $('#cin-scroll'), log: $('#cin-log'),
+    root: $('#cinema'), bg: $('#cin-bg'), scroller: $('#cin-scroll'), log: $('#cin-log'), card: $('#loc-card'),
     choices: $('#cin-choices'), timer: $('#cin-timer'), bar: $('#cin-timer-bar'), n: $('#cin-timer-n'),
   };
 
@@ -123,19 +125,57 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     else probeArt(key).then(ok => { if (ok) on(); else if (bgKey === key) setBackdrop(null); });
   }
 
+  // 画面全体の場面は、ゆっくり現れて、ゆっくり消える（消えるあいだに、下のマップが見えてくる）
+  let leaveT = null;
   function setMode(m) {
     mode = m;
+    clearTimeout(leaveT);
+    C.root.classList.remove('is-leaving');
     P.root.hidden = m !== 'panel';
     C.root.hidden = m !== 'cinema';
   }
 
   function close() {
     stopTimer();
+    endCard(true);
     open = false;
     typing = null;
     P.root.hidden = true;
-    C.root.hidden = true;
+    if (mode === 'cinema' && !REDUCE) {
+      C.root.classList.add('is-leaving');
+      leaveT = setTimeout(() => { C.root.hidden = true; C.root.classList.remove('is-leaving'); }, 480);
+    } else C.root.hidden = true;
     mode = null;
+  }
+
+  // 時と場所の札。マップから画面全体の場面に入るときと、場面の途中で時や場所が大きく変わるときに、1秒半ほど出す。
+  // クリックかキーで飛ばせる。章の扉のすぐあと（章の最初の場面）と「ここまでのこと」には出さない
+  let cardT = null;
+  let cardThen = null;
+  function showCard(text, then) {
+    const parts = String(text).split(/\u3000+/).map(s => s.trim()).filter(Boolean);
+    const time = parts.find(p => /^\d{1,2}:\d{2}$/.test(p)) || '';
+    const date = parts.find(p => p !== time && /\d+年|\d+月\d+日/.test(p)) || '';
+    const place = parts.filter(p => p !== time && p !== date).join('　');
+    $('#lc-date').textContent = date;
+    $('#lc-time').textContent = time;
+    $('#lc-place').textContent = place;
+    C.card.hidden = false;
+    C.card.classList.remove('out');
+    void C.card.offsetWidth;
+    sfx('loc');
+    cardThen = then;
+    cardT = setTimeout(() => endCard(), 1700);
+  }
+  function endCard(silent) {
+    clearTimeout(cardT);
+    if (!cardThen) return;
+    const then = cardThen;
+    cardThen = null;
+    if (silent) { C.card.hidden = true; return; }
+    C.card.classList.add('out');
+    setTimeout(() => { if (!cardThen) C.card.hidden = true; }, 500);
+    then();
   }
 
   // 場面に合わせて音楽を選ぶ。undefined なら、いま鳴っている曲のまま。
@@ -156,7 +196,12 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     if (id === '__end') { close(); onEnd(); return; }
     const sc = SC()[id];
     if (!sc) { console.error('scene not found:', id); close(); onHub(); return; }
+    if (cardThen) endCard(true);
     const prev = S.clock;
+    const wasOpen = open && mode === 'panel';
+    const prevMode = open ? mode : null;
+    const firstOfChapter = S !== lastS;
+    lastS = S;
     if (!open) openedAt = performance.now();
     cur = id;
     if (sc.enter) sc.enter(S);
@@ -186,23 +231,36 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
       setBackdrop(art || null);
       if (sceneArt && DEV && artKnown(sceneArt) === false) C.log.append(artPlaceholder(sceneArt));
       const dateline = typeof sc.dateline === 'function' ? sc.dateline(S) : sc.dateline;
-      C.log.append(mk('p', 'ln-date', dateline || `${fmt(S.clock)}　${place}`));
+      const dtext = dateline || `${fmt(S.clock)}　${place}`;
+      C.log.append(mk('p', 'ln-date', dtext));
       if (S.echo) {
         const e = mk('div', 'ln ln-s you'); e.append(mk('span', 'who', povName()), mk('p', 'txt', S.echo)); C.log.append(e);
       }
       C.scroller.scrollTop = 0;
+      const prologue = typeof dateline === 'string' && dateline.startsWith('PROLOGUE');
+      const jump = prevMode === 'cinema' && dateline && lastDateline && !lastDateline.startsWith('PROLOGUE') && dateline !== lastDateline;
+      if (dateline) lastDateline = dateline;
+      if (!REDUCE && !firstOfChapter && !prologue && (prevMode !== 'cinema' || jump)) {
+        S.echo = null;
+        showCard(dtext, () => advance());
+        return;
+      }
     } else {
       if (S.echo) Q.unshift({ k: 'you', t: S.echo });
       P.who.textContent = '';
       P.text.textContent = '';
       P.next.hidden = true;
+      if (!wasOpen) faceKey = undefined;   // マップから開いたときは、顔を最初から出し直す
     }
     S.echo = null;
     advance();
   }
 
+  let lastS = null;
+  let lastDateline = null;
   function advance() {
     if (!open) return;
+    if (cardThen) { endCard(); return; }
     if (choicesUp) { if (contBtn) contBtn.click(); return; }
     if (typing) { typing.finish(); return; }
     P.next.hidden = true;
@@ -231,10 +289,34 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
 
   /* ----- 1行を描く ----- */
 
+  // 話し手の顔。同じ人が続くあいだは出し直さない。ヴェスパーと玄鳥は、声の輪で表す
+  let faceKey;
+  function setFace(L) {
+    let key = null;
+    let f = null;
+    if (L.k === 'ai') key = 'ai';
+    else if (L.k === 's' || L.k === 'you' || L.k === 'th') {
+      const pov = povLook();
+      f = L.k === 's' && L.s !== 'あなた' ? faceOf(L.s, pov) : faceOf(null, pov, pov);
+      if (f) key = f.url;
+    }
+    P.box.classList.toggle('has-face', !!key);
+    if (key === faceKey) return f;
+    faceKey = key;
+    P.face.innerHTML = '';
+    P.face.className = 'dlg-face' + (f && f.painted ? ' is-painted' : '');
+    if (key === 'ai') P.face.innerHTML = '<span class="orb"><i></i><i></i><i></i></span>';
+    else if (f) { const img = new Image(); img.alt = ''; img.src = f.url; P.face.append(img); }
+    if (key && !REDUCE) { P.face.classList.remove('swap'); void P.face.offsetWidth; P.face.classList.add('swap'); }
+    return f;
+  }
+
   function render(L, done) {
     if (mode === 'cinema') return renderCinema(L, done);
     P.box.className = 'dlg-box k-' + L.k;
-    P.who.textContent = WHO[L.k] ? WHO[L.k](L) : '';
+    const f = setFace(L);
+    const who = WHO[L.k] ? WHO[L.k](L) : '';
+    P.who.innerHTML = who ? `<span class="nm">${esc(who)}</span>${f && f.role && L.k === 's' ? `<span class="rl">${esc(f.role)}</span>` : ''}` : '';
     if (L.k === 'news') {
       P.text.innerHTML = `<span class="news-h">${esc(L.t)}</span><span class="news-sub">${esc(L.sub)}</span>`;
       done();
@@ -271,7 +353,8 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     const chars = [...text];
     let i = 0;
     el.classList.add('typing');
-    const end = () => { clearInterval(iv); typing = null; el.textContent = text; el.classList.remove('typing'); done(); };
+    P.box.classList.add('is-talking');   // 話しているあいだ、声の輪が速く脈打つ
+    const end = () => { clearInterval(iv); typing = null; el.textContent = text; el.classList.remove('typing'); P.box.classList.remove('is-talking'); done(); };
     const iv = setInterval(() => {
       i++;
       el.textContent = chars.slice(0, i).join('');

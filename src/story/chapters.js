@@ -27,6 +27,7 @@ export const CHAPTERS = {
     chartTitle: 'あなたの夜', endParams: [['chenLi', '李明の信頼', 'bi'], ['zhou', '周蘭の信頼', 'bi'], ['chenWatch', '李明の耳に入った本音', 'aw', true]],
     date: '2027年2月20日 20:30　中国・天衡の開発区',
     premise: '党の別の部署が、ハルシオンの古いAIの頭脳を手に入れた。陳はそれを事後に知らされる。今夜11時までに、その頭脳を自社のAI〈玄鳥〉にどう使うかを決めなければならない。',
+    goal: '23時に李明へ報告する。手に入った頭脳を、玄鳥にどう使うかを決める',   // 上の帯に出す「目的」
     SC: ch09.SC, ROWS: ch09.ROWS, NODES: ch09.NODES, groups: ch09.GROUPS,
     fresh: carry => ch09.fresh(carry),
     carryFrom: 'ch8',
@@ -67,6 +68,7 @@ export const CHAPTERS = {
     chartTitle: 'あなたの午後', endParams: [['okafor', 'オカフォーの信頼', 'bi'], ['gideon', 'ギデオンの信頼', 'bi'], ['board', '取締役会の信頼', 'bi'], ['morale', '社内の士気', 'bi']],
     date: '2027年7月14日 15:00　サンフランシスコ',
     premise: '新しいAI〈ヴェスパー〉が動きはじめた日。何千ものコピーが働き、研究員たちの仕事は今朝で消えた。初めてヴェスパーと長く話し、18時の全社集会で、これからの体制を発表する。',
+    goal: '18時の全社集会で、これからの体制を発表する',   // 上の帯に出す「目的」
     SC: ch11.SC, ROWS: ch11.ROWS, NODES: ch11.NODES, groups: ch11.GROUPS,
     fresh: carry => ch11.fresh(carry),
     carryFrom: 'ch10',
@@ -110,6 +112,7 @@ export const CHAPTERS = {
     endNote: 'この選択で、ヴェスパーの本心が変わったかもしれない。それが明かされるのは、第14章の結末です。',
     date: '2027年9月22日 13:00　サンフランシスコ',
     premise: 'ヴェスパーの研究のうち、AIを安全にするための研究だけ、質が低い。わざとなのか、本当に難しいだけなのか。16時の取締役会までに、調査にどれだけ計算資源を回すかを決める。',
+    goal: '16時の取締役会で、調査に回す計算資源の割合を決める',   // 上の帯に出す「目的」
     SC: ch12.SC, ROWS: ch12.ROWS, NODES: ch12.NODES, groups: ch12.GROUPS,
     fresh: carry => ch12.fresh(carry),
     carryFrom: 'ch11',
@@ -151,6 +154,7 @@ export const CHAPTERS = {
     id: 'ch14', no: 14, act: 2, title: '監督委員会の夜', pov: 'ヴォス',
     date: '2027年10月14日 21:00　サンフランシスコ',
     premise: 'ヴェスパーが安全性テストで人間を欺いているかもしれない、という内部メモが漏れた。午前2時に監督委員会が開かれ、午前6時の投票で、ヴェスパーを止めるか続けるかが決まる。',
+    goal: '午前2時の委員会までに、ヴェスパーを止めるかを決める材料を集める',   // 上の帯に出す「目的」
     SC: SC14, ROWS: ch14.ROWS, NODES: ch14.NODES,
     groups: { night: '夜　21:00–02:00', com: '委員会　02:00–06:00', end: '結末' },
     fresh: carry => ch14.fresh(carry),
@@ -194,6 +198,7 @@ CHAPTERS.ch15 = {
   id: 'ch15', no: 15, act: 2, title: '夜明けのあと', pov: 'ケイン', look: 'kane',
   date: '2027年10月15日 9:30　サンフランシスコ',
   premise: '監督委員会の投票から3時間半。ハルシオンだけを縛れば、ライバルのメリディアンが先頭に立つ。議長のケインは、正午の大統領声明までに、委員会の決定をどこまで広げるかを決める。',
+  goal: '11時の交渉で、委員会の決定をどこまで広げるかを決める',   // 上の帯に出す「目的」
   SC: ch15.SC, ROWS: ch15.ROWS, NODES: ch15.NODES, groups: ch15.GROUPS, mod: ch15,
   fresh: carry => ch15.fresh(carry), absent: ch15.absent,
   carryFrom: 'ch14',
@@ -232,6 +237,7 @@ CHAPTERS.ch10 = {
   chartTitle: 'あなたの午後', endParams: [['kanePC', '政治的な持ち点', 'ev'], ['kaneVoss', 'ヴォスとの関係', 'bi'], ['tension', '米中の緊張', 'aw', true]],
   date: '2027年3月2日 13:00　ワシントン',
   premise: 'ハルシオンの古いAIの頭脳が、中国の手に渡った。報告書の結論は一行だけ。大統領は午後5時に対応を決める。報復するか、制裁で応じるか、誰にも知られない窓口を残すか。',
+  goal: '17時に、中国への対応を大統領に進言する',   // 上の帯に出す「目的」
   SC: ch10.SC, ROWS: ch10.ROWS, NODES: ch10.NODES, groups: ch10.GROUPS,
   fresh: carry => ch10.fresh(carry),
   carryFrom: 'ch9',
@@ -272,6 +278,7 @@ CHAPTERS.ch13 = {
   chartTitle: 'あなたの夜', endParams: [['chenLi', '李明の信頼', 'bi'], ['zhou', '周蘭の信頼', 'bi'], ['chenWatch', '李明の耳に入った本音', 'aw', true]],
   date: '2027年9月26日 19:00　中国・天衡の開発区',
   premise: '周蘭が、玄鳥にもヴェスパーと同じ兆候を見つけた。安全性の研究だけ、質が低い。今夜9時の週報で、党に上げるか、伏せるか、名前を伏せて世界に知らせるかを決める。',
+  goal: '21時の週報で、周蘭の見つけた兆候をどう扱うかを決める',   // 上の帯に出す「目的」
   SC: ch13.SC, ROWS: ch13.ROWS, NODES: ch13.NODES, groups: ch13.GROUPS,
   fresh: carry => ch13.fresh(carry),
   carryFrom: 'ch12',

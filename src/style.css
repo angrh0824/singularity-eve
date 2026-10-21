@@ -50,6 +50,9 @@ a { color: var(--halcyon); }
 .hud-title b span { color: var(--sodium); }
 .hud-title .no { font-family: var(--f-mono); color: var(--pov); margin-right: 10px; letter-spacing: 0.14em; }
 .hud-title .tt { font-family: var(--f-display); font-weight: 600; color: var(--paper); font-size: 14px; letter-spacing: 0.06em; }
+.hud-title .goal, .hud-goal-m { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; font-size: 11.5px; line-height: 1.55; letter-spacing: 0.04em; color: var(--dim); margin-top: 3px; }
+.gtag { font-family: var(--f-mono); font-size: 10px; letter-spacing: 0.14em; color: var(--pov); border: 1px solid color-mix(in srgb, var(--pov) 55%, transparent); border-radius: 2px; padding: 0 4px; margin-right: 8px; }
+.hud-goal-m { display: none; max-width: 62rem; margin: 0 auto 2px; }
 .hud-place { flex: 0 1 auto; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hud-btn { flex: none; background: transparent; border: 1px solid var(--rule); border-radius: 2px; padding: 3px 10px; font-size: 12px; line-height: 1.6; }
 .hud-btn:hover { border-color: var(--paper); }
@@ -67,7 +70,7 @@ a { color: var(--halcyon); }
 .night-lab.l0 { transform: none; }
 .night-lab.l1 { transform: translateX(-100%); }
 .night-marks { display: contents; }
-@media (max-width: 560px) { .hud-title { display: none; } .hud-place { flex: 1 1 0; } .hud-row { gap: 8px; } .hud-btn { padding: 3px 8px; } #btn-sound { display: none; } }
+@media (max-width: 560px) { .hud-title { display: none; } .hud-place { flex: 1 1 0; } .hud-row { gap: 8px; } .hud-btn { padding: 3px 8px; } #btn-sound { display: none; } .hud-goal-m:not([hidden]) { display: -webkit-box; } }
 
 /* ---------- 通知と案内 ---------- */
 .toasts { position: absolute; top: 92px; right: var(--gutter); z-index: 6; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
@@ -111,20 +114,54 @@ a { color: var(--halcyon); }
 /* ---------- 会話の窓（マップの上） ---------- */
 .dlg { position: absolute; left: 0; right: 0; bottom: 0; z-index: 7; padding: 0 var(--gutter) 18px; }
 .dlg-in { max-width: 54rem; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
-.dlg-box { position: relative; min-height: 108px; box-sizing: border-box; background: linear-gradient(180deg, rgba(12, 18, 32, 0.95), rgba(7, 11, 20, 0.97)); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 3px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5); padding: 13px 22px 18px; cursor: pointer; animation: fadeUp 0.25s var(--ease) both; }
-.dlg-who { display: block; font-size: 12px; letter-spacing: 0.16em; color: var(--dim); min-height: 1.4em; }
+.dlg-box { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 18px; align-items: start; min-height: 108px; box-sizing: border-box; background: linear-gradient(180deg, rgba(12, 18, 32, 0.95), rgba(7, 11, 20, 0.97)); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 3px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5); padding: 14px 22px 18px; cursor: pointer; animation: fadeUp 0.25s var(--ease) both; }
+.dlg-box.has-face { grid-template-columns: auto minmax(0, 1fr); padding-left: 16px; }
+.dlg-body { min-width: 0; }
+.dlg-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 0; min-height: 1.4em; font-size: 12px; letter-spacing: 0.16em; color: var(--dim); }
+.dlg-who .nm { font-family: var(--f-display); font-weight: 600; font-size: 15px; letter-spacing: 0.08em; color: var(--paper); }
+.dlg-who .rl { font-size: 11px; letter-spacing: 0.1em; color: var(--dim); }
 .dlg-text { margin: 2px 0 0; font-size: 17px; line-height: 1.85; }
+/* 話し手の顔：マップと同じドット絵の胸から上を、4倍に拡大して見せる */
+.dlg-face { display: none; position: relative; width: 60px; height: 72px; margin-top: 2px; overflow: hidden; border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.1); background: radial-gradient(120% 90% at 50% 20%, #26324a 0%, #111827 70%); box-shadow: inset 0 -18px 24px rgba(0, 0, 0, 0.35); }
+.dlg-box.has-face .dlg-face { display: grid; place-items: end center; }
+.dlg-face img { display: block; width: 48px; height: 60px; image-rendering: pixelated; }
+.dlg-face.is-painted img { width: 100%; height: 100%; object-fit: cover; image-rendering: auto; }
+.dlg-face.swap { animation: faceIn 0.3s var(--ease) both; }
+@keyframes faceIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+.dlg-box.k-you .dlg-face, .dlg-box.k-th .dlg-face { border-color: var(--pov); background: radial-gradient(120% 90% at 50% 20%, color-mix(in srgb, var(--pov) 30%, #111827) 0%, #111827 72%); }
+.dlg-box.k-th .dlg-face img { opacity: 0.72; }
+/* ヴェスパーと玄鳥：顔の代わりに、声の輪 */
+.dlg-box.k-ai .dlg-face { place-items: center; border-color: rgba(69, 180, 223, 0.35); background: radial-gradient(circle at 50% 50%, rgba(69, 180, 223, 0.18) 0%, #0a121c 70%); }
+.orb { position: relative; width: 46px; height: 46px; }
+.orb::after { content: ""; position: absolute; inset: 17px; border-radius: 50%; background: var(--halcyon); box-shadow: 0 0 12px var(--halcyon), 0 0 26px rgba(69, 180, 223, 0.5); }
+.orb i { position: absolute; inset: 0; border: 1.5px solid var(--halcyon); border-radius: 50%; opacity: 0; animation: orb 3s ease-out infinite; }
+.orb i:nth-child(2) { animation-delay: 1s; }
+.orb i:nth-child(3) { animation-delay: 2s; }
+.dlg-box.is-talking .orb i { animation-duration: 1.2s; }
+.dlg-box.is-talking .orb i:nth-child(2) { animation-delay: 0.4s; }
+.dlg-box.is-talking .orb i:nth-child(3) { animation-delay: 0.8s; }
+@keyframes orb { 0% { transform: scale(0.38); opacity: 0.95; } 100% { transform: scale(1.05); opacity: 0; } }
+@media (max-width: 560px) {
+  .dlg-box { padding: 12px 16px 16px; }
+  .dlg-box.has-face { column-gap: 12px; padding-left: 12px; }
+  .dlg-face { width: 44px; height: 52px; }
+  .dlg-face img { width: 36px; height: 45px; }
+  .orb { width: 34px; height: 34px; }
+  .orb::after { inset: 12px; }
+  .dlg-text { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .orb i { animation: none; opacity: 0.4; } .orb i:nth-child(2) { transform: scale(0.7); } .orb i:nth-child(3) { display: none; } }
 .dlg-next { position: absolute; right: 14px; bottom: 8px; font-size: 12px; color: var(--pov); animation: pulse 1.6s ease-in-out infinite; }
 .dlg-box.k-ai { border-color: rgba(69, 180, 223, 0.28); }
-.dlg-box.k-ai .dlg-who { font-family: var(--f-mono); color: var(--halcyon); }
+.dlg-box.k-ai .dlg-who .nm { font-family: var(--f-mono); font-weight: 500; font-size: 12.5px; color: var(--halcyon); }
 .dlg-box.k-ai .dlg-text { font-family: var(--f-mono); color: var(--halcyon); font-size: 16px; }
-.dlg-box.k-m .dlg-who { font-family: var(--f-mono); color: var(--sodium); font-size: 11px; }
-.dlg-box.k-you .dlg-who { color: var(--pov); }
+.dlg-box.k-m .dlg-who .nm { font-family: var(--f-mono); font-weight: 500; color: var(--sodium); font-size: 11px; letter-spacing: 0.14em; }
+.dlg-box.k-you .dlg-who .nm { color: var(--pov); }
 .dlg-box.k-you .dlg-text { color: var(--dim); }
-.dlg-box.k-sys .dlg-who { font-family: var(--f-mono); color: var(--sodium); font-size: 11px; }
+.dlg-box.k-sys .dlg-who .nm { font-family: var(--f-mono); font-weight: 500; color: var(--sodium); font-size: 11px; letter-spacing: 0.14em; }
 .dlg-box.k-sys .dlg-text { font-size: 14.5px; color: var(--dim); }
 .dlg-box.k-th { border-left: 2px solid var(--pov); }
-.dlg-box.k-th .dlg-who { color: var(--pov); }
+.dlg-box.k-th .dlg-who .nm { color: var(--pov); }
 .dlg-box.k-th .dlg-text { font-family: var(--f-display); color: var(--pov); }
 .dlg-box.k-big .dlg-text { font-family: var(--f-display); font-weight: 800; font-size: 26px; line-height: 1.5; }
 .dlg-box.k-news .news-h { display: block; font-family: var(--f-display); font-weight: 800; font-size: 21px; line-height: 1.5; }
@@ -133,7 +170,21 @@ a { color: var(--halcyon); }
 /* ---------- 画面全体の場面 ---------- */
 /* 一枚絵のある場面は、絵を画面いっぱいに敷き、その上に文章を流す。
    文章は、半透明の板（すりガラス）の上に置く。文章が長くなっても、絵は暗くならず、文字は板の上で読める。 */
-.cinema { position: absolute; inset: 0; z-index: 4; background: var(--ink); display: grid; grid-template-rows: minmax(0, 1fr) auto; padding-top: 72px; box-sizing: border-box; }
+.cinema { position: absolute; inset: 0; z-index: 4; background: var(--ink); display: grid; grid-template-rows: minmax(0, 1fr) auto; padding-top: 72px; box-sizing: border-box; animation: cinIn 0.55s ease both; }
+.cinema.is-leaving { animation: cinOut 0.48s ease both; pointer-events: none; }
+@keyframes cinIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cinOut { from { opacity: 1; } to { opacity: 0; } }
+/* 時と場所の札 */
+.loc-card { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0 var(--gutter); background: var(--ink); text-align: center; cursor: pointer; }
+.loc-card.out { animation: cinOut 0.5s ease both; pointer-events: none; }
+.loc-card p { margin: 0; }
+.lc-date { font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.3em; color: var(--dim); opacity: 0; animation: fadeIn 0.6s ease 0.1s both; }
+.lc-time { font-family: var(--f-mono); font-weight: 500; font-size: clamp(44px, 9vw, 76px); line-height: 1.1; letter-spacing: 0.04em; color: var(--pov); font-variant-numeric: tabular-nums; opacity: 0; animation: lcIn 0.7s var(--ease) 0.15s both; }
+.lc-time:empty, .lc-date:empty { display: none; }
+.lc-rule { display: block; width: min(16rem, 60vw); height: 1px; margin: 8px 0 6px; background: linear-gradient(90deg, transparent, var(--pov), transparent); transform: scaleX(0); animation: lcRule 0.8s var(--ease) 0.3s both; }
+.lc-place { font-family: var(--f-display); font-weight: 600; font-size: clamp(17px, 3vw, 22px); letter-spacing: 0.14em; text-wrap: balance; opacity: 0; animation: fadeUp 0.6s var(--ease) 0.45s both; }
+@keyframes lcIn { from { opacity: 0; transform: translateY(8px); letter-spacing: 0.2em; } to { opacity: 1; transform: none; } }
+@keyframes lcRule { to { transform: scaleX(1); } }
 .cin-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 1.4s ease; }
 .cin-bg.is-on { opacity: 1; }
 .cin-bg img, .cin-bg video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: kenburns 50s ease-in-out infinite alternate; }

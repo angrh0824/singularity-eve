@@ -30,6 +30,7 @@
         <div class="night-test" id="nt" hidden></div>
         <div class="night-marks" id="night-marks"></div>
       </div>
+      <p class="hud-goal-m" id="hud-goal-m"></p>
     </header>
 
     <div class="toasts" id="toasts" aria-live="polite"></div>
@@ -57,8 +58,11 @@
         <div class="timer" id="dlg-timer" hidden><span>制限時間</span><div class="timer-track"><div class="timer-bar" id="dlg-timer-bar"></div></div><span class="timer-n" id="dlg-timer-n"></span></div>
         <div class="choices" id="dlg-choices"></div>
         <div class="dlg-box" id="dlg-box" aria-live="polite">
-          <span class="dlg-who" id="dlg-who"></span>
-          <p class="dlg-text" id="dlg-text"></p>
+          <div class="dlg-face" id="dlg-face" aria-hidden="true"></div>
+          <div class="dlg-body">
+            <p class="dlg-who" id="dlg-who"></p>
+            <p class="dlg-text" id="dlg-text"></p>
+          </div>
           <span class="dlg-next" id="dlg-next" hidden>▼</span>
         </div>
       </div>
@@ -67,6 +71,7 @@
     <!-- 画面全体を使う場面（プロローグ、委員会） -->
     <section class="cinema" id="cinema" hidden>
       <div class="cin-bg" id="cin-bg" aria-hidden="true"></div>
+      <div class="loc-card" id="loc-card" hidden><p class="lc-date" id="lc-date"></p><p class="lc-time" id="lc-time"></p><i class="lc-rule"></i><p class="lc-place" id="lc-place"></p></div>
       <div class="cin-scroll" id="cin-scroll"><div class="log-in" id="cin-log" aria-live="polite"></div></div>
       <footer class="cin-dock">
         <div class="dock-in">

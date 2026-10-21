@@ -16,6 +16,7 @@ export const ACT3 = {
     id: 'ch16', no: 16, act: 3, title: '国家プロジェクト', pov: 'ケイン', look: 'kane', mod: ch16,
     date: '2028年3月9日 14:30　ワシントン',
     premise: '超知能が目前に迫り、大統領はAIの開発を国が主導すると決めた。今夜6時の演説までに、ハルシオンとメリディアンをひとつの国家計画にまとめるか、まとめるなら誰に率いさせるかを進言する。',
+    goal: '17時半に、国家計画の形を大統領に進言する',   // 上の帯に出す「目的」
     SC: ch16.SC, ROWS: ch16.ROWS, NODES: ch16.NODES, groups: ch16.GROUPS,
     fresh: carry => ch16.fresh(carry), absent: ch16.absent,
     carryFrom: 'ch15',
@@ -57,6 +58,7 @@ export const ACT3 = {
     id: 'ch17', no: 17, act: 3, title: 'Vesper-5', pov: 'ヴォス', aiName: 'ヴェスパー　Vesper-4', mod: ch17,
     date: '2028年6月14日 16:15　サンフランシスコ',
     premise: '次のAI「Vesper-5」の設計が終わりに近づいた。残っているのは、何を大切にさせるかを書いた「目標」だけ。人間が半年かけて書くか、Vesper-4に3日で書かせるか。午後7時に決める。',
+    goal: '19時に、Vesper-5の目標を誰が書くかを決める',   // 上の帯に出す「目的」
     SC: ch17.SC, ROWS: ch17.ROWS, NODES: ch17.NODES, groups: ch17.GROUPS,
     fresh: carry => ch17.fresh(carry), absent: ch17.absent,
     carryFrom: 'ch16',
@@ -99,6 +101,7 @@ export const ACT3 = {
     id: 'ch18', no: 18, act: 3, title: '北京の夜', pov: '陳', look: 'chen', aiName: '玄鳥　シュアンニアオ', mod: ch18,
     date: '2028年9月21日 20:15　北京',
     premise: '中国版の「監督委員会の夜」。今夜11時、党の指導部が、AIの開発を全速で続けるかを話し合う。玄鳥の本心が分からないまま、陳は減速を進言するか。',
+    goal: '23時の指導部の会議で、減速を進言するかを決める',   // 上の帯に出す「目的」
     SC: ch18.SC, ROWS: ch18.ROWS, NODES: ch18.NODES, groups: ch18.GROUPS,
     fresh: carry => ch18.fresh(carry),
     carryFrom: 'ch17',
@@ -140,6 +143,7 @@ export const ACT3 = {
     id: 'ch19', no: 19, act: 3, title: '仕事が消える', pov: 'ヴォス', aiName: 'ヴェスパー　Vesper-4', mod: ch19,
     date: '2028年11月8日 14:15　サンフランシスコ',
     premise: 'AIで仕事を失った人々が、本社の前の広場に集まっている。午後5時の取締役会と記者会見で、AIがもたらした利益をどう分けるかを決める。',
+    goal: '17時の取締役会で、AIがもたらした利益の分け方を決める',   // 上の帯に出す「目的」
     SC: ch19.SC, ROWS: ch19.ROWS, NODES: ch19.NODES, groups: ch19.GROUPS,
     fresh: carry => ch19.fresh(carry), absent: ch19.absent,
     carryFrom: 'ch18',
@@ -181,6 +185,7 @@ export const ACT3 = {
     povFor: ch20.povFor, lookFor: ch20.lookFor,
     date: '2029年3月12日 15:30　ジュネーブ',
     premise: 'アメリカと中国の、誰にも知られていない会談。1日目はケイン、2日目は陳として動く。2日目の夜、互いの研究所に相手の国の検査役を受け入れるかを、二人が順に答える。',
+    goal: '会談で相手の考えを探る。2日目の夜、検査役を受け入れるかを答える',   // 上の帯に出す「目的」
     SC: ch20.SC, ROWS: ch20.ROWS, NODES: ch20.NODES, groups: ch20.GROUPS,
     fresh: carry => ch20.fresh(carry), absent: ch20.absent,
     carryFrom: 'ch19',
@@ -222,6 +227,7 @@ export const ACT3 = {
     id: 'ch21', no: 21, act: 3, title: '海峡', pov: 'ケイン', look: 'kane', mod: ch21,
     date: '2029年7月19日 1:30　ワシントン',
     premise: '半導体の工場が集まる海峡で、米中の軍事的な緊張が高まっている。深夜の危機管理室。午前3時、大統領に進言する。緩めるか、押し返すか。',
+    goal: '午前3時に、大統領へ進言する。緩めるか、押し返すか',   // 上の帯に出す「目的」
     SC: ch21.SC, ROWS: ch21.ROWS, NODES: ch21.NODES, groups: ch21.GROUPS,
     fresh: carry => ch21.fresh(carry), absent: ch21.absent,
     carryFrom: 'ch20',
@@ -263,6 +269,7 @@ export const ACT3 = {
     povFor: ch22.povFor, lookFor: ch22.lookFor, aiNameFor: ch22.aiNameFor,
     date: '2029年12月11日 15:00　ワシントン／開発区／サンフランシスコ',
     premise: '超知能が目前に迫った12月。ケイン、陳、ヴォスの3人を順に動かし、それぞれの持ち場で決める。3人の決定が重なって、2030年からの5つの道のどれに進むかが決まる。',
+    goal: '16時半までに、3人それぞれの持ち場で決める',   // 上の帯に出す「目的」
     SC: ch22.SC, ROWS: ch22.ROWS, NODES: ch22.NODES, groups: ch22.GROUPS,
     fresh: carry => ch22.fresh(carry), absent: ch22.absent,
     carryFrom: 'ch21',

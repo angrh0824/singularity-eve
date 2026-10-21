@@ -67,6 +67,7 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
       const ch = chapter();
       const S = getState();
       const prev = S.clock;
+      map.unfocus();
       if (S.travel) {
         const t = S.travel;
         S.travel = null;
@@ -106,6 +107,9 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
       map.pause();
       sfx('open');
       const main = ch.main[target.id];
+      // 人と話すときと、章の大事な物を調べるときは、カメラが寄る（小物を調べるときは寄らない）
+      if (target.npc) map.focus(target.npc.x, target.npc.y);
+      else if (main && target.obj) map.focus(target.obj.x + ((target.obj.w || 1) - 1) / 2, target.obj.y + ((target.obj.h || 1) - 1) / 2);
       if (main) {
         if (S.visited[main.key]) return dialogue.start('after_' + main.who);
         if (S.clock + main.cost > ch.deadline) return dialogue.start('late_' + main.who);

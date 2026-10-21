@@ -11,8 +11,27 @@ const $ = s => document.querySelector(s);
 export function createHud() {
   const el = {
     root: $('#hud'), place: $('#hud-place'), time: $('#hud-time'), left: $('#hud-left'),
-    fill: $('#nf'), plan: $('#np'), band: $('#nt'), marks: $('#night-marks'), toasts: $('#toasts'),
+    fill: $('#nf'), plan: $('#np'), band: $('#nt'), marks: $('#night-marks'), toasts: $('#toasts'), goalM: $('#hud-goal-m'),
   };
+  let goalEl = null;
+
+  // 章の「目的」（章の設定の goal。状態で変わる章は関数）。パソコンでは章の題の下に、スマホでは時間の帯の下に出す
+  function setGoal(S) {
+    const g = chapter().goal;
+    const text = (typeof g === 'function' ? g(S) : g) || '';
+    for (const e of [goalEl, el.goalM]) {
+      if (!e) continue;
+      e.hidden = !text;
+      if (e.dataset.text === text) continue;
+      e.dataset.text = text;
+      e.innerHTML = '';
+      const tag = document.createElement('span');
+      tag.className = 'gtag';
+      tag.textContent = '目的';
+      e.append(tag, document.createTextNode(text));
+      e.title = text;
+    }
+  }
   let clockAnim = 0;
 
   const pct = m => {
@@ -30,7 +49,10 @@ export function createHud() {
     const tt = document.createElement('span');
     tt.className = 'tt';
     tt.textContent = ch.title;
-    title.append(no, tt);
+    goalEl = document.createElement('span');
+    goalEl.className = 'goal';
+    title.append(no, tt, goalEl);
+    el.goalM.dataset.text = '';
     el.marks.innerHTML = '';
     const last = ch.time.marks.length - 1;
     ch.time.marks.forEach((m, i) => {
@@ -86,6 +108,7 @@ export function createHud() {
       el.time.textContent = fmt(to);
     }
     el.left.textContent = chapter().time.left(S);
+    setGoal(S);
     night();
   }
 

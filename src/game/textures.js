@@ -1053,3 +1053,20 @@ export function makeTextures(scene) {
   });
   for (const look of Object.keys(LOOKS)) makeCharacter(scene, look);
 }
+
+// 会話の窓に出す、胸から上の顔（マップの人物と同じドット絵を、1画素1マスで切り出す。CSS で整数倍に拡大して見せる）
+const busts = {};
+export function bustUrl(look) {
+  if (look in busts) return busts[look];
+  const pal = LOOKS[look];
+  if (!pal) return (busts[look] = null);
+  const big = document.createElement('canvas');
+  big.width = CH_W; big.height = CH_H;
+  drawPerson(big.getContext('2d'), styled(FRONT, 'down', pal.style), pal, false);
+  const c = document.createElement('canvas');
+  c.width = 12; c.height = 15;
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(big, 4, 0, 24, 30, 0, 0, 12, 15);
+  return (busts[look] = c.toDataURL());
+}

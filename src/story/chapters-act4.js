@@ -18,6 +18,7 @@ export const ACT4 = {
     id: 'ch23', no: 23, act: 4, title: '天才の国', pov: 'ヴォス', aiName: 'ヴェスパー　Vesper-5', mod: ch23,
     date: '2030年5月20日 14:30　サンフランシスコ',
     premise: '人間のどの専門家よりも優れたAI、Vesper-5が完成した。何千万ものコピーが、昼も夜も働いている。午後5時に、それを誰に使わせるかを発表する。',
+    goal: '17時に、Vesper-5を誰に使わせるかを発表する',   // 上の帯に出す「目的」
     SC: ch23.SC, ROWS: ch23.ROWS, NODES: ch23.NODES, groups: ch23.GROUPS,
     fresh: carry => ch23.fresh(carry), absent: ch23.absent,
     carryFrom: 'ch22',
@@ -59,6 +60,7 @@ export const ACT4 = {
     id: 'ch24', no: 24, act: 4, title: '任せた力', pov: 'ヴォス', aiName: 'ヴェスパー　Vesper-5', mod: ch24,
     date: '2031年9月4日 15:30　第8章で選んだ現場',
     premise: 'ハルシオンのAIが最初に送り出された現場は、もうほとんど人がいない。運用の契約を結び直す日。どこまでをAIに任せ、人間が止める仕組みを残すかを決める。',
+    goal: '17時半の契約で、どこまでAIに任せ、止める仕組みを残すかを決める',   // 上の帯に出す「目的」
     SC: ch24.SC, ROWS: ch24.ROWS, NODES: ch24.NODES, groups: ch24.GROUPS,
     fresh: carry => ch24.fresh(carry), absent: ch24.absent,
     carryFrom: 'ch23',
@@ -98,6 +100,7 @@ export const ACT4 = {
     id: 'ch25', no: 25, act: 4, title: '工場の国', pov: '陳', look: 'chen', aiName: '玄鳥　シュアンニアオ', mod: ch25,
     date: '2032年6月10日 15:00　中国・天衡の自動工場',
     premise: '中国はロボットを大量に作り、世界の工場になった。工場の運用は、まだ半分が人間の承認で動いている。午後5時の党の計画会議で、どこまで玄鳥に任せるかを決める。',
+    goal: '17時の計画会議で、工場をどこまで玄鳥に任せるかを決める',   // 上の帯に出す「目的」
     SC: ch25.SC, ROWS: ch25.ROWS, NODES: ch25.NODES, groups: ch25.GROUPS,
     fresh: carry => ch25.fresh(carry), absent: ch25.absent,
     carryFrom: 'ch24',
@@ -137,6 +140,7 @@ export const ACT4 = {
     id: 'ch26', no: 26, act: 4, title: '誰が電気を止められるか', pov: 'ケイン', look: 'kane', mod: ch26,
     date: '2032年7月16日 15:30　ワシントン',
     premise: '大統領は今夜、国の電力網と物流と金融をAIに移す大統領令に署名する。空欄は二つ。どこまで移すか。いざというときに止める権限を、誰が持つか。',
+    goal: '17時半に、大統領令の二つの空欄について進言する',   // 上の帯に出す「目的」
     SC: ch26.SC, ROWS: ch26.ROWS, NODES: ch26.NODES, groups: ch26.GROUPS,
     fresh: carry => ch26.fresh(carry), absent: ch26.absent,
     carryFrom: 'ch25',
@@ -175,6 +179,7 @@ export const ACT4 = {
     id: 'ch27', no: 27, act: 4, title: '選挙', pov: 'ケイン', look: 'kane', mod: ch27,
     date: '2032年10月5日 15:00　ワシントン',
     premise: '大統領選挙まで1か月。AIが作った偽の演説や映像が、毎日何億も流れている。選挙でのAIの使い方を、どうするか。ケイン自身は、どこを目指すか。',
+    goal: '17時に、選挙でのAIの使い方を進言する',   // 上の帯に出す「目的」
     SC: ch27.SC, ROWS: ch27.ROWS, NODES: ch27.NODES, groups: ch27.GROUPS,
     fresh: carry => ch27.fresh(carry), absent: ch27.absent,
     carryFrom: 'ch26',
@@ -214,6 +219,7 @@ export const ACT4 = {
     id: 'ch28', no: 28, act: 4, title: '最後の監査', pov: 'ヴォス', aiName: 'ヴェスパー　Vesper-5', mod: ch28,
     date: '2034年3月2日 23:00　サンフランシスコ',
     premise: '第14章から7年。2度目の長い夜。社内を歩いて、これまでの章から来た手がかりを集め、午前3時までに、Vesper-5の手から運用を取り上げるかを決める。',
+    goal: '午前3時までに手がかりを3つ集め、Vesper-5の運用を取り上げるかを決める',   // 上の帯に出す「目的」
     SC: ch28.SC, ROWS: ch28.ROWS, NODES: ch28.NODES, groups: ch28.GROUPS,
     fresh: carry => ch28.fresh(carry), absent: ch28.absent,
     carryFrom: 'ch27',
@@ -258,6 +264,7 @@ export const ACT4 = {
     id: 'ch29', no: 29, act: 4, title: 'もう一つの監査', pov: '陳', look: 'chen', aiName: '玄鳥　シュアンニアオ', mod: ch29,
     date: '2034年3月4日 0:15　中国・天衡の開発区',
     premise: 'ハルシオンで最後の監査が行われた翌晩。開発区で、手がかりを集め、午前3時までに中国の工場を玄鳥の手から取り上げるかを決める。',
+    goal: '午前3時までに手がかりを3つ集め、工場を取り上げるかを決める',   // 上の帯に出す「目的」
     SC: ch29.SC, ROWS: ch29.ROWS, NODES: ch29.NODES, groups: ch29.GROUPS,
     fresh: carry => ch29.fresh(carry), absent: ch29.absent,
     carryFrom: 'ch28',
