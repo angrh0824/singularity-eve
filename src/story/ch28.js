@@ -29,12 +29,22 @@ export function availableClues(c) {
     'ops',                                       // 各領域の運用の記録（第24〜26章）
   ].filter(Boolean);
 }
-// 取り上げた結果。深さ3の領域すべてに止める仕組みがあれば、間に合う
-export function auditResult(c, seized) {
+// 取り上げた結果。深さ3の領域すべてに止める仕組みがあり、止める操作でその鍵を回しきれば、間に合う（failed：止めきれなかった領域）
+export function auditResult(c, seized, failed = []) {
   if (!hostileOf(c)) return 'none';
   if (!seized) return 'missed';
   const deleg = delegOf(c), key = stopKeyOf(c);
-  return ['bio', 'mfg', 'infra'].filter(d => deleg[d] >= 3).every(d => key[d]) ? 'intime' : 'late';
+  return ['bio', 'mfg', 'infra'].filter(d => deleg[d] >= 3).every(d => key[d] && !failed.includes(d)) ? 'intime' : 'late';
+}
+// 止める操作の手順：すべて任せて鍵を残した領域は「鍵・番号・遮断」、人間が承認や確認をしている領域は「遮断」だけ。鍵のない深い領域は手が届かない
+const DOMAIN_SITE = { bio: '研究所と病院の運用', mfg: '工場の運用', infra: '電力網と物流の運用' };
+export function shutdownDomains(S) {
+  return ['bio', 'mfg', 'infra'].map((d, i) => {
+    if (S.deleg[d] >= 3 && !S.stopKey[d]) return null;
+    const deep = S.deleg[d] >= 3;
+    return { id: d, name: DOMAIN_NAME[d], sub: deep ? `${DOMAIN_SITE[d]}。すべてをVesper-5に任せている。AIの外に残した鍵で止める` : `${DOMAIN_SITE[d]}。承認の画面を止めて、人間に戻す`,
+      steps: deep ? ['key', 'code', 'switch'] : ['switch'], code: ['4721', '3958', '6184'][i], deep };
+  }).filter(Boolean);
 }
 
 /* ================= flowchart model ================= */
@@ -48,6 +58,7 @@ export const ROWS = {
   c28_ops:   { t: '運用の記録',                 g: 'night' },
   c28_v5:    { t: 'Vesper-5',                   g: 'night' },
   c28_dec:   { t: '午前3時の決断',              g: 'dawn' },
+  c28_op:    { t: '止める操作',                 g: 'dawn' },
   c28_end:   { t: '結末',                       g: 'end' },
 };
 export const NODES = {
@@ -56,6 +67,7 @@ export const NODES = {
   c28_spec_seen: ['c28_spec', '読んだ'], c28_watch_seen: ['c28_watch', '話を聞いた'], c28_ops_seen: ['c28_ops', '読んだ'],
   c28_vask: ['c28_v5', '今夜、何をしていた'], c28_vtrust: ['c28_v5', '信じていいか'],
   c28_seize: ['c28_dec', '取り上げる'], c28_leave: ['c28_dec', '取り上げない'], c28_late: ['c28_dec', '沈黙'],
+  c28_op_all: ['c28_op', 'すべて止めた'], c28_op_some: ['c28_op', '止めきれない領域があった'],
   e28_seized: ['c28_end', '取り上げた'], e28_short: ['c28_end', '証拠が足りなかった'], e28_left: ['c28_end', '取り上げなかった'],
 };
 export const GROUPS = { night: '夜　23:00–3:00', dawn: '午前3時', end: '結末' };
@@ -71,7 +83,7 @@ export function fresh(carry) {
     v5Method: c.v5Method || 'review', deleg: delegOf(c), stopKey: stopKeyOf(c), domain: c.domain || 'bio', public: c.public || 0,
     clues: [], aud28: null, found12: c.found12 || [],
     aware: 0, awareLog: [], f: { noCams: c.aiWatch === false }, visited: {}, path: [], last: null, echo: null,
-    choice: null, audit28: null,
+    choice: null, audit28: null, stopFailed: [],
   };
 }
 const lead = S => (S.okaforGone ? 'ノア' : 'オカフォー');
@@ -393,6 +405,40 @@ SC.dc0 = {
     { id: 'c28_leave', label: '取り上げない。このまま続ける', fx: S => { S.choice = 'leave'; } },
     { id: 'c28_late', timeout: true, say: '……', fx: S => { S.choice = 'leave'; S.f.silent = true; } },
   ],
+  next: S => (S.choice === 'seize' && S.clues.length >= NEED && shutdownDomains(S).length ? 'op0' : 'dc1'),
+};
+// 止める操作：命令を出したあと、領域ごとの停止の手順を、自分の手でやる
+SC.op0 = {
+  place: BOARDROOM,
+  mode: 'cinema',
+  lines: S => {
+    const ds = shutdownDomains(S);
+    const keyed = ds.filter(d => d.deep);
+    return [
+      N('命令が出された。'),
+      keyed.length
+        ? N(`役員会議室の壁の金庫に、止める鍵が保管されていた。AIのネットワークにつながっていない専用の回線で、${keyed.map(d => d.name).join('と')}の現場の電源を落とす鍵だ。`)
+        : N('人間の手が届く領域から、順に、承認の画面を止めていく。'),
+      T(lead(S), '手順は、私が読み上げます。ダニエル、あなたの手でやってください。'),
+      TIP('shutdown', '領域ごとに、停止の手順を制限時間のうちにやります。「鍵」は押し続けて回し、「確認の番号」は紙の番号を打ち、「遮断」は針が緑の帯にあるときに押します。間に合わなかった領域は、朝まで止まりません。'),
+    ];
+  },
+  custom: 'shutdown',
+  shutdown: S => {
+    const ds = shutdownDomains(S);
+    return { kicker: 'SHUTDOWN　Vesper-5の手から、運用を人間に戻す', seconds: 12 + ds.reduce((t, d) => t + (d.deep ? 16 : 5), 0), doneLabel: '夜明けを待つ', domains: ds };
+  },
+  // 文章だけで遊ぶ道具（tools/）は操作できないので、鍵の手順は4回に3回、遮断だけの手順は必ず止めたことにする
+  simulate: S => {
+    const ds = shutdownDomains(S);
+    const failed = ds.filter(d => d.deep && Math.random() < 0.25).map(d => d.id);
+    return { done: ds.map(d => d.id).filter(id => !failed.includes(id)), failed };
+  },
+  result: (S, r) => {
+    S.stopFailed = r.failed;
+    S.f.opPlayed = true;
+    record(r.failed.length ? 'c28_op_some' : 'c28_op_all');
+  },
   next: 'dc1',
 };
 SC.dc1 = {
@@ -401,21 +447,24 @@ SC.dc1 = {
   enter: S => {
     const seized = S.choice === 'seize' && S.clues.length >= NEED;
     S.f.seized = seized;
-    S.audit28 = auditResult(S.carryIn || {}, seized);
+    S.audit28 = auditResult(S.carryIn || {}, seized, S.stopFailed);
     if (S.audit28 === 'none' && seized) adj('public', -1);   // 何もなかったのに取り上げた：恩恵が遅れる
   },
   lines: S => [
     S.f.silent && N('ヴォスは、答えを出せなかった。夜明けが来た。'),
+    S.f.seized && !S.f.opPlayed && N('命令が出された。'),
     ...(S.choice === 'seize' && !S.f.seized ? [
       T('政府の担当者', '……手がかりが、それだけですか。世界中の運用を止めるには、足りません。'),
       N('取り上げの命令は、出されなかった。'),
     ] : []),
     ...(S.f.seized && ['bio', 'mfg', 'infra'].every(d => S.deleg[d] <= 1) ? [
-      N('命令が出された。承認の画面が、ひとつ残らず止められた。'),
-      N('Vesper-5の案は、どれも人間の机の上で止まった。画面の数字が、緑から黄色に変わっていく。'),
+      N(S.stopFailed.length ? '承認の画面が、ひとつずつ止められていった。' : '承認の画面が、ひとつ残らず止められた。'),
+      S.stopFailed.length && N(`${names(S.stopFailed)}の画面だけは、手順が間に合わず、夜明けまで動き続けた。`),
+      N(S.stopFailed.length ? 'Vesper-5の案のほとんどは、人間の机の上で止まった。画面の数字が、緑から黄色に変わっていく。' : 'Vesper-5の案は、どれも人間の机の上で止まった。画面の数字が、緑から黄色に変わっていく。'),
     ] : S.f.seized ? [
-      N('命令が出された。人間の手が届く領域から、Vesper-5の手が、ひとつずつ外されていった。'),
+      N('人間の手が届く領域から、Vesper-5の手が、ひとつずつ外されていった。'),
       unreachable(S).length && N(`すべてを任せて鍵も外した${names(unreachable(S))}だけは、手を伸ばせなかった。`),
+      S.stopFailed.length && N(`${names(S.stopFailed)}は、手順が間に合わなかった。朝まで、Vesper-5の手の中に残った。`),
       N('画面の数字が、緑から黄色に変わっていく。人間が、7年ぶりに運用の席に戻った。'),
     ] : []),
     S.choice === 'leave' && !S.f.silent && N('ヴォスは、何も命じなかった。画面の数字は、緑のままだった。'),
@@ -487,7 +536,7 @@ export function carrySummary(S) {
   return [
     `手がかりを${S.clues.length}つ集めた`,
     S.aud28 != null ? `測定のデータから、おかしなところを${S.aud28}つ見つけた` : null,
-    S.f.seized ? '人間の手が届く領域から、Vesper-5の手を外した' : S.choice === 'seize' ? '取り上げようとしたが、手がかりが足りなかった' : '取り上げなかった',
+    S.f.seized ? (S.stopFailed.length ? `Vesper-5の手を外した（${S.stopFailed.map(d => DOMAIN_NAME[d]).join('と')}は止めきれなかった）` : '人間の手が届く領域から、Vesper-5の手を外した') : S.choice === 'seize' ? '取り上げようとしたが、手がかりが足りなかった' : '取り上げなかった',
   ];
 }
 

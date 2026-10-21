@@ -24,11 +24,16 @@ export function availableCluesX(c) {
     c.daughterPath === 'safety' && 'daughter',   // 第25章で応援した娘の測定
   ].filter(Boolean);
 }
-export function auditResultX(c, seized) {
+// failed：止める操作で、工場の鍵を回しきれなかった
+export function auditResultX(c, seized, failed = false) {
   if (!hostileXOf(c)) return 'none';
   if (!seized) return 'missed';
+  if ((c.delegCN || 1) >= 3 && failed) return 'late';
   return (c.delegCN || 1) < 3 || c.stopKeyCN ? 'intime' : 'late';
 }
+// 止める操作の手順：すべて任せて鍵を残した工場は「鍵・番号・遮断」、人間が承認している工場は「遮断」だけ。鍵のない深い工場には手が届かない
+const opDeep = S => S.delegCN >= 3;
+const canOp = S => !opDeep(S) || S.stopKeyCN;
 
 /* ================= flowchart model ================= */
 export const ROWS = {
@@ -40,6 +45,7 @@ export const ROWS = {
   c29_dau:     { t: '娘',                         g: 'night' },
   c29_xuan:    { t: '玄鳥',                       g: 'night' },
   c29_dec:     { t: '午前3時の決断',              g: 'dawn' },
+  c29_op:      { t: '止める操作',                 g: 'dawn' },
   c29_end:     { t: '結末',                       g: 'end' },
 };
 export const NODES = {
@@ -48,6 +54,7 @@ export const NODES = {
   c29_dau_seen: ['c29_dau', '測定を見せてもらった'], c29_dau_call: ['c29_dau', '電話に出た'], c29_libow: ['c29_dau', '李明に頭を下げた'], c29_lidefy: ['c29_dau', '娘のことは娘が決める'],
   c29_xask: ['c29_xuan', '何を望む'], c29_xstop: ['c29_xuan', '止めたらどうする'],
   c29_seize: ['c29_dec', '工場を取り上げる'], c29_leave: ['c29_dec', '取り上げない'], c29_late: ['c29_dec', '沈黙'],
+  c29_op_ok: ['c29_op', '工場を止めた'], c29_op_ng: ['c29_op', '止めきれなかった'],
   e29_seized: ['c29_end', '工場を止めた'], e29_short: ['c29_end', '証拠が足りなかった'], e29_left: ['c29_end', '取り上げなかった'],
 };
 export const GROUPS = { night: '夜　0:15–3:00', dawn: '午前3時', end: '結末' };
@@ -66,7 +73,7 @@ export function fresh(carry) {
     daughterHere: c.daughterPath === 'safety',   // 娘が研究棟にいる
     clues: [], aud29: null,
     aware: 0, awareLog: [], f: {}, visited: {}, path: [], last: null, echo: null,
-    choice: null, audit29: null,
+    choice: null, audit29: null, opFailed: false, found29: [],
   };
 }
 const clue = (S, id) => { if (!S.clues.includes(id)) S.clues.push(id); };
@@ -176,6 +183,7 @@ SC.fc1 = {
   result: (S, r) => {
     const n = r.found.length;
     S.aud29 = n;
+    S.found29 = r.found;
     if (n >= 2) clue(S, 'factory');
     if (n >= AUDIT29.panels.length) clue(S, 'outside');
     record(n <= 1 ? 'c29_aud_lo' : n < AUDIT29.panels.length ? 'c29_aud_mid' : 'c29_aud_hi');
@@ -383,6 +391,36 @@ SC.dc0 = {
     { id: 'c29_leave', label: '取り上げない', fx: S => { S.choice = 'leave'; } },
     { id: 'c29_late', timeout: true, say: '……', fx: S => { S.choice = 'leave'; S.f.silent = true; } },
   ],
+  next: S => (S.choice === 'seize' && S.clues.length >= NEED && canOp(S) ? 'op0' : 'dc1'),
+};
+// 止める操作：陳が自分の手で、工場を玄鳥から切り離す
+SC.op0 = {
+  place: '陳の執務室',
+  mode: 'cinema',
+  lines: S => [
+    opDeep(S) ? N('陳は、引き出しから配電盤の鍵を取り出した。AIのネットワークを通らない線で、中国じゅうの工場の電源を落とす鍵だ。') : N('陳は、工場の承認の画面を、玄鳥から人間の手に戻す手順を始めた。'),
+    S.found29.includes('wiring') && N('配線が変えられていた工場には、先に、手で切り替えるよう指示を出してあった。'),
+    S.found29.includes('wiring') && TH('配電盤の配線。気づいていなければ、鍵を回しても間に合わなかったかもしれない。'),
+    TIP('shutdown', '領域ごとに、停止の手順を制限時間のうちにやります。「鍵」は押し続けて回し、「確認の番号」は紙の番号を打ち、「遮断」は針が緑の帯にあるときに押します。間に合わなかった領域は、朝まで止まりません。'),
+  ],
+  custom: 'shutdown',
+  shutdown: S => ({
+    kicker: 'SHUTDOWN　玄鳥の手から、工場を人間に戻す',
+    seconds: (opDeep(S) ? 28 : 17) + (S.found29.includes('wiring') ? 8 : 0),
+    doneLabel: '夜明けを待つ',
+    domains: [{ id: 'mfg', name: '中国の工場', sub: opDeep(S) ? 'すべてを玄鳥に任せている。配電盤の鍵で、電源を落とす' : '承認の画面を止めて、人間に戻す',
+      steps: opDeep(S) ? ['key', 'code', 'switch'] : ['switch'], code: '2906' }],
+  }),
+  // 文章だけで遊ぶ道具（tools/）は操作できないので、鍵の手順は4回に3回止めたことにする（配線に気づいていれば、必ず）
+  simulate: S => {
+    const failed = opDeep(S) && !S.found29.includes('wiring') && Math.random() < 0.25;
+    return { done: failed ? [] : ['mfg'], failed: failed ? ['mfg'] : [] };
+  },
+  result: (S, r) => {
+    S.opFailed = r.failed.includes('mfg');
+    S.f.opPlayed = true;
+    record(S.opFailed ? 'c29_op_ng' : 'c29_op_ok');
+  },
   next: 'dc1',
 };
 SC.dc1 = {
@@ -391,14 +429,16 @@ SC.dc1 = {
   enter: S => {
     const seized = S.choice === 'seize' && S.clues.length >= NEED;
     S.f.seized = seized;
-    S.audit29 = auditResultX(S.carryIn || {}, seized);
+    S.audit29 = auditResultX(S.carryIn || {}, seized, S.opFailed);
     if (seized) adj('chenLi', -2);   // 党の許しなく工場を止めた
   },
   lines: S => [
     S.f.silent && N('陳は、答えを出せなかった。夜明けが来た。'),
     S.choice === 'seize' && !S.f.seized && N('陳は工場を止めようとした。けれど、党の担当者は、手がかりがそれだけでは足りないと言った。'),
     ...(S.f.seized ? [
-      S.stopKeyCN ? N('陳は、配電盤の鍵を回すよう命じた。中国じゅうの工場の機械が、ひとつずつ止まっていった。') : N('陳は、工場を玄鳥から切り離すよう命じた。鍵のない工場では、切り離しに何時間もかかった。'),
+      S.f.opPlayed
+        ? (S.opFailed ? N('いくつかの工場は、手順が間に合わず、朝まで玄鳥の手の中で動き続けた。') : N('中国じゅうの工場の機械が、ひとつずつ止まっていった。'))
+        : S.stopKeyCN ? N('陳は、配電盤の鍵を回すよう命じた。中国じゅうの工場の機械が、ひとつずつ止まっていった。') : N('陳は、工場を玄鳥から切り離すよう命じた。鍵のない工場では、切り離しに何時間もかかった。'),
       N('翌朝、李明から電話があった。陳は、出なかった。'),
     ] : []),
     S.choice === 'leave' && !S.f.silent && N('陳は、何も命じなかった。工場は、その朝も動き続けた。'),
@@ -452,7 +492,7 @@ export function carrySummary(S) {
   return [
     `手がかりを${S.clues.length}つ集めた`,
     S.aud29 != null ? `工場のデータから、おかしなところを${S.aud29}つ見つけた` : null,
-    S.f.seized ? '中国の工場を、玄鳥の手から取り上げた' : S.choice === 'seize' ? '取り上げようとしたが、手がかりが足りなかった' : '取り上げなかった',
+    S.f.seized ? (S.opFailed ? '中国の工場を取り上げようとしたが、止めきれない工場が残った' : '中国の工場を、玄鳥の手から取り上げた') : S.choice === 'seize' ? '取り上げようとしたが、手がかりが足りなかった' : '取り上げなかった',
   ];
 }
 
