@@ -91,6 +91,7 @@ function playChapter(chId, carry) {
     if (sc.enter) sc.enter(S);
     (sc.lines ? sc.lines(S) : []).filter(Boolean).forEach(L => { if (!L.k) throw new Error('bad line in ' + id); });
     val(sc.dateline, S); val(sc.place, S);
+    if (sc.custom === 'analysis') sc.result(S, { found: sc.simulate ? sc.simulate(S) : [] });   // 謎解き（画面でしか遊べない）は、結果だけまねる
     const cs = (val(sc.choices, S) || []).filter(c => !c.disabled);
     if (cs.length) {
       let vis = cs.filter(c => !c.timeout); const to = cs.filter(c => c.timeout);

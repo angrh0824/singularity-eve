@@ -94,6 +94,7 @@ function playChapter(chId, carry) {
       const who = { s: L.s, ai: (ch.aiNameFor ? ch.aiNameFor(S) : ch.aiName) || 'ヴェスパー', m: 'メッセージ　' + L.s, th: '（心の声）', era: L.d, news: 'ニュース', sys: '［案内］', big: '' }[L.k];
       say(L.k === 'n' ? L.t : L.k === 'big' ? `　　${L.t}` : L.k === 'news' ? `【ニュース】${L.t}　${L.sub || ''}` : `${who}「${L.t}」`);
     });
+    if (sc.custom === 'analysis') sc.result(S, { found: sc.simulate ? sc.simulate(S) : [] });   // 謎解き（画面でしか遊べない）は、結果だけまねる
     const cs = (val(sc.choices, S) || []).filter(c => !c.disabled);
     if (cs.length) {
       let vis = cs.filter(c => !c.timeout); const to = cs.filter(c => c.timeout);

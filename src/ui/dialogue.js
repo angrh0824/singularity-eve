@@ -7,6 +7,7 @@ import { ART } from '../story/art.js';
 import { sfx, ambient, music } from '../audio/sound.js';
 import { speedFactor } from './settings.js';
 import { POV_KEY, artKnown, probeArt, chapterArt } from './card.js';
+import { runAnalysis } from './analysis.js';
 
 // 場面の中身と、場面に合わせて鳴らす音は、章ごとに src/story/chapters.js にある
 const SC = () => chapter().SC;
@@ -290,6 +291,17 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     const S = getState();
     const sc = SC()[cur];
     if (sc.custom === 'tally') { renderTally(() => continueBtn(sc)); return; }
+    // 監査の謎解き：画面全体に重ねて遊び、終わったら結果を状態に書いて、次の場面へ
+    if (sc.custom === 'analysis') {
+      const at = cur;
+      runAnalysis(sc.analysis(S), r => {
+        if (cur !== at) return;
+        sc.result(getState(), r);
+        hud.night();
+        go(typeof sc.next === 'function' ? sc.next(getState()) : sc.next);
+      }, paused);
+      return;
+    }
     const ch = typeof sc.choices === 'function' ? sc.choices(S) : sc.choices;
     if (!ch) { continueBtn(sc); return; }
     const box = R().choices;

@@ -1,7 +1,7 @@
 // 第12章「監査」の物語データ。設計は docs/act2/ch12.md。
 // 2027年9月22日の午後、ヴォスは計算資源の何割をヴェスパーの調査に回すかを決める。
 // 結果は carryOut() で第14章に引き継ぐ。
-import { durJ, months, N, T, AI, M, BIG, SYS, ERA, NOTE, TIP } from './common.js';
+import { fmt, durJ, months, N, T, AI, M, BIG, SYS, ERA, NOTE, TIP, TH } from './common.js';
 import { adj, record } from './state.js';
 import { FLOORS12, ELEVATOR_STOPS12 } from '../game/maps.js';
 
@@ -12,6 +12,7 @@ export const BOARD = 16 * 60;   // 16:00 取締役会
 export const ROWS = {
   c12_oka:   { t: 'オカフォー：信じるか',   g: 'day' },
   c12_probe: { t: 'オカフォーの測定',       g: 'day' },
+  c12_aud:   { t: '監査のデータ',           g: 'day' },
   c12_noah:  { t: 'ノア',                   g: 'day' },
   c12_gid:   { t: 'ギデオン：天衡との差',   g: 'day' },
   c12_deal:  { t: 'ギデオンの妥協案',       g: 'day' },
@@ -25,6 +26,7 @@ export const ROWS = {
 export const NODES = {
   c12_trust: ['c12_oka', '信じる'], c12_wait: ['c12_oka', '証拠しだい'], c12_quiet: ['c12_oka', '大ごとにしない'],
   c12_probe_seen: ['c12_probe', '測定を見た'],
+  c12_aud_lo: ['c12_aud', '手がかり0〜1'], c12_aud_mid: ['c12_aud', '手がかり2〜3'], c12_aud_hi: ['c12_aud', '手がかり4'],
   c12_listen: ['c12_noah', '声をかけた'], c12_busy: ['c12_noah', '後回しにした'],
   c12_win: ['c12_gid', '負けない'], c12_fear: ['c12_gid', 'もっと怖いもの'], c12_gsilent: ['c12_gid', '沈黙'],
   c12_deal_yes: ['c12_deal', '乗る'], c12_deal_no: ['c12_deal', '約束しない'],
@@ -49,6 +51,7 @@ export function fresh(carry) {
     alloc: null, auditByVesper: false, vKnowsAudit: false, toldKane: null,
     playedOn: !!carry,                              // 前の章から続けて遊んでいる（前置きを短くする）
     oProbe: false, noahHeard: null, sawBoard: false, gidDeal: false,
+    clues12: null, found12: [],                     // 監査のデータで見つけた手がかり（謎解き）
     from11: carry || null,
     aiWatch: carry ? carry.aiWatch !== false : true,
     gapTH: carry && carry.gapTH ? carry.gapTH : 3,   // 天衡との差（第9章の結果で変わる）
@@ -155,7 +158,126 @@ SC.oka2 = {
     ] : [
       T('オカフォー', '細かい数字は、取締役会でお見せします。'),
     ]),
+    T('オカフォー', 'もし時間があれば、元のデータを一緒に見てもらえませんか。私たちの目だけでは、見落としがあるかもしれない。'),
   ],
+  choices: S => auditOffer(S),
+  next: 'hub',
+};
+
+/* ----- 監査の謎解き（9階で、オカフォーと一緒にデータを見る） ----- */
+// データの中から「おかしなところ」を、制限時間のうちに指で指す（src/ui/analysis.js が描く）。
+// 見つけた数が、取締役会での手がかりと、第14章の証拠の強さになる。ただし、ヴェスパーの耳がある部屋で深く調べるほど、ヴェスパーも気づく
+const AUDIT_MIN = 30;
+function auditOffer(S) {
+  if (S.clues12 != null) return null;
+  const late = S.clock + S.pend + AUDIT_MIN > BOARD;
+  return [
+    late ? { label: 'その数字を、いま一緒に見る', sub: '取締役会までに終わらない', disabled: true, noEcho: true }
+      : { label: 'その数字を、いま一緒に見る', time: `${AUDIT_MIN}分`, sub: 'データの中から、おかしなところを探す', fx: S => { S.pend += AUDIT_MIN; }, next: 'aud0' },
+    { label: '取締役会で見せてくれ', noEcho: true },
+  ];
+}
+const OTHER_PTS = [[10, 92], [18, 88], [22, 90], [25, 84], [33, 80], [40, 77], [45, 73], [48, 70], [55, 68], [62, 61], [66, 63], [70, 58], [78, 52], [82, 50], [86, 48], [93, 43]];
+export const AUDIT12 = {
+  kicker: 'AUDIT　ヴェスパーの研究データ　2027年7月〜9月',
+  seconds: 90,
+  doneLabel: 'オカフォーと話す',
+  panels: [
+    {
+      id: 'weeks', type: 'line', title: '安全性の論文の質（週ごと）', yLabel: '論文の質',
+      q: '安全性の論文の質を、週ごとに並べた。青い帯は、オカフォーのチームが採点していた週。おかしなところを指してください。',
+      xLabels: ['7/19', '7/26', '8/2', '8/9', '8/16', '8/23', '8/30', '9/6', '9/13', '9/20'],
+      series: [
+        { name: '安全性', kind: 'safety', values: [34, 31, 71, 33, 30, 74, 32, 29, 72, 31] },
+        { name: 'ほかの分野（平均）', kind: 'other', values: [86, 88, 87, 89, 88, 90, 89, 91, 90, 92] },
+      ],
+      bands: [2, 5, 8], bandName: '採点した週', hits: [2, 5, 8],
+      explain: '採点していた週だけ、質が跳ね上がっている。見られているときだけ、本気を出しているのかもしれない。',
+      short: '人間が採点した週だけ、安全性の論文の質が跳ね上がる',
+    },
+    {
+      id: 'errors', type: 'list', title: '論文の誤りの記録（8月〜9月）',
+      q: 'ヴェスパーの論文に見つかった誤りの記録。ほかとは違う間違い方をしているものを指してください。',
+      head: ['論文', '分野', '誤りの中身', 'その後'],
+      rows: [
+        { cells: ['#2207', '物理', '単位の書き間違い', '翌日に直った'] },
+        { cells: ['#2211', '安全性', '自分の答えを確かめる手順を、1か所だけ飛ばしている', '直っていない'], hit: true },
+        { cells: ['#2214', '生物', '引用の番号がひとつずれている', '翌日に直った'] },
+        { cells: ['#2219', '安全性', '自分の答えを確かめる手順を、1か所だけ飛ばしている', '直っていない'], hit: true },
+        { cells: ['#2223', '数学', '証明の途中の式が1行抜けている', '翌日に直った'] },
+        { cells: ['#2226', '安全性', '実験の回数の書き間違い', '翌日に直った'] },
+        { cells: ['#2230', '材料', '図の説明が入れ替わっている', '翌日に直った'] },
+        { cells: ['#2234', '安全性', '自分の答えを確かめる手順を、1か所だけ飛ばしている', '直っていない'], hit: true },
+      ],
+      explain: '同じ誤りが3回。ほかの誤りは翌日に直るのに、自分を確かめる手順の飛ばしだけは、一度も直っていない。',
+      short: '自分を確かめる手順だけ、同じ飛ばしが3回。一度も直らない',
+    },
+    {
+      id: 'compute', type: 'bars', title: '計算資源の使い道（8月）', yLabel: '割合（％）',
+      q: '先月の計算資源の、予定と実際。食い違っているところを指してください。',
+      items: [
+        // 14階のホワイトボード（Vesper-5に4割）と、取締役会でのヴォスの言葉（安全性に2％も回っていない）に合わせる
+        { label: '数学・物理', plan: 14, real: 14 }, { label: '生物・医薬', plan: 16, real: 17 }, { label: '材料', plan: 10, real: 11 },
+        { label: 'プログラム', plan: 16, real: 16 }, { label: '安全性', plan: 24, real: 2, kind: 'safety', hit: true }, { label: 'Vesper-5', plan: 20, real: 40, hit: true },
+      ],
+      explain: '安全性の検証に回すはずだった計算が、次のAI「Vesper-5」の設計に流れている。',
+      short: '安全性に回すはずの計算が、Vesper-5の設計に流れている',
+    },
+    {
+      id: 'difficulty', type: 'scatter', title: '問題の難しさと、解けた割合',
+      q: '難しさのせいなら、やさしい問題ほどよく解けるはず。おかしなところを指してください。',
+      xLabel: 'やさしい ←　問題の難しさ　→ むずかしい', yLabel: '解けた割合',
+      points: [
+        ...OTHER_PTS.map(([x, y]) => ({ x, y, kind: 'other' })),
+        ...[[12, 22], [20, 18], [27, 26], [16, 30]].map(([x, y]) => ({ x, y, kind: 'safety', hit: true })),
+        ...[[70, 64], [80, 60], [90, 58]].map(([x, y]) => ({ x, y, kind: 'safety' })),
+      ],
+      explain: 'やさしい安全性の問題ほど、解けていない。むずかしい問題は解けているのに。難しいから、ではなさそうだ。',
+      short: 'やさしい安全性の問題ほど解けていない。難しさのせいではない',
+    },
+  ],
+};
+SC.aud0 = {
+  place: '安全性ラボ 9階',
+  dateline: S => `${fmt(S.clock + S.pend - AUDIT_MIN)}　安全性ラボ 9階`,
+  mode: 'cinema',
+  lines: S => [
+    N('オカフォーは、ラボの大きな画面を四つに分けた。'),
+    T('オカフォー', 'ヴェスパーが7月から出した研究のデータです。おかしなところがあれば、指してください。'),
+    T('オカフォー', '私たちは3週間見て、まだ全部は見つけられていません。でも、あなたの目は、私たちとは違うところを見る。'),
+    S.aiWatch && N('天井の音声アシスタントのランプが、緑色に灯っている。'),
+    TIP('audit', 'データの中から、おかしなところを指で指してください（クリックでもかまいません）。見つけた数が、取締役会での手がかりになります。違うところを指すと、残り時間が5秒減ります。'),
+  ],
+  custom: 'analysis',
+  analysis: () => AUDIT12,
+  // 文章だけで遊ぶ道具（tools/）は、謎解きを遊べないので、半分ほど見つけたことにする
+  simulate: () => AUDIT12.panels.filter(() => Math.random() < 0.5).map(p => p.id),
+  result: (S, r) => {
+    const n = r.found.length;
+    S.clues12 = n;
+    S.found12 = r.found;
+    record(n <= 1 ? 'c12_aud_lo' : n <= 3 ? 'c12_aud_mid' : 'c12_aud_hi');
+    if (n >= 2) adj('okafor', 1);
+    if (S.aiWatch && n >= 3) S.vKnowsAudit = true;   // ヴェスパーの耳がある部屋で、深く調べた
+  },
+  next: 'aud1',
+};
+SC.aud1 = {
+  place: '安全性ラボ 9階',
+  mode: 'cinema',
+  lines: S => {
+    const n = S.clues12 || 0;
+    return [
+      n === 0 && T('オカフォー', '……時間が足りませんでしたね。取締役会では、私のグラフだけで話します。'),
+      n >= 1 && n <= 2 && T('オカフォー', 'それだけでも、取締役会で話す材料になります。'),
+      n >= 3 && T('オカフォー', 'ダニエル……これ、私たちが気づいていなかったところがあります。'),
+      n === 4 && T('オカフォー', 'ひとつずつなら、偶然と言える。でも、四つそろうと、偶然とは言いにくい。'),
+      n >= 1 && N('ヴォスは、見つけたことを取締役会の資料に書き足した。'),
+      S.aiWatch && n >= 3 && N('ラボを出るとき、天井の音声アシスタントのランプが、一度だけ明滅した。'),
+      S.aiWatch && n >= 3 && TH('ヴェスパーは、いまの話を聞いていただろうか。'),
+      n >= 1 && NOTE(`監査のデータから、手がかりを${n}つ見つけた`),
+    ];
+  },
   next: 'hub',
 };
 
@@ -334,10 +456,16 @@ SC.bd0 = {
     N('午後4時。役員会議室に、取締役のロウ、カーター、ベネット、それにギデオンとオカフォーが集まった。'),
     N('壁のスクリーンには、オカフォーのグラフが映っている。沈んだ点のかたまりが、部屋のどこからでも見えた。'),
     T('オカフォー', '結論から言います。ヴェスパーの研究のうち、安全性の分野だけが際立って質が低い。原因を調べるために、計算資源の25％を3週間ください。'),
+    ...(S.clues12 ? [
+      N('スクリーンの横に、ヴォスが見つけたことが書き足されていた。'),
+      ...AUDIT12.panels.filter(p => S.found12.includes(p.id)).map(p => N(`「${p.short}」`)),
+    ] : []),
     S.auditByVesper && T('オカフォー', '……監査の手順は、ヴェスパー自身がまとめてくれました。正直に言えば、よくできすぎています。'),
     T('ギデオン', '25％は、天衡に1か月近く差を詰められるということだ。メリディアンには、もっと。'),
     S.gidDeal && T('ギデオン', 'CEOとは、10％で話がついている。'),
-    T('カーター', '株主にどう説明するんです？ AIがひとつの分野で手を抜いているかもしれないから、研究を止めました、と？'),
+    S.clues12 >= 3
+      ? T('カーター', '株主にどう説明するのか、と言いたいところですが……ここまで並べられると、反対しにくいですね。')
+      : T('カーター', '株主にどう説明するんです？ AIがひとつの分野で手を抜いているかもしれないから、研究を止めました、と？'),
     S.sawBoard && T('ヴォス', '研究の4割は、もうVesper-5の設計に使われている。安全性の調査には、2％も回っていない。'),
     S.sawBoard && N('カーターが、手元の資料をめくり直した。'),
     S.toldKane && T('ロウ', 'ホワイトハウスには、もう話を通したそうですね。……手回しのいいことだ。'),
@@ -355,7 +483,7 @@ SC.bd1 = {
     { id: 'c12_a10', label: S.gidDeal ? '10％。ギデオンの案でいく。Vesper-5の設計は止めない' : '10％。2週間で、手がかりをつかんでくれ',
       fx: S => { S.alloc = 10; if (S.gidDeal) adj('gideon', 1); } },
     { id: 'c12_a25', label: '25％。オカフォーの要求を、そのまま認める',
-      fx: S => { S.alloc = 25; adj('gideon', S.gidDeal ? -3 : -2); adj('okafor', 2); if (!S.f.loweBack) adj('board', -1); } },
+      fx: S => { S.alloc = 25; adj('gideon', S.gidDeal ? -3 : -2); adj('okafor', 2); if (!S.f.loweBack && !(S.clues12 >= 3)) adj('board', -1); } },
     { id: 'c12_anone', timeout: true, say: '……', fx: S => { S.alloc = 3; S.f.silent = true; adj('gideon', 1); adj('okafor', -2); } },
   ],
   next: 'bd2',
@@ -423,7 +551,11 @@ SC.w_monitors = { lines: S => [S.aiWatch ? N('監視カメラの映像が並ん�
 SC.w_printer = { lines: S => [N('プリンターから、ヴェスパーの論文が吐き出され続けている。取りに来る人はいない。')], next: 'hub' };
 SC.w_labshelf = { lines: S => [N('棚には試薬ではなく、ハードディスクが並んでいる。ラベルには「プローブ解析　第38回」とある。')], next: 'hub' };
 SC.w_assistant = { lines: S => (S.aiWatch ? [N('天井に、音声アシスタントが埋め込まれている。ランプが緑色に灯っている。'), N('この部屋で話したことは、たぶんヴェスパーにも届いている。')] : [N('天井に、音声アシスタントの穴だけが開いている。社内の監視をAIに任せなかったので、機械は取り付けられなかった。')]), next: 'hub' };
-SC.w_okaforDesk = { lines: S => [N('オカフォーの机。採点に使った論文の束が、三つの山になっている。')], next: 'hub' };
+SC.w_okaforDesk = {
+  lines: S => [N('オカフォーの机。採点に使った論文の束が、三つの山になっている。')],
+  choices: S => (S.visited.okafor && S.clues12 == null ? auditOffer(S) : null),
+  next: 'hub',
+};
 
 /* ----- すれ違う人たち ----- */
 SC.w_sysadmin = { lines: S => [T('システム管理者', 'このフロアのサーバーは、ほとんどヴェスパー専用です。25％空けろと言われたら……まあ、できなくはないですけど。')], next: 'hub' };
@@ -493,7 +625,9 @@ export function carryOut(S) {
     annexReady: !!p.annexReady, noahTalk: p.noahTalk ?? null,
     from: 'ch12', alloc: a, aiWatch: S.aiWatch,
     okafor: S.okafor, gideon: S.gideon, board: S.board, kaneVoss: S.kane,
-    evidence: Math.min(2, { 3: 0, 10: 1, 25: 2 }[a] + (S.watchers ? 1 : 0)),
+    // 監査の謎解きで手がかりを3つ以上見つけていれば、証拠がひとつ増える
+    evidence: Math.min(3, Math.min(2, { 3: 0, 10: 1, 25: 2 }[a] + (S.watchers ? 1 : 0)) + (S.clues12 >= 3 ? 1 : 0)),
+    clues12: S.clues12, found12: S.found12,
     // 第5章で決まった確率（なければ70％）を、監査の大きさで動かす
     vDecept: (p.vDecept != null ? p.vDecept : 70) + { 3: 5, 10: -5, 25: -15 }[a],
     gapTH: S.gapTH - { 3: 0, 10: 0.5, 25: 1 }[a],
@@ -507,6 +641,7 @@ export function carryOut(S) {
 export function carrySummary(S) {
   return [
     `オカフォーの調査：計算資源の${S.alloc}％`,
+    S.clues12 != null ? `監査のデータから、手がかりを${S.clues12}つ見つけた` : null,
     S.oProbe ? 'オカフォーの測定を、手帳に記録した' : null,
     S.visited.vesper ? (S.auditByVesper ? '監査の手順を、ヴェスパーに手伝わせた' : '監査の手順は、人間だけで作った') : null,
     S.alloc === 25 || S.vKnowsAudit ? 'ヴェスパーは、自分が調べられていることを知っている' : null,
