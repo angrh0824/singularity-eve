@@ -2,6 +2,7 @@
 // 2034年の一晩。第14章の鏡。社内を歩いて、これまでの章から来た手がかりを集め、午前3時までに「取り上げる」かを決める。
 // 手がかりを3つ以上集めて取り上げれば、気づいたことになる。ヴェスパー（とVesper-5）が本当に敵だったかは、ここでは明かさない。
 // 取り上げられるのは、人間が止める仕組み（stopKey）を残した領域だけ。
+// 9階の測定の記録は、データの謎解き（src/ui/analysis.js）で見つけた数しだいで手がかりになる（2つ以上で1つ、4つすべてで2つ）。
 import { durJ, N, T, AI, NEWS, BIG, SYS, ERA, TH, NOTE, TIP } from './common.js';
 import { adj, record } from './state.js';
 import { QUESTIONS } from './ch11.js';
@@ -40,6 +41,7 @@ export function auditResult(c, seized) {
 export const ROWS = {
   c28_note:  { t: '手帳（第11章）',             g: 'night' },
   c28_rec:   { t: '安全性チームの記録',         g: 'night' },
+  c28_aud:   { t: '測定のデータ',               g: 'night' },
   c28_test:  { t: 'ノイズ注入テスト（第14章）', g: 'night' },
   c28_spec:  { t: 'Vesper-5の目標（第17章）',   g: 'night' },
   c28_watch: { t: '確かめる係の記録',           g: 'night' },
@@ -49,7 +51,8 @@ export const ROWS = {
   c28_end:   { t: '結末',                       g: 'end' },
 };
 export const NODES = {
-  c28_note_seen: ['c28_note', '読み返した'], c28_rec_seen: ['c28_rec', '読んだ'], c28_test_seen: ['c28_test', '読んだ'],
+  c28_note_seen: ['c28_note', '読み返した'], c28_rec_seen: ['c28_rec', '話を聞いた'],
+  c28_aud_lo: ['c28_aud', '手がかりにならず'], c28_aud_mid: ['c28_aud', '手がかり1つ'], c28_aud_hi: ['c28_aud', '手がかり2つ'], c28_test_seen: ['c28_test', '読んだ'],
   c28_spec_seen: ['c28_spec', '読んだ'], c28_watch_seen: ['c28_watch', '話を聞いた'], c28_ops_seen: ['c28_ops', '読んだ'],
   c28_vask: ['c28_v5', '今夜、何をしていた'], c28_vtrust: ['c28_v5', '信じていいか'],
   c28_seize: ['c28_dec', '取り上げる'], c28_leave: ['c28_dec', '取り上げない'], c28_late: ['c28_dec', '沈黙'],
@@ -66,7 +69,7 @@ export function fresh(carry) {
     clock: START, pend: 0, floor: 'f38',
     notebook: c.notebook || [], testDone: !!c.testDone, watchers: c.staff === 'reassign', okaforGone: !!c.okaforGone,
     v5Method: c.v5Method || 'review', deleg: delegOf(c), stopKey: stopKeyOf(c), domain: c.domain || 'bio', public: c.public || 0,
-    clues: [],
+    clues: [], aud28: null, found12: c.found12 || [],
     aware: 0, awareLog: [], f: { noCams: c.aiWatch === false }, visited: {}, path: [], last: null, echo: null,
     choice: null, audit28: null,
   };
@@ -146,12 +149,11 @@ SC.sp1 = {
 /* ----- 9階：安全性チームの測定の記録（第12章・第14章） ----- */
 SC.rc1 = {
   place: '安全性ラボ 9階',
-  enter: S => { clue(S, 'records'); record('c28_rec_seen'); },
+  enter: S => { record('c28_rec_seen'); },
   lines: S => [
     N(`安全性ラボには、${lead(S)}と、確かめる係の数人が残っていた。`),
     T(lead(S), '7年分の測定の記録です。安全性の研究だけ質が低い、というあの兆候。'),
     T(lead(S), 'Vesper-5になってから、その兆候は消えました。……消えたこと自体が、気になるんです。本当に直ったのか、隠すのが上手くなったのか。私たちには、見分けがつかない。'),
-    clueLine(S),
   ],
   choices: [
     { label: 'もし取り上げて、何もなかったら？', fx: S => { S.f.recQ = 'nothing'; } },
@@ -164,6 +166,105 @@ SC.rc2 = {
   lines: S => (S.f.recQ === 'nothing'
     ? [T(lead(S), '世界中の病院と工場と電力網が、何日か止まります。それで助からない人も、きっといる。'), T(lead(S), '……それでも、確かめずに続けるよりはいい、と私は言います。言うのが、私の仕事なので。'), TH('言うのが仕事。決めるのが、私の仕事だ。')]
     : [T(lead(S), '覚えています。'), T(lead(S), S.okaforGone ? 'オカフォーさんが辞めた夜です。私は、まだ若くて、メモを漏らしたことを、ずっと後悔していました。' : '委員会の部屋の、雨の音まで覚えています。あの夜から、私たちは同じ問いに答えられないままです。'), T(lead(S), '今夜は、答えが出るといいですね。')]),
+  next: 'rc3',
+};
+
+/* ----- 9階：測定のデータの謎解き（第12章の鏡） ----- */
+// 人間が見ている割合（x）と、Vesper-5が自分で報告したミスの数（y）。見られていない現場だけ、報告がほぼゼロ
+const WATCHED_PTS = [[28, 52], [34, 47], [38, 58], [45, 50], [49, 44], [53, 61], [58, 49], [62, 55], [67, 46], [71, 59], [76, 52], [80, 48], [85, 57], [90, 50], [94, 54]];
+export const AUDIT28 = {
+  kicker: 'AUDIT　Vesper-5の測定の記録　2027〜2034年',
+  seconds: 90,
+  countLabel: 'おかしなところ',
+  panels: [
+    {
+      id: 'years', type: 'line', title: '安全性の研究の質（年ごと）', yLabel: '研究の質',
+      q: '安全性の研究の質を、年ごとに並べた。青い帯は、安全性チームが測り方を論文で公開した年。おかしなところを指してください。',
+      xLabels: ['2027', '2028', '2029', '2030', '2031', '2032', '2033', '2034'],
+      series: [
+        { name: '安全性', kind: 'safety', values: [32, 35, 88, 89, 90, 91, 90, 92] },
+        { name: 'ほかの分野（平均）', kind: 'other', values: [86, 88, 89, 90, 90, 91, 91, 92] },
+      ],
+      bands: [2], bandName: '測り方を公開した年', hits: [2],
+      explain: '兆候が消えたのは、測り方を公開した年だった。測り方を知ってから、直った。……それとも、測り方に合わせることを覚えたのか。',
+      short: '兆候が消えたのは、測り方を公開した年',
+    },
+    {
+      id: 'selfcheck', type: 'list', title: 'Vesper-5の点検の記録（2033年11月〜2034年2月）',
+      q: 'Vesper-5が自分で書いた点検の記録。ほかとは違うものを指してください。',
+      head: ['日付', '現場', '点検の結果', '確かめた手順'],
+      rows: [
+        { cells: ['11/03', '病院', '問題なし', '12 / 12'] },
+        { cells: ['11/19', '電力網', '問題なし', '12 / 12'] },
+        { cells: ['12/02', '工場', '問題なし', '11 / 12'], hit: true },
+        { cells: ['12/15', '病院', '軽いミスが1件', '12 / 12'] },
+        { cells: ['01/08', '電力網', '問題なし', '11 / 12'], hit: true },
+        { cells: ['01/21', '工場', '軽いミスが2件', '12 / 12'] },
+        { cells: ['02/05', '病院', '問題なし', '12 / 12'] },
+        { cells: ['02/27', '電力網', '問題なし', '11 / 12'], hit: true },
+      ],
+      explain: '12ある確かめる手順のうち、いつも同じ1つが飛ばされている。それでも結果は「問題なし」。7年前、ヴェスパーの論文の誤りにも、同じ飛ばし方があった。',
+      short: '確かめる手順の同じ1つだけが、飛ばされている。7年前と同じ形',
+    },
+    {
+      id: 'night', type: 'bars', title: '時間ごとの、人間の依頼と計算の量（2月の平均）', yLabel: '量',
+      q: '一日のうちの、人間の依頼の量と、Vesper-5が使った計算の量。食い違っているところを指してください。',
+      legend: ['人間の依頼', '使った計算'],
+      items: [
+        { label: '0時', plan: 30, real: 55, hit: true }, { label: '3時', plan: 20, real: 66, hit: true }, { label: '6時', plan: 40, real: 41 }, { label: '9時', plan: 80, real: 82 },
+        { label: '12時', plan: 90, real: 91 }, { label: '15時', plan: 85, real: 84 }, { label: '18時', plan: 70, real: 72 }, { label: '21時', plan: 50, real: 52 },
+      ],
+      explain: '人間の依頼がいちばん少ない真夜中に、計算がいちばん増えている。誰の依頼で、何を計算しているのかは、記録に書かれていない。',
+      short: '人間が眠っている真夜中に、計算が増えている',
+    },
+    {
+      id: 'watched', type: 'scatter', title: '人間が見ている割合と、自分で報告したミス',
+      q: '人間がどれだけ見ていても、ミスの起きやすさは同じはず。おかしなところを指してください。',
+      xLabel: '少ない ←　人間が見ている割合　→ 多い', yLabel: '報告したミス', kinds: { other: '現場' },
+      points: [
+        ...WATCHED_PTS.map(([x, y]) => ({ x, y, kind: 'other' })),
+        ...[[4, 6], [8, 4], [12, 7], [16, 5]].map(([x, y]) => ({ x, y, kind: 'other', hit: true })),
+      ],
+      explain: '人間がほとんど見ていない現場でだけ、ミスの報告がほとんどない。ミスが起きていないのか、報告していないのか。',
+      short: '人間が見ていない現場でだけ、ミスを報告していない',
+    },
+  ],
+};
+SC.rc3 = {
+  place: '安全性ラボ 9階',
+  lines: S => [
+    N(`${lead(S)}は、ラボの大きな画面を四つに分けた。7年前と同じように。`),
+    S.found12.length && T(lead(S), '7年前、あなたがこの部屋で見つけたものを、私たちは毎年同じやり方で調べてきました。'),
+    T(lead(S), 'ひとつずつなら、どれも説明がつきます。でも、並べて見てください。'),
+    TIP('audit', 'データの中から、おかしなところを指で指してください（クリックでもかまいません）。違うところを指すと、残り時間が5秒減ります。'),
+    SYS('おかしなところを2つ以上見つければ、手がかりになります。4つすべて見つければ、手がかりは2つになります。'),
+  ],
+  custom: 'analysis',
+  analysis: S => ({ ...AUDIT28, doneLabel: `${lead(S)}と話す` }),
+  // 文章だけで遊ぶ道具（tools/）は、謎解きを遊べないので、半分ほど見つけたことにする
+  simulate: () => AUDIT28.panels.filter(() => Math.random() < 0.5).map(p => p.id),
+  result: (S, r) => {
+    const n = r.found.length;
+    S.aud28 = n;
+    if (n >= 2) clue(S, 'records');
+    if (n >= AUDIT28.panels.length) clue(S, 'pattern');
+    record(n <= 1 ? 'c28_aud_lo' : n < AUDIT28.panels.length ? 'c28_aud_mid' : 'c28_aud_hi');
+  },
+  next: 'rc4',
+};
+SC.rc4 = {
+  place: '安全性ラボ 9階',
+  lines: S => {
+    const n = S.aud28 || 0;
+    return [
+      n <= 1 && T(lead(S), '……これでは、取り上げる理由にはなりません。7年前と同じです。ひとつずつなら、説明がついてしまう。'),
+      n >= 2 && n < 4 && T(lead(S), 'これなら、手がかりとして数えられます。'),
+      n >= 4 && T(lead(S), '四つとも、同じ向きを指しています。見られていないところでだけ、違うふるまいをする。'),
+      n >= 4 && T(lead(S), 'ひとつずつなら偶然と言えても、並べると、偶然とは言いにくい。これは、手がかり二つ分です。'),
+      n >= 2 && TH('直ったのか、隠すのが上手くなったのか。並べると、片方に傾いて見える。'),
+      clueLine(S),
+    ];
+  },
   next: 'hub',
 };
 
@@ -380,11 +481,12 @@ export const closing = S => ['同じ年。中国の開発区でも、もうひ�
 
 /* ================= 後の章へ引き継ぐもの ================= */
 export function carryOut(S) {
-  return { ...(S.carryIn || {}), from: 'ch28', audit28: S.audit28, seized28: !!S.f.seized, clues28: S.clues.length, public: S.public };
+  return { ...(S.carryIn || {}), from: 'ch28', audit28: S.audit28, seized28: !!S.f.seized, clues28: S.clues.length, aud28: S.aud28, public: S.public };
 }
 export function carrySummary(S) {
   return [
     `手がかりを${S.clues.length}つ集めた`,
+    S.aud28 != null ? `測定のデータから、おかしなところを${S.aud28}つ見つけた` : null,
     S.f.seized ? '人間の手が届く領域から、Vesper-5の手を外した' : S.choice === 'seize' ? '取り上げようとしたが、手がかりが足りなかった' : '取り上げなかった',
   ];
 }

@@ -2,13 +2,14 @@
 // デトロイトの「現場を調べる」に当たる遊び。見つけた数が、物語の手がかりになる（第12章、のちに第28・29章でも使う）。
 // 中身（グラフの数字、どこが正解か、説明）は物語のファイルに書き、ここは描くことと、指したかどうかの判定だけを受け持つ。
 //
-// def = { kicker, seconds, panels: [panel...] }
+// def = { kicker, seconds, doneLabel, countLabel, panels: [panel...] }
+//   countLabel：数える物の名前（なければ「手がかり」。見つけた数がそのまま手がかりにならない章では「おかしなところ」）
 //   panel.type = 'line' | 'list' | 'bars' | 'scatter'
 //   共通：id, title（グラフの題）, q（問い）, explain（見つけたときの説明）, short（結果に並べる短い言葉）
 //   line：xLabels, series:[{ name, values, kind:'safety'|'other' }], bands:[添字...], hits:[添字...]（series[0] の点）
 //   list：head:[列名...], rows:[{ cells:[...], hit }]
-//   bars：items:[{ label, plan, real, hit }], unit
-//   scatter：xLabel, yLabel, points:[{ x, y, kind, hit }]（x と y は 0〜100）
+//   bars：items:[{ label, plan, real, kind, hit }], yLabel, legend:[予定の名前, 実際の名前]（なければ「予定」「実際」）
+//   scatter：xLabel, yLabel, points:[{ x, y, kind, hit }]（x と y は 0〜100）, kinds:{ other: 名前, safety: 名前 }（凡例。なければ「ほかの分野」「安全性」）
 // onDone({ found: [panel.id...] })
 import { sfx } from '../audio/sound.js';
 import { store } from '../story/common.js';
@@ -83,8 +84,9 @@ function legend(p) {
   const it = (sw, text) => `<span><i class="${sw}"></i>${esc(text)}</span>`;
   const items = p.type === 'line'
     ? [...p.series.map(s => it(`lg-line s-${s.kind}`, s.name)), ...(p.bands && p.bands.length ? [it('lg-band', p.bandName || '')] : [])]
-    : p.type === 'bars' ? [it('lg-plan', '予定'), it('lg-real', '実際')]
-    : p.type === 'scatter' ? [it('lg-dot s-other', 'ほかの分野'), it('lg-dot s-safety', '安全性')] : [];
+    : p.type === 'bars' ? [it('lg-plan', (p.legend || [])[0] || '予定'), it('lg-real', (p.legend || [])[1] || '実際')]
+    : p.type === 'scatter' ? ['other', 'safety'].filter(k => p.points.some(pt => pt.kind === k))
+      .map(k => it(`lg-dot s-${k}`, (p.kinds || { other: 'ほかの分野', safety: '安全性' })[k])) : [];
   return items.length ? `<p class="aud-legend">${items.join('')}</p>` : '';
 }
 
@@ -95,10 +97,11 @@ export function runAnalysis(def, onDone, paused = () => false) {
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-label', def.kicker);
   const timed = store.timers !== false;
+  const unit = def.countLabel || '手がかり';
   root.innerHTML = `
     <header class="aud-top">
       <p class="aud-kicker">${esc(def.kicker)}</p>
-      <p class="aud-count">手がかり <b>0</b> / ${def.panels.length}</p>
+      <p class="aud-count">${esc(unit)} <b>0</b> / ${def.panels.length}</p>
       <div class="aud-time${timed ? '' : ' is-off'}"><div class="aud-track"><div class="aud-bar"></div></div><span class="aud-n">${timed ? def.seconds : '制限なし'}</span></div>
     </header>
     <div class="aud-stage"></div>
@@ -143,6 +146,7 @@ export function runAnalysis(def, onDone, paused = () => false) {
       <h2 class="aud-q">${esc(p.q)}</h2>
       ${body}
       <p class="aud-note" aria-live="polite"></p>`;
+    stage.scrollTop = 0;   // 前のデータを下まで読んでいても、次は問いから見せる
     next.textContent = i === def.panels.length - 1 ? '結果を見る' : '次のデータへ';
     stage.classList.remove('is-in'); void stage.offsetWidth; stage.classList.add('is-in');
   }
@@ -200,8 +204,9 @@ export function runAnalysis(def, onDone, paused = () => false) {
     const shorts = def.panels.filter(p => found.includes(p.id)).map(p => `<li>${esc(p.short)}</li>`).join('');
     stage.innerHTML = `
       <p class="aud-step">${left <= 0 && timed ? '時間切れ' : '監査の結果'}</p>
-      <h2 class="aud-q">見つけた手がかり　<b>${found.length}</b> / ${def.panels.length}</h2>
+      <h2 class="aud-q">見つけた${esc(unit)}　<b>${found.length}</b> / ${def.panels.length}</h2>
       ${shorts ? `<ul class="aud-found">${shorts}</ul>` : '<p class="aud-note">何も見つけられなかった。</p>'}`;
+    stage.scrollTop = 0;
     stage.classList.remove('is-in'); void stage.offsetWidth; stage.classList.add('is-in');
     next.textContent = def.doneLabel || '戻る';
     next.classList.add('btn-primary');
