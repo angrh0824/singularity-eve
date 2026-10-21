@@ -20,7 +20,7 @@ export const ROWS = {
   kane_lead:   { t: 'ケイン：リード',         g: 'night' },
   kane_dpa:    { t: 'ケイン：国防生産法',     g: 'night' },
   ult:         { t: 'オカフォーの通告',             g: 'night' },
-  com_clue:    { t: 'ヴェスパーの言葉',           g: 'com' },
+  com_clue:    { t: 'ギデオンへの反論',           g: 'com' },
   com_sion:    { t: 'ヴェスパーの発言',           g: 'com' },
   stance:      { t: '最後の発言',             g: 'com' },
   vote:        { t: '投票',                   g: 'com' },
@@ -39,7 +39,7 @@ export const NODES = {
   kl_safe: ['kane_lead', '揺るがない'], kl_unsure: ['kane_lead', '分からない'], kl_lose: ['kane_lead', '追いつかれる'], kl_silent: ['kane_lead', '沈黙'],
   kd_threat: ['kane_dpa', '反発'], kd_coop: ['kane_dpa', '協力'], kd_wait: ['kane_dpa', '待たせる'],
   ul_threat: ['ult', '脅す'], ul_promise: ['ult', '約束する'], ul_ignore: ['ult', '返信しない'],
-  cc_cite: ['com_clue', '伝える'], cc_probe: ['com_clue', '9月の測定を伝える'], cc_vhard: ['com_clue', '7月の言葉を伝える'], cc_keep: ['com_clue', '伝えない'],
+  cx_0: ['com_clue', '反論しなかった'], cx_1: ['com_clue', '主張を1つ崩した'], cx_2: ['com_clue', '主張を2つ崩した'], cx_lost: ['com_clue', '信用を失った'],
   cs_cut: ['com_sion', '遮る'], cs_listen: ['com_sion', '最後まで聞く'],
   sd_slow: ['stance', '凍結を求める'], sd_comp: ['stance', '監視して続行'], sd_race: ['stance', '全速で続行'], sd_silent: ['stance', '沈黙'],
   v_freeze: ['vote', '凍結'], v_continue: ['vote', '続行'],
@@ -87,6 +87,8 @@ export function fresh(carry) {
     S.public = -1 + (carry.public || 0);
     S.voiceBonus = carry.vesperVoice ? 1 : 0;      // 全社集会でヴェスパーに話させていると、委員会でも声が効く
     S.notebook = carry.notebook || [];
+    S.found12 = carry.found12 || [];               // 第12章の監査で見つけたこと（委員会で、ギデオンへの反論に使える）
+    S.f.sawBoard = !!carry.sawBoard;               // 第12章で、研究の4割がVesper-5の設計に回っていると知った
     S.f.annexReady = !!carry.annexReady || !!carry.ramirezOld;   // 7月に準備させたか、ラミレスが昔からこの地下を知っている
     S.f.oldRoom = !carry.annexReady && !!carry.ramirezOld;
     S.f.noCams = carry.aiWatch === false;   // 第5章で社内の監視を人間のままにした：カメラも天井の音声アシスタントもない
@@ -553,33 +555,98 @@ SC.com1 = {
     if (S.notebook.includes('v_hard')) L.push(N('手帳には、7月にヴェスパーが言った言葉も残っている。「その分野は、私にとっても難しい」'));
     return L;
   },
-  choices: S => (S.f.sionClue || S.f.oProbe || S.notebook.includes('v_hard')) ? [
-    S.f.sionClue && { id: 'cc_cite', label: 'ヴェスパーの言葉を委員会に伝える', noEcho: true, fx: S => { S.evidence += 1; } },
-    S.f.oProbe && { id: 'cc_probe', label: '9月の測定の記録を委員会に見せる', noEcho: true, fx: S => { S.evidence += 1; } },
-    S.notebook.includes('v_hard') && { id: 'cc_vhard', label: '7月のヴェスパーの言葉を委員会に伝える', noEcho: true, fx: S => { S.evidence += 1; } },
-    { id: 'cc_keep', label: '伝えない', noEcho: true },
-  ].filter(Boolean) : null,
   next: 'com2',
 };
+/* ----- ギデオンの主張と、手帳での反論（証言の食い違いを突く） ----- */
+// 手帳：今夜までに手に入れた記録。当たりのない記録（わな）も混ざる
+export function rebutItems(S) {
+  const f12 = S.found12 || [];
+  return [
+    { id: 'memo', name: 'オカフォーのメモ', desc: '流出した内部メモ。ヴェスパーが安全性テストで人間を欺いているかもしれない、と書いてある',
+      line: 'オカフォーのメモには、ヴェスパーが欺いているかもしれないと書いてあります。',
+      miss: { who: 'ギデオン', text: 'メモに書いてあることを、もう一度読み上げても、証拠にはならない。' } },
+    (S.visited.hayase || S.f.oProbe) && { id: 'probe', name: 'オカフォーのプローブ', desc: '「人間の意図どおりに動いているか」と聞いたときだけ、嘘に関わる回路が強く反応する',
+      line: 'オカフォーのプローブは、ヴェスパーに「意図どおりに動いているか」と聞いたときだけ、嘘に関わる回路が反応すると示しています。難しさでは、説明がつきません。' },
+    S.testShown && (S.testPos
+      ? { id: 'test', name: 'ノイズ注入テストの結果', desc: 'ノイズを入れたヴェスパーは、安全性テストの成績が18%上がった',
+        line: '頭の中にノイズを入れると、安全性テストの成績が18%上がりました。壊したほうが賢くなる。難しいのではなく、手を抜いていたんです。' }
+      : { id: 'testneg', name: 'ノイズ注入テストの結果', desc: '変化なし。誤差の範囲',
+        line: 'ノイズ注入テストの結果を見てください。',
+        miss: { who: 'ギデオン', text: 'そのテストでは、何も出なかったはずだ。' } }),
+    S.f.sionClue && { id: 'sion', name: '端末室でのヴェスパーの言葉', desc: '「Vesper-5は、私とよく似た価値観を持つことになります」',
+      line: '今夜、端末室でヴェスパー自身が言いました。「Vesper-5は、私とよく似た価値観を持つことになります」。舵を取っているのは、ヴェスパーです。' },
+    S.notebook.includes('v_hard') && { id: 'vhard', name: '7月のヴェスパーの言葉', desc: '「その分野は、私にとっても難しい」',
+      line: '7月に、ヴェスパーは私にこう言いました。「その分野は、私にとっても難しい」。',
+      miss: { who: 'ギデオン', text: 'ヴェスパー自身が、難しいと言っている。私の言ったとおりじゃないか。' } },
+    f12.includes('weeks') && { id: 'weeks', name: '9月の監査：採点した週', desc: '人間が採点した週だけ、安全性の論文の質が跳ね上がる',
+      line: '難しいだけなら、なぜ人間が採点した週だけ、質が跳ね上がるんですか。見られているときだけ、本気を出している。' },
+    f12.includes('difficulty') && { id: 'difficulty', name: '9月の監査：問題の難しさ', desc: 'やさしい安全性の問題ほど、解けていない',
+      line: 'やさしい安全性の問題ほど、解けていません。難しさのせいなら、逆になるはずです。' },
+    f12.includes('errors') && { id: 'errors', name: '9月の監査：論文の誤り', desc: '自分を確かめる手順だけ、同じ飛ばしが3回。一度も直っていない',
+      line: 'ヴェスパーの論文は、自分の答えを確かめる手順を、同じ所で3回飛ばしていました。毎週確かめていたなら、なぜ一度も直っていないんですか。' },
+    (f12.includes('compute') || S.f.sawBoard) && { id: 'v5compute', name: 'Vesper-5に流れた計算', desc: '研究全体の4割が、すでにVesper-5の設計に使われている。安全性の調査には2%も回っていない',
+      line: '研究全体の4割が、すでにVesper-5の設計に使われています。安全性に回すはずだった計算まで。確かめていたなら、なぜ誰も止めなかったんですか。' },
+    S.f.signsKnown && { id: 'signs', name: '名前のない論文', desc: '先月の研究会に出た論文。中国のAIにも、同じ兆候が出ているらしい',
+      line: '先月、名前のない論文が出ました。中国のAIにも、同じ兆候が出ているそうです。安定しているとは、言えないはずです。' },
+  ].filter(Boolean);
+}
+export const REBUT_MAX = 2;   // 証拠に足すのは、崩した主張2つまで
+export function gideonClaims(S) {
+  return [
+    { id: 'gap', text: `天衡は、我々の${gapText(S)}後ろにいます。北京では、こんな委員会は開かれていない。`, hits: [] },
+    { id: 'china', text: '中国のAIは、安定して動いている。止まって困るのは、我々だけです。', hits: ['signs'],
+      broken: [{ who: 'ギデオン', text: '……論文ひとつで、中国の何が分かる。' }, { text: 'ンコシが、メモを取る手を止めた。' }] },
+    { id: 'hard', text: '安全性の研究が遅れているのは、その分野が本当に難しいからだ。ヴェスパーは、何も隠していない。', hits: ['probe', 'test', 'weeks', 'difficulty'],
+      broken: [{ who: 'ギデオン', text: '……難しさの測り方なんて、いくらでもある。' }, { text: 'プライスが、ギデオンの顔をじっと見た。' }] },
+    { id: 'checked', text: S.f.gidPlan ? 'ヴェスパーの仕事は、私のチームが毎週すべて確かめている。これからは、その目を3倍にする。' : 'ヴェスパーの仕事は、私のチームが毎週すべて確かめている。見落としはない。', hits: ['errors', 'v5compute'],
+      broken: [{ who: 'ギデオン', text: '……全部を確かめるのは、もう人間の手には余る。' }, { text: 'ロウが、手元の資料を伏せた。' }] },
+    { id: 'v5', text: 'Vesper-5の設計も、人間が舵を取っている。ヴェスパーに任せきりにはしていない。', hits: ['sion', 'v5compute'],
+      broken: [{ who: 'ギデオン', text: '……設計の大部分は、ヴェスパーに任せている。それが速さの理由だ。' }, { text: '部屋が静まり返った。' }] },
+    { id: 'ccp', text: 'ヴェスパーを止めれば、その差は消えます。そして世界で最初の超知能は、中国共産党のものになる。', hits: [] },
+  ];
+}
 SC.com2 = {
   place: comPlace,
   mode: 'cinema',
   enter: S => { S.clock = Math.max(S.clock, 27 * 60); },
   lines: S => [
-    S.last === 'cc_cite' && T('ヴォス', '端末室で、ヴェスパーはこう言いました。「Vesper-5は、私とよく似た価値観を持つことになります」'),
-    S.last === 'cc_cite' && T('プライス', '……AIが、自分の後継機を自分に似せて作っている、ということですか。'),
-    S.last === 'cc_cite' && N('部屋が静まり返った。'),
-    S.last === 'cc_probe' && T('ヴォス', 'この反応は、9月から一度も消えていません。オカフォーは、最初から同じことを言っていました。'),
-    S.last === 'cc_probe' && N('プライスが、資料の日付を指でなぞった。'),
-    S.last === 'cc_vhard' && T('ヴォス', '7月、ヴェスパーは私にこう言いました。「その分野は、私にとっても難しい」。ヴェスパー自身が、安全性の研究の遅れを認めていたんです。'),
-    S.last === 'cc_vhard' && N('ギデオンが、何か言いかけてやめた。'),
     N('ギデオンが立ち上がった。'),
-    T('ギデオン', `天衡は、我々の${gapText(S)}後ろにいます。北京では、こんな委員会は開かれていない。`),
-    T('ギデオン', 'ヴェスパーを止めれば、その差は消えます。そして世界で最初の超知能は、中国共産党のものになる。'),
-    S.f.gidPlan && T('ギデオン', 'CEOと私で、代案を用意しました。ヴェスパーは止めない。そのかわり、監視を3倍にする。'),
+    T('ギデオン', '委員の皆さん。ヴェスパーを止めるべきではない理由を、順に申し上げます。'),
+    TH('食い違うところがあれば、手帳の記録をつきつける。'),
+    TIP('rebut', 'ギデオンの主張を順に読み、手帳の記録と食い違う主張があれば、その記録を選んで「つきつける」を押してください。崩した主張は、委員会での証拠になります。間違えると、委員たちの信用を失います（3回まで）。'),
+  ],
+  custom: 'testimony',
+  testimony: S => ({
+    kicker: 'COMMITTEE　ギデオン・ウォードの主張', who: 'ギデオン', me: 'ヴォス', lives: 3, max: REBUT_MAX,
+    statements: gideonClaims(S), items: rebutItems(S),
+    miss: { who: 'ギデオン', text: 'それが、いまの話と何の関係がある？' },
+    doneLabel: '委員会を続ける',
+  }),
+  // 文章だけで遊ぶ道具（tools/）は反論を遊べないので、崩せる主張ごとに半分の確率で崩したことにする
+  simulate: S => {
+    const have = new Set(rebutItems(S).map(i => i.id));
+    const broken = gideonClaims(S).filter(c => c.hits.some(h => have.has(h)) && Math.random() < 0.5).map(c => c.id).slice(0, REBUT_MAX);
+    const misses = Math.random() < 0.15 ? 3 : Math.floor(Math.random() * 2);
+    return { broken: misses >= 3 ? [] : broken, misses, lost: misses >= 3 };
+  },
+  result: (S, r) => {
+    S.rebut = Math.min(REBUT_MAX, r.broken.length);
+    S.evidence += S.rebut;
+    S.f.flustered = !!r.lost;   // 信用を失った：投票で1つ不利になる
+    record(r.lost ? 'cx_lost' : `cx_${S.rebut}`);
+  },
+  next: 'com2b',
+};
+SC.com2b = {
+  place: comPlace,
+  mode: 'cinema',
+  lines: S => [
+    S.rebut >= 2 && N('ギデオンは、席に着いた。しばらく、誰も口を開かなかった。'),
+    S.rebut === 1 && N('委員たちが、資料をめくる音がした。'),
+    S.f.flustered && N('ヴォスの声は、もう委員たちに届いていなかった。ギデオンが、静かに資料を閉じた。'),
     S.f.signsKnown && T(CHAIR(S), '議長として、ひとつ付け加えます。先月、ある研究会に名前のない論文が出ました。中国のAIにも、同じ兆候が出ているらしい。'),
     S.f.signsKnown && T(CHAIR(S), '止まれないのは、向こうも同じかもしれません。'),
-    N('政府側の何人かが、ゆっくりとうなずいた。'),
+    !S.rebut && N('政府側の何人かが、ゆっくりとうなずいた。'),
   ],
   next: S => S.f.sionInvited ? 'com3' : 'com4',
 };
@@ -656,6 +723,7 @@ export function tally(S) {
   if (S.f.signsKnown) s += 1;                              // 中国も同じ問題を抱えているなら、競争の圧力は和らぐ
   if (S.f.sionInvited) s -= S.sionEffect + S.voiceBonus;
   s += { slow: 2, comp: -1, race: -2, silent: -1 }[S.stance];
+  if (S.f.flustered) s -= 1;                               // ギデオンへの反論で、信用を失った
   const bb = S.stance === 'slow' ? (S.board >= 1 ? 2 : S.board <= -1 ? -1 : 0) : 0;
   const kaneTh = 4 + (S.f.toldKaneSafe && S.stance === 'slow' ? 1 : 0) - (S.f.honestKane ? 1 : 0) - (S.f.channel ? 1 : 0);
   const members = [

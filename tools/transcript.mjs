@@ -94,7 +94,20 @@ function playChapter(chId, carry) {
       const who = { s: L.s, ai: (ch.aiNameFor ? ch.aiNameFor(S) : ch.aiName) || 'ヴェスパー', m: 'メッセージ　' + L.s, th: '（心の声）', era: L.d, news: 'ニュース', sys: '［案内］', big: '' }[L.k];
       say(L.k === 'n' ? L.t : L.k === 'big' ? `　　${L.t}` : L.k === 'news' ? `【ニュース】${L.t}　${L.sub || ''}` : `${who}「${L.t}」`);
     });
-    if (sc.custom === 'analysis') sc.result(S, { found: sc.simulate ? sc.simulate(S) : [] });   // 謎解き（画面でしか遊べない）は、結果だけまねる
+    if (sc.custom === 'analysis') sc.result(S, { found: sc.simulate ? sc.simulate(S) : [] });
+    if (sc.custom === 'testimony') {   // 反論は画面でしか遊べないので、主張と手帳を書き出し、崩した主張の言葉を並べる
+      const def = sc.testimony(S);
+      const r = sc.simulate(S);
+      def.statements.forEach((st, i) => say(`［主張${i + 1}］${def.who}「${st.text}」`));
+      say(`［手帳］${def.items.map(it => it.name).join('／')}`);
+      def.statements.filter(st => r.broken.includes(st.id)).forEach(st => {
+        const it = def.items.find(x => st.hits.includes(x.id));
+        say(`${def.me}「${it.line}」`);
+        (st.broken || []).forEach(l => say(l.who ? `${l.who}「${l.text}」` : l.text));
+      });
+      if (r.lost) say('［反論］信用を失った');
+      sc.result(S, r);
+    }
     const cs = (val(sc.choices, S) || []).filter(c => !c.disabled);
     if (cs.length) {
       let vis = cs.filter(c => !c.timeout); const to = cs.filter(c => c.timeout);
