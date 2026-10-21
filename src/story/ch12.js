@@ -483,7 +483,10 @@ SC.bd0 = {
 SC.bd1 = {
   place: BOARDROOM,
   mode: 'cinema',
-  lines: S => [T('ロウ', 'CEO。あなたの考えを聞かせてください。調査に、何割回しますか。')],
+  lines: S => [
+    T('ロウ', 'CEO。あなたの考えを聞かせてください。調査に、何割回しますか。'),
+    N('オカフォーは、スクリーンの沈んだ点のかたまりから、目を離さなかった。'),
+  ],
   timer: 20,
   choices: S => [
     { id: 'c12_a3', label: '3％。形だけでいい。研究は止めない', fx: S => { S.alloc = 3; adj('gideon', 1); adj('okafor', -2); adj('board', 1); } },
