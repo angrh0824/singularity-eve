@@ -107,11 +107,17 @@ export const ACT3 = {
     carryFrom: 'ch17',
     resultLabel: c => (c.chenState === 'purged' ? '陳が天衡を去った' : c.chenState === 'exiled' ? '陳は戻らないと決めた' : c.chinaSlow ? '減速を進言した' : '全速で走り続ける'),
     chartTitle: 'あなたの夜',
-    endParams: [['chenLi', '李明の信頼', 'bi'], ['zhou', '周蘭の信頼', 'bi'], ['chenWatch', '李明の耳に入った本音', 'aw', true]],
+    endParams: [['chenLi', '李明の信頼', 'bi'], ['zhou', '周蘭の信頼', 'bi'], ['chenWatch', '李明に知られたこと', 'aw', true]],
     endNote: '玄鳥の本心は、この夜に決まった。それが明かされるのは、第4幕です。',
     start: skip => (skip ? 'intro' : 'pro'),
     startFloor: 'pb', startArrive: 'start',
     floors: FLOORS18,
+    // 見られずに動く：廊下を見回る李明の部下と、随員の視界に長くいると、今夜の動きが李明に伝わる（本音と同じく chenWatch に数える。2回まで）
+    watch: {
+      label: '李明の目',
+      max: 2,
+      onFull: S => { S.chenWatch += 1; S.f.seenBy = true; return '李明の部下に、動きを見られた'; },
+    },
     main: {
       zbooth: { key: 'zhou', cost: 50, scene: 'zl1', who: 'zhou' },
       liming: { key: 'liming', cost: 30, scene: 'lm1', who: 'liming' },

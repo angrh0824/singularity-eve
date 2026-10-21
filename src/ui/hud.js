@@ -139,7 +139,7 @@ export function createHud() {
 
   return {
     eye,
-    eyeShow: on => { eyeEl.hidden = !on; eye(0, false, false); },
+    eyeShow: (on, label) => { eyeEl.hidden = !on; eyeEl.querySelector('.eye-lab').textContent = label || 'ヴェスパーの目'; eye(0, false, false); },
     show: () => { el.root.hidden = false; },
     hide: () => { el.root.hidden = true; },
     setPlace: t => { el.place.textContent = t; },

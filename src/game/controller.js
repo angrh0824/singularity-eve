@@ -65,7 +65,7 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
         S.eyeHits++;
         const place = ((chapter().floors[S.floor] || {}).name || '').replace(/^本社\s*/, '').replace(/　/g, ' ');
         const msg = w.onFull(S, place);
-        hud.toast(msg || 'ヴェスパーに、動きを見られた', false);
+        hud.toast(msg || '動きを見られた', false);
         hud.night();
       }
     },
@@ -86,7 +86,7 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
       map.loadFloor(ch.startFloor, ch.startArrive);
       map.pause();
       if (ch.noHud) hud.hide(); else hud.show();   // 全画面の場面だけの章（第31・32章）は、上の帯を出さない
-      hud.eyeShow(ctl.watching());
+      hud.eyeShow(ctl.watching(), (ch.watch || {}).label);
       hud.setPlace(ch.floors[ch.startFloor].name);
       hud.update(null);
       dialogue.start(ch.start(skip));

@@ -834,8 +834,9 @@ export const FLOORS18 = {
     npcs: [
       { id: 'elder', x: 25, y: 4, dir: 'left', look: 'elder' },
       { id: 'liming', x: 24, y: 13, dir: 'up', look: 'liming' },
-      { id: 'staff', x: 21, y: 8, dir: 'down', look: 'aide' },
-      { id: 'lounge', x: 14, y: 13, dir: 'up', look: 'cndiplomat' },
+      // 李明の部下が廊下を見回り、随員が下の部屋から廊下の入り口を見ている（第18章の「見られずに動く」）
+      { id: 'staff', x: 21, y: 9, dir: 'left', look: 'aide', patrol: [[3, 9], [26, 9]], eyes: { len: 128, half: 0.42 } },
+      { id: 'lounge', x: 14, y: 13, dir: 'up', look: 'cndiplomat', eyes: { len: 150, half: 0.3, sweep: 0.5 } },
     ],
     cams: [],
   },

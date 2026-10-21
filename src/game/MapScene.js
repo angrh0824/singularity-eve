@@ -50,6 +50,8 @@ const CONE_HALF = 0.32;
 const FOOT = 3;   // 人物の絵は1マス半の高さ。絵の下端をマスの下端より少し下に置いて、足元をマスの下端に合わせる
 // 人物は、手前（下）にいる人ほど前に描く（頭が上のマスにのぞくので、前後の重なりを正しくする）
 const personDepth = y => 5 + y / 100;
+const DIR_ANGLE = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
+const PATROL_MS = 520;   // 見回りの人が1マス歩く時間（あなたより少し遅い）
 // 壁と、壁に掛かる物（窓、エレベーター、ホワイトボード、テレビ、監視モニター、ポスター、配電盤、音声アシスタント）
 const WALLISH = new Set(['#', 'W', 'E', 'H', 'V', 'A', 'I', 'N', 'J']);
 // 床の模様の描き方（4通り）を、場所で選ぶ
@@ -140,7 +142,7 @@ export class MapScene extends Phaser.Scene {
     this.fx = [];
     this.moving = false;
     // 人物は背景とは別に置いているので、階を移るときは自分で消す
-    for (const n of this.npcs) { this.tweens.killTweensOf(n.img); n.img.destroy(); }
+    for (const n of this.npcs) { this.tweens.killTweensOf(n.img); n.img.destroy(); if (n.cone) n.cone.destroy(); }
     this.npcs = [];
     this.cams = [];
     const f = this.ctrl.floors()[id];
@@ -207,12 +209,8 @@ export class MapScene extends Phaser.Scene {
     for (const c of S.f.noCams ? [] : f.cams) {   // 社内の監視をAIに任せていなければ、カメラはない
       const x = c.x * TILE + TILE / 2;
       const y = c.y * TILE + 4;
-      const cone = this.add.graphics({ x, y }).setDepth(9);
-      const half = CONE_LEN * Math.tan(CONE_HALF);
-      cone.fillStyle(0xe7796c, 1);
-      cone.fillTriangle(0, 0, CONE_LEN, -half, CONE_LEN, half);
-      cone.setAlpha(0.05);
-      cone.setBlendMode(Phaser.BlendModes.ADD);
+      const cone = this.makeCone(CONE_LEN, CONE_HALF, 0xe7796c);
+      cone.setPosition(x, y);
       const cam = this.add.image(x, y, 'cam').setOrigin(0.15, 0.5);
       const led = this.add.rectangle(x - 1, y - 2, 3, 3, 0xe7796c).setDepth(9);
       this.tweens.add({ targets: led, alpha: { from: 1, to: 0.15 }, duration: 700, yoyo: true, repeat: -1, delay: (c.x * 97) % 700 });
@@ -326,14 +324,18 @@ export class MapScene extends Phaser.Scene {
   // 会話の結果で人が移動することがあるので（例：オカフォーが旧館へ）、いる人を置き直す
   refreshNpcs() {
     const S = this.ctrl.state();
-    for (const n of this.npcs) { this.tweens.killTweensOf(n.img); n.img.destroy(); }
+    for (const n of this.npcs) { this.tweens.killTweensOf(n.img); n.img.destroy(); if (n.cone) n.cone.destroy(); }
     this.npcs = [];
     for (const n of this.floor.npcs) {
       if (n.when && !n.when(S)) continue;
       const img = this.add.image(n.x * TILE + TILE / 2, n.y * TILE + TILE + FOOT, `${n.look}_${n.dir}_0`).setOrigin(0.5, 1).setDepth(personDepth(n.y));
-      // 立っている人が、ほんの少しだけ呼吸するように動く
-      this.tweens.add({ targets: img, y: img.y - 1, duration: 900 + (n.x * 53) % 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      this.npcs.push({ ...n, img });
+      const npc = { ...n, img };
+      // 見回る人（patrol：行き来する2点）は歩き、立っている人は、ほんの少しだけ呼吸するように動く
+      if (n.patrol) Object.assign(npc, { pi: 1, wait: 0, moving: false, step: 0 });
+      else this.tweens.add({ targets: img, y: img.y - 1, duration: 900 + (n.x * 53) % 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      // 人の目（eyes）：向いている方へ黄色い視界。見られずに動く章で、カメラと同じように数える
+      if (n.eyes) npc.cone = this.makeCone(n.eyes.len, n.eyes.half, 0xf1c46a);
+      this.npcs.push(npc);
     }
   }
 
@@ -408,6 +410,7 @@ export class MapScene extends Phaser.Scene {
 
   update(time, delta) {
     this.updateCams(time, delta);
+    if (!this.paused && !this.ctrl.uiBlocked() && !this.ctrl.talking()) this.updatePatrols(time);
     if (this.paused || this.moving || !this.floor || this.ctrl.uiBlocked()) return;
     const k = this.keys;
     const touch = this.ctrl.touch;
@@ -463,11 +466,54 @@ export class MapScene extends Phaser.Scene {
     });
   }
 
+  // 視界の三角（カメラは赤、人は黄色）
+  makeCone(len, half, color) {
+    const w = len * Math.tan(half);
+    const cone = this.add.graphics().setDepth(9);
+    cone.fillStyle(color, 1);
+    cone.fillTriangle(0, 0, len, -w, len, w);
+    cone.setAlpha(0.05);
+    cone.setBlendMode(Phaser.BlendModes.ADD);
+    return cone;
+  }
+
+  // 見回りの人：2点のあいだを1マスずつ行き来し、端で少し立ち止まって向きを変える。あなたのいるマスには入らない
+  updatePatrols(time) {
+    for (const n of this.npcs) {
+      if (!n.patrol || n.moving || time < n.wait) continue;
+      const [tx, ty] = n.patrol[n.pi];
+      if (n.x === tx && n.y === ty) {
+        n.pi = (n.pi + 1) % n.patrol.length;
+        n.wait = time + 1400;
+        const [ax, ay] = n.patrol[n.pi];
+        n.dir = ax > n.x ? 'right' : ax < n.x ? 'left' : ay > n.y ? 'down' : 'up';
+        n.img.setTexture(`${n.look}_${n.dir}_0`);
+        continue;
+      }
+      const dx = Math.sign(tx - n.x), dy = dx ? 0 : Math.sign(ty - n.y);
+      const nx = n.x + dx, ny = n.y + dy;
+      const dir = dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up';
+      n.dir = dir;
+      if ((this.cell.x === nx && this.cell.y === ny) || this.npcs.some(o => o !== n && o.x === nx && o.y === ny)) {
+        n.img.setTexture(`${n.look}_${dir}_0`);
+        n.wait = time + 300;
+        continue;
+      }
+      n.x = nx; n.y = ny; n.moving = true; n.step++;
+      n.img.setTexture(`${n.look}_${dir}_${n.step % 2 ? 1 : 3}`);
+      n.img.setDepth(personDepth(Math.max(ny, ny - dy)));
+      this.tweens.add({
+        targets: n.img, x: nx * TILE + TILE / 2, y: ny * TILE + TILE + FOOT, duration: PATROL_MS,
+        onComplete: () => { n.moving = false; n.img.setTexture(`${n.look}_${n.dir}_0`); n.img.setDepth(personDepth(n.y)); },
+      });
+    }
+  }
+
   // 監視カメラ。ヴェスパーの警戒が強まると、あなたを追いはじめる。
   // 「見られずに動く」章では、視界に入っているあいだ「ヴェスパーの目」がたまる（たまったときのことは controller の seen と章の watch）
   updateCams(time, delta = 16) {
     const S = this.ctrl.state();
-    if (!S || !this.cams.length) return;
+    if (!S || !(this.cams.length || this.npcs.some(n => n.cone))) return;
     const tracking = S.aware >= 2;
     const watch = this.ctrl.watching();
     const live = watch && !this.paused && !this.ctrl.uiBlocked() && !this.ctrl.talking() && this.player.visible;
@@ -485,17 +531,30 @@ export class MapScene extends Phaser.Scene {
       const want = watch ? (c.seeing ? 0.36 : tracking ? 0.2 : 0.12) : (tracking ? 0.16 : 0.05);
       cone.alpha += (want - cone.alpha) * (c.seeing ? 0.25 : 0.05);
     }
+    // 人の目：向いている方を中心に、少し首を振る。歩いているあいだは、前だけを見る
+    for (const n of this.npcs) {
+      if (!n.cone) continue;
+      const sway = n.moving ? 0.08 : (n.eyes.sweep ?? 0.35);
+      const eye = { x: n.img.x, y: n.img.y - 30, rotation: DIR_ANGLE[n.dir] + Math.sin(time / 1100 + n.id.length) * sway };
+      n.cone.setPosition(eye.x, eye.y);
+      n.cone.rotation += Phaser.Math.Angle.Wrap(eye.rotation - n.cone.rotation) * 0.2;
+      eye.rotation = n.cone.rotation;
+      n.seeing = live && this.inSight(eye, px, py, n.eyes.len, n.eyes.half);
+      if (n.seeing) seen = true;
+      const want = watch ? (n.seeing ? 0.34 : 0.13) : 0.05;
+      n.cone.alpha += (want - n.cone.alpha) * (n.seeing ? 0.25 : 0.06);
+    }
     if (!watch) return;
     if (this.player.setTint) { if (seen) this.player.setTint(0xffbdb4); else this.player.clearTint(); }
     if (live) this.ctrl.seen(Math.min(delta, 100) / 1000, seen);
   }
 
   // カメラの視界の中にいて、あいだに壁がないか
-  inSight(cam, px, py) {
+  inSight(cam, px, py, len = CONE_LEN, half = CONE_HALF) {
     const dx = px - cam.x, dy = py - cam.y;
     const d = Math.hypot(dx, dy);
-    if (d > CONE_LEN) return false;
-    if (Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(dy, dx) - cam.rotation)) > CONE_HALF) return false;
+    if (d > len) return false;
+    if (Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(dy, dx) - cam.rotation)) > half) return false;
     for (let s = 12; s < d; s += 8) {
       const tx = Math.floor((cam.x + dx * s / d) / TILE), ty = Math.floor((cam.y + dy * s / d) / TILE);
       if (WALLISH.has(this.tileAt(tx, ty))) return false;
