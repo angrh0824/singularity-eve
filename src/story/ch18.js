@@ -313,7 +313,7 @@ SC.w_sofa = { lines: S => [N('控え室のソファ。座っても、落ち着�
 SC.w_shelf = { lines: S => [N('棚には、党の歴史の本が並んでいる。どの本も、背表紙がきれいなままだ。')], next: 'hub' };
 SC.w_etable = { lines: S => [N('長老の茶卓。古い茶器が並んでいる。')], next: 'hub' };
 SC.w_ltable = { lines: S => [N('李明の机。今夜の会議の資料に、天衡とアメリカの差を示すグラフが綴じてある。')], next: 'hub' };
-SC.w_staff = { lines: S => [T('職員', '陳CEO。会議は11時からです。上の会議室へどうぞ。')], next: 'hub' };
+SC.w_staff = { lines: S => [T('李明の部下', '陳CEO。会議は11時からです。……どちらへ行かれるのですか。')], next: 'hub' };
 SC.w_lounge = { lines: S => [T('随員', '……今夜は、長くなりそうですね。')], next: 'hub' };
 
 /* ----- 一度話した相手と、時間切れ ----- */

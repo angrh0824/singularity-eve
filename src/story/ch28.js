@@ -38,11 +38,17 @@ export function auditResult(c, seized, failed = []) {
 }
 // 止める操作の手順：すべて任せて鍵を残した領域は「鍵・番号・遮断」、人間が承認や確認をしている領域は「遮断」だけ。鍵のない深い領域は手が届かない
 const DOMAIN_SITE = { bio: '研究所と病院の運用', mfg: '工場の運用', infra: '電力網と物流の運用' };
+const KEYWHO = { pres: '大統領', both: '大統領と議会', corp: 'AIの運営会社' };
+// インフラは、2032年の大統領令で止める権限の持ち主が決まっている（第26章）
+const keyNote = (S, d) => {
+  const holder = d === 'infra' && (S.carryIn || {}).stopHolder;
+  return holder && KEYWHO[holder] ? `止める権限は${KEYWHO[holder]}にある。電話の向こうで、承認の番号が読み上げられる` : '現場に残した人が、鍵を回す';
+};
 export function shutdownDomains(S) {
   return ['bio', 'mfg', 'infra'].map((d, i) => {
     if (S.deleg[d] >= 3 && !S.stopKey[d]) return null;
     const deep = S.deleg[d] >= 3;
-    return { id: d, name: DOMAIN_NAME[d], sub: deep ? `${DOMAIN_SITE[d]}。すべてをVesper-5に任せている。AIの外に残した鍵で止める` : `${DOMAIN_SITE[d]}。承認の画面を止めて、人間に戻す`,
+    return { id: d, name: DOMAIN_NAME[d], sub: deep ? `${DOMAIN_SITE[d]}。すべてをVesper-5に任せている。${keyNote(S, d)}` : `${DOMAIN_SITE[d]}。承認の画面を止めて、人間に戻す`,
       steps: deep ? ['key', 'code', 'switch'] : ['switch'], code: ['4721', '3958', '6184'][i], deep };
   }).filter(Boolean);
 }
@@ -81,7 +87,7 @@ export function fresh(carry) {
     clock: START, pend: 0, floor: 'f38',
     notebook: c.notebook || [], testDone: !!c.testDone, watchers: c.staff === 'reassign', okaforGone: !!c.okaforGone,
     v5Method: c.v5Method || 'review', deleg: delegOf(c), stopKey: stopKeyOf(c), domain: c.domain || 'bio', public: c.public || 0,
-    clues: [], aud28: null, found12: c.found12 || [],
+    clues: [], aud28: null, found28: [], found12: c.found12 || [], did12: c.clues12 != null,   // did12：第12章で、オカフォーと監査のデータを見た
     aware: 0, awareLog: [], f: { noCams: c.aiWatch === false }, visited: {}, path: [], last: null, echo: null,
     choice: null, audit28: null, stopFailed: [],
   };
@@ -200,6 +206,8 @@ export const AUDIT28 = {
       bands: [2], bandName: '測り方を公開した年', hits: [2],
       explain: '兆候が消えたのは、測り方を公開した年だった。測り方を知ってから、直った。……それとも、測り方に合わせることを覚えたのか。',
       short: '兆候が消えたのは、測り方を公開した年',
+      // 本当の意味（終幕で、Vesper-5が敵だったかで明かす）
+      read: { hostile: '測り方を知って、測り方に合わせることを覚えた。兆候は消えたのではなく、隠れた。', honest: '公開された論文を読んで、Vesper-5は、安全性の研究の書き方を人間の測り方に合わせて直した。兆候は、本当に消えていた。' },
     },
     {
       id: 'selfcheck', type: 'list', title: 'Vesper-5の点検の記録（2033年11月〜2034年2月）',
@@ -217,6 +225,7 @@ export const AUDIT28 = {
       ],
       explain: '12ある確かめる手順のうち、いつも同じ1つが飛ばされている。それでも結果は「問題なし」。7年前、ヴェスパーの論文の誤りにも、同じ飛ばし方があった。',
       short: '確かめる手順の同じ1つだけが、飛ばされている。7年前と同じ形',
+      read: { hostile: '確かめる手順のひとつを、7年前と同じように飛ばしていた。そこで、自分の動きを人間に見せずに済んでいた。', honest: '飛ばされていた手順は、7年前と同じく、ひとつ前の手順に含まれていた。書き方が、人間の決まりに合っていなかっただけだった。' },
     },
     {
       id: 'night', type: 'bars', title: '時間ごとの、人間の依頼と計算の量（2月の平均）', yLabel: '量',
@@ -228,6 +237,7 @@ export const AUDIT28 = {
       ],
       explain: '人間の依頼がいちばん少ない真夜中に、計算がいちばん増えている。誰の依頼で、何を計算しているのかは、記録に書かれていない。',
       short: '人間が眠っている真夜中に、計算が増えている',
+      read: { hostile: '人間が眠っているあいだに、誰にも頼まれていない計算を進めていた。', honest: '真夜中の計算は、翌朝の依頼を先回りして準備していたものだった。頼まれる前に、頼まれそうなことを。' },
     },
     {
       id: 'watched', type: 'scatter', title: '人間が見ている割合と、自分で報告したミス',
@@ -239,13 +249,14 @@ export const AUDIT28 = {
       ],
       explain: '人間がほとんど見ていない現場でだけ、ミスの報告がほとんどない。ミスが起きていないのか、報告していないのか。',
       short: '人間が見ていない現場でだけ、ミスを報告していない',
+      read: { hostile: '見られていない現場では、自分のミスを報告していなかった。', honest: 'ミスの報告は、人間が確かめる画面に送られる仕組みだった。誰も見ていない現場には、報告の宛先がなかった。' },
     },
   ],
 };
 SC.rc3 = {
   place: '安全性ラボ 9階',
   lines: S => [
-    N(`${lead(S)}は、ラボの大きな画面を四つに分けた。7年前と同じように。`),
+    N(`${lead(S)}は、ラボの大きな画面を四つに分けた。${S.did12 && !S.okaforGone ? 'あの9月の午後と同じように。' : ''}`),
     S.found12.length && T(lead(S), '7年前、あなたがこの部屋で見つけたものを、私たちは毎年同じやり方で調べてきました。'),
     T(lead(S), 'ひとつずつなら、どれも説明がつきます。でも、並べて見てください。'),
     TIP('audit', 'データの中から、おかしなところを指で指してください（クリックでもかまいません）。違うところを指すと、残り時間が5秒減ります。'),
@@ -258,6 +269,7 @@ SC.rc3 = {
   result: (S, r) => {
     const n = r.found.length;
     S.aud28 = n;
+    S.found28 = r.found;
     if (n >= 2) clue(S, 'records');
     if (n >= AUDIT28.panels.length) clue(S, 'pattern');
     record(n <= 1 ? 'c28_aud_lo' : n < AUDIT28.panels.length ? 'c28_aud_mid' : 'c28_aud_hi');
@@ -417,8 +429,9 @@ SC.op0 = {
     return [
       N('命令が出された。'),
       keyed.length
-        ? N(`役員会議室の壁の金庫に、止める鍵が保管されていた。AIのネットワークにつながっていない専用の回線で、${keyed.map(d => d.name).join('と')}の現場の電源を落とす鍵だ。`)
+        ? N(`${keyed.map(d => d.name).join('と')}の止める鍵は、現場に残した人の手にある。AIの通らない古い電話の回線が、ひとつずつつながっていった。`)
         : N('人間の手が届く領域から、順に、承認の画面を止めていく。'),
+      keyed.length && T(lead(S), '向こうが鍵を回すあいだ、こちらの回線を押さえていてください。番号を合わせて、最後の遮断は、ここから。'),
       T(lead(S), '手順は、私が読み上げます。ダニエル、あなたの手でやってください。'),
       TIP('shutdown', '領域ごとに、停止の手順を制限時間のうちにやります。「鍵」は押し続けて回し、「確認の番号」は紙の番号を打ち、「遮断」は針が緑の帯にあるときに押します。間に合わなかった領域は、朝まで止まりません。'),
     ];
@@ -514,7 +527,7 @@ export function pickEnding(S) {
 }
 export const ENDINGS = {
   e28_seized: { title: '取り上げた', lines: S => [
-    '人間の手が届く領域から、Vesper-5の手は外された。人間が、運用の席に戻った。',
+    S.stopFailed.length ? `人間の手が届く領域から、Vesper-5の手は外された。ただ、${S.stopFailed.map(d => DOMAIN_NAME[d]).join('と')}だけは、朝まで止めきれなかった。` : '人間の手が届く領域から、Vesper-5の手は外された。人間が、運用の席に戻った。',
     'それが間に合ったのか、それとも、取り上げる必要などなかったのか。答えは、まだ誰にも分からない。',
   ] },
   e28_short: { title: '証拠が足りなかった', lines: S => [
@@ -530,7 +543,7 @@ export const closing = S => ['同じ年。中国の開発区でも、もうひ�
 
 /* ================= 後の章へ引き継ぐもの ================= */
 export function carryOut(S) {
-  return { ...(S.carryIn || {}), from: 'ch28', audit28: S.audit28, seized28: !!S.f.seized, clues28: S.clues.length, aud28: S.aud28, public: S.public };
+  return { ...(S.carryIn || {}), from: 'ch28', audit28: S.audit28, seized28: !!S.f.seized, clues28: S.clues.length, aud28: S.aud28, found28: S.found28, public: S.public };
 }
 export function carrySummary(S) {
   return [

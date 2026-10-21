@@ -7,6 +7,9 @@ import { ART } from '../story/art.js';
 import * as ch11 from '../story/ch11.js';
 import { pickEnding, ENDINGS, TRUTH, carryOut as carryOut14 } from '../story/ch14.js';
 import * as ch15 from '../story/ch15.js';
+import { AUDIT12 } from '../story/ch12.js';
+import { AUDIT28 } from '../story/ch28.js';
+import { AUDIT29 } from '../story/ch29.js';
 import * as ch32 from '../story/ch32.js';
 import { FATES } from '../story/finale.js';
 import { withPersonal } from '../story/personal.js';
@@ -393,6 +396,13 @@ export function createScreens({ onStart }) {
     renderChart($('#end-chart'), path, chapter());
   }
 
+  // 監査の謎解きで見つけたことと、その本当の意味（AIの本心しだいで、読み方が変わる）
+  function readList(head, def, ids, key) {
+    const items = def.panels.filter(p => (ids || []).includes(p.id) && p.read);
+    if (!items.length) return '';
+    return `<h3 class="sub-h">${esc(head)}</h3><ul class="carry-list">${items.map(p => `<li>${esc(p.short)}<br><span class="truth-note">${esc(p.read[key])}</span></li>`).join('')}</ul>`;
+  }
+
   // 第11章で手帳に残したヴェスパーの言葉。本当の意味は第14章の結末で明かす
   function notebookSection(S) {
     if (!S.notebook.length) return '';
@@ -463,6 +473,11 @@ export function createScreens({ onStart }) {
     // 第11章の手帳：7月にヴェスパーが言ったことの、本当の意味
     const july = (S.notebook || []).map(id => ch11.QUESTIONS.find(q => q.id === id)).filter(Boolean);
     const julyHtml = july.length ? `<h3 class="sub-h">7月にヴェスパーが言ったこと</h3><ul class="carry-list">${july.map(q => `<li>「${esc(q.quote)}」<br><span class="truth-note">${esc(q.read[S.truth])}</span></li>`).join('')}</ul>` : '';
+    // 第12章の監査で見つけたこと：本当の意味
+    const septHtml = readList('9月の監査で見つけたこと', AUDIT12, S.found12, S.truth === 'deceptive' ? 'deceptive' : 'honest');
+    // 委員会で崩したギデオンの主張のうち、「難しいからだ」は、ヴェスパーが味方なら本当だった
+    const gidLine = S.truth === 'honest' && (S.cxBroken || []).includes('hard')
+      ? '<p class="truth-test">委員会であなたが崩したギデオンの主張、「その分野が本当に難しいからだ」は、本当だった。</p>' : '';
     const log = S.awareLog.slice().sort((a, b) => a.t - b.t);
     const logHtml = log.length
       ? `<ol class="alog">${log.map(e => `<li><time>${e.when || fmt(e.t)}</time><span>${esc(e.why)}</span><span class="d">警戒 ${e.d > 0 ? '+' : ''}${e.d}</span></li>`).join('')}</ol>`
@@ -483,7 +498,9 @@ export function createScreens({ onStart }) {
           <p class="truth-note">ヴェスパーの本性は、プレイするたびに変わります。</p>
           <h3 class="sub-h">ヴェスパーが気づいていたこと</h3>
           ${logHtml}
+          ${gidLine}
           ${julyHtml}
+          ${septHtml}
         </section>
         ${chartSection('あなたの夜', foundPct(ch))}
         <section><h2 class="sec-h">隠しパラメータ</h2><div class="params">${params}</div></section>`,
@@ -548,7 +565,9 @@ export function createScreens({ onStart }) {
           <p class="truth-b">${esc(R.vesper.body)}</p>
           ${R.lines.map(x => `<p class="truth-test">${esc(x)}</p>`).join('')}
           ${m ? `<h3 class="sub-h">ヴェスパーが言ったこと</h3><ul class="carry-list"><li>「${esc(m.quote)}」<br><span class="truth-note">${esc(m.read)}</span></li></ul>` : ''}
+          ${readList('最後の監査で見つけたこと', AUDIT28, c.found28, c.truth === 'deceptive' && c.v5Inherit ? 'hostile' : 'honest')}
           ${R.xuan ? `<h3 class="sub-h">玄鳥</h3><p class="truth-h">${esc(R.xuan.head)}</p>${R.xuan.lines.map(x => `<p class="truth-test">${esc(x)}</p>`).join('')}` : ''}
+          ${readList('工場のデータで見つけたこと', AUDIT29, c.found29, c.xTruth === 'deceptive' ? 'hostile' : 'honest')}
           <p class="truth-note">ヴェスパーと玄鳥の本心は、プレイするたびに変わります。</p>
         </section>
         <section><h2 class="sec-h">3人の結末</h2><ul class="carry-list">${fateList}</ul></section>
