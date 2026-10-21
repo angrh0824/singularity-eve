@@ -10,6 +10,10 @@
 
 ゲーム用の WebP のほかに、ぼかしを入れた元の大きさの絵を art-src/<キー>.png にも保存する（動画のもとになる）。
 
+顔の絵（キーが face- で始まるもの）は、会話の窓の顔の枠（縦長 5:6）に合わせて、少し上寄りに切り抜き、400x480 にする。
+動画にはしないので、art-src/<キー>.png は作らない。
+    python tools/art_webp.py face-voss=face-voss-2
+
 必要なもの: Pillow（pip install pillow）
 """
 import argparse
@@ -20,6 +24,20 @@ from PIL import Image, ImageDraw, ImageFilter
 
 SIZE = (1600, 900)   # ゲームでは最大 640px 幅で表示する。高解像度の画面でもぼやけない大きさ
 QUALITY = 82
+FACE_SIZE = (400, 480)   # 会話の窓の顔。窓では最大 60x72 で表示するので、高解像度の画面でも足りる
+
+
+def face_crop(im):
+    """縦長 5:6 に切り抜く。頭の上が切れないよう、上下は上寄り（余りの3割を上から削る）"""
+    w, h = im.size
+    ratio = FACE_SIZE[0] / FACE_SIZE[1]
+    if w / h > ratio:
+        nw = round(h * ratio)
+        x0 = (w - nw) // 2
+        return im.crop((x0, 0, x0 + nw, h))
+    nh = round(w / ratio)
+    y0 = round((h - nh) * 0.3)
+    return im.crop((0, y0, w, y0 + nh))
 
 
 def main():
@@ -47,6 +65,12 @@ def main():
             mask = Image.new('L', (w, h), 0)
             ImageDraw.Draw(mask).rectangle((10, 10, w - 10, h - 10), fill=255)
             im.paste(blurred, box[:2], mask.filter(ImageFilter.GaussianBlur(6)))
+        if key.startswith('face-'):
+            im = face_crop(im).resize(FACE_SIZE, Image.LANCZOS)
+            out = os.path.join('public/art', key + '.webp')
+            im.save(out, 'WEBP', quality=85, method=6)
+            print(f'{path} -> {out}  {os.path.getsize(out) // 1024} KB')
+            continue
         # 動画のもとにする絵：文字やロゴを消した、元の大きさのまま。Antigravity が art-src/<キー>.png から動画を作る
         im.save(os.path.join('art-src', key + '.png'))
         im = im.resize(SIZE, Image.LANCZOS)

@@ -17,7 +17,7 @@
 3. すでにあるファイルを上書きしない。同じ名前のファイルがあれば、番号を進めて保存する
 4. 画像は、下の「指示文」の英語をそのまま使って生成する。言い換えや付け足しはしない。例外は、「うまくいかないとき」に書いた言葉を足して作り直すときだけ
 5. 読める文字（どの国の言葉でも）、ロゴ、国章や紋章、実在の人物の顔、日本的なものを入れない。指示文に、既存の映画やゲームの題名、画家や監督の名前を加えない
-6. 横長の16:9で作る。大きさを指定できるなら、横1920×縦1080ピクセル以上にする
+6. 横長の16:9で作る。大きさを指定できるなら、横1920×縦1080ピクセル以上にする。ただし顔の絵（キーが `face-` で始まるもの）は、正方形（1:1）で、1024×1024ピクセル以上にする
 7. PNG で保存する
 8. 画像を生成する道具が使えないときは、別の方法（ほかのサイト、手描きの代用など）で代わりを作らず、作業を止めてユーザーに伝える
 
@@ -94,6 +94,22 @@
 | 67 | world-compressed | 第32章 | 世界：圧縮された世紀 | 未着手 |
 | 68 | world-abundance | 第32章 | 世界：豊かさの洪水 | 未着手 |
 | 69 | world-alliance | 第32章 | 世界：民主主義の同盟 | 未着手 |
+| 70 | face-voss | 会話の窓 | 顔：ダニエル・ヴォス（主人公、米国のAI企業のCEO） | 未着手 |
+| 71 | face-kane | 会話の窓 | 顔：ヴィクトリア・ケイン（主人公、大統領補佐官） | 未着手 |
+| 72 | face-chen | 会話の窓 | 顔：陳静（主人公、中国の国家AI計画のCEO） | 未着手 |
+| 73 | face-okafor | 会話の窓 | 顔：マヤ・オカフォー（安全性研究の責任者） | 未着手 |
+| 74 | face-gideon | 会話の窓 | 顔：ギデオン・ウォード（研究部門の長） | 未着手 |
+| 75 | face-liming | 会話の窓 | 顔：李明（党の科学技術担当の幹部） | 未着手 |
+| 76 | face-zhoulan | 会話の窓 | 顔：周蘭（天衡の安全性研究者） | 未着手 |
+| 77 | face-mercer | 会話の窓 | 顔：グラント・マーサー（ライバル企業メリディアンのCEO） | 未着手 |
+| 78 | face-wanghao | 会話の窓 | 顔：王浩（天衡の技術者） | 未着手 |
+| 79 | face-noah | 会話の窓 | 顔：ノア（オカフォーのチームの若手研究者） | 未着手 |
+| 80 | face-price | 会話の窓 | 顔：プライス（上院議員） | 未着手 |
+| 81 | face-nkosi | 会話の窓 | 顔：ンコシ（ホワイトハウスの科学技術政策局） | 未着手 |
+| 82 | face-lowe | 会話の窓 | 顔：ロウ（ハルシオンの取締役） | 未着手 |
+| 83 | face-ramirez | 会話の窓 | 顔：ラミレス（ハルシオンの警備の責任者） | 未着手 |
+| 84 | face-daughter | 会話の窓 | 顔：陳の娘 | 未着手 |
+| 85 | face-president | 会話の窓 | 顔：大統領（架空） | 未着手 |
 
 保存するファイル名は `<キー>-1.png`、`<キー>-2.png`、`<キー>-3.png`。
 
@@ -106,6 +122,14 @@
 - 人物の顔がはっきり描かれていないか。どの場面も、顔は小さいか、影の中か、後ろ向きか、画面の外にある
 - 手や指の形がおかしくないか
 - その場面の「構図」に合っているか
+
+顔の絵（キーが `face-` で始まるもの）だけは、確かめ方が違います。
+
+- 正方形（1:1）になっているか
+- 顔がはっきり見えているか（顔の絵では、顔を描くのが目的。ほかの場面の「顔は小さいか、影の中か」は当てはめない）
+- 有名な実在の人物（俳優、政治家など）に似ていないか
+- 「絵の方向」の表と指示文に書いた見た目（年齢、髪、服）に合っているか
+- 背景が無地の暗い紺で、物や文字が入っていないか
 
 問題があれば、その場面の「うまくいかないとき」の言葉を指示文の最後に足して、1回だけ作り直してください。
 
@@ -129,6 +153,8 @@
 | 陳静（2036〜2040年、50代） | a Chinese woman in her fifties with a chin-length black bob streaked with gray, charcoal gray suit, a deep red silk scarf |
 | グラント・マーサー（ライバル企業のCEO、40代後半の男性） | a white American man in his late forties, swept-back brown hair, gray jacket over an open-collar shirt |
 | ほかの人々 | men and women of mixed ethnicity in conservative dark suits |
+
+顔の絵（会話の窓に出す顔）だけは、顔をはっきり描きます。どの顔も同じ明かり（左上からの柔らかい光、暗い紺の無地の背景）で、右へ少し顔を向けた胸から上の絵にそろえます。年をとる人物も、顔の絵は2027年ごろの1枚で通します。
 
 ## 指示文（未着手）
 
@@ -771,6 +797,166 @@ A small-town polling station at dusk in 2039, in a modest community hall with it
 ```
 
 うまくいかないとき：旗や看板が出たら `Remove all flags and signs.`
+
+### 70. face-voss（会話の窓の顔）
+
+ダニエル・ヴォス（主人公、米国のAI企業のCEO）。胸から上。正方形。
+
+```text
+A head-and-shoulders portrait of a white American man in his early forties, short dark brown hair graying slightly at the temples, wearing a charcoal-navy jacket over a dark open-collar shirt, no tie. An entirely fictional person who does not resemble any real celebrity, politician or public figure. His expression is tired but composed, with a hint of worry behind the eyes. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+```
+
+うまくいかないとき：顔が横や後ろを向いたら `Face clearly visible, three-quarter view toward the right.`。背景に物が出たら `Plain dark background only.`
+
+### 71. face-kane（会話の窓の顔）
+
+ヴィクトリア・ケイン（主人公、大統領補佐官）。胸から上。正方形。
+
+```text
+A head-and-shoulders portrait of a white American woman in her fifties, shoulder-length ash-blonde hair streaked with silver, wearing a dark navy suit, very upright posture. An entirely fictional person who does not resemble any real celebrity, politician or public figure. Her expression is calm, guarded and measuring. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+```
+
+うまくいかないとき：顔が横や後ろを向いたら `Face clearly visible, three-quarter view toward the right.`。背景に物が出たら `Plain dark background only.`
+
+### 72. face-chen（会話の窓の顔）
+
+陳静（主人公、中国の国家AI計画のCEO）。胸から上。正方形。
+
+```text
+A head-and-shoulders portrait of a Chinese woman in her mid-forties, a chin-length straight black bob, wearing a charcoal gray suit and a deep red silk scarf. An entirely fictional person who does not resemble any real celebrity, politician or public figure. Her expression is controlled and quietly determined. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+```
+
+うまくいかないとき：顔が横や後ろを向いたら `Face clearly visible, three-quarter view toward the right.`。背景に物が出たら `Plain dark background only.`
+
+### 73. face-okafor（会話の窓の顔）
+
+マヤ・オカフォー（安全性研究の責任者）。胸から上。正方形。
+
+```text
+A head-and-shoulders portrait of a Nigerian-American woman in her late thirties, natural black hair in a high puff, wearing a light gray shirt and a plain blue lanyard with no writing. An entirely fictional person who does not resemble any real celebrity, politician or public figure. Her expression is earnest and sharp, slightly worried. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+```
+
+うまくいかないとき：顔が横や後ろを向いたら `Face clearly visible, three-quarter view toward the right.`。背景に物が出たら `Plain dark background only.`
+
+### 74. face-gideon（会話の窓の顔）
+
+ギデオン・ウォード（研究部門の長）。胸から上。正方形。
+
+```text
+A head-and-shoulders portrait of a white American man in his early fifties, short sandy-blond hair, wearing a gray crew-neck sweater over a collared shirt. An entirely fictional person who does not resemble any real celebrity, politician or public figure. His expression is confident and impatient, with a slight knowing smile. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+```
+
+うまくいかないとき：顔が横や後ろを向いたら `Face clearly visible, three-quarter view toward the right.`。背景に物が出たら `Plain dark background only.`
+
+### 75. face-liming（会話の窓の顔）
+
+李明（党の科学技術担当の幹部）。胸から上。正方形。
+
+```text
+A head-and-shoulders portrait of a Chinese man in his sixties, short gray hair, wearing a dark plain suit, a white shirt and a dark tie, no pins or badges. An entirely fictional person who does not resemble any real celebrity, politician or public figure. His expression is a polite smile that does not reach his eyes. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+```
+
+うまくいかないとき：顔が横や後ろを向いたら `Face clearly visible, three-quarter view toward the right.`。背景に物が出たら `Plain dark background only.`。バッジや記章が出たら `No pins, badges or emblems on the clothes.`
+
+### 76. face-zhoulan（会話の窓の顔）
+
+周蘭（天衡の安全性研究者）。胸から上。正方形。
+
+```text
+A head-and-shoulders portrait of a Chinese woman in her thirties, long black hair tied back, wearing a white lab coat over a dark top and a plain blue lanyard with no writing. An entirely fictional person who does not resemble any real celebrity, politician or public figure. Her expression is focused and thoughtful, with tired eyes. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+```
+
+うまくいかないとき：顔が横や後ろを向いたら `Face clearly visible, three-quarter view toward the right.`。背景に物が出たら `Plain dark background only.`
+
+### 77. face-mercer（会話の窓の顔）
+
+グラント・マーサー（ライバル企業メリディアンのCEO）。胸から上。正方形。
+
+```text
+A head-and-shoulders portrait of a white American man in his late forties, swept-back brown hair, wearing a gray jacket over an open-collar shirt. An entirely fictional person who does not resemble any real celebrity, politician or public figure. His expression is confident and charming, a little restless. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+```
+
+うまくいかないとき：顔が横や後ろを向いたら `Face clearly visible, three-quarter view toward the right.`。背景に物が出たら `Plain dark background only.`
+
+### 78. face-wanghao（会話の窓の顔）
+
+王浩（天衡の技術者）。胸から上。正方形。
+
+```text
+A head-and-shoulders portrait of a Chinese man in his thirties, short black hair, wearing a dark green work jacket over a plain white T-shirt. An entirely fictional person who does not resemble any real celebrity, politician or public figure. His expression is practical and earnest, slightly tired. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+```
+
+うまくいかないとき：顔が横や後ろを向いたら `Face clearly visible, three-quarter view toward the right.`。背景に物が出たら `Plain dark background only.`
+
+### 79. face-noah（会話の窓の顔）
+
+ノア（オカフォーのチームの若手研究者）。胸から上。正方形。
+
+```text
+A head-and-shoulders portrait of a white American man in his late twenties, short auburn hair, wearing a dark green sweater over a white collared shirt. An entirely fictional person who does not resemble any real celebrity, politician or public figure. His expression is sincere and a little nervous. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+```
+
+うまくいかないとき：顔が横や後ろを向いたら `Face clearly visible, three-quarter view toward the right.`。背景に物が出たら `Plain dark background only.`
+
+### 80. face-price（会話の窓の顔）
+
+プライス（上院議員）。胸から上。正方形。
+
+```text
+A head-and-shoulders portrait of a white American woman in her sixties, long silver hair worn neatly, wearing a plum-colored jacket over a dark blouse. An entirely fictional person who does not resemble any real celebrity, politician or public figure. Her expression is shrewd and skeptical. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+```
+
+うまくいかないとき：顔が横や後ろを向いたら `Face clearly visible, three-quarter view toward the right.`。背景に物が出たら `Plain dark background only.`
+
+### 81. face-nkosi（会話の窓の顔）
+
+ンコシ（ホワイトハウスの科学技術政策局）。胸から上。正方形。
+
+```text
+A head-and-shoulders portrait of a Black American man in his forties, very short black hair, wearing a slate-gray suit and a white shirt. An entirely fictional person who does not resemble any real celebrity, politician or public figure. His expression is thoughtful and precise. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+```
+
+うまくいかないとき：顔が横や後ろを向いたら `Face clearly visible, three-quarter view toward the right.`。背景に物が出たら `Plain dark background only.`
+
+### 82. face-lowe（会話の窓の顔）
+
+ロウ（ハルシオンの取締役）。胸から上。正方形。
+
+```text
+A head-and-shoulders portrait of a white American man in his sixties, neatly combed silver hair, wearing a dark navy suit. An entirely fictional person who does not resemble any real celebrity, politician or public figure. His expression is calm, careful and diplomatic. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+```
+
+うまくいかないとき：顔が横や後ろを向いたら `Face clearly visible, three-quarter view toward the right.`。背景に物が出たら `Plain dark background only.`
+
+### 83. face-ramirez（会話の窓の顔）
+
+ラミレス（ハルシオンの警備の責任者）。胸から上。正方形。
+
+```text
+A head-and-shoulders portrait of a Latino American man in his late forties, short black hair, wearing a dark navy blazer over a white shirt. An entirely fictional person who does not resemble any real celebrity, politician or public figure. His expression is steady, watchful and loyal. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+```
+
+うまくいかないとき：顔が横や後ろを向いたら `Face clearly visible, three-quarter view toward the right.`。背景に物が出たら `Plain dark background only.`
+
+### 84. face-daughter（会話の窓の顔）
+
+陳の娘。胸から上。正方形。
+
+```text
+A head-and-shoulders portrait of a young Chinese woman in her early twenties, long straight black hair, wearing a deep red sweater. An entirely fictional person who does not resemble any real celebrity, politician or public figure. Her expression is bright, stubborn and warm. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+```
+
+うまくいかないとき：顔が横や後ろを向いたら `Face clearly visible, three-quarter view toward the right.`。背景に物が出たら `Plain dark background only.`
+
+### 85. face-president（会話の窓の顔）
+
+大統領（架空）。胸から上。正方形。
+
+```text
+A head-and-shoulders portrait of a white American man in his sixties, short silver hair, wearing a dark navy suit and a deep red tie; an invented face that does not resemble any real U.S. president or politician. An entirely fictional person who does not resemble any real celebrity, politician or public figure. His expression is weary and guarded, like someone always being watched. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+```
+
+うまくいかないとき：顔が横や後ろを向いたら `Face clearly visible, three-quarter view toward the right.`。背景に物が出たら `Plain dark background only.`。実在の政治家に似てしまったら `Give him clearly different, ordinary features that resemble no real politician.`
 
 ## 報告
 

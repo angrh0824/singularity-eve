@@ -1,9 +1,8 @@
 // 会話の窓の、話し手の顔と肩書き。
 // 顔は、マップの人物と同じドット絵の胸から上（textures.js の bustUrl）。
-// public/art/face-<見た目>.webp を置けば、その絵を代わりに使う（写実寄りの顔を作ったとき）。
+// 写実寄りの顔を採用したら、public/art/face-<見た目>.webp を置き、下の PAINTED に見た目の名前を足す（その人だけ絵に替わる）。
 // 名前の書いていない話し手（記者、取締役など）には顔を出さない。肩書きは、章が進んでも変わらない言い方にしてある。
 import { bustUrl } from '../game/textures.js';
-import { probeArt } from './card.js';
 
 // 話し手の名前 → [マップの人物の見た目, 肩書き]
 const CAST = {
@@ -46,15 +45,9 @@ const CAST = {
 const CN = { '研究員': 'cnres1', '研究者': 'cnres2' };
 const US = { '研究員': 'res1', '研究者': 'res2' };
 
-const painted = {};   // 見た目 → 写実の顔があるか（true / false / 確かめ中）
-function faceUrl(look) {
-  if (painted[look] === true) return `./art/face-${look}.webp`;
-  if (painted[look] === undefined) {
-    painted[look] = null;
-    probeArt(`face-${look}`).then(ok => { painted[look] = !!ok; });
-  }
-  return bustUrl(look);
-}
+// 写実寄りの顔の絵がある人（art-src/ANTIGRAVITY.md の face- の行。採用したら足す）
+const PAINTED = new Set([]);
+const faceUrl = look => (PAINTED.has(look) ? `./art/face-${look}.webp` : bustUrl(look));
 
 // name：話し手の名前、pov：いまの主人公の見た目（'voss' / 'kane' / 'chen'）。
 // 主人公自身（選んだ言葉と心の声）は、名前の代わりに見た目（self）で渡す
@@ -64,5 +57,5 @@ export function faceOf(name, pov, self) {
   const look = self || (hit ? hit[0] : side[name]);
   if (!look) return null;
   const url = faceUrl(look);
-  return url ? { look, url, painted: painted[look] === true, role: hit ? hit[1] : '' } : null;
+  return url ? { look, url, painted: PAINTED.has(look), role: hit ? hit[1] : '' } : null;
 }
