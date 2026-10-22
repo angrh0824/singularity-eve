@@ -41,7 +41,7 @@ export const ACT4 = {
     route(S) {
       if (S.pend) { S.clock += S.pend; S.pend = 0; }
       if (S.clock >= ch23.ANNOUNCE) return 'w_deadline';
-      if (!S.f.leak && S.clock >= ch23.START + 40) return 'lq1';   // 午後、Vesper-5が書いた発表文の下書きが外に出る（一度だけ）
+      if (!S.f.leak) return 'lq1';   // 章の始まり（14:30、誰とも話す前）に、Vesper-5が書いた発表文の下書きが外に出る（一度だけ）
       return null;
     },
     time: {
@@ -117,13 +117,13 @@ export const ACT4 = {
       wanghao: { key: 'wang', cost: 30, scene: 'wh1', who: 'wang' },
       zhoulan: { key: 'zhou', cost: 30, scene: 'zl1', who: 'zhou' },
       liming: { key: 'li', cost: 30, scene: 'lm1', who: 'li' },
+      daughter: { key: 'dau', cost: 5, scene: 'dv1', who: 'dau' },   // 娘。案内すれば、さらに35分
     },
-    labels: { ...LABELS, monitors: '画面を見る', line: '工場の現場を見て回る', mdesk: '机（会議を始める）', mtable: '机を見る', terminal: '玄鳥の端末', shelf: '棚を見る' },
+    labels: { ...LABELS, monitors: '画面を見る', line: '工場の現場を見て回る', mdesk: '机（会議を始める）', mtable: '机を見る', terminal: '玄鳥の端末', shelf: '棚を見る', daughter: '娘と話す' },
     deadline: ch25.MEET,
     route(S) {
       if (S.pend) { S.clock += S.pend; S.pend = 0; }
       if (S.clock >= ch25.MEET) return 'w_deadline';
-      if (!S.f.dauVisit && S.clock >= ch25.START + 45) return 'dv1';   // 午後、娘が工場の門まで来る（一度だけ）
       return null;
     },
     time: {
@@ -134,7 +134,7 @@ export const ACT4 = {
     },
     light: 'day', weather: 'clear',
     ambientFor: f => 'f22',
-    sounds: { dv1: 'ring' },
+    sounds: {},
     sceneAmbient: { pro: 'tn', intro: 'f22' },
     cinemaAmbient: 'committee',
   },
@@ -163,7 +163,6 @@ export const ACT4 = {
     route(S) {
       if (S.pend) { S.clock += S.pend; S.pend = 0; }
       if (S.clock >= ch26.SIGN) return 'w_deadline';
-      if (!S.f.prefill && S.clock >= ch26.START + 60) return 'pf1';   // 午後、政府のAIが空欄を埋めた下書きが届く（一度だけ）
       return null;
     },
     time: {
@@ -174,7 +173,7 @@ export const ACT4 = {
     },
     light: 'day',
     ambientFor: f => 'f38day',
-    sounds: { pf1: 'door' },
+    sounds: {},
     sceneAmbient: { pro: 'f38day', intro: 'f38day', gr1: 'f22' },
     cinemaAmbient: 'committee',
   },
@@ -204,7 +203,6 @@ export const ACT4 = {
     route(S) {
       if (S.pend) { S.clock += S.pend; S.pend = 0; }
       if (S.clock >= ch27.DECIDE) return 'w_deadline';
-      if (!S.f.deepfake && S.clock >= ch27.START + 40) return 'inc1';   // 午後、ケイン自身の偽映像が出回る（一度だけ）
       return null;
     },
     time: {

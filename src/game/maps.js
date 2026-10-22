@@ -1148,6 +1148,7 @@ export const FLOORS25 = {
       { id: 'worker', x: 20, y: 8, dir: 'up', look: 'cnres2' },
       { id: 'trainee', x: 6, y: 9, dir: 'up', look: 'cnres1' },
       { id: 'partyman', x: 26, y: 9, dir: 'left', look: 'gongan' },
+      { id: 'daughter', x: 2, y: 9, dir: 'right', look: 'daughter' },   // 門の警備が通した娘。会うかどうかは、歩いて決める
     ],
   },
 };

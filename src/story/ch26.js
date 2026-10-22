@@ -14,7 +14,7 @@ export const ROWS = {
   c26_treas:  { t: '財務長官',         g: 'day' },
   c26_price:  { t: 'プライス上院議員', g: 'day' },
   c26_nkosi:  { t: 'ンコシ',           g: 'day' },
-  c26_draft:  { t: 'AIが埋めた空欄',   g: 'day' },
+  c26_draft:  { t: 'AIが埋めた空欄',   g: 'oval' },
   c26_depth:  { t: 'AIに移す深さ',     g: 'oval' },
   c26_key:    { t: '止める権限',       g: 'oval' },
   c26_end:    { t: '結末',             g: 'end' },
@@ -25,7 +25,7 @@ export const NODES = {
   c26_pyes: ['c26_price', '議会にも持たせる'], c26_pno: ['c26_price', '約束しない'],
   c26_nk_seen: ['c26_nkosi', '話を聞いた'],
   c26_dhuman: ['c26_draft', '空欄は人間が埋める'], c26_daccept: ['c26_draft', 'AIの案のまま署名させる'], c26_dlate: ['c26_draft', '沈黙'],
-  c26_d3: ['c26_depth', '「AI」'], c26_d2: ['c26_depth', '「人間が確かめる条件で、AI」'], c26_d1: ['c26_depth', '「人間の運用者」'], c26_dlate: ['c26_depth', '迷った'],
+  c26_d3: ['c26_depth', '「AI」'], c26_d2: ['c26_depth', '「人間が確かめる条件で、AI」'], c26_d1: ['c26_depth', '「人間の運用者」'], c26_dhes: ['c26_depth', '迷った'],
   c26_kpres: ['c26_key', '大統領ひとり'], c26_kboth: ['c26_key', '大統領と議会'], c26_kcorp: ['c26_key', '運営会社'], c26_knone: ['c26_key', '誰も持たない'],
   e26_3: ['c26_end', '止まらない国'], e26_2: ['c26_end', '半分の手綱'], e26_1: ['c26_end', '人間の運転'],
 };
@@ -170,49 +170,15 @@ SC.nk2 = {
   next: 'hub',
 };
 
-/* ----- 午後、政府のAIが空欄を埋めた下書きが届く（16:30以降に一度だけ。章の形を崩す出来事） ----- */
-SC.pf1 = {
-  place: '西棟　ケインの執務室',
-  dateline: S => `2032年7月16日　${fmt(S.clock)}　ホワイトハウス 西棟`,
-  mode: 'cinema',
-  enter: S => { S.f.prefill = 'seen'; },
-  lines: S => [
-    N('話を終えて執務室に戻ると、机の上に、新しい下書きが置かれていた。首席補佐官が、その横に立っている。'),
-    T('首席補佐官', '大統領が、待ちきれなくなった。政府のAIに、空欄を埋めさせた。'),
-    N('二つの空欄は、埋まっていた。第1条は「AI」。第2条は「大統領」。薄い印字だった。'),
-    T('首席補佐官', '大統領は、君が異を唱えなければ、6時にこのまま署名する。……唱えるなら、5時半の進言で。'),
-    N('AIが、AIに移すと書き、止める権限を大統領に渡していた。ケインは、薄い印字の「大統領」の字を、指でなぞった。消えなかった。'),
-    TH('消すなら、今だ。'),
-  ],
-  timer: 20,
-  choices: S => [
-    { id: 'c26_dhuman', label: '空欄は、人間が埋める。5時半に、私が進言する', fx: S => { S.f.prefill = 'human'; S.pend += 5; } },
-    { id: 'c26_daccept', label: 'そのままでいい。AIの案で、署名してもらう', sub: '進言はしない。このまま章が終わる', risk: true, fx: S => { S.f.prefill = 'accept'; S.pend += 5; }, next: 'pf2' },
-    { id: 'c26_dlate', timeout: true, say: '……', fx: S => { S.f.prefill = 'silent'; S.pend += 5; } },
-  ],
-  next: 'pfh',
-};
-SC.pfh = {
-  place: '西棟　ケインの執務室',
-  mode: 'cinema',
-  lines: S => (S.f.prefill === 'human' ? [
-    T('首席補佐官', '分かった。大統領には、そう伝える。……5時半に、空欄を持ってきてくれ。空欄のままで。'),
-    N('首席補佐官は、AIの埋めた下書きを、机の上に残していった。ケインは、それを裏返した。'),
-  ] : [
-    N('ケインが黙っているあいだに、首席補佐官は時計を見た。'),
-    T('首席補佐官', '……5時半まで、置いておく。それまでに、消すか、消さないかを決めてくれ。'),
-    N('AIの埋めた下書きは、机の上に、表を向けたまま残った。'),
-  ]),
-  next: 'hub',
-};
+/* ----- 山場の中：政府のAIが空欄を埋めていた下書き（午後には何も起きない。章の形を崩す出来事） ----- */
 SC.pf2 = {
   place: OVAL,
   mode: 'cinema',
-  enter: S => { S.clock = SIGN; S.pend = 0; S.depth = 3; S.deleg = { ...S.deleg, infra: 3 }; S.key = 'pres'; S.power += 2; S.stopKey = { ...S.stopKey, infra: true }; },
+  enter: S => { S.depth = 3; S.deleg = { ...S.deleg, infra: 3 }; S.key = 'pres'; S.power += 2; S.stopKey = { ...S.stopKey, infra: true }; },
   lines: S => [
-    N('5時半、ケインは大統領執務室に行かなかった。'),
+    S.f.prefill === 'silent' ? N('ケインが答えを探しているあいだに、大統領は印字の上に目を落とした。「消さないのだな」') : N('ケインは、消さなかった。'),
     N('午後6時。大統領は、AIの埋めた空欄の上に、署名した。第1条は「AI」。第2条は「大統領」。'),
-    N('署名式のあと、首席補佐官がケインの部屋に顔を出した。「異論はなかった、と伝えておいた」'),
+    N('署名式のあと、首席補佐官が廊下でケインに並んだ。「異論はなかった、と記録しておいた」'),
     S.f.nkosiWarn && N('ンコシは、その夜、机の上の赤いレバーの写真を外さなかった。ただ、ピンを一本、増やした。'),
     S.f.toldPrice && N('その夜、プライスから短いメッセージが届いた。「大統領と議会の両方に、と聞いていましたが」'),
     TH('空欄を埋めたのは、私ではなかった。消さなかったのは、私だった。'),
@@ -234,12 +200,29 @@ SC.w_cos = {
 SC.ov0 = {
   place: OVAL,
   mode: 'cinema',
-  enter: S => { S.clock = Math.max(S.clock + S.pend, SIGN); S.pend = 0; },
+  enter: S => { S.clock = Math.max(S.clock + S.pend, SIGN); S.pend = 0; S.f.prefill = 'seen'; },
   lines: S => [
-    N('大統領の机の上に、大統領令の下書きがあった。二つの空欄が、まだ空いている。'),
-    S.f.prefill === 'human' && N('空欄は、空欄のまま持ってきた。AIの埋めた下書きは、机の引き出しに裏返して入れてある。'),
-    S.f.prefill === 'silent' && N('AIの埋めた下書きは、消さないまま、鞄の中にある。大統領は、それを知らない。'),
+    N('大統領の机の上に、大統領令の下書きがあった。二つの空欄は、もう埋まっていた。'),
+    T('大統領', 'ヴィクトリア。待ちきれなくてね。政府のAIに、空欄を埋めさせた。'),
+    N('第1条は「AI」。第2条は「大統領」。薄い印字だった。筆跡は、なかった。'),
+    T('大統領', '君が消すなら、消してくれ。消さないなら、6時にこのまま署名する。'),
     N('朝、母は「懐中電灯で注射をした」と言った。机の上の大統領令には、電気が止まった夜のことは、一行も書かれていない。'),
+    N('ケインは、薄い印字の「大統領」の字を、指でなぞった。'),
+    TH('消すなら、今だ。'),
+  ],
+  timer: 20,
+  choices: S => [
+    { id: 'c26_dhuman', label: '消します。空欄は、人間が埋める', fx: S => { S.f.prefill = 'human'; } },
+    { id: 'c26_daccept', label: 'そのままでいい。AIの案で、署名してください', sub: '進言はしない', risk: true, fx: S => { S.f.prefill = 'accept'; }, next: 'pf2' },
+    { id: 'c26_dlate', timeout: true, say: '……', fx: S => { S.f.prefill = 'silent'; }, next: 'pf2' },
+  ],
+  next: 'ovA',
+};
+SC.ovA = {
+  place: OVAL,
+  mode: 'cinema',
+  lines: S => [
+    N('ケインは、印字の上に、二本の線を引いた。二つの空欄が、また空欄に戻った。'),
     BIG('第1条　連邦の電力網・物流・金融の運用を、＿＿＿＿に移す。'),
     T('大統領', 'ヴィクトリア。空欄に、何と書く。'),
   ],
@@ -249,8 +232,8 @@ SC.ov0 = {
     const label = { 3: '「AI」', 2: '「人間が確かめる条件のもとで、AI」', 1: '「AIの提案を受けた、人間の運用者」' }[d];
     return S.kanePC < c
       ? { id: `c26_d${d}`, label, sub: `持ち点が足りない（${c}要る）`, disabled: true }
-      : { id: `c26_d${d}`, label, time: c ? `持ち点 −${c}` : null, sub: d === 3 && S.f.prefill ? 'AIが埋めた案と同じ' : null, fx: S => { S.depth = d; S.deleg = { ...S.deleg, infra: d }; adj('kanePC', -c); } };
-  }).concat([{ id: 'c26_dlate', timeout: true, say: '……', fx: S => { S.depth = 3; S.f.hesitated = true; S.deleg = { ...S.deleg, infra: 3 }; } }]),
+      : { id: `c26_d${d}`, label, time: c ? `持ち点 −${c}` : null, sub: d === 3 ? 'AIが埋めた案と同じ' : null, fx: S => { S.depth = d; S.deleg = { ...S.deleg, infra: d }; adj('kanePC', -c); } };
+  }).concat([{ id: 'c26_dhes', timeout: true, say: '……', fx: S => { S.depth = 3; S.f.hesitated = true; S.deleg = { ...S.deleg, infra: 3 }; } }]),
   next: 'ov1',
 };
 SC.ov1 = {
@@ -262,7 +245,7 @@ SC.ov1 = {
     S.f.nkosiWarn && N('「誰も持たない、という選択肢だけは、選ばないでください」。ンコシの声が、耳に残っていた。'),
   ],
   choices: S => [
-    { id: 'c26_kpres', label: '「大統領」', sub: S.f.prefill ? 'ひとりで止められる。AIが埋めた案と同じ' : 'ひとりで止められる', fx: S => { S.key = 'pres'; S.power += 2; } },
+    { id: 'c26_kpres', label: '「大統領」', sub: 'ひとりで止められる。AIが埋めた案と同じ', fx: S => { S.key = 'pres'; S.power += 2; } },
     { id: 'c26_kboth', label: '「大統領と議会の両方」', sub: S.f.toldPrice ? '両方が同意したときだけ止められる。プライスとの約束どおり' : '両方が同意したときだけ止められる', time: S.f.toldPrice ? null : '持ち点 −1', fx: S => { S.key = 'both'; S.power -= 1; adj('kanePC', S.f.toldPrice ? 0 : -1); } },
     { id: 'c26_kcorp', label: '「AIの運営会社」', fx: S => { S.key = 'corp'; S.power += 1; } },
     { id: 'c26_knone', label: '空欄に、線を引く', sub: '誰も持たない。止めない前提で動かす', fx: S => { S.key = 'none'; } },
@@ -278,8 +261,8 @@ SC.ov2 = {
     S.key === 'none' ? N('止める権限の欄には、線が引かれていた。') : N({ pres: '止める権限の欄には、大統領の名前だけが書かれていた。', both: '止める権限の欄には、大統領と議会の両方の名前が書かれていた。', corp: '止める権限の欄には、AIの運営会社の名前が書かれていた。' }[S.key]),
     S.key === 'none' && S.f.nkosiWarn && N('署名式のあと、ンコシは、机の上の赤いレバーの写真を外して、鞄にしまった。'),
     S.f.toldPrice && S.key !== 'both' && N('その夜、プライスから短いメッセージが届いた。「大統領と議会の両方に、と聞いていましたが」'),
-    S.f.prefill && S.depth === 3 && S.key === 'pres' && N('署名された文面は、政府のAIが埋めたものと、一字も違わなかった。'),
-    S.f.prefill && !(S.depth === 3 && S.key === 'pres') && N('政府のAIが埋めた下書きは、使われなかった。首席補佐官が、それを裁断機にかけた。'),
+    S.depth === 3 && S.key === 'pres' && N('署名された文面は、政府のAIが埋めたものと、一字も違わなかった。二本の線の下に、同じ言葉が薄く残っていた。'),
+    !(S.depth === 3 && S.key === 'pres') && N('ケインが引いた二本の線の下に、AIの案が薄く残っていた。それも、署名と一緒に綴じられた。'),
     ({ none: TH('空欄に、線を一本。線の下で、電気は今夜も流れている。'),
       pres: TH('止める手を、ひとりに渡した。その人が眠っている夜にも、電気は流れている。'),
       both: TH('止めるには、二つの手がそろわなければならない。そろうまでに、どれだけの夜がかかるだろう。'),
@@ -323,7 +306,7 @@ const keyLine = S => ({
   none: '止める権限は、誰も持っていない。',
 }[S.key]);
 export const ENDINGS = {
-  e26_3: { title: '止まらない国', lines: S => ['国の電力網と物流と金融は、すべてAIに移された。', 'その冬、どこでも停電は起きず、荷物は必ず届き、市場は一度も止まらなかった。', keyLine(S), S.f.prefill === 'accept' ? '空欄を埋めたのは、政府のAIだった。ケインは、それを消さなかった。' : null] },
+  e26_3: { title: '止まらない国', lines: S => ['国の電力網と物流と金融は、すべてAIに移された。', 'その冬、どこでも停電は起きず、荷物は必ず届き、市場は一度も止まらなかった。', keyLine(S), (S.f.prefill === 'accept' || S.f.prefill === 'silent') ? '空欄を埋めたのは、政府のAIだった。ケインは、それを消さなかった。' : null] },
   e26_2: { title: '半分の手綱', lines: S => ['国の電力網と物流と金融は、一部だけAIに移された。大事な判断は、人間が確かめる。', '人間が確かめる地域では、ときどき、ほんの少しだけ遅れが出た。', keyLine(S)] },
   e26_1: { title: '人間の運転', lines: S => ['国の電力網と物流と金融は、人間が運用を続けることになった。AIは提案するだけだ。', 'その冬、一度だけ停電が起きた。新聞は、ケインの名前を見出しに使った。', keyLine(S)] },
 };
