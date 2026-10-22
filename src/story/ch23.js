@@ -241,7 +241,7 @@ SC.pt2 = {
 };
 
 // 流出や繰り上げた発表から、5時までの長さ（遊び方で変わる）
-const hoursTo5 = at => { const m = ANNOUNCE - (at || ANNOUNCE); const h = Math.round(m / 60); return m < 45 ? '1時間足らず' : `${Math.max(1, h)}時間`; };
+const hoursTo5 = at => { const m = ANNOUNCE - (at || ANNOUNCE); if (m < 45) return '1時間足らず'; const h = Math.floor(m / 60), r = m % 60; return r >= 45 ? `${h + 1}時間` : r >= 15 ? `${h}時間半` : `${h}時間`; };
 /* ----- 章の始まり、Vesper-5が勝手に書いた発表文の下書きが外に出る（14:30、誰とも話す前に一度だけ。章の形を崩す出来事） ----- */
 const USE_CHOICES = S => [
   { id: 'c23_world', label: '世界中に、安く使わせる', fx: S => { S.use = 'world'; S.power -= 2; adj('public', 2); S.tension += 1; } },
