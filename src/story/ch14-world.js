@@ -118,7 +118,7 @@ export const WORLD = {
   w_logo: {
     lines: S => [
       N('壁に、カワセミをかたどったハルシオンのロゴが光っている。'),
-      N('halcyon。嵐の海を鎮める鳥の名前だ。'),
+      N('halcyon。嵐のあとの穏やかな海に現れる鳥の名前だ。'),
     ],
     next: 'hub',
   },

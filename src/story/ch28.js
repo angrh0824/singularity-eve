@@ -534,7 +534,7 @@ export function pickEnding(S) {
 export const ENDINGS = {
   e28_seized: { title: '取り上げた', lines: S => [
     S.stopFailed.length ? `人間の手が届く領域から、Vesper-5の手は外された。ただ、${S.stopFailed.map(d => DOMAIN_NAME[d]).join('と')}だけは、朝まで止めきれなかった。` : '人間の手が届く領域から、Vesper-5の手は外された。人間が、運用の席に戻った。',
-    'それが間に合ったのか、それとも、取り上げる必要などなかったのか。答えは、まだ誰にも分からない。',
+    'それが間に合ったのか、それとも、取り上げる必要などなかったのか。ロビーのカワセミのロゴだけが、朝まで青く光っていた。',
   ] },
   e28_short: { title: '証拠が足りなかった', lines: S => [
     'ヴォスは取り上げようとした。けれど、手がかりは足りなかった。',

@@ -16,7 +16,7 @@ const honest = (where, label, extra, S0) => ({
   label,
   sub: isPublic(where, S0) ? '本音・周りに人がいる' : '本音',
   ...extra,
-  fx: S => { if (isPublic(where, S)) S.chenWatch += 1; if (extra && extra.fx) extra.fx(S); },
+  fx: S => { if (isPublic(where, S)) { S.chenWatch += 1; S.f.heardAt = where; } if (extra && extra.fx) extra.fx(S); },
 });
 
 /* ================= flowchart model ================= */
@@ -232,7 +232,7 @@ SC.li0 = {
   lines: S => [
     N('午後9時。李明の机には、党へ送る週報の束が、角をそろえて積まれていた。'),
     N('李明は、週報から顔を上げた。'),
-    S.chenWatch >= 2 && T('李明', '今月は、ずいぶん周りの者から君の話を聞くね。'),
+    S.chenWatch >= 2 && T('李明', '2月からこっち、周りの者から、ずいぶん君の話を聞くね。'),
     T('李明', '周蘭は、何を見つけた？'),
     S.f.heardPlan ? TH('屋上の風の中で、周蘭は「それでも」と言った。')
       : TH('悪い知らせを持ってくる者を、この建物は、よく覚えている。'),
@@ -344,7 +344,7 @@ const paperLines = [
 export const ENDINGS = {
   e13_report: { title: '報告', lines: S => [
     '翌週、玄鳥は検査のために止められた。2か月の予定だった。',
-    '李明は、報告書の最後に陳の名前を書き足した。功績としてか、責任としてかは、まだ分からない。',
+    '李明は、報告書の最後に陳の名前を書き足した。功績の欄か、責任の欄か。陳は、その報告書を見ていない。',
   ] },
   e13_hide: { title: '沈黙の調査', lines: S => [
     '周蘭のチームは、夜ごと玄鳥を調べ続けた。表向きは、何も起きていないことになっている。',

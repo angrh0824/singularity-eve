@@ -204,7 +204,7 @@ SC.inc1 = {
   mode: 'cinema',
   enter: S => { S.f.incident = 'seen'; },
   lines: S => [
-    N('話を終えて通路に出たとき、天井の明かりが黄色に変わった。'),
+    N('話を終えて通路に出たとき、低い警報が一度だけ鳴った。'),
     N((INC[S.domain] || INC.bio).stop),
     N('承認の係のひとりが、画面の前で手を止めていた。まだ若い。画面には、Vesper-5の提案と、「承認しますか」の文字。'),
     T('承認の係', (INC[S.domain] || INC.bio).ask),

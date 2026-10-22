@@ -13,7 +13,7 @@ const honest = (where, label, extra) => ({
   label,
   sub: PUBLIC.has(where) ? '本音・周りに人がいる' : '本音',
   ...extra,
-  fx: S => { if (PUBLIC.has(where)) S.chenWatch += 1; if (extra && extra.fx) extra.fx(S); },
+  fx: S => { if (PUBLIC.has(where)) { S.chenWatch += 1; S.f.heardAt = where; } if (extra && extra.fx) extra.fx(S); },
 });
 
 /* ================= flowchart model ================= */
@@ -242,7 +242,7 @@ SC.mt0 = {
   lines: S => [
     N('李明の部屋の会議机を、他社の代表たちと公安の担当者が囲んでいた。'),
     N('周蘭は、会議に呼ばれていなかった。自分のチームの行方が決まる会議だった。'),
-    S.chenWatch >= 1 && T('李明', '陳静。今日は、あちこちで面白いことを言っていたそうだね。'),
+    S.chenWatch >= 1 && T('李明', { rep: '陳静。他社の代表に、「天衡のやり方が正しいとは限らない」と言ったそうだね。その代表たちが、今夜この机にいる。', zhoulan: '陳静。周蘭の研究室で、「私が守る」と言ったそうだね。……公安の者が、隅で聞いていたよ。' }[S.f.heardAt] || '陳静。今日は、あちこちで面白いことを言っていたそうだね。'),
     T('李明', '始めよう。まず、周蘭の安全性チームだ。開発に回せる人は、一人でも多く欲しい。陳CEO、君の考えは？'),
     S.repAlly && N('劉が、陳を見てうなずいた。'),
     S.visited.xuanniao ? TH('「あの質問がなくなると、私は、誰にも確かめられなくなります」。玄鳥は、そう言った。')

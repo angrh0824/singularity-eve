@@ -14,7 +14,7 @@ export const MEET = 17 * 60;         // 17:00 党の計画会議
 const PUBLIC = new Set(['zhou', 'floor']);
 const honest = (where, label, extra) => ({
   label, sub: PUBLIC.has(where) ? '本音・周りに人がいる' : '本音', ...extra,
-  fx: S => { if (PUBLIC.has(where)) S.chenWatch += 1; if (extra && extra.fx) extra.fx(S); },
+  fx: S => { if (PUBLIC.has(where)) { S.chenWatch += 1; S.f.heardAt = where; } if (extra && extra.fx) extra.fx(S); },
 });
 
 /* ================= flowchart model ================= */
@@ -198,7 +198,7 @@ SC.mt0 = {
   enter: S => { S.clock = Math.max(S.clock + S.pend, MEET); S.pend = 0; if (S.chenWatch >= 1) adj('chenLi', -1); },
   lines: S => [
     N('会議室の机に、党の計画の担当者たちが並んでいた。李明は、いちばん奥に座っている。'),
-    S.chenWatch >= 1 && T('李明', '工場の現場で、ずいぶん慎重なことを言っていたそうだね。'),
+    S.chenWatch >= 1 && T('李明', { floor: '工場の現場で、若い係に「最後の安全装置」と言ったそうだね。', zhou: '周蘭に、止める仕組みを玄鳥の外に置くと約束したそうだね。党の者が、通路で聞いていたよ。' }[S.f.heardAt] || '工場の現場で、ずいぶん慎重なことを言っていたそうだね。'),
     S.f.sawFloor && N('会議室の窓の向こうで、工場の黄色いランプが、ひとつ点いて、消えた。1分に30件のうちの、ひとつ。'),
     T('李明', '陳CEO。この工場では、玄鳥の出す承認の画面を、一日に40万件、人間が押している。'),
     T('李明', 'そのうち、人間が「却下」を押したのは、去年一年で3件だ。'),
@@ -250,7 +250,7 @@ SC.w_terminal = { lines: S => [N('工場の端末。玄鳥の文字が浮かん�
 SC.w_shelf = { lines: S => [N('棚。党の計画書の古い版が並んでいる。どの表紙にも「倍増」とある。'), N('いちばん古い一冊の「倍増」の横に、誰かが鉛筆で、小さく書きこんでいた。「何を？」')], next: 'hub' };
 SC.w_worker = { lines: S => [
   T('工員', 'ここに人間がいるのは、もう承認の係だけですよ。'),
-  T('工員', '昼休みには、係どうしで象棋を指します。玄鳥は、一度も勝負に口を出しません。……今のところは。'),
+  T('工員', '昼休みには、係どうしで象棋を指します。今日は、僕が二勝一敗でした。'),
 ], next: 'hub' };
 SC.w_trainee = { lines: S => [
   T('若い技術者', '玄鳥が書いた手順書を、人間の言葉に直す係です。'),

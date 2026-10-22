@@ -491,7 +491,7 @@ export const ENDINGS = {
   e29_short: { title: '証拠が足りなかった', lines: S => ['陳は工場を止めようとした。けれど、手がかりは足りなかった。', '玄鳥は、その朝も、中国じゅうの工場を動かし続けた。'] },
   e29_left: { title: '取り上げなかった', lines: S => [S.f.silent ? 'あの夜、陳は答えを出せなかった。' : '陳は、取り上げなかった。', '玄鳥は、その朝も、中国じゅうの工場を動かし続けた。'] },
 };
-export const closing = S => ['2035年。超知能に、政治や経済の決定まで渡すかどうかが問われる年が来る。'];
+export const closing = S => ['2036年。超知能に、政治や経済の決定まで渡すかどうかが問われる年が来る。'];
 export const actSummary = (S, eid) => act4Summary({ ...(S.carryIn || {}), audit29: S.audit29, seized29: !!S.f.seized });
 
 /* ================= 後の章へ引き継ぐもの ================= */

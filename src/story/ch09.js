@@ -16,7 +16,7 @@ const honest = (where, label, extra, S0) => ({
   label,
   sub: isPublic(where, S0) ? '本音・周りに人がいる' : '本音',
   ...extra,
-  fx: S => { if (isPublic(where, S)) S.chenWatch += 1; if (extra && extra.fx) extra.fx(S); },
+  fx: S => { if (isPublic(where, S)) { S.chenWatch += 1; S.f.heardAt = where; } if (extra && extra.fx) extra.fx(S); },
 });
 // 天衡とハルシオンの差。2月の差（第1幕の結果）から、頭脳の扱い方で2月と9月の差が決まる
 const febGap = (S, u) => Math.max(0.5, S.gapFeb - { merge: 2.5, audit: 2, refuse: 0 }[u]);
@@ -262,7 +262,7 @@ SC.li0 = {
   },
   lines: S => [
     N('午後11時。李明は、茶を淹れ直してから座った。窓の外では、雪がまだ降り続いていた。'),
-    S.chenWatch >= 1 && T('李明', '今夜は、ずいぶん色々な人と話したようだね。周りの者から聞いたよ。'),
+    S.chenWatch >= 1 && T('李明', { canteen: '食堂で、「私たちの研究じゃない」と言ったそうだね。若い者が、よく覚えていたよ。', zhoulan: '周蘭の研究室で、「使いたくない」と言ったそうだね。研究員の口は、雪の夜でも軽い。', workshop: '作業場で王浩に言ったことは、公安から聞いたよ。', roof: '屋上の電話のことも、公安から聞いたよ。娘さんに、大事なことを決める夜だと言ったそうだね。' }[S.f.heardAt] || '今夜は、ずいぶん色々な人と話したようだね。周りの者から聞いたよ。'),
     S.f.spokeTruth && N('屋上で娘に言った言葉を、陳は思い出していた。'),
     T('李明', 'では、計画を聞こう。'),
     S.xTalk === 'ask' ? TH('「知らないものが混ざるのは、少し、怖い気がします」。玄鳥は、そう言った。')
