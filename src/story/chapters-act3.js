@@ -206,11 +206,12 @@ export const ACT3 = {
       nkosi: { key: 'nkosi', cost: 30, scene: 'nk1', who: 'nkosi' },
       chenwalk: { key: 'lake', cost: 45, scene: 'lk1', who: 'lake' },
       kanewalk: { key: 'lake', cost: 45, scene: 'lk2', who: 'lake' },
+      nkwalk: { key: 'lake', cost: 45, scene: 'lk3', who: 'lake' },
       liphone: { key: 'liphone', cost: 30, scene: 'lp1', who: 'liphone' },
       cnaide: { key: 'cnaide', cost: 20, scene: 'ca1', who: 'cnaide' },
       zmsg: { key: 'zmsg', cost: 20, scene: 'zm1', who: 'zmsg' },
     },
-    labels: { ...LABELS, kdesk: '机を見る', cdesk: '机を見る', bed: 'ベッド', liphone: '李明に電話する', zmsg: '端末を見る', shelf: '棚を見る', bar: 'バー', hallDoor: '大広間の扉', toLake: '湖畔へ', toHotel: 'ホテルへ戻る', lbench: 'ベンチ', water: '湖を見る', chenwalk: '話しかける', kanewalk: '話しかける' },
+    labels: { ...LABELS, kdesk: '机を見る', cdesk: '机を見る', bed: 'ベッド', liphone: '李明に電話する', zmsg: '端末を見る', shelf: '棚を見る', bar: 'バー', hallDoor: '大広間の扉', toLake: '湖畔へ', toHotel: 'ホテルへ戻る', lbench: 'ベンチ', water: '湖を見る', chenwalk: '話しかける', kanewalk: '話しかける', nkwalk: '話しかける' },
     deadline: ch20.HALF_END,
     route(S) {
       if (S.pend) { S.clock += S.pend; S.pend = 0; }

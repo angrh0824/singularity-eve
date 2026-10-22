@@ -975,6 +975,7 @@ const LAKESIDE = {
   npcs: [
     { id: 'chenwalk', x: 18, y: 6, dir: 'down', look: 'chen', when: S => S.half === 'kane' && S.chenPlays && !S.f.lakeMet },
     { id: 'kanewalk', x: 15, y: 5, dir: 'down', look: 'kane', when: S => S.half === 'chen' && S.kanePlays && !S.f.lakeMet },
+    { id: 'nkwalk', x: 15, y: 5, dir: 'down', look: 'nkosi', when: S => S.half === 'chen' && !S.kanePlays && !S.f.lakeMet },   // ケインが退いた道では、ケインの部下だったンコシが湖畔にいる
   ],
   cams: [],
 };

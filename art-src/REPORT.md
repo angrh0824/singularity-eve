@@ -1267,3 +1267,47 @@
   `A head-and-shoulders portrait of a white American man in his sixties, short silver hair, wearing a dark navy suit and a deep red tie; an invented face that does not resemble any real U.S. president or politician. An entirely fictional person who does not resemble any real celebrity, politician or public figure. His expression is weary and guarded, like someone always being watched. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.`
 - **やり直し回数**: 0回（初回で全条件クリア）
 - **気づいた点**: 1:1の正方形構図、短い銀髪・ダークネイビーのスーツと深紅のネクタイを着た60代の白人アメリカ人男性、実在の歴代アメリカ大統領や政治家の誰にも似ていない完全な架空の顔立ち、常に誰かに見られているような疲労感と警戒心のある表情、画面右側への七分向きとカメラの少し右外へ向いた視線、グラデーションのみの無地ダークネイビー背景、左上からのキーライト・暖色アンバーのリムライト・寒色ブルーのフィルライト、襟章・バッジ・国旗・文字・ロゴなし。全チェック項目100%クリア。
+
+
+---
+
+## 追記：動画 1〜5（`eve-skyline.mp4` 〜 `snow-zone.mp4`）
+
+- **作業した日**: 2026-10-22
+- **動画の生成に使った道具とモデルの名前**:
+  - Google AI Studio / Veo（ユーザーによる画像からの手動動画生成・16:9 横長）＋ Antigravity エージェント（Gemini 4 Argon (Medium) による品質確認・リネーム保存）
+
+### 1. `eve-skyline` — プロローグの雨の夜景（第14章）
+- **生成したファイル名**: `eve-skyline.mp4`（もとの絵：`eve-skyline.png`）
+- **使った指示文**: そのまま
+  `A very slow push-in toward the glowing top floors of the tower. Rain falls steadily, city lights shimmer in the wet street, a few distant windows flicker. Buildings keep their exact shape. No people, No text, no sound. 6 seconds.`
+- **作り直した回数**: 0回
+- **気になった点**: 特になし（環境音トラックが入っている場合はゲームの `<video muted>` 側で消音再生）。シアン色に光る最上階へ向かって非常にゆっくりとカメラが寄り、雨が降り続き、濡れた路面の反射が揺らぎ、建物の形状も一切崩れておらず、人物・文字なし。全チェック項目クリア。
+
+### 2. `leak-news` — 流出を伝えるニュースと男の背中（第14章）
+- **生成したファイル名**: `leak-news.mp4`（もとの絵：`leak-news.png`）
+- **使った指示文**: そのまま
+  `Almost still. Only the light from the TV changes, flickering softly across the man's back as the news footage plays. Rain runs down the window. He does not move or turn around. No readable text, no sound. 6 seconds.`
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。男性は振り返らず静止したまま、壁掛けテレビのニュース映像の光だけが背中にやわらかく揺らぎ、窓を雨粒が伝い落ちる。テレビの赤いテロップもぼけたままで読める文字は一切なし。全チェック項目クリア。
+
+### 3. `committee` — 委員会の開会（本社）（第14章）
+- **生成したファイル名**: `committee.mp4`（もとの絵：`committee.png`）
+- **使った指示文**: そのまま
+  `Almost still. The blue light of the wall screen pulses very faintly, rain streams down the windows, and one person slowly turns a page. The camera drifts forward very slightly. Faces stay in shadow. No text, no sound. 6 seconds.`
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。壁面の青いスクリーン（カワセミの紋章）がかすかに脈動し、窓を雨が流れ、カメラがごくわずかに前進する中、左側の出席者がゆっくりと書類のページをめくる。顔は影のままで、読める文字や形状崩壊もなし。全チェック項目クリア。
+
+### 4. `committee-annex` — 委員会の開会（旧館地下）（第14章）
+- **生成したファイル名**: `committee-annex.mp4`（もとの絵：`committee-annex.png`）
+- **使った指示文**: そのまま
+  `Almost still. The bare bulb sways slightly on its cord and its light flickers once; dust floats in the light; one person slowly turns a page. Faces stay in shadow. No text, no sound. 6 seconds.`
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。裸電球の光が一度チカッと明滅し、空気中の塵が漂い、後半で左側の出席者がゆっくりと紙の書類をめくる。顔は影のままで、読める文字や形状崩壊もなし。全チェック項目クリア。
+
+### 5. `snow-zone` — 雪の夜の開発区（第9章）
+- **生成したファイル名**: `snow-zone.mp4`（もとの絵：`snow-zone.png`）
+- **使った指示文**: そのまま
+  `Almost still. Snow keeps falling, steam drifts from the cooling towers, the red aviation lights blink slowly. The single lit window stays lit. No people, No text, no sound. 6 seconds.`
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。雪が静かに降り続き、奥の冷却塔から白い蒸気が流れ、赤い航空障害灯がゆっくり点滅し、手前の研究棟最上階の1つだけの窓の明かりが灯り続ける。人物・文字・形状崩壊なし。全チェック項目クリア。
