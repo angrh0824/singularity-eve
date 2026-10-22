@@ -201,6 +201,7 @@ export const ACT4 = {
     route(S) {
       if (S.pend) { S.clock += S.pend; S.pend = 0; }
       if (S.clock >= ch27.DECIDE) return 'w_deadline';
+      if (!S.f.deepfake && S.clock >= ch27.START + 40) return 'inc1';   // 午後、ケイン自身の偽映像が出回る（一度だけ）
       return null;
     },
     time: {
@@ -211,7 +212,7 @@ export const ACT4 = {
     },
     light: 'day',
     ambientFor: f => 'f38day',
-    sounds: {},
+    sounds: { inc1: 'buzz' },
     sceneAmbient: { pro: 'f38day', intro: 'f38day' },
     cinemaAmbient: 'committee',
   },
