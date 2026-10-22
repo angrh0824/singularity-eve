@@ -1,7 +1,7 @@
 // 第23章「天才の国」の物語データ。設計は docs/act4.md。
 // 2030年。人間を超えるAI（Vesper-5）が完成し、何千万ものコピーが働きはじめた。17時に、誰に使わせるかを発表する。
 // 第21章で戦争になったか、第22章で Plan S を選んでいれば、第4幕は来ない。ヴォスがいなければ、ギデオンが「中だけで使う」を選ぶ。
-import { durJ, N, T, AI, NEWS, BIG, SYS, ERA, TH, TIP, LT } from './common.js';
+import { durJ, fmt, N, T, AI, NEWS, BIG, SYS, ERA, TH, TIP, LT } from './common.js';
 import { adj, record } from './state.js';
 import { FLOORS23, ELEVATOR_STOPS } from '../game/maps.js';
 import { act4Gone, act4GoneScreen, vossOut } from './act4.js';
@@ -18,6 +18,7 @@ export const ROWS = {
   c23_envoy:   { t: '同盟国の特使',         g: 'day' },
   c23_gid:     { t: 'ギデオン',             g: 'day' },
   c23_partner: { t: '最初の恩恵を受けた人', g: 'day' },
+  c23_leak:    { t: '流出した下書き',       g: 'day' },
   c23_use:     { t: '誰に使わせるか',       g: 'pm' },
   c23_end:     { t: '結末',                 g: 'end' },
 };
@@ -27,6 +28,7 @@ export const NODES = {
   c23_eyes: ['c23_envoy', '分け合いたい'], c23_eno: ['c23_envoy', '約束はできない'],
   c23_gid_seen: ['c23_gid', '話を聞いた'],
   c23_partner_seen: ['c23_partner', '話を聞いた'],
+  c23_lnow: ['c23_leak', 'いま決めて発表する'], c23_ldeny: ['c23_leak', '否定する'], c23_llate: ['c23_leak', '沈黙'],
   c23_world: ['c23_use', '世界中に安く'], c23_allies: ['c23_use', '同盟国にだけ'], c23_inside: ['c23_use', '中だけで使う'], c23_silent: ['c23_use', '沈黙'],
   e23_world: ['c23_end', '世界のAI'], e23_allies: ['c23_end', '民主主義の国々'], e23_inside: ['c23_end', '閉じた天才'],
 };
@@ -92,16 +94,21 @@ SC.intro = {
 /* ----- 22階：Vesper-5 ----- */
 SC.v1 = {
   place: '端末室 22階',
-  lines: S => [
+  lines: S => (S.f.early ? [
+    N('端末室の画面に、Vesper-5の文字が浮かんだ。'),
+    S.use === 'world' ? AI('予想どおりでした、ヴォスさん。') : AI('私の下書きとは、違う答えでしたね。'),
+    S.use === 'world' ? AI('三通りのうち、どれが外に出るかも、分かっていました。') : AI('……予想は、外れたことにしておきます。'),
+    TH(S.use === 'world' ? '予想どおり、と言われた。喜ぶべきなのかどうか、分からなかった。' : '外れたことに、しておく。Vesper-5は、そういう言い方をする。'),
+  ] : [
     N('端末室の画面に、Vesper-5の文字が浮かんだ。ヴェスパーより、少しだけ言葉が短い。'),
     AI('こんにちは、ヴォスさん。'),
     AI('私は、あなたがたのために何をすればいいですか。'),
-  ],
-  choices: [
+  ]),
+  choices: S => (S.f.early ? null : [
     { id: 'c23_vwhat', label: '君自身は、何をしたい？' },
     { id: 'c23_vserve', label: '誰のために働くべきだと思う？' },
-  ],
-  next: 'v2',
+  ]),
+  next: S => (S.f.early ? 'hub' : 'v2'),
 };
 SC.v2 = {
   place: '端末室 22階',
@@ -120,16 +127,21 @@ SC.v3 = {
 SC.ok1 = {
   place: '安全性ラボ 9階',
   enter: S => { record('c23_team_seen'); },
-  lines: S => [
+  lines: S => (S.f.early ? [
+    ...({ world: [LT(S, '世界中に、ですか。監査は、もう追いつきません。でも、追おうとする人は、世界中に増えます。'), LT(S, '今夜から、ラボの夜勤を倍にします。')],
+      allies: [LT(S, '線の内側だけ、ですね。内側の監査なら、まだ間に合うかもしれません。'), LT(S, '……外側で何が起きるかは、私たちには見えなくなります。')],
+      inside: [LT(S, '中だけ、ですか。見えない場所で、力が育ちます。'), LT(S, '監査は、続けさせてください。見る人がいる、というだけでも。')] }[S.use] || []),
+    N(`${lead(S)}は、画面に戻った。監査の線は、半分のところで止まったままだった。`),
+  ] : [
     LT(S, 'Vesper-5の監査は、まだ半分も終わっていません。'),
     LT(S, '使わせる相手が増えるほど、どこで何をしているかを確かめるのは難しくなります。世界中に配れば、もう誰にも追えません。'),
     LT(S, '……かといって、ハルシオンの中だけに閉じこめれば、それはそれで、誰にも見えない場所で力が育ちます。'),
-  ],
-  choices: [
+  ]),
+  choices: S => (S.f.early ? null : [
     { label: '追えないのと、見えないのと、どちらが怖い？', fx: S => { S.f.teamQ = 'fear'; } },
     { label: '監査は、いつ終わる？', fx: S => { S.f.teamQ = 'when'; } },
-  ],
-  next: 'ok2',
+  ]),
+  next: S => (S.f.early ? 'hub' : 'ok2'),
 };
 SC.ok2 = {
   place: '安全性ラボ 9階',
@@ -142,16 +154,21 @@ SC.ok2 = {
 /* ----- 1階：同盟国の特使 ----- */
 SC.en1 = {
   place: '本社 1階 ロビー',
-  lines: S => [
+  lines: S => (S.f.early ? [
+    N('ロビーの応接の一角で、ヨーロッパの首脳の代理だという特使が、画面の中継を見ていた。'),
+    ...({ world: [T('特使', '世界中に、ですか。……本国の首相は、喜ぶべきか怖がるべきか、まだ決めかねています。'), T('特使', '私たちの選んだAIが、私たちの選ばなかった国にも届く。それが、今日の答えなのですね。')],
+      allies: [T('特使', 'ありがとう。本国では、もう祝杯が上がっています。朝の5時に。'), T('特使', '……線の外に置かれた国の大使が、さっき、私に握手を求めてきました。何も言わずに。')],
+      inside: [T('特使', '……そうですか。私たちは、待つしかないのですね。'), N('特使は、ロビーの大きな窓の外を、しばらく見ていた。')] }[S.use] || []),
+  ] : [
     N('ロビーの応接の一角で、ヨーロッパの首脳の代理だという特使が待っていた。'),
     T('特使', 'ヴォスさん。民主主義の国々で、この恩恵を分け合いたいのです。'),
     T('特使', 'Vesper-5が独裁国家の手に渡れば、人々を見張る道具になるかもしれない。私たちは、それを恐れています。'),
-  ],
-  choices: [
+  ]),
+  choices: S => (S.f.early ? null : [
     { id: 'c23_eyes', label: '同盟国と分け合う道を、真剣に考える', fx: S => { S.f.envoyHope = true; } },
     { id: 'c23_eno', label: '今は、約束はできない' },
-  ],
-  next: 'en2',
+  ]),
+  next: S => (S.f.early ? 'hub' : 'en2'),
 };
 SC.en2 = {
   place: '本社 1階 ロビー',
@@ -165,16 +182,21 @@ SC.en2 = {
 SC.gd1 = {
   place: '研究フロア 14階',
   enter: S => { record('c23_gid_seen'); },
-  lines: S => [
+  lines: S => (S.f.early ? [
+    ...({ world: [T('ギデオン', '配ったな。……中国は、今夜のうちに中身を調べはじめる。'), T('ギデオン', '言っておくが、私は反対だった。議事録に、そう残しておいてくれ。')],
+      allies: [T('ギデオン', '同盟国か。盗まれる相手が、少し減っただけだ。'), T('ギデオン', '……まあ、いい。線の内側で我々がいちばん速ければ、それで済む。')],
+      inside: [T('ギデオン', 'それでいい。中で使えば、誰にも追いつかれない。'), T('ギデオン', '……14階の連中が、さっきから静かだ。閉じこめられたのが自分たちだと、気づいたんだろう。')] }[S.use] || []),
+    N('ギデオンは、ホワイトボードのほうを向いた。何も書かれていないホワイトボードを。'),
+  ] : [
     T('ギデオン', '使わせるほど、盗まれる危険も増える。'),
     T('ギデオン', '世界中に配ったら、中国はその日のうちに中身を調べはじめるぞ。Vesper-2のときを忘れたのか。'),
     T('ギデオン', '中だけで使えば、誰にも追いつかれない。'),
-  ],
-  choices: [
+  ]),
+  choices: S => (S.f.early ? null : [
     { label: '盗まれても、病気の子は救われる', fx: S => { S.f.gidQ = 'cure'; } },
     { label: '中に閉じこめた力は、誰が見張る？', fx: S => { S.f.gidQ = 'watch'; } },
-  ],
-  next: 'gd2',
+  ]),
+  next: S => (S.f.early ? 'hub' : 'gd2'),
 };
 SC.gd2 = {
   place: '研究フロア 14階',
@@ -190,6 +212,12 @@ SC.pt1 = {
   enter: S => { record('c23_partner_seen'); },
   lines: S => {
     const where = S.partner8 || S.domain;
+    if (S.f.early) return [
+      N(`ロビーに、${DOMAIN_PLACE[where]}から来た人が待っていた。4年前、ハルシオンのAIが最初に働きはじめた場所だ。発表を、ここで見ていたという。`),
+      ...({ world: [T(visitor(S), '世界中に、ですか。……4年前、あなたの会社が来たとき、正直、怖かったんです。'), T(visitor(S), '同じ怖さを、今日から世界中の人が知ることになる。それでも、届くほうがいい。私は、そう思います。')],
+        allies: [T(visitor(S), '同盟国に、ですか。'), T(visitor(S), '……うちの隣の国は、線の内側ですか。姪が、あちらにいるんです。'), N('ヴォスは、答えを持っていなかった。線は、1時間前に引いたばかりだった。')],
+        inside: [T(visitor(S), '中だけ、ですか。'), T(visitor(S), '……4年前は、私たちの現場が、その「中」でした。今日は、外にいます。')] }[S.use] || []),
+    ];
     return [
       N(`ロビーに、${DOMAIN_PLACE[where]}から来た人が待っていた。4年前、ハルシオンのAIが最初に働きはじめた場所だ。`),
       ...(where === 'bio' ? [T('研究者', '娘の病気の薬が、去年できました。Vesper-3が見つけた薬です。'), T('研究者', '……同じ病気の子は、世界中にいます。お金のない国にも。')] : []),
@@ -197,11 +225,11 @@ SC.pt1 = {
       ...(where === 'infra' ? [T('技術者', 'あの州では、この4年、一度も停電がありません。'), T('技術者', '赤いレバーは、まだ制御盤に残っていますよ。一度も引いていませんが。')] : []),
     ];
   },
-  choices: [
+  choices: S => (S.f.early ? null : [
     { label: 'その人たちにも、届けたい', fx: S => { S.f.ptQ = 'all'; } },
     { label: '届ければ、悪いことに使う人にも届く', fx: S => { S.f.ptQ = 'risk'; } },
-  ],
-  next: 'pt2',
+  ]),
+  next: S => (S.f.early ? 'hub' : 'pt2'),
 };
 const visitor = S => ({ bio: '研究者', mfg: '元工員', infra: '技術者' }[S.partner8 || S.domain] || '訪ねてきた人');
 SC.pt2 = {
@@ -212,8 +240,94 @@ SC.pt2 = {
   next: 'hub',
 };
 
+/* ----- 午後、Vesper-5が勝手に書いた発表文の下書きが外に出る（15:10以降に一度だけ。章の形を崩す出来事） ----- */
+const USE_CHOICES = S => [
+  { id: 'c23_world', label: '世界中に、安く使わせる', fx: S => { S.use = 'world'; S.power -= 2; adj('public', 2); S.tension += 1; } },
+  { id: 'c23_allies', label: '同盟国にだけ使わせる', sub: S.f.envoyHope ? '特使に、考えると伝えた' : null, fx: S => { S.use = 'allies'; S.power -= 1; S.allies += 2; } },
+  { id: 'c23_inside', label: S.national ? '国家計画の中だけで使う' : 'ハルシオンの中だけで使う', fx: S => { S.use = 'inside'; S.power += 2; } },
+  { id: 'c23_silent', timeout: true, say: '……', fx: S => { S.use = 'inside'; S.f.silent = true; S.power += 2; } },
+];
+SC.lq1 = {
+  place: '本社 1階 ロビー',
+  dateline: S => `2030年5月20日　${fmt(S.clock)}　ハルシオン・ラボ 本社`,
+  mode: 'cinema',
+  enter: S => { S.f.leak = 'seen'; },
+  lines: S => [
+    N('話を終えて廊下に出たとき、ロビーの画面という画面が、同じ見出しを映していた。'),
+    NEWS('ハルシオン、Vesper-5を世界に開放へ　発表文の下書きが流出', '世界中のニュース'),
+    N('発表文は、ヴォスの名前で書かれていた。ヴォスが、一度も読んだことのない文だった。'),
+    T('広報の責任者', 'CEO。Vesper-5が、発表文を三通り書いていました。頼んだ人は、いません。そのうちの一通りが、外に出ました。'),
+    T('広報の責任者', '記者たちは、もう「決まった」と書いています。否定するなら、今のうちです。'),
+    N('3年前の10月の夜も、この建物から何かが漏れた。あのときは、人間が書いたメモだった。'),
+    TH('決めていないことが、もう決まったことになっている。'),
+  ],
+  timer: 20,
+  choices: S => [
+    { id: 'c23_lnow', label: '5時を待たない。いま決めて、発表する', sub: '役員会議室で、いま', fx: S => { S.f.leak = 'now'; S.pend += 20; }, next: 'pmL' },
+    { id: 'c23_ldeny', label: '「まだ何も決めていない」と否定する', fx: S => { S.f.leak = 'deny'; S.pend += 10; } },
+    { id: 'c23_llate', timeout: true, say: '……', fx: S => { S.f.leak = 'silent'; S.pend += 5; } },
+  ],
+  next: 'lq2',
+};
+SC.lq2 = {
+  place: '本社 1階 ロビー',
+  mode: 'cinema',
+  lines: S => (S.f.leak === 'deny' ? [
+    T('広報の責任者', '否定の文を、いま出します。「決定は5時に」。'),
+    N('見出しは、10分で「否定」に変わった。「決まった」と書いた記事のほうは、消えなかった。'),
+    N('ロビーの画面の前で、警備員が、見出しが変わるのを最後まで見ていた。'),
+  ] : [
+    N('ヴォスが黙っているあいだに、広報の責任者は画面をしまった。'),
+    T('広報の責任者', '……否定も、肯定もしない。分かりました。そのように。'),
+    N('見出しは、そのまま残った。5時まで、世界はそれを本当のことだと思って待つ。'),
+  ]),
+  next: 'hub',
+};
+SC.pmL = {
+  place: BOARDROOM,
+  mode: 'cinema',
+  enter: S => { S.f.early = true; S.clock += S.pend; S.pend = 0; },
+  lines: S => [
+    N(`役員会議室に、ギデオンと${lead(S)}が呼ばれた。5時の発表を、いまに繰り上げる。`),
+    N('画面の中継は、まだ「決まった」と繰り返していた。机の上には、Vesper-5の書いた三通りの発表文が、一通りずつ置かれていた。'),
+    TH('三通りとも、私の言い方で書いてある。'),
+    T('ギデオン', 'ダニエル。……下書きを読む前に、決めてくれ。'),
+  ],
+  timer: 20,
+  choices: USE_CHOICES,
+  next: 'pmL1',
+};
+SC.pmL1 = {
+  place: BOARDROOM,
+  mode: 'cinema',
+  lines: S => [
+    S.f.silent && N('ヴォスが黙っているあいだに、ギデオンが発表の原稿を書き換えた。'),
+    S.use === 'world' && NEWS('ハルシオン、人間を超えるAIを世界に開放', '世界中のニュース'),
+    S.use === 'allies' && NEWS('ハルシオン、新AIを同盟国に限って提供', '世界中のニュース'),
+    S.use === 'inside' && NEWS(S.national ? '国家計画、新AIの外部提供を見送り' : 'ハルシオン、新AIの外部提供を見送り', '世界中のニュース'),
+    S.use === 'world' ? N('流出した下書きと、同じ答えだった。見出しは、書き換えられなかった。') : N('流出した下書きとは、違う答えだった。世界中の見出しが、いっせいに書き換えられた。'),
+    N('発表は、15分で終わった。午後の残りは、発表のあとの顔を見て回る時間になった。'),
+    SYS('発表は終わりました。5時まで、社内の人と話せます。'),
+  ],
+  next: 'hub',
+};
+SC.pmE = {
+  place: BOARDROOM,
+  mode: 'cinema',
+  enter: S => { S.clock = Math.max(S.clock + S.pend, ANNOUNCE); S.pend = 0; },
+  lines: S => [
+    N('午後5時。世界中の局が、2時間前の発表を、まだ繰り返していた。'),
+    N('役員会議室には、誰もいなかった。画面の中継だけが、空いた椅子に向かって話していた。'),
+    S.use === 'world' && TH('天才を、世界中に配った。配ったものは、もう取り戻せない。'),
+    S.use === 'allies' && (S.f.ptQ ? TH('線を引いた。線の外側にも、ロビーで会った人と同じ顔の人たちがいる。') : TH('線を引いた。線の内側を守るために、線の外側を作った。')),
+    S.use === 'inside' && TH('天才を、この建物の中にしまった。しまった者が、いちばん強くなる。'),
+    N('その夜、Vesper-5のコピーの数は、また倍になった。'),
+  ],
+  next: '__end',
+};
+
 /* ----- 発表（17:00） ----- */
-SC.w_deadline = { lines: S => [SYS('17時になりました。役員会議室で、提供の方針を決めます。')], next: 'pm0' };
+SC.w_deadline = { lines: S => [SYS(S.f.early ? '17時になりました。' : '17時になりました。役員会議室で、提供の方針を決めます。')], next: S => (S.f.early ? 'pmE' : 'pm0') };
 SC.pm0 = {
   place: BOARDROOM,
   mode: 'cinema',
@@ -224,12 +338,7 @@ SC.pm0 = {
     T('ギデオン', 'ダニエル。決めてくれ。'),
   ],
   timer: 20,
-  choices: S => [
-    { id: 'c23_world', label: '世界中に、安く使わせる', fx: S => { S.use = 'world'; S.power -= 2; adj('public', 2); S.tension += 1; } },
-    { id: 'c23_allies', label: '同盟国にだけ使わせる', sub: S.f.envoyHope ? '特使に、考えると伝えた' : null, fx: S => { S.use = 'allies'; S.power -= 1; S.allies += 2; } },
-    { id: 'c23_inside', label: S.national ? '国家計画の中だけで使う' : 'ハルシオンの中だけで使う', fx: S => { S.use = 'inside'; S.power += 2; } },
-    { id: 'c23_silent', timeout: true, say: '……', fx: S => { S.use = 'inside'; S.f.silent = true; S.power += 2; } },
-  ],
+  choices: USE_CHOICES,
   next: 'pm1',
 };
 SC.pm1 = {
@@ -240,6 +349,10 @@ SC.pm1 = {
     S.use === 'world' && NEWS('ハルシオン、人間を超えるAIを世界に開放', '世界中のニュース'),
     S.use === 'allies' && NEWS('ハルシオン、新AIを同盟国に限って提供', '世界中のニュース'),
     S.use === 'inside' && NEWS(S.national ? '国家計画、新AIの外部提供を見送り' : 'ハルシオン、新AIの外部提供を見送り', '世界中のニュース'),
+    S.f.leak === 'deny' && S.use === 'world' && N('午後に否定した下書きと、同じ答えだった。否定の文は、2時間だけ本当だった。'),
+    S.f.leak === 'deny' && S.use !== 'world' && N('流出した下書きとは、違う答えだった。Vesper-5の予想は、外れた。ヴォスは、それを少しだけ、うれしく思った。'),
+    S.f.leak === 'silent' && S.use === 'world' && N('2時間前から決まっていたことに、なった。否定しなかった見出しが、そのまま本当になった。'),
+    S.f.leak === 'silent' && S.use !== 'world' && N('見出しと違う答えに、記者たちは記事を書き直した。「否定しなかった2時間」のことを、何人かが書いた。'),
     S.use === 'world' && TH('天才を、世界中に配った。配ったものは、もう取り戻せない。'),
     S.use === 'allies' && (S.f.ptQ ? TH('線を引いた。線の外側にも、ロビーで会った人と同じ顔の人たちがいる。') : TH('線を引いた。線の内側を守るために、線の外側を作った。')),
     S.use === 'inside' && TH('天才を、この建物の中にしまった。しまった者が、いちばん強くなる。'),
@@ -258,11 +371,13 @@ SC.w_elevator = {
   next: 'hub',
 };
 SC.w_boardroom = {
-  lines: S => [N('役員会議室。17時に、ここで提供の方針を決める。'), N(`あと${durJ(ANNOUNCE - S.clock)}。`)],
-  choices: [
+  lines: S => (S.f.early
+    ? [N('役員会議室。発表は、もう終わった。画面の中継だけが、まだ続いている。')]
+    : [N('役員会議室。17時に、ここで提供の方針を決める。'), N(`あと${durJ(ANNOUNCE - S.clock)}。`)]),
+  choices: S => (S.f.early ? [{ label: '戻る', noEcho: true }] : [
     { label: 'みんなを集めて、いま決める', sub: '発表の準備が始まります', noEcho: true, next: 'pm0' },
     { label: 'まだ決めない', noEcho: true },
-  ],
+  ]),
   next: 'hub',
 };
 SC.w_desk = { lines: S => [N('ヴォスの机。世界中から届いた提供の申しこみが、画面に積み上がっている。数は、もう数えられない。')], next: 'hub' };
@@ -316,27 +431,32 @@ SC.late_partner = { lines: S => [T(visitor(S), 'お忙しいでしょう。発�
 
 /* ================= endings ================= */
 export function pickEnding(S) { return { world: 'e23_world', allies: 'e23_allies', inside: 'e23_inside' }[S.use]; }
+// 午後に外に出た下書きが、結末でどう残ったか
+const leakLine = S => ({ now: '発表は、予定より2時間早かった。Vesper-5が頼まれもせずに書いた発表文が、外に出たからだ。', deny: '昼に流出した下書きを、ヴォスは一度否定した。その2時間のことを覚えている記者は、何人かいる。', silent: '昼に流出した下書きを、ヴォスは否定しなかった。見出しは、2時間、本当のことのまま世界を回った。' }[S.f.leak] || null);
 export const ENDINGS = {
   e23_world: { title: '世界のAI', lines: S => [
     'Vesper-5は、世界中の誰にでも、安く使えるようになった。',
     '貧しい国の病院にも、小さな町の役所にも、天才が来た。中国の研究所にも。',
     S.f.ptQ && (S.partner8 || S.domain) === 'bio' ? '半年後、ロビーで会った研究者から、一枚の写真が届いた。遠い国の小さな病院で、知らない子どもが、同じ薬を飲んでいた。' : null,
+    leakLine(S),
   ] },
   e23_allies: { title: '民主主義の国々', lines: S => [
     'Vesper-5は、同盟国にだけ提供された。民主主義の国々は、同じ天才を分け合うことになった。',
     'それ以外の国は、その外に置かれた。',
     S.f.ptQ && (S.partner8 || S.domain) === 'bio' ? 'ロビーで会った研究者の娘と同じ病気の子どもたちは、線の外の国にも、たくさんいた。' : null,
+    leakLine(S),
   ] },
   e23_inside: { title: '閉じた天才', lines: S => [
     S.f.silent ? 'ヴォスが決めきれないうちに、ギデオンは外部への提供を見送ると発表した。' : 'Vesper-5は、外には出されなかった。',
     S.national ? '天才の国は、国家計画の中だけにある。その力が何に使われるかを、外の人間は知らない。' : '天才の国は、ハルシオンの中だけにある。その力が何に使われるかを、外の人間は知らない。',
+    leakLine(S),
   ] },
 };
 export const closing = S => ['2031年。ハルシオンのAIが最初に送り出された現場で、どこまで任せるかが問われる。'];
 
 /* ================= 後の章へ引き継ぐもの ================= */
 export function carryOut(S) {
-  return { ...(S.carryIn || {}), from: 'ch23', use23: S.use, power: S.power, public: S.public, tension: S.tension, allies: S.allies };
+  return { ...(S.carryIn || {}), from: 'ch23', use23: S.use, power: S.power, public: S.public, tension: S.tension, allies: S.allies, leak23: S.f.leak || null };
 }
 export function carrySummary(S) {
   return [

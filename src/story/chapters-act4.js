@@ -41,6 +41,7 @@ export const ACT4 = {
     route(S) {
       if (S.pend) { S.clock += S.pend; S.pend = 0; }
       if (S.clock >= ch23.ANNOUNCE) return 'w_deadline';
+      if (!S.f.leak && S.clock >= ch23.START + 40) return 'lq1';   // 午後、Vesper-5が書いた発表文の下書きが外に出る（一度だけ）
       return null;
     },
     time: {
@@ -51,7 +52,7 @@ export const ACT4 = {
     },
     light: 'day',
     ambientFor: HQ_DAY,
-    sounds: {},
+    sounds: { lq1: 'buzz' },
     sceneAmbient: { pro: 'f38day', intro: 'f38day' },
     cinemaAmbient: 'committee',
   },
@@ -122,6 +123,7 @@ export const ACT4 = {
     route(S) {
       if (S.pend) { S.clock += S.pend; S.pend = 0; }
       if (S.clock >= ch25.MEET) return 'w_deadline';
+      if (!S.f.dauVisit && S.clock >= ch25.START + 45) return 'dv1';   // 午後、娘が工場の門まで来る（一度だけ）
       return null;
     },
     time: {
@@ -132,7 +134,7 @@ export const ACT4 = {
     },
     light: 'day', weather: 'clear',
     ambientFor: f => 'f22',
-    sounds: {},
+    sounds: { dv1: 'ring' },
     sceneAmbient: { pro: 'tn', intro: 'f22' },
     cinemaAmbient: 'committee',
   },
@@ -161,6 +163,7 @@ export const ACT4 = {
     route(S) {
       if (S.pend) { S.clock += S.pend; S.pend = 0; }
       if (S.clock >= ch26.SIGN) return 'w_deadline';
+      if (!S.f.prefill && S.clock >= ch26.START + 60) return 'pf1';   // 午後、政府のAIが空欄を埋めた下書きが届く（一度だけ）
       return null;
     },
     time: {
@@ -171,7 +174,7 @@ export const ACT4 = {
     },
     light: 'day',
     ambientFor: f => 'f38day',
-    sounds: {},
+    sounds: { pf1: 'door' },
     sceneAmbient: { pro: 'f38day', intro: 'f38day', gr1: 'f22' },
     cinemaAmbient: 'committee',
   },

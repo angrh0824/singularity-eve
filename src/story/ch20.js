@@ -334,6 +334,7 @@ SC.cl1 = {
   enter: S => { if (!S.kanePlays) S.usAccept = false; },
   lines: S => [
     S.kanePlays && (S.usAccept ? N('ケインの答えに、中国代表団の何人かが顔を上げた。') : S.f.kaneSilent ? N('ケインは、答えられなかった。交渉官が「アメリカは受け入れない」と引き取った。') : N('ケインの答えを、中国代表団は黙って書き留めた。')),
+    S.kanePlays && S.f.lakeHonest && !S.usAccept && !S.f.kaneSilent && N(S.f.lakeMetD2 ? '昼間、ベンチで「アメリカも同じです」と言った。その言葉は、机の上には来なかった。' : '昨日、遊歩道で言った言葉を、ケインは机の上に出さなかった。'),
     S.chenPlays ? N('机の向こうで、陳静が口を開くのを、全員が待っていた。') : T('李明', '中国の研究所に、アメリカの検査役を入れることはありません。'),
   ],
   timer: S => (S.chenPlays ? 15 : 0),
@@ -373,7 +374,8 @@ SC.cl2 = {
         : '北京の答えを、そのまま口にした。'
       ),
       S.geneva === 'broken' && S.f.lakeNkosi && TH('湖畔で聞いた「二つだけ」の形を、今夜は、誰も口にしなかった。'),
-      S.geneva === 'broken' && !S.f.lakeNkosi && TH('この夜のことは、どの記録にも残らない。残らないまま、何かが閉じた。'),
+      S.geneva === 'broken' && !S.f.lakeNkosi && S.f.lakeHonest && TH('昼間、湖畔で「受け入れたい」と言った。言った相手の前で、北京の答えを読んだ。'),
+      S.geneva === 'broken' && !S.f.lakeNkosi && !S.f.lakeHonest && TH('この夜のことは、どの記録にも残らない。残らないまま、何かが閉じた。'),
     ] : [
       S.geneva === 'partial' && TH('受け入れたのは、こちらだけだった。議会は、譲りすぎたと言うだろう。'),
       S.geneva === 'broken' && TH('この夜のことは、どの記録にも残らない。残らないまま、何かが閉じた。'),

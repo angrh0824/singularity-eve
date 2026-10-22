@@ -297,7 +297,7 @@ const EYES = {
       : S.fate.chen === 'purged' ? N('北京の郊外の、名前のない建物の一室。開発区の冷却塔は、ここからは見えない。止まったことを、陳は、係の短い言葉で知った。')
         : N('陳は、開発区の屋上に上がった。冷却塔は三本のうち二本が止まり、赤い灯りは、いちばん奥の一本にだけ残っている。'),
     N('天衡は、まだある。ただ、アメリカの超知能が決めた決まりの中で、決められた分だけの電気を使っている。'),
-    N('李明は去年、別の部署へ移った。新しい担当者は、陳の名前を、書類で初めて知ったという。'),
+    N('李明の席には、去年から別の者が座っている。新しい担当者は、陳の名前を、書類で初めて知ったという。'),
     kidLine(S, '娘は、残った一本の冷却塔の下の研究室で、今も測っている。測る相手は、もう先頭ではない。それでも、娘は帳面に「分からない」と書く。'),
     scarf(S) ? (chenFree(S) ? N('陳は、スカーフを巻き直した。赤は、残った灯りと、まだ同じ色をしている。') : N('陳は、スカーフに指で触れた。赤は、覚えている灯りと、まだ同じ色をしている。'))
       : chenFree(S) ? N('いちばん奥の一本の赤い灯りが、いつもの間隔で点滅していた。') : null,
@@ -451,7 +451,7 @@ SC.eyes = {
   place: S => (EYES[S.world.id] ? EYES[S.world.id](S).place : WORLD[S.world.id].name),
   dateline: S => `${S.world.year + (S.world.kind === 'clash' ? 3 : 0)}年${EXIT_FIRST.has(S.world.id) ? '　秋' : ''}　${EYES[S.world.id] ? EYES[S.world.id](S).place : ''}`,
   mode: 'cinema',
-  lines: S => (EYES[S.world.id] ? EYES[S.world.id](S).lines : []),
+  lines: S => [EXIT_FIRST.has(S.world.id) ? N('その冬が来る前に、何事もない秋の夕方が、ひとつあった。') : null, ...(EYES[S.world.id] ? EYES[S.world.id](S).lines : [])],
   next: S => (EXIT_FIRST.has(S.world.id) ? `ep_${S.world.id}` : after(S)),
 };
 
