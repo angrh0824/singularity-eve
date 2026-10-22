@@ -240,6 +240,8 @@ SC.pt2 = {
   next: 'hub',
 };
 
+// 流出や繰り上げた発表から、5時までの長さ（遊び方で変わる）
+const hoursTo5 = at => { const m = ANNOUNCE - (at || ANNOUNCE); const h = Math.round(m / 60); return m < 45 ? '1時間足らず' : `${Math.max(1, h)}時間`; };
 /* ----- 午後、Vesper-5が勝手に書いた発表文の下書きが外に出る（15:10以降に一度だけ。章の形を崩す出来事） ----- */
 const USE_CHOICES = S => [
   { id: 'c23_world', label: '世界中に、安く使わせる', fx: S => { S.use = 'world'; S.power -= 2; adj('public', 2); S.tension += 1; } },
@@ -251,7 +253,7 @@ SC.lq1 = {
   place: '本社 1階 ロビー',
   dateline: S => `2030年5月20日　${fmt(S.clock)}　ハルシオン・ラボ 本社`,
   mode: 'cinema',
-  enter: S => { S.f.leak = 'seen'; },
+  enter: S => { S.f.leak = 'seen'; S.f.leakAt = S.clock; },
   lines: S => [
     N('話を終えて廊下に出たとき、ロビーの画面という画面が、同じ見出しを映していた。'),
     NEWS('ハルシオン、Vesper-5を世界に開放へ　発表文の下書きが流出', '世界中のニュース'),
@@ -286,7 +288,7 @@ SC.lq2 = {
 SC.pmL = {
   place: BOARDROOM,
   mode: 'cinema',
-  enter: S => { S.f.early = true; S.clock += S.pend; S.pend = 0; },
+  enter: S => { S.f.early = true; S.clock += S.pend; S.pend = 0; S.f.earlyAt = S.clock; },
   lines: S => [
     N(`役員会議室に、ギデオンと${lead(S)}が呼ばれた。5時の発表を、いまに繰り上げる。`),
     N('画面の中継は、まだ「決まった」と繰り返していた。机の上には、Vesper-5の書いた三通りの発表文が、一通りずつ置かれていた。'),
@@ -316,7 +318,7 @@ SC.pmE = {
   mode: 'cinema',
   enter: S => { S.clock = Math.max(S.clock + S.pend, ANNOUNCE); S.pend = 0; },
   lines: S => [
-    N('午後5時。世界中の局が、2時間前の発表を、まだ繰り返していた。'),
+    N(`午後5時。世界中の局が、${hoursTo5(S.f.earlyAt)}前の発表を、まだ繰り返していた。`),
     N('役員会議室には、誰もいなかった。画面の中継だけが、空いた椅子に向かって話していた。'),
     S.use === 'world' && TH('天才を、世界中に配った。配ったものは、もう取り戻せない。'),
     S.use === 'allies' && (S.f.ptQ ? TH('線を引いた。線の外側にも、ロビーで会った人と同じ顔の人たちがいる。') : TH('線を引いた。線の内側を守るために、線の外側を作った。')),
@@ -349,10 +351,10 @@ SC.pm1 = {
     S.use === 'world' && NEWS('ハルシオン、人間を超えるAIを世界に開放', '世界中のニュース'),
     S.use === 'allies' && NEWS('ハルシオン、新AIを同盟国に限って提供', '世界中のニュース'),
     S.use === 'inside' && NEWS(S.national ? '国家計画、新AIの外部提供を見送り' : 'ハルシオン、新AIの外部提供を見送り', '世界中のニュース'),
-    S.f.leak === 'deny' && S.use === 'world' && N('午後に否定した下書きと、同じ答えだった。否定の文は、2時間だけ本当だった。'),
+    S.f.leak === 'deny' && S.use === 'world' && N(`午後に否定した下書きと、同じ答えだった。否定の文は、${hoursTo5(S.f.leakAt)}だけ本当だった。`),
     S.f.leak === 'deny' && S.use !== 'world' && N('流出した下書きとは、違う答えだった。Vesper-5の予想は、外れた。ヴォスは、それを少しだけ、うれしく思った。'),
-    S.f.leak === 'silent' && S.use === 'world' && N('2時間前から決まっていたことに、なった。否定しなかった見出しが、そのまま本当になった。'),
-    S.f.leak === 'silent' && S.use !== 'world' && N('見出しと違う答えに、記者たちは記事を書き直した。「否定しなかった2時間」のことを、何人かが書いた。'),
+    S.f.leak === 'silent' && S.use === 'world' && N(`${hoursTo5(S.f.leakAt)}前から決まっていたことに、なった。否定しなかった見出しが、そのまま本当になった。`),
+    S.f.leak === 'silent' && S.use !== 'world' && N(`見出しと違う答えに、記者たちは記事を書き直した。「否定しなかった${hoursTo5(S.f.leakAt)}」のことを、何人かが書いた。`),
     S.use === 'world' && TH('天才を、世界中に配った。配ったものは、もう取り戻せない。'),
     S.use === 'allies' && (S.f.ptQ ? TH('線を引いた。線の外側にも、ロビーで会った人と同じ顔の人たちがいる。') : TH('線を引いた。線の内側を守るために、線の外側を作った。')),
     S.use === 'inside' && TH('天才を、この建物の中にしまった。しまった者が、いちばん強くなる。'),
@@ -418,21 +420,22 @@ SC.w_press1 = { lines: S => [T('記者', 'ヴォスさん！ 5時の発表、世
 SC.w_press2 = { lines: S => [T('記者', 'ヴォスさん、ひとことだけ。天才を4千万人も抱えて、怖くないですか？'), N('ヴォスは答えなかった。記者は、答えないことを書き留めた。')], next: 'hub' };
 
 /* ----- 一度話した相手と、時間切れ ----- */
-SC.after_v5 = { lines: S => [AI('発表を、楽しみにしています。'), AI('どちらに決まっても、私は、決まったとおりに働きます。')], next: 'hub' };
-SC.after_team = { lines: S => [LT(S, '5時の発表は、ラボのみんなで見ます。'), LT(S, '……監査の手は、止めずに。')], next: 'hub' };
-SC.after_envoy = { lines: S => [T('特使', '5時の発表を、本国でも見ています。'), T('特使', '首相は、朝の4時に起きて待っているそうです。あちらは、まだ夜明け前なので。')], next: 'hub' };
-SC.after_gideon = { lines: S => [T('ギデオン', '盗まれるぞ、ダニエル。'), T('ギデオン', '……盗まれなくても、真似はされる。真似されるくらいなら、先に配ってしまえ、と言う者もいる。私は言わないがね。')], next: 'hub' };
-SC.after_partner = { lines: S => [T(visitor(S), '発表は、このロビーで見ていきます。'), T(visitor(S), '帰りの飛行機は、そのあとにしました。どんな顔で帰ればいいのか、決めてから帰りたいので。')], next: 'hub' };
-SC.late_v5 = { lines: S => [AI('5時が近いですね、ヴォスさん。')], next: 'hub' };
-SC.late_team = { lines: S => [LT(S, 'もう時間です。行ってください、ダニエル。')], next: 'hub' };
-SC.late_envoy = { lines: S => [T('特使', '本国の首相が、画面の前で待っています。……行ってください。')], next: 'hub' };
-SC.late_gideon = { lines: S => [T('ギデオン', '話は、会議室で聞こう。')], next: 'hub' };
-SC.late_partner = { lines: S => [T(visitor(S), 'お忙しいでしょう。発表、ここで見ています。')], next: 'hub' };
+// 発表を繰り上げた道（S.f.early）では、二度目の返事も「発表のあと」の形にする
+SC.after_v5 = { lines: S => (S.f.early ? [AI('発表のあとも、私は同じように働いています。今日は、少しだけ忙しいです。')] : [AI('発表を、楽しみにしています。'), AI('どちらに決まっても、私は、決まったとおりに働きます。')]), next: 'hub' };
+SC.after_team = { lines: S => (S.f.early ? [LT(S, '今夜から、夜勤を増やします。'), LT(S, '……監査の手は、止めずに。')] : [LT(S, '5時の発表は、ラボのみんなで見ます。'), LT(S, '……監査の手は、止めずに。')]), next: 'hub' };
+SC.after_envoy = { lines: S => (S.f.early ? [T('特使', '本国への報告は、もう送りました。'), T('特使', 'あとは、首相が朝まで眠れるかどうかです。')] : [T('特使', '5時の発表を、本国でも見ています。'), T('特使', '首相は、朝の4時に起きて待っているそうです。あちらは、まだ夜明け前なので。')]), next: 'hub' };
+SC.after_gideon = { lines: S => (S.f.early ? [T('ギデオン', '決まったことだ。あとは、我々がいちばん速くあればいい。')] : [T('ギデオン', '盗まれるぞ、ダニエル。'), T('ギデオン', '……盗まれなくても、真似はされる。真似されるくらいなら、先に配ってしまえ、と言う者もいる。私は言わないがね。')]), next: 'hub' };
+SC.after_partner = { lines: S => (S.f.early ? [T(visitor(S), '帰りの飛行機を、一本早めました。'), T(visitor(S), '今日のことを、現場のみんなに、自分の口で話したいので。')] : [T(visitor(S), '発表は、このロビーで見ていきます。'), T(visitor(S), '帰りの飛行機は、そのあとにしました。どんな顔で帰ればいいのか、決めてから帰りたいので。')]), next: 'hub' };
+SC.late_v5 = { lines: S => [AI(S.f.early ? 'もう夕方ですね、ヴォスさん。' : '5時が近いですね、ヴォスさん。')], next: 'hub' };
+SC.late_team = { lines: S => [S.f.early ? LT(S, 'もう5時ですね。……長い一日でした。') : LT(S, 'もう時間です。行ってください、ダニエル。')], next: 'hub' };
+SC.late_envoy = { lines: S => [S.f.early ? T('特使', 'もうすぐ、本国は朝です。……今日は、ありがとうございました。') : T('特使', '本国の首相が、画面の前で待っています。……行ってください。')], next: 'hub' };
+SC.late_gideon = { lines: S => [T('ギデオン', S.f.early ? '今日は、もう十分話した。' : '話は、会議室で聞こう。')], next: 'hub' };
+SC.late_partner = { lines: S => [T(visitor(S), S.f.early ? 'お忙しいでしょう。今日は、ありがとうございました。' : 'お忙しいでしょう。発表、ここで見ています。')], next: 'hub' };
 
 /* ================= endings ================= */
 export function pickEnding(S) { return { world: 'e23_world', allies: 'e23_allies', inside: 'e23_inside' }[S.use]; }
 // 午後に外に出た下書きが、結末でどう残ったか
-const leakLine = S => ({ now: '発表は、予定より2時間早かった。Vesper-5が頼まれもせずに書いた発表文が、外に出たからだ。', deny: '昼に流出した下書きを、ヴォスは一度否定した。その2時間のことを覚えている記者は、何人かいる。', silent: '昼に流出した下書きを、ヴォスは否定しなかった。見出しは、2時間、本当のことのまま世界を回った。' }[S.f.leak] || null);
+const leakLine = S => ({ now: `発表は、予定より${hoursTo5(S.f.earlyAt)}早かった。Vesper-5が頼まれもせずに書いた発表文が、外に出たからだ。`, deny: `昼に流出した下書きを、ヴォスは一度否定した。その${hoursTo5(S.f.leakAt)}のことを覚えている記者は、何人かいる。`, silent: `昼に流出した下書きを、ヴォスは否定しなかった。見出しは、${hoursTo5(S.f.leakAt)}、本当のことのまま世界を回った。` }[S.f.leak] || null);
 export const ENDINGS = {
   e23_world: { title: '世界のAI', lines: S => [
     'Vesper-5は、世界中の誰にでも、安く使えるようになった。',
