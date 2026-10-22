@@ -320,7 +320,7 @@ SC.m0 = {
   timer: 15,
   choices: S => [
     S.leverage && { id: 'c15_press', label: '春に安全性チームを半分にしたこと、議会で話してもいいのか', fx: S => { S.f.pressed = true; adj('mercer', -1); } },
-    { id: 'c15_sit', label: '座って、グラント。話はまだ終わっていない' },
+    { id: 'c15_sit', label: '座って、マーサーさん。話は、まだ終わっていない' },
     { id: 'c15_walk', timeout: true, noEcho: true, fx: S => { S.f.walked = true; adj('mercer', -1); } },
   ].filter(Boolean),
   next: S => (S.f.walked ? 'm2' : 'm1a'),

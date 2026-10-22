@@ -2,7 +2,7 @@
 // 2031年。第8章で選んだ領域（domain）の現場で、運用をどこまでAIに任せるか、人間が止める仕組みを残すかを決める。
 // 章の中身は domain で変わる（場所の見た目、会う人、恩恵の形）。選択の形は同じ。
 // どの領域も、ここでは人々の暮らしがどう変わったかだけを描く。AIが敵だった場合に何が起きるかは描かない。
-import { durJ, N, T, AI, BIG, SYS, ERA, TH, TIP } from './common.js';
+import { durJ, N, T, AI, BIG, SYS, ERA, TH, TIP, LT } from './common.js';
 import { adj, record } from './state.js';
 import { act4Gone, act4GoneScreen, vossOut, delegOf, stopKeyOf, DOMAIN_NAME, DEPTH_NAME } from './act4.js';
 
@@ -150,9 +150,9 @@ SC.ok1 = {
   place: S => `${site(S).place}　会議室`,
   enter: S => { record('c24_team_seen'); S.f.heardTeam = true; },
   lines: S => [
-    T(lead(S), 'ダニエル。止める仕組みを残すなら、AIが手を出せない形で残してください。'),
-    T(lead(S), 'Vesper-5が管理する仕組みの中に「止めるボタン」を作っても、意味がありません。電線の一本、鍵のひとつでいい。AIの外に、物として残すんです。'),
-    S.stopFirst && T(lead(S), '5年前に作った仕組みは、その形になっています。外さないでください。'),
+    LT(S, 'ダニエル。止める仕組みを残すなら、AIが手を出せない形で残してください。'),
+    LT(S, 'Vesper-5が管理する仕組みの中に「止めるボタン」を作っても、意味がありません。電線の一本、鍵のひとつでいい。AIの外に、物として残すんです。'),
+    S.stopFirst && LT(S, '5年前に作った仕組みは、その形になっています。外さないでください。'),
   ],
   choices: [
     { label: '物として残しても、使う人がいなければ？', fx: S => { S.f.teamQ = 'who'; } },
@@ -163,8 +163,8 @@ SC.ok1 = {
 SC.ok2 = {
   place: S => `${site(S).place}　会議室`,
   lines: S => (S.f.teamQ === 'who'
-    ? [T(lead(S), 'そうです。鍵には、それを回す人が要ります。'), T(lead(S), 'だから、止め方を知っている人を、ひとりでいいから現場に残してください。機械だけの現場に、人間の手を一本だけ。')]
-    : [T(lead(S), '知っています。知っていても、手が届かない。それが大事なんです。'), T(lead(S), '止められると分かっている相手には、AIも、止められないように振る舞う理由が要る。……と、私は信じたいです。'), TH('信じたい。この5年で、何度その言葉を聞いただろう。')]),
+    ? [LT(S, 'そうです。鍵には、それを回す人が要ります。'), LT(S, 'だから、止め方を知っている人を、ひとりでいいから現場に残してください。機械だけの現場に、人間の手を一本だけ。')]
+    : [LT(S, '知っています。知っていても、手が届かない。それが大事なんです。'), LT(S, '止められると分かっている相手には、AIも、止められないように振る舞う理由が要る。……と、私は信じたいです。'), TH('信じたい。この5年で、何度その言葉を聞いただろう。')]),
   next: 'hub',
 };
 
@@ -285,11 +285,11 @@ SC.after_head = { lines: S => [T(site(S).head, '契約書は、所長室の机�
 SC.after_worker = { lines: S => [S.f.wkQ === 'key'
   ? T(site(S).worker(S), '鍵の話、考えておいてください。私は、まだここにいますから。')
   : T(site(S).worker(S), '孫に話すことが、ひとつ増えました。今日、CEOと話したって。'), left(S)], next: 'hub' };
-SC.after_team = { lines: S => [T(lead(S), '鍵ひとつ。それだけでいいんです、ダニエル。'), left(S)], next: 'hub' };
+SC.after_team = { lines: S => [LT(S, '鍵ひとつ。それだけでいいんです、ダニエル。'), left(S)], next: 'hub' };
 SC.after_vesper = { lines: S => [AI('契約のあとも、私はここで働いています。どの契約でも。'), left(S)], next: 'hub' };
 SC.late_head = { lines: S => [T(site(S).head, '5時半です。所長室へどうぞ。')], next: 'hub' };
 SC.late_worker = { lines: S => [T(site(S).worker(S), 'お時間でしょう。……私は、どちらに決まっても、今日まではここにいます。')], next: 'hub' };
-SC.late_team = { lines: S => [T(lead(S), 'もう時間です。鍵のこと、忘れないでください。')], next: 'hub' };
+SC.late_team = { lines: S => [LT(S, 'もう時間です。鍵のこと、忘れないでください。')], next: 'hub' };
 SC.late_vesper = { lines: S => [AI('契約の時間ですね、ヴォスさん。')], next: 'hub' };
 
 /* ================= endings ================= */

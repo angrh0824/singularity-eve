@@ -1,7 +1,7 @@
 // 第19章「仕事が消える」の物語データ。設計は docs/act3.md。
 // 2028年11月。AIで仕事を失った人々が、本社の前に集まっている。17時の取締役会と記者会見で、AIの利益をどう分けるかを決める。
 // 抗議の場面では、もみ合いや暴力は描かない。ヴォスが解任されていれば、この章は飛ばし、ギデオンが「何もしない」を選ぶ。
-import { durJ, N, T, NEWS, BIG, SYS, ERA, TH, NOTE, TIP } from './common.js';
+import { durJ, N, T, NEWS, BIG, SYS, ERA, TH, NOTE, TIP, LT } from './common.js';
 import { adj, record } from './state.js';
 import { FLOORS19, ELEVATOR_STOPS } from '../game/maps.js';
 
@@ -182,9 +182,9 @@ SC.ok1 = {
   place: '安全性ラボ 9階',
   enter: S => { record('c19_oka_seen'); },
   lines: S => [
-    T(lead(S), '知っていましたか。広場にいる人の何人かは、もうここで働いています。'),
-    T(lead(S), '仕事を失った研究者や技術者が、AIの仕事を確かめる係として戻ってきているんです。AIが書いたものを、人間が読む仕事です。'),
-    T(lead(S), '配るお金の一部で、そういう仕事を増やすこともできます。……ただ、それを決めるのは、私ではありませんけど。'),
+    LT(S, '知っていましたか。広場にいる人の何人かは、もうここで働いています。'),
+    LT(S, '仕事を失った研究者や技術者が、AIの仕事を確かめる係として戻ってきているんです。AIが書いたものを、人間が読む仕事です。'),
+    LT(S, '配るお金の一部で、そういう仕事を増やすこともできます。……ただ、それを決めるのは、私ではありませんけど。'),
   ],
   choices: [
     { label: '確かめる係は、あと何人増やせる？', fx: S => { S.f.okaQ = 'more'; } },
@@ -195,8 +195,8 @@ SC.ok1 = {
 SC.ok2 = {
   place: '安全性ラボ 9階',
   lines: S => (S.f.okaQ === 'more'
-    ? [T(lead(S), '仕事は、いくらでもあります。AIが書くものは、毎日、人間が一生かけても読めないほど増えているので。'), T(lead(S), '足りないのは、お金と、それを仕事だと認めてくれる人です。')]
-    : [T(lead(S), '救えません。'), T(lead(S), 'でも、全員を救えないからといって、誰も救わない理由にはなりません。'), TH('正しい。正しいことは、いつも足りない。')]),
+    ? [LT(S, '仕事は、いくらでもあります。AIが書くものは、毎日、人間が一生かけても読めないほど増えているので。'), LT(S, '足りないのは、お金と、それを仕事だと認めてくれる人です。')]
+    : [LT(S, '救えません。'), LT(S, 'でも、全員を救えないからといって、誰も救わない理由にはなりません。'), TH('正しい。正しいことは、いつも足りない。')]),
   next: 'hub',
 };
 
@@ -309,12 +309,12 @@ SC.after_crowd = { lines: S => [T('代表', '答えを、待っています。')
 SC.after_price = { lines: S => [N('プライスとは、もう話した。'), N(`取締役会まで、あと${durJ(BOARD - S.clock)}。`)], next: 'hub' };
 SC.after_board = { lines: S => [T('取締役', '5時に。')], next: 'hub' };
 SC.after_gideon = { lines: S => [T('ギデオン', '研究に回せ、ダニエル。')], next: 'hub' };
-SC.after_team = { lines: S => [T(lead(S), '取締役会の結果、待っています。')], next: 'hub' };
+SC.after_team = { lines: S => [LT(S, '取締役会の結果、待っています。')], next: 'hub' };
 SC.late_crowd = { lines: S => [T('代表', '取締役会の時間でしょう。答えを、待っています。')], next: 'hub' };
 SC.late_price = { lines: S => [N('電話をかけている時間はない。')], next: 'hub' };
 SC.late_board = { lines: S => [T('取締役', '話は会議室で。')], next: 'hub' };
 SC.late_gideon = { lines: S => [T('ギデオン', '取締役会だろう。')], next: 'hub' };
-SC.late_team = { lines: S => [T(lead(S), 'もう時間です。')], next: 'hub' };
+SC.late_team = { lines: S => [LT(S, 'もう時間です。')], next: 'hub' };
 
 /* ================= endings ================= */
 export function pickEnding(S) {
