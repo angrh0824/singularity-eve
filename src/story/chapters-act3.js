@@ -153,7 +153,7 @@ export const ACT3 = {
     SC: ch19.SC, ROWS: ch19.ROWS, NODES: ch19.NODES, groups: ch19.GROUPS,
     fresh: carry => ch19.fresh(carry), absent: ch19.absent,
     carryFrom: 'ch18',
-    resultLabel: c => ({ fund: '基金を作った', law: '国が配る法案を支持した', none: '株主に還元した' }[c.dist19]),
+    resultLabel: c => (c.stay19 ? '広場に残った（利益は株主へ）' : { fund: '基金を作った', law: '国が配る法案を支持した', none: '株主に還元した' }[c.dist19]),
     chartTitle: 'あなたの午後',
     endParams: [['public', '世論', 'bi'], ['board', '取締役会の信頼', 'bi'], ['gideon', 'ギデオンの信頼', 'bi'], ['power', '権力の集中', 'bi', true]],
     start: skip => (skip ? 'intro' : 'pro'),

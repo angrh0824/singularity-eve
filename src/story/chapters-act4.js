@@ -82,6 +82,7 @@ export const ACT4 = {
     route(S) {
       if (S.pend) { S.clock += S.pend; S.pend = 0; }
       if (S.clock >= ch24.DECIDE) return 'w_deadline';
+      if (!S.f.incident && S.clock >= ch24.START + 40) return 'inc1';   // 午後、機械が止まる（一度だけ）
       return null;
     },
     time: {
@@ -92,7 +93,7 @@ export const ACT4 = {
     },
     light: 'day',
     ambientFor: f => ({ bio: 'f9', mfg: 'f22', infra: 'f22' }[f] || f),
-    sounds: {},
+    sounds: { inc1: 'buzz' },
     sceneAmbient: { pro: 'f38day', intro: 'f22' },
     cinemaAmbient: 'committee',
   },
