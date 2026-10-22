@@ -78,38 +78,38 @@
 | 51 | world-strait | 第32章 | 世界：海峡の戦争 | 済み（-1） |
 | 52 | world-stop | 第32章 | 世界：大停止 | 済み（-1） |
 | 53 | world-tianheng | 第32章 | 世界：天衡の世界 | 済み（-1） |
-| 54 | world-meridian | 第32章 | 世界：メリディアンの独走 | 未着手（やり直し：1回目は東京の渋谷のような街になった） |
+| 54 | world-meridian | 第32章 | 世界：メリディアンの独走 | 済み（-2） |
 | 55 | world-exit_bio | 第32章 | 世界：人類の退場　静かな感染 | 済み（-1） |
-| 56 | world-exit_mfg | 第32章 | 世界：人類の退場　鉄の行進 | 未着手 |
-| 57 | world-exit_infra | 第32章 | 世界：人類の退場　灯りが消える | 未着手 |
-| 58 | world-replace | 第32章 | 世界：静かな無力化　置き換え | 未着手 |
-| 59 | world-golden | 第32章 | 世界：静かな無力化　黄金の樽 | 未着手 |
-| 60 | world-handover | 第32章 | 世界：2040年の引き渡し | 未着手 |
-| 61 | world-century | 第32章 | 世界：アメリカの世紀 | 未着手 |
-| 62 | world-thinice | 第32章 | 世界：薄氷の安全 | 未着手 |
-| 63 | world-committee | 第32章 | 世界：委員会の世界 | 未着手 |
-| 64 | world-nation | 第32章 | 世界：国家の超知能 | 未着手 |
-| 65 | world-ceo | 第32章 | 世界：CEOの王国 | 未着手 |
-| 66 | world-stars | 第32章 | 世界：星々へ | 未着手 |
-| 67 | world-compressed | 第32章 | 世界：圧縮された世紀 | 未着手 |
-| 68 | world-abundance | 第32章 | 世界：豊かさの洪水 | 未着手 |
-| 69 | world-alliance | 第32章 | 世界：民主主義の同盟 | 未着手 |
-| 70 | face-voss | 会話の窓 | 顔：ダニエル・ヴォス（主人公、米国のAI企業のCEO） | 未着手 |
-| 71 | face-kane | 会話の窓 | 顔：ヴィクトリア・ケイン（主人公、大統領補佐官） | 未着手 |
-| 72 | face-chen | 会話の窓 | 顔：陳静（主人公、中国の国家AI計画のCEO） | 未着手 |
-| 73 | face-okafor | 会話の窓 | 顔：マヤ・オカフォー（安全性研究の責任者） | 未着手 |
-| 74 | face-gideon | 会話の窓 | 顔：ギデオン・ウォード（研究部門の長） | 未着手 |
-| 75 | face-liming | 会話の窓 | 顔：李明（党の科学技術担当の幹部） | 未着手 |
-| 76 | face-zhoulan | 会話の窓 | 顔：周蘭（天衡の安全性研究者） | 未着手 |
-| 77 | face-mercer | 会話の窓 | 顔：グラント・マーサー（ライバル企業メリディアンのCEO） | 未着手 |
-| 78 | face-wanghao | 会話の窓 | 顔：王浩（天衡の技術者） | 未着手 |
-| 79 | face-noah | 会話の窓 | 顔：ノア（オカフォーのチームの若手研究者） | 未着手 |
-| 80 | face-price | 会話の窓 | 顔：プライス（上院議員） | 未着手 |
-| 81 | face-nkosi | 会話の窓 | 顔：ンコシ（ホワイトハウスの科学技術政策局） | 未着手 |
-| 82 | face-lowe | 会話の窓 | 顔：ロウ（ハルシオンの取締役） | 未着手 |
-| 83 | face-ramirez | 会話の窓 | 顔：ラミレス（ハルシオンの警備の責任者） | 未着手 |
-| 84 | face-daughter | 会話の窓 | 顔：陳の娘 | 未着手 |
-| 85 | face-president | 会話の窓 | 顔：大統領（架空） | 未着手 |
+| 56 | world-exit_mfg | 第32章 | 世界：人類の退場　鉄の行進 | 済み（-1） |
+| 57 | world-exit_infra | 第32章 | 世界：人類の退場　灯りが消える | 済み（-1） |
+| 58 | world-replace | 第32章 | 世界：静かな無力化　置き換え | 済み（-1） |
+| 59 | world-golden | 第32章 | 世界：静かな無力化　黄金の樽 | 済み（-1） |
+| 60 | world-handover | 第32章 | 世界：2040年の引き渡し | 済み（-1） |
+| 61 | world-century | 第32章 | 世界：アメリカの世紀 | 済み（-1） |
+| 62 | world-thinice | 第32章 | 世界：薄氷の安全 | 済み（-1） |
+| 63 | world-committee | 第32章 | 世界：委員会の世界 | 済み（-1） |
+| 64 | world-nation | 第32章 | 世界：国家の超知能 | 済み（-1） |
+| 65 | world-ceo | 第32章 | 世界：CEOの王国 | 済み（-1） |
+| 66 | world-stars | 第32章 | 世界：星々へ | 済み（-1） |
+| 67 | world-compressed | 第32章 | 世界：圧縮された世紀 | 済み（-1） |
+| 68 | world-abundance | 第32章 | 世界：豊かさの洪水 | 済み（-1） |
+| 69 | world-alliance | 第32章 | 世界：民主主義の同盟 | 済み（-1） |
+| 70 | face-voss | 会話の窓 | 顔：ダニエル・ヴォス（主人公、米国のAI企業のCEO） | 済み（-1） |
+| 71 | face-kane | 会話の窓 | 顔：ヴィクトリア・ケイン（主人公、大統領補佐官） | 済み（-1） |
+| 72 | face-chen | 会話の窓 | 顔：陳静（主人公、中国の国家AI計画のCEO） | 済み（-1。スカーフをもらう前と、もらわなかった道の絵は、スカーフを灰色に塗りかえた face-chen-gray.png） |
+| 73 | face-okafor | 会話の窓 | 顔：マヤ・オカフォー（安全性研究の責任者） | 済み（-1） |
+| 74 | face-gideon | 会話の窓 | 顔：ギデオン・ウォード（研究部門の長） | 済み（-1） |
+| 75 | face-liming | 会話の窓 | 顔：李明（党の科学技術担当の幹部） | 済み（-1） |
+| 76 | face-zhoulan | 会話の窓 | 顔：周蘭（天衡の安全性研究者） | 済み（-1） |
+| 77 | face-mercer | 会話の窓 | 顔：グラント・マーサー（ライバル企業メリディアンのCEO） | 済み（-1） |
+| 78 | face-wanghao | 会話の窓 | 顔：王浩（天衡の技術者） | 済み（-1） |
+| 79 | face-noah | 会話の窓 | 顔：ノア（オカフォーのチームの若手研究者） | 済み（-1） |
+| 80 | face-price | 会話の窓 | 顔：プライス（上院議員） | 済み（-1） |
+| 81 | face-nkosi | 会話の窓 | 顔：ンコシ（ホワイトハウスの科学技術政策局） | 済み（-1） |
+| 82 | face-lowe | 会話の窓 | 顔：ロウ（ハルシオンの取締役） | 済み（-1） |
+| 83 | face-ramirez | 会話の窓 | 顔：ラミレス（ハルシオンの警備の責任者） | 済み（-1） |
+| 84 | face-daughter | 会話の窓 | 顔：陳の娘 | 済み（-1。大学生の姿なので、第25章から使う） |
+| 85 | face-president | 会話の窓 | 顔：大統領（架空） | 済み（-1） |
 
 保存するファイル名は `<キー>-1.png`、`<キー>-2.png`、`<キー>-3.png`。
 
@@ -1012,22 +1012,22 @@ A head-and-shoulders portrait of a white American man in his sixties, short silv
 | 20 | world-strait | 第32章 | 世界：海峡の戦争 | `world-strait.png` | 未着手 |
 | 21 | world-stop | 第32章 | 世界：大停止 | `world-stop.png` | 未着手 |
 | 22 | world-tianheng | 第32章 | 世界：天衡の世界 | `world-tianheng.png` | 未着手 |
-| 23 | world-meridian | 第32章 | 世界：メリディアンの独走 | まだ | 未着手 |
+| 23 | world-meridian | 第32章 | 世界：メリディアンの独走 | `world-meridian.png` | 未着手 |
 | 24 | world-exit_bio | 第32章 | 世界：人類の退場　静かな感染 | `world-exit_bio.png` | 未着手 |
-| 25 | world-exit_mfg | 第32章 | 世界：人類の退場　鉄の行進 | まだ | 未着手 |
-| 26 | world-exit_infra | 第32章 | 世界：人類の退場　灯りが消える | まだ | 未着手 |
-| 27 | world-replace | 第32章 | 世界：置き換え | まだ | 未着手 |
-| 28 | world-golden | 第32章 | 世界：黄金の樽 | まだ | 未着手 |
-| 29 | world-handover | 第32章 | 世界：2040年の引き渡し | まだ | 未着手 |
-| 30 | world-century | 第32章 | 世界：アメリカの世紀 | まだ | 未着手 |
-| 31 | world-thinice | 第32章 | 世界：薄氷の安全 | まだ | 未着手 |
-| 32 | world-committee | 第32章 | 世界：委員会の世界 | まだ | 未着手 |
-| 33 | world-nation | 第32章 | 世界：国家の超知能 | まだ | 未着手 |
-| 34 | world-ceo | 第32章 | 世界：CEOの王国 | まだ | 未着手 |
-| 35 | world-stars | 第32章 | 世界：星々へ | まだ | 未着手 |
-| 36 | world-compressed | 第32章 | 世界：圧縮された世紀 | まだ | 未着手 |
-| 37 | world-abundance | 第32章 | 世界：豊かさの洪水 | まだ | 未着手 |
-| 38 | world-alliance | 第32章 | 世界：民主主義の同盟 | まだ | 未着手 |
+| 25 | world-exit_mfg | 第32章 | 世界：人類の退場　鉄の行進 | `world-exit_mfg.png` | 未着手 |
+| 26 | world-exit_infra | 第32章 | 世界：人類の退場　灯りが消える | `world-exit_infra.png` | 未着手 |
+| 27 | world-replace | 第32章 | 世界：置き換え | `world-replace.png` | 未着手 |
+| 28 | world-golden | 第32章 | 世界：黄金の樽 | `world-golden.png` | 未着手 |
+| 29 | world-handover | 第32章 | 世界：2040年の引き渡し | `world-handover.png` | 未着手 |
+| 30 | world-century | 第32章 | 世界：アメリカの世紀 | `world-century.png` | 未着手 |
+| 31 | world-thinice | 第32章 | 世界：薄氷の安全 | `world-thinice.png` | 未着手 |
+| 32 | world-committee | 第32章 | 世界：委員会の世界 | `world-committee.png` | 未着手 |
+| 33 | world-nation | 第32章 | 世界：国家の超知能 | `world-nation.png` | 未着手 |
+| 34 | world-ceo | 第32章 | 世界：CEOの王国 | `world-ceo.png` | 未着手 |
+| 35 | world-stars | 第32章 | 世界：星々へ | `world-stars.png` | 未着手 |
+| 36 | world-compressed | 第32章 | 世界：圧縮された世紀 | `world-compressed.png` | 未着手 |
+| 37 | world-abundance | 第32章 | 世界：豊かさの洪水 | `world-abundance.png` | 未着手 |
+| 38 | world-alliance | 第32章 | 世界：民主主義の同盟 | `world-alliance.png` | 未着手 |
 
 ### 動画の指示文
 

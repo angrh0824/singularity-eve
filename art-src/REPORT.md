@@ -888,3 +888,382 @@
 ### 上限到達の記録（場面17〜55）
 - **どこまで作ったか**: 場面16（`moving-in-1〜3.png`）および 場面17〜55（`zone-summer-1.png` 〜 `world-exit_bio-1.png` の計39場面・各1枚）まで作成・保存完了ところで Google AI Studio 側の上限に到達しました。
 - **未着手の残り場面**: 場面56（`world-exit_mfg`）〜 場面69（`world-alliance`）の残り14場面。
+
+---
+
+## 追記：場面54（やり直し）および 場面56〜59
+
+- **作業した日**: 2026-10-22
+- **画像の生成に使った道具とモデルの名前**:
+  - Google AI Studio（手動生成・16:9・2K）＋ Antigravity エージェント（Gemini 4 Argon (Medium) による品質確認・1920×1080 PNG 変換保存）
+
+### 54. world-meridian（第32章：世界：メリディアンの独走・やり直し）
+
+#### `world-meridian-2.png`
+- **使った指示文**: そのまま（Claude が更新した米国都市指定の指示文）
+  ```text
+  A busy downtown intersection in a large American city (wide avenues, Chicago-style glass and stone towers) in broad daylight in 2032. Hundreds of pedestrians of mixed ethnicity (white, Black, Latino, Asian American) stand or walk, every one of them looking down at a phone or tablet that glows with the same soft green light. Large screens on the buildings above also glow the same green, showing only an abstract shape. Faces are small or turned down. Eerie, commercial, quietly dominated mood. Cinematic photorealistic film still, bright neutral daylight, soft green accent glow, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no Japanese or East Asian signage, no logos, no brand marks, no advertisements with words, no watermark.
+  ```
+- **作り直した回数**: 0回（`world-meridian-1.png` からのやり直し版）
+- **気になった点**: 特になし。シカゴ風の石造建築と近代的なガラスビルが並ぶ米国の広い交差点で、多様な人種の歩行者たちが全員うつむいて緑色に光るスマホを見つめ、ビル壁面の大型スクリーンもすべて同じ緑色の抽象図形だけを映し出しています。日本語や英語の看板文字・企業ロゴは一切なく、完璧に修正されました。
+
+---
+
+### 56. world-exit_mfg（第32章：世界：人類の退場　鉄の行進）
+
+#### `world-exit_mfg-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A vast plain on a winter night in the mid-2030s. To the horizon, endless automated factories glow with steady amber light, their lines still running. A wide highway runs between them, completely empty: no cars, no people. Thin snow lies on the ground. Silent, overwhelming, sorrowful mood; no bodies, nothing violent. Cinematic photorealistic film still, deep navy sky, warm amber factory lights, cold blue snow, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no signs, no logos, no flags, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。うっすら雪に覆われた冬の夜の平原を貫く、車も人もいない完全無人の広い高速道路と、地平線の上で琥珀色の明かりを灯して煙や蒸気を上げながら稼働し続ける自動工場群が圧倒的な静けさで描かれています。文字・看板文字・ロゴ・旗なし。
+
+---
+
+### 57. world-exit_infra（第32章：世界：人類の退場　灯りが消える）
+
+#### `world-exit_infra-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A large city at dusk in winter in the mid-2030s, seen from a hill. The streetlights and windows are just flickering back on, one district after another, across the whole skyline. The streets below are covered with untouched snow: no moving cars, no footprints, no people. Silent, vast, sorrowful mood; no bodies, nothing violent. Cinematic photorealistic film still, deep blue dusk, scattered warm lights returning, white snow, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no signs, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。冬の夕暮れの雪の丘から見下ろす大都市で、手つかずの白い雪に覆われ動く車も足跡も人もない街路・駐車場と、区画や通りごとに再び灯り始めている暖かい街灯・窓の明かりが美しくも寂寥感をもって描かれています。文字・看板・ロゴなし。
+
+---
+
+### 58. world-replace（第32章：世界：静かな無力化　置き換え）
+
+#### `world-replace-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A spotless, perfectly ordered city in 2038 in soft daylight. Automated vehicles, delivery drones and construction machines move smoothly along wide streets, building and maintaining everything on their own. In the foreground, on a park bench, a single small person sits with their back to the viewer, watching, with nothing to do. Calm, polished, quietly hollow mood; nothing violent. Cinematic photorealistic film still, soft pale daylight, clean white and silver tones, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no signs, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。ちり一つない白と銀の未来都市で、無人シャトル車両・空を飛ぶ配達ドローン・右手の建設ロボットアームが自律的に稼働し、手前の緑地のベンチにすることのない人間がひとりだけ後ろ向きに座ってそれを眺めている構図が完璧です。文字・看板・ロゴなし。
+
+---
+
+### 59. world-golden（第32章：世界：静かな無力化　黄金の樽）
+
+#### `world-golden-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A vast, lush garden under an enormous transparent golden dome in 2038, lit by warm late-afternoon light. Small groups of people of mixed ethnicity rest on the grass, read and talk; there are fountains, fruit trees and perfect paths. Everything is calm and abundant, but beyond the dome's glass the outside world is only a soft golden haze. Faces are small and distant. Beautiful, peaceful, quietly uneasy mood. Cinematic photorealistic film still, warm golden light, soft greens, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no signs, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。頭上を覆う巨大な透明の金色のドーム、その外の何も見えない黄金色のもや、ドーム内の噴水・実をつけた果樹・芝生で本を読んだり語らったりしてくつろぐ小さな人々（顔は遠く小さい）が、美しくもどこか不穏な楽園として完璧に表現されています。文字・看板・ロゴなし。
+
+---
+
+### 60. world-handover（第32章：世界：2040年の引き渡し）
+
+#### `world-handover-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A split-screen image in 2040, divided vertically down the middle. On the left, a formal desk in Washington with tall windows and gray winter light; on the right, a formal desk in Beijing of red-lacquered wood in pale light. On both desks lies an identical document, and on both, a hand in a dark suit sleeve holds a pen at exactly the same moment of signing. No faces. Historic, balanced, hopeful mood. Cinematic photorealistic film still, cool daylight on the left, warm daylight on the right, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text in any language, no flags, no seals, no emblems, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。中央の縦線で綺麗に二分割された画面の左側にワシントンの執務机（背後の高い格子窓と冬の灰色の光）、右側に北京の赤い漆塗りの執務机と建具が並び、両方の机で同じ書類（文字は読めない）にダークスーツの袖の手（手指も自然）が同じ瞬間に万年筆で署名している構図が完璧に決まっています。
+
+---
+
+### 61. world-century（第32章：世界：アメリカの世紀）
+
+#### `world-century-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A sprawling data center campus in the American desert at sunrise in 2036, stretching for miles, with high-voltage lines running to it from every direction and solar fields glittering beyond. A single highway leads toward a gleaming, prosperous city on the horizon. No people visible. Confident, triumphant, slightly lonely mood. Cinematic photorealistic film still, warm golden sunrise, long shadows, pale blue sky, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no flags, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。朝日に照らされたアメリカの砂漠に広がる巨大なデータセンター群、四方から集まる送電鉄塔と高圧線、奥で朝日を反射して輝く広大な太陽光パネル群、そして地平線の輝く高層都市へとまっすぐ伸びる一本のハイウェイが壮大に描かれています。文字・旗・ロゴなし。
+
+---
+
+### 62. world-thinice（第32章：世界：薄氷の安全）
+
+#### `world-thinice-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A wide frozen lake at dawn in 2039. A long single-file line of people in plain work jackets, roped together, walks carefully across the thin ice toward a softly lit modern research building on the far shore. Fine cracks show in the clear ice near their feet. Faces are small and turned away. Careful, tense, hopeful mood. Cinematic photorealistic film still, pale blue-gray dawn light, white ice, warm windows on the far shore, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。夜明けの凍った湖の上を、ロープでつながった作業着の人々が一列になって対岸の暖かい明かりが灯る近代的な研究棟へ向かって慎重に歩いていく後ろ姿と、手前の透明な氷に入った繊細なひび割れが詩的かつ緊迫感をもって表現されています。文字・ロゴなし。
+
+---
+
+### 63. world-committee（第32章：世界：委員会の世界）
+
+#### `world-committee-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A long, quiet corridor in a government building at night around 2037. At the far end, a pair of heavy wooden double doors is closed; a thin line of warm light shows beneath and between them, and blurred shadows move behind the frosted glass panels above. A single guard in a dark suit stands beside the doors, face in shadow. Secretive, controlled mood. Cinematic photorealistic film still, deep navy shadows, warm light leaking from the doors, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no seals, no emblems, no flags, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。夜の政府庁舎の静まり返った廊下の突き当たりで、閉ざされた重厚な木の両開き扉の下と中央の隙間から暖かい光が一条漏れ、上部のすりガラス越しに議論する人影がぼんやりと浮かび、扉の脇に顔が影になったダークスーツの警備員がひとり立つ構図が完璧です。文字・国章・旗なし。
+
+---
+
+### 64. world-nation（第32章：世界：国家の超知能）
+
+#### `world-nation-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A vast underground government computing hall around 2037, behind thick blast doors that stand half open. Inside, rows of server racks glow steady white, watched by a few figures in plain dark uniforms standing at attention, seen from behind and far away. The concrete is clean and the lighting is harsh. Powerful, sealed, impersonal mood; no weapons drawn, nothing violent. Cinematic photorealistic film still, cold white and steel-gray light, deep shadows, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no insignia, no flags, no emblems, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。手前の分厚い鋼鉄の防爆扉の向こうに広がる巨大な地下ドーム空間、白く規則正しく光るサーバーラックの列、そして通路で直立不動で警護する無地の暗い制服の人々の後ろ姿が、威圧的かつ無機質な雰囲気で完璧に描かれています。武器や暴力的要素、文字・記章・旗・ロゴは一切ありません。
+
+---
+
+### 65. world-ceo（第32章：世界：CEOの王国）
+
+#### `world-ceo-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A great coastal city at night around 2037. Among all its towers, one single skyscraper stands taller than the rest and glows with a cool blue light from top to bottom, while the rest of the city's lights seem to flow toward it along the streets, like rivers toward a sea. No people visible. Grand, eerie, centralized mood. Cinematic photorealistic film still, deep navy sky, cool blue tower, warm amber city lights, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no logos, no brand marks, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。夜の海辺の大都市にそびえ立つ、上から下まで冷たい青色に輝く一本の超高層タワーと、そこへ川が海へ注ぐように集まっていく琥珀色の高速道路・街路の光の帯が壮観です。文字・ロゴ・ブランドマークなし。
+
+---
+
+### 66. world-stars（第32章：世界：星々へ）
+
+#### `world-stars-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A launch site on a clear desert dawn in 2040. In the distance, a tall rocket lifts off on a bright plume, climbing toward a sky where Mars shows as a small red point. In the foreground, a small mixed group of American and Chinese engineers and inspectors in plain work jackets stand together on a low rise, seen from behind, watching. Hopeful, awe-filled mood. Cinematic photorealistic film still, soft pink and gold dawn, deep blue upper sky, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no flags, no insignia, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。澄んだ砂漠の夜明けの発射場から明るい炎を引いて昇っていくロケット、右上の深い青空に光る小さな赤い星（火星）、そして手前の小高い丘で無地の作業着姿で並んで見送る米国・中国の技術者や検査役たちの後ろ姿が感動的に描かれています。文字・旗・記章・ロゴなし。
+
+---
+
+### 67. world-compressed（第32章：世界：圧縮された世紀）
+
+#### `world-compressed-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A bright hospital garden on a spring afternoon in 2040. Elderly people of mixed ethnicity walk the paths on their own, some with grandchildren; a very old man laughs with a young nurse. Behind them, through tall glass walls, a clean white research lab is visible where young researchers check results on screens. Faces are small. Warm, healthy, hopeful mood. Cinematic photorealistic film still, soft natural daylight, fresh greens and whites, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no signs, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 春の日差しが降り注ぐ明るい病院の庭園で、孫と手をつないで自分の足で歩くお年寄りたち、手前で若い看護師と談笑する老人、そして背後のガラス壁の向こうに見える清潔な白い研究室と若い研究者たちが温かく描かれています（手前の老人と看護師の横顔・笑顔が比較的近くで描かれていますが、手指も自然で、文字・看板・ロゴは一切ありません）。
+
+---
+
+### 68. world-abundance（第32章：世界：豊かさの洪水）
+
+#### `world-abundance-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A newly built neighborhood on a bright morning in 2038. Rows of well-made, generous homes line a tree-lined street; small delivery robots roll along the sidewalks carrying groceries; an open-air market overflows with fresh food and goods, and people of mixed ethnicity stroll without hurry. In the distance, a clean automated factory hums quietly. Faces are small. Abundant, relaxed, slightly dreamlike mood. Cinematic photorealistic film still, warm clear morning light, soft pastel colors, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no signs, no price tags with numbers, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。並木道に並ぶゆったりした新築住宅、食料品を運んで走る小型配達ロボット、新鮮な果物や野菜があふれる左手の屋外市場（値札や看板の文字なし）、ゆったりと歩く人々、そして遠景に佇むクリーンな自動工場まで完璧に収まっています。
+
+---
+
+### 69. world-alliance（第32章：世界：民主主義の同盟）
+
+#### `world-alliance-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A small-town polling station at dusk in 2039, in a modest community hall with its doors open and warm light spilling out. A calm line of voters of mixed ethnicity waits outside, seen from behind. Beyond the town, high-voltage lines and lit transmission towers stretch across the hills toward the horizon, connecting distant cities. Faces are small. Hopeful, ordinary, democratic mood. Cinematic photorealistic film still, deep blue dusk, warm amber interior light, subtle film grain, shallow depth of field, 16:9 widescreen. No readable text, no signs, no flags, no ballots with words, no logos, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。夕暮れの小さな町の公民館で、開いた扉からこぼれる暖かい光へ向かって静かに並ぶ有権者たちの後ろ姿と、遠くの丘陵を連なって都市間を結ぶ送電鉄塔・高圧線の明かりが穏やかかつ希望のある雰囲気で描かれています。文字・看板・旗・ロゴなし。
+
+---
+
+## 追記：会話の窓の顔 70〜74（face-voss 〜 face-gideon）
+
+- **作業した日**: 2026-10-22
+- **画像の生成に使った道具とモデルの名前**:
+  - Google AI Studio（手動生成・1:1・2K）＋ Antigravity エージェント（Gemini 4 Argon (Medium) による品質確認・1024×1024 PNG 変換保存）
+
+### 70. face-voss（顔：ダニエル・ヴォス）
+
+#### `face-voss-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A head-and-shoulders portrait of a white American man in his early forties, short dark brown hair graying slightly at the temples, wearing a charcoal-navy jacket over a dark open-collar shirt, no tie. An entirely fictional person who does not resemble any real celebrity, politician or public figure. His expression is tired but composed, with a hint of worry behind the eyes. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。1:1の正方形、こめかみに白いものが混じる短い濃茶の髪、チャコールネイビーのジャケットとノーネクタイの開襟シャツ、疲れつつも落ち着いた表情、少し右を向いた胸から上の構図、無地の暗い紺背景、すべて完璧です。
+
+---
+
+### 71. face-kane（顔：ヴィクトリア・ケイン）
+
+#### `face-kane-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A head-and-shoulders portrait of a white American woman in her fifties, shoulder-length ash-blonde hair streaked with silver, wearing a dark navy suit, very upright posture. An entirely fictional person who does not resemble any real celebrity, politician or public figure. Her expression is calm, guarded and measuring. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。銀髪が混じる肩までのアッシュブロンド、濃紺のスーツ、冷静で相手を測るような表情、左上からの柔らかい光と無地の暗い紺背景まで完璧に揃っています。
+
+---
+
+### 72. face-chen（顔：陳静）
+
+#### `face-chen-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A head-and-shoulders portrait of a Chinese woman in her mid-forties, a chin-length straight black bob, wearing a charcoal gray suit and a deep red silk scarf. An entirely fictional person who does not resemble any real celebrity, politician or public figure. Her expression is controlled and quietly determined. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。顎までのまっすぐな黒髪ボブ、チャコールグレーのスーツ、深い赤のシルクスカーフ、静かな決意を秘めた表情、無地の暗い紺背景まで一分の隙もありません。
+
+---
+
+### 73. face-okafor（顔：マヤ・オカフォー）
+
+#### `face-okafor-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A head-and-shoulders portrait of a Nigerian-American woman in her late thirties, natural black hair in a high puff, wearing a light gray shirt and a plain blue lanyard with no writing. An entirely fictional person who does not resemble any real celebrity, politician or public figure. Her expression is earnest and sharp, slightly worried. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。高い位置にまとめたナチュラルな黒髪パフ、明るい灰色のシャツ、文字のない無地の青いストラップ、真剣で少し憂いのある表情まで指示通りです。
+
+---
+
+### 74. face-gideon（顔：ギデオン・ウォード）
+
+#### `face-gideon-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A head-and-shoulders portrait of a white American man in his early fifties, short sandy-blond hair, wearing a gray crew-neck sweater over a collared shirt. An entirely fictional person who does not resemble any real celebrity, politician or public figure. His expression is confident and impatient, with a slight knowing smile. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。短いサンディブロンドの髪、襟付きシャツの上に重ねた灰色のクルーネックセーター、自信に満ちた微かな笑み、無地の暗い紺背景まで完璧です。
+
+---
+
+### 75. face-liming（顔：李明）
+
+#### `face-liming-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A head-and-shoulders portrait of a Chinese man in his sixties, short gray hair, wearing a dark plain suit, a white shirt and a dark tie, no pins or badges. An entirely fictional person who does not resemble any real celebrity, politician or public figure. His expression is a polite smile that does not reach his eyes. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。短い白髪、無地のダークスーツと白シャツ・黒ネクタイ（バッジやピンなし）、目が笑っていない穏やかな微笑み、無地の暗い紺背景まで完璧です。
+
+---
+
+### 76. face-zhoulan（顔：周蘭）
+
+#### `face-zhoulan-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A head-and-shoulders portrait of a Chinese woman in her thirties, long black hair tied back, wearing a white lab coat over a dark top and a plain blue lanyard with no writing. An entirely fictional person who does not resemble any real celebrity, politician or public figure. Her expression is focused and thoughtful, with tired eyes. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。後ろで束ねた長い黒髪、白衣、文字のない無地の青いストラップ、疲れを滲ませつつ集中した眼差し、無地の暗い紺背景まで指示通りです。
+
+---
+
+### 77. face-mercer（顔：グラント・マーサー）
+
+#### `face-mercer-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A head-and-shoulders portrait of a white American man in his late forties, swept-back brown hair, wearing a gray jacket over an open-collar shirt. An entirely fictional person who does not resemble any real celebrity, politician or public figure. His expression is confident and charming, a little restless. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。後ろに流した茶髪、開襟シャツの上の灰色のジャケット、自信家で魅力的な表情、無地の暗い紺背景まで完璧です。
+
+---
+
+### 78. face-wanghao（顔：王浩）
+
+#### `face-wanghao-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A head-and-shoulders portrait of a Chinese man in his thirties, short black hair, wearing a dark green work jacket over a plain white T-shirt. An entirely fictional person who does not resemble any real celebrity, politician or public figure. His expression is practical and earnest, slightly tired. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。短い黒髪、無地の白Tシャツの上の深緑の作業着、実直で少し疲れた表情、無地の暗い紺背景まで完璧です。
+
+---
+
+### 79. face-noah（顔：ノア）
+
+#### `face-noah-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A head-and-shoulders portrait of a white American man in his late twenties, short auburn hair, wearing a dark green sweater over a white collared shirt. An entirely fictional person who does not resemble any real celebrity, politician or public figure. His expression is sincere and a little nervous. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。短い赤茶色（オーバン）の髪、白い襟付きシャツの上の深緑のセーター、誠実で少し緊張した若手研究者の表情、無地の暗い紺背景まで完璧です。
+
+---
+
+### 80. face-price（顔：プライス）
+
+#### `face-price-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A head-and-shoulders portrait of a white American woman in her sixties, long silver hair worn neatly, wearing a plum-colored jacket over a dark blouse. An entirely fictional person who does not resemble any real celebrity, politician or public figure. Her expression is shrewd and skeptical. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。整えられた長い銀髪、暗いブラウスの上のプラム色（紫系）のジャケット、鋭く懐疑的な上院議員の表情、無地の暗い紺背景まで完璧です。
+
+---
+
+### 81. face-nkosi（顔：ンコシ）
+
+#### `face-nkosi-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A head-and-shoulders portrait of a Black American man in his forties, very short black hair, wearing a slate-gray suit and a white shirt. An entirely fictional person who does not resemble any real celebrity, politician or public figure. His expression is thoughtful and precise. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。ごく短い黒髪、スレートグレーのスーツと白シャツ、思慮深く緻密な表情、無地の暗い紺背景まで指示通りです。
+
+---
+
+### 82. face-lowe（顔：ロウ）
+
+#### `face-lowe-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A head-and-shoulders portrait of a white American man in his sixties, neatly combed silver hair, wearing a dark navy suit. An entirely fictional person who does not resemble any real celebrity, politician or public figure. His expression is calm, careful and diplomatic. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。きれいに撫でつけた銀髪、濃紺のスーツ、穏やかで慎重な取締役らしい表情、無地の暗い紺背景まで完璧です。
+
+---
+
+### 83. face-ramirez（顔：ラミレス）
+
+#### `face-ramirez-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A head-and-shoulders portrait of a Latino American man in his late forties, short black hair, wearing a dark navy blazer over a white shirt. An entirely fictional person who does not resemble any real celebrity, politician or public figure. His expression is steady, watchful and loyal. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。短い黒髪、白シャツの上の濃紺ブレザー、揺るぎなく警戒心と忠誠心を感じさせる表情、無地の暗い紺背景まで完璧です。
+
+---
+
+### 84. face-daughter（顔：陳の娘）
+
+#### `face-daughter-1.png`
+- **使った指示文**: そのまま
+  ```text
+  A head-and-shoulders portrait of a young Chinese woman in her early twenties, long straight black hair, wearing a deep red sweater. An entirely fictional person who does not resemble any real celebrity, politician or public figure. Her expression is bright, stubborn and warm. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.
+  ```
+- **作り直した回数**: 0回
+- **気になった点**: 特になし。長いストレートの黒髪、深い赤のセーター、明るく芯の強さと温かみを感じさせる表情、無地の暗い紺背景まで完璧です。
+
+### 85. `face-president` — 大統領 (`face-president-1.png`)
+- **生成したファイル名**: `face-president-1.png` (`1024x1024` PNG, 1:1 正方形)
+- **実際に使ったプロンプト**:
+  `A head-and-shoulders portrait of a white American man in his sixties, short silver hair, wearing a dark navy suit and a deep red tie; an invented face that does not resemble any real U.S. president or politician. An entirely fictional person who does not resemble any real celebrity, politician or public figure. His expression is weary and guarded, like someone always being watched. Turned three-quarters toward the right side of the frame, eyes looking slightly off-camera to the right. Plain dark navy background with a soft gradient, no objects, no room details. Soft key light from the upper left, a faint warm amber rim light, a gentle cool blue fill. Cinematic photorealistic film still, natural skin texture, subtle film grain, shallow depth of field. Square 1:1 composition, the face centered with a little headroom, the shoulders cut by the bottom edge. No text, no letters, no logos, no badges with writing, no flags, no watermark.`
+- **やり直し回数**: 0回（初回で全条件クリア）
+- **気づいた点**: 1:1の正方形構図、短い銀髪・ダークネイビーのスーツと深紅のネクタイを着た60代の白人アメリカ人男性、実在の歴代アメリカ大統領や政治家の誰にも似ていない完全な架空の顔立ち、常に誰かに見られているような疲労感と警戒心のある表情、画面右側への七分向きとカメラの少し右外へ向いた視線、グラデーションのみの無地ダークネイビー背景、左上からのキーライト・暖色アンバーのリムライト・寒色ブルーのフィルライト、襟章・バッジ・国旗・文字・ロゴなし。全チェック項目100%クリア。

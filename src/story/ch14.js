@@ -105,7 +105,7 @@ export function fresh(carry) {
 export const gapText = S => {
   const g = S.gapTH;
   const whole = Math.floor(g);
-  return (whole ? `${whole}か月` : '') + (g - whole >= 0.5 ? (whole ? '半' : '半月') : '');
+  return ((whole ? `${whole}か月` : '') + (g - whole >= 0.5 ? (whole ? '半' : '半月') : '')) || '半月足らず';   // 差が半月より小さいときも、文が欠けないように
 };
 
 /* ================= scenes ================= */

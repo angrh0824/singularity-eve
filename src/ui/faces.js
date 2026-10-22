@@ -3,6 +3,9 @@
 // 写実寄りの顔を採用したら、public/art/face-<見た目>.webp を置き、下の PAINTED に見た目の名前を足す（その人だけ絵に替わる）。
 // 名前の書いていない話し手（記者、取締役など）には顔を出さない。肩書きは、章が進んでも変わらない言い方にしてある。
 import { bustUrl } from '../game/textures.js';
+import { chapter } from '../story/registry.js';
+import { getState } from '../story/state.js';
+import { tieOf } from '../story/personal.js';
 
 // 話し手の名前 → [マップの人物の見た目, 肩書き]
 const CAST = {
@@ -47,8 +50,21 @@ const CN = { '研究員': 'cnres1', '研究者': 'cnres2' };
 const US = { '研究員': 'res1', '研究者': 'res2' };
 
 // 写実寄りの顔の絵がある人（art-src/ANTIGRAVITY.md の face- の行。採用したら足す）
-const PAINTED = new Set([]);
-const faceUrl = look => (PAINTED.has(look) ? `./art/face-${look}.webp` : bustUrl(look));
+const PAINTED = new Set(['voss', 'kane', 'chen', 'okafor', 'gideon', 'liming', 'zhoulan', 'mercer', 'wanghao', 'noah', 'price', 'nkosi', 'lowe', 'ramirez', 'daughter', 'president']);
+// その場面で使う顔の絵のファイル名。絵を使わないときは null（ドット絵の顔になる）
+function paintedFile(look) {
+  if (!PAINTED.has(look)) return null;
+  // 陳の娘の絵は大学生の姿なので、大学に進む第25章から。それまでは子どもなので、ドット絵の顔のまま
+  if (look === 'daughter') { const ch = chapter(); return ch && ch.no >= 25 ? 'face-daughter' : null; }
+  // 陳は、第6章の夏に娘から赤いスカーフをもらってから、スカーフを巻いた絵になる（もらう前と、もらわなかった道は灰色の襟元）
+  if (look === 'chen') {
+    let scarf = false;
+    try { const S = getState(); scarf = !!(S && tieOf(S, 'scarf')); } catch (e) { scarf = false; }
+    return scarf ? 'face-chen-scarf' : 'face-chen';
+  }
+  return `face-${look}`;
+}
+const faceUrl = look => { const f = paintedFile(look); return f ? `./art/${f}.webp` : bustUrl(look); };
 
 // name：話し手の名前、pov：いまの主人公の見た目（'voss' / 'kane' / 'chen'）。
 // 主人公自身（選んだ言葉と心の声）は、名前の代わりに見た目（self）で渡す
@@ -58,5 +74,5 @@ export function faceOf(name, pov, self) {
   const look = self || (hit ? hit[0] : side[name]);
   if (!look) return null;
   const url = faceUrl(look);
-  return url ? { look, url, painted: PAINTED.has(look), role: hit ? hit[1] : '' } : null;
+  return url ? { look, url, painted: !!paintedFile(look), role: hit ? hit[1] : '' } : null;
 }
