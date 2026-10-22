@@ -1063,9 +1063,16 @@ export const FLOORS22 = {
 
 // 第23章（2030年の午後）：本社。1階のロビーに同盟国の特使と、第8章の提携先から来た人が待っている
 export const FLOORS23 = {
-  f38: { ...FLOORS.f38, npcs: [] },
+  f38: { ...FLOORS.f38, npcs: [{ id: 'lowe', x: 24, y: 6, dir: 'up', look: 'lowe' }] },
   f22: FLOORS.f22,
-  f14: { ...FLOORS.f14, npcs: [{ id: 'gideon', x: 4, y: 2, dir: 'up', look: 'gideon' }, { id: 'res2', x: 23, y: 10, dir: 'up', look: 'res2' }] },
+  f14: {
+    ...FLOORS.f14,
+    npcs: [
+      { id: 'gideon', x: 4, y: 2, dir: 'up', look: 'gideon' },
+      { id: 'res1', x: 6, y: 4, dir: 'up', look: 'res1' },
+      { id: 'res2', x: 23, y: 10, dir: 'up', look: 'res2' },
+    ],
+  },
   f9: FLOORS17.f9,
   f1: {
     ...FLOORS.f1,
@@ -1073,6 +1080,8 @@ export const FLOORS23 = {
       { id: 'guard', x: 17, y: 6, dir: 'left', look: 'guard' },
       { id: 'envoy', x: 4, y: 4, dir: 'right', look: 'diplomat' },
       { id: 'partner', x: 25, y: 11, dir: 'left', look: 'acct' },
+      { id: 'press1', x: 7, y: 5, dir: 'up', look: 'res1' },
+      { id: 'press2', x: 22, y: 5, dir: 'up', look: 'res2' },
     ],
   },
 };
@@ -1117,6 +1126,7 @@ const site = (name, style) => ({
     { id: 'worker', x: 10, y: 8, dir: 'up', look: 'res2' },
     { id: 'okafor', x: 13, y: 13, dir: 'up', look: 'okafor', when: S => !S.okaforGone },
     { id: 'noah', x: 13, y: 13, dir: 'up', look: 'noah', when: S => S.okaforGone },
+    { id: 'tech', x: 26, y: 8, dir: 'left', look: 'sysadmin' },
   ],
   cams: [],
 });
@@ -1135,6 +1145,8 @@ export const FLOORS25 = {
       { id: 'liming', x: 13, y: 13, dir: 'up', look: 'liming' },
       { id: 'zhoulan', x: 10, y: 8, dir: 'up', look: 'zhoulan', when: S => !S.zhouGone },
       { id: 'worker', x: 20, y: 8, dir: 'up', look: 'cnres2' },
+      { id: 'trainee', x: 6, y: 9, dir: 'up', look: 'cnres1' },
+      { id: 'partyman', x: 26, y: 9, dir: 'left', look: 'gongan' },
     ],
   },
 };
@@ -1150,6 +1162,7 @@ export const FLOORS26 = {
       { id: 'nkosi', x: 24, y: 13, dir: 'left', look: 'nkosi' },
       { id: 'press1', x: 12, y: 13, dir: 'down', look: 'res1' },
       { id: 'press2', x: 16, y: 13, dir: 'down', look: 'res2' },
+      { id: 'intern', x: 5, y: 9, dir: 'right', look: 'res1' },
     ],
   },
 };
@@ -1163,6 +1176,7 @@ export const FLOORS27 = {
       { id: 'camp', x: 5, y: 13, dir: 'up', look: 'whitfield' },
       { id: 'press', x: 12, y: 13, dir: 'down', look: 'res1' },
       { id: 'press2', x: 16, y: 13, dir: 'down', look: 'res2' },
+      { id: 'intern', x: 5, y: 9, dir: 'right', look: 'res1' },
     ],
   },
 };
@@ -1212,7 +1226,10 @@ export const FLOORS29 = {
       { id: 'daughter', x: 7, y: 11, dir: 'down', look: 'daughter', when: S => S.daughterHere },
       { id: 'labres', x: 7, y: 11, dir: 'down', look: 'cnres1', when: S => !S.daughterHere },
       { id: 'diners', x: 13, y: 13, dir: 'up', look: 'cnres2' },
+      { id: 'diner2', x: 16, y: 13, dir: 'up', look: 'cnres1' },
       { id: 'wanghao', x: 24, y: 13, dir: 'up', look: 'wanghao' },
+      { id: 'aide', x: 21, y: 8, dir: 'down', look: 'aide' },
+      { id: 'gongan', x: 17, y: 9, dir: 'left', look: 'gongan', when: S => (S.carryIn || {}).security === 'police' },   // 第6章で警備を公安に任せたとき
     ],
   },
   tnroof: FLOORS9.tnroof,
