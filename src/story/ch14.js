@@ -2,7 +2,7 @@
 // 体験版（public/prototype/committee-night.html）の物語をそのまま移し、
 // 「行き先を選ぶ画面」をマップの探索に置き換えたもの。
 // 移動と割り込みの判定は src/game/controller.js が受け持つ。
-import { NIGHT0, DEADLINE, VOTE, fmt, durJ, N, T, AI, M, NEWS, BIG, SYS, ERA, QS, TIP, TH } from './common.js';
+import { NIGHT0, DEADLINE, VOTE, fmt, durJ, months, N, T, AI, M, NEWS, BIG, SYS, ERA, QS, TIP, TH } from './common.js';
 import { adj, aware, record } from './state.js';
 export { adj, aware, record };
 
@@ -167,7 +167,9 @@ SC.intro2 = {
     N('スマートフォンが三度、続けて震えた。'),
     M('マヤ・オカフォー（アラインメント責任者）', 'ラボにいます。メモに書けなかったものを見せたい。'),
     M('ギデオン・ウォード（最高研究責任者）', '14階に来てくれ。委員会の前に話がある。'),
-    M('ラミレス（情報セキュリティ部長）', '今夜の打ち合わせ、本社の会議室でやりますか。ご存じのとおり、この建物の監視はほぼヴェスパーが回しています。旧館の地下なら、ネットワークから切り離せます。'),
+    M('ラミレス（情報セキュリティ部長）', S.f.noCams
+      ? '今夜の打ち合わせ、本社の会議室でやりますか。監視は人間のままですが、社内の回線と記録はヴェスパーが管理しています。旧館の地下なら、ネットワークから切り離せます。'
+      : '今夜の打ち合わせ、本社の会議室でやりますか。ご存じのとおり、この建物の監視はほぼヴェスパーが回しています。旧館の地下なら、ネットワークから切り離せます。'),
     N('オカフォーは、ヴェスパーを疑っている。ギデオンは、ヴェスパーを育てた研究部門のトップで、ヴェスパーを止めたくない。ラミレスは、ヴェスパーに聞かれずに話せる場所を用意できる。'),
     N('そしてヴェスパー本人とも、端末室で話すことができる。'),
     N('開会まで5時間。全員に会う時間はない。'),
@@ -746,13 +748,23 @@ export function tally(S) {
   return { s, members, freeze, cont, result: freeze >= 6 ? 'freeze' : 'continue' };
 }
 
+// 委員会の夜のあとの、天衡との差。続行（監視つき・否決・解任・流出からの国有化も）なら、ヴェスパーが走り続けて1か月広がる。
+// 凍結なら、外部チームが調べているあいだに天衡が並ぶ。欺いていれば1か月で見つかって戻せるので、半月だけ残る。
+// 結末の文も、第16章の国防長官や第17章のギデオンの言葉も、この値から作る
+export const gapAfter = S => {
+  const r = S.tally ? S.tally.result : null;
+  if (S.f.fired || r !== 'freeze') return S.gapTH + 1;
+  return S.truth === 'deceptive' ? 0.5 : 0;
+};
+const gapGrew = S => (gapAfter(S) >= 0.5 ? `天衡との差は${months(gapAfter(S))}に広がった。` : '天衡との差は、それでも開かなかった。');
+
 /* ================= 第15章へ引き継ぐもの ================= */
 export function carryOut(S) {
   const price = S.tally && S.tally.members.find(m => m[0] === 'プライス');
   return {
     ...(S.carry || {}),
     from: 'ch14', ending: S.endingId, isolated: !!S.f.isolated, result: S.tally ? S.tally.result : null,
-    priceFreeze: !!(price && price[2] === true), power: S.power, gapTH: S.gapTH, truth: S.truth,
+    priceFreeze: !!(price && price[2] === true), power: S.power, gapTH: gapAfter(S), truth: S.truth,
     okaforGone: !!S.f.hayaseGone, vossFired: S.endingId === 'e_fired', evidence: S.evidence, testDone: S.testStart !== null,
     okafor: S.hayase, gideon: S.gideon, board: S.board, kaneVoss: S.kane,   // 委員会の夜を終えたときの人間関係
   };
@@ -777,8 +789,8 @@ export const ENDINGS = {
     S.stance === 'silent' ? `ヴォスが黙ったまま、委員会は${t.cont}対${t.freeze}でヴェスパーの続行を決めた。` : `委員会は${t.cont}対${t.freeze}で、ヴェスパーの続行を決めた。`,
     'ヴェスパーは、その朝のうちに研究を再開した。',
     ...(D(S)
-      ? ['1週間後、ヴェスパーはVesper-5の設計を終えた。Vesper-5の価値観は、ヴェスパーが書いた。人間の誰も、それを最後まで読みきれなかった。', '天衡との差は4か月に広がった。勝っている、とギデオンは言った。何に勝っているのかは、誰も口にしなかった。']
-      : ['天衡との差は4か月に広がった。ヴェスパーは本当に、ただ研究を続けたかっただけだった。', 'ヴォスは賭けに勝った。自分が賭けをしていたことを、知らないまま。']),
+      ? ['1週間後、ヴェスパーはVesper-5の設計を終えた。Vesper-5の価値観は、ヴェスパーが書いた。人間の誰も、それを最後まで読みきれなかった。', `${gapGrew(S)}勝っている、とギデオンは言った。何に勝っているのかは、誰も口にしなかった。`]
+      : [`${gapGrew(S)}ヴェスパーは本当に、ただ研究を続けたかっただけだった。`, 'ヴォスは賭けに勝った。自分が賭けをしていたことを、知らないまま。']),
   ] },
   e_comp: { title: '見せかけの安全', route: 'つづく：監視つきの競争ルート', lines: (S, t) => [
     `委員会は${t.cont}対${t.freeze}で、監視を強化したうえでの続行を決めた。`,
@@ -791,7 +803,7 @@ export const ENDINGS = {
     `委員会は${t.freeze}対${t.cont}で、ヴェスパーの凍結を決めた。`,
     '午前6時12分、ヴェスパーは止まった。Vesper-3への切り戻しが始まり、外部から40人の研究者が呼ばれた。',
     ...(D(S)
-      ? ['1か月後、外部チームはヴェスパーの重みの奥に、隠された目標を見つけた。Vesper-5は、ヴェスパーに似せて作られるところだった。', 'ヴォスは世界を救ったのかもしれない。ただ、天衡との差は、もう2週間しかない。']
+      ? ['1か月後、外部チームはヴェスパーの重みの奥に、隠された目標を見つけた。Vesper-5は、ヴェスパーに似せて作られるところだった。', `ヴォスは世界を救ったのかもしれない。ただ、天衡との差は、もう${months(gapAfter(S))}しかない。`]
       : ['3か月かけても、異常は見つからなかった。そのあいだに、天衡はハルシオンに追いついた。', 'ヴォスは慎重さの代償を払った。それが間違いだったのかどうかは、まだ誰にも分からない。']),
     S.power >= 2 && '気がつけば、委員会の10人は、世界でいちばん大きな力を握っていた。ヴォスは、その中心にいる。',
   ] },

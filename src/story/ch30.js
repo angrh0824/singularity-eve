@@ -450,6 +450,8 @@ const LOOK30 = {
 for (const [w, text] of Object.entries(LOOK30)) {
   SC[`w_${w}`] = { lines: S => [N(text)], next: 'hub' };
 }
+// 棚は西棟にも天衡の開発区にもあるので、いま動かしている人で出し分ける
+SC.w_shelf = { lines: S => [N(S.seg === 'chen' ? '開発区の棚。玄鳥の提案書の綴じ込みが、月ごとに並んでいる。人間の字で書かれた背表紙は、2034年の監査の夜の一冊で止まっている。' : LOOK30.shelf)], next: 'hub' };
 SC.w_cos = { lines: S => [T('首席補佐官', '大統領は、執務室で待っている。')], next: 'hub' };
 SC.w_press1 = { lines: S => [T('記者', '補佐官、超知能に政府を任せるというのは本当ですか？')], next: 'hub' };
 SC.w_press2 = { lines: S => [T('記者', '人間の選挙は、まだ意味があるんですか？')], next: 'hub' };
