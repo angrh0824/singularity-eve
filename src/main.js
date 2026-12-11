@@ -93,13 +93,25 @@ window.addEventListener('keydown', unlockAudio, { capture: true });
 initSettings();
 const soundBox = document.querySelector('#opt-sound');
 const soundBtn = document.querySelector('#btn-sound');
+const titleSoundBtn = document.querySelector('#t-sound');
 function showSound() {
-  soundBox.checked = soundOn();
-  soundBtn.textContent = soundOn() ? '音：オン' : '音：オフ';
-  soundBtn.setAttribute('aria-pressed', String(soundOn()));
+  const on = soundOn();
+  soundBox.checked = on;
+  const lbl = soundBtn.querySelector('.lbl');
+  if (lbl) lbl.textContent = on ? '音：オン' : '音：オフ';
+  else soundBtn.textContent = on ? '音：オン' : '音：オフ';
+  soundBtn.setAttribute('aria-pressed', String(on));
+  soundBtn.classList.toggle('is-muted', !on);
+  if (titleSoundBtn) {
+    const tlbl = titleSoundBtn.querySelector('.lbl');
+    if (tlbl) tlbl.textContent = on ? 'SOUND ON' : 'MUTED';
+    titleSoundBtn.setAttribute('aria-pressed', String(on));
+    titleSoundBtn.classList.toggle('is-muted', !on);
+  }
 }
 soundBox.addEventListener('change', () => { setSound(soundBox.checked); showSound(); });
 soundBtn.addEventListener('click', e => { e.stopPropagation(); setSound(!soundOn()); showSound(); });
+if (titleSoundBtn) titleSoundBtn.addEventListener('click', e => { e.stopPropagation(); setSound(!soundOn()); showSound(); });
 showSound();
 
 const inChapterHud = () => !!(getState() && !document.querySelector('#hud').hidden);

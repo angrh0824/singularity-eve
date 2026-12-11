@@ -511,15 +511,41 @@ export function createDialogue({ hud, onHub, onEnd, paused, playCard }) {
     let txt;
     let speed = 16;
     switch (L.k) {
-      case 's': el = mk('div', 'ln ln-s' + (L.s === 'あなた' ? ' you' : '')); el.append(mk('span', 'who', L.s)); txt = mk('p', 'txt'); el.append(txt); break;
+      case 's': {
+        const isYou = L.s === 'あなた';
+        const pov = povLook();
+        const f = isYou ? faceOf(null, pov, pov, L.emo) : faceOf(L.s, pov, null, L.emo);
+        el = mk('div', 'ln ln-s' + (isYou ? ' you' : '') + (f ? ' has-av' : ''));
+        if (f) {
+          const av = mk('span', 'cin-av' + (f.painted ? ' is-painted' : ''));
+          const img = new Image();
+          img.alt = '';
+          img.src = f.url;
+          av.append(img);
+          el.append(av);
+        }
+        const body = mk('div', 'cin-sbody');
+        const who = mk('span', 'who');
+        who.innerHTML = `<b>${esc(isYou ? povName() : L.s)}</b>${f && f.role && !isYou ? `<i class="rl">${esc(f.role)}</i>` : ''}`;
+        txt = mk('p', 'txt');
+        body.append(who, txt);
+        el.append(body);
+        break;
+      }
       case 'ai': {
-        el = mk('div', 'ln ln-ai' + (L.glitch ? ' is-glitch-line' : ''));
+        el = mk('div', 'ln ln-ai has-av' + (L.glitch ? ' is-glitch-line' : ''));
+        const av = mk('span', 'cin-av is-ai');
+        av.innerHTML = '<span class="orb is-mini"><i></i><i></i><i></i></span>';
+        const body = mk('div', 'cin-sbody');
         const w = mk('span', 'who', aiName() + (L.glitch ? '  //  NEURALESE DETECTED' : ''));
         if (aiTel) w.append(mk('span', 'ai-tel', aiTel));
-        el.append(w);
-        txt = mk('p', 'txt'); el.append(txt); speed = 26; break;
+        txt = mk('p', 'txt');
+        body.append(w, txt);
+        el.append(av, body);
+        speed = 26;
+        break;
       }
-      case 'm': el = mk('div', 'ln ln-m'); el.append(mk('span', 'who', 'MESSAGE　' + L.s)); txt = mk('p', 'txt'); el.append(txt); break;
+      case 'm': el = mk('div', 'ln ln-m'); el.append(mk('span', 'who', 'ENCRYPTED MESSAGE · ' + L.s)); txt = mk('p', 'txt'); el.append(txt); break;
       case 'news':
         sfx('news');
         if (L.breaking) flashBreaking(L.t);

@@ -155,9 +155,11 @@ export function createPhone() {
   wrap.hidden = true;
   wrap.innerHTML = `
     <div class="phone-bezel">
+      <div class="phone-grab" aria-hidden="true"></div>
       <header class="phone-top">
         <div class="phone-status">
           <span class="phone-net" id="ph-net">HALCYON-SEC</span>
+          <span class="phone-sig" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
           <span class="phone-clk" id="ph-clk">21:00</span>
         </div>
         <div class="phone-bar">

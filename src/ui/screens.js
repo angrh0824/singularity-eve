@@ -186,6 +186,16 @@ export function createScreens({ onStart, onOpenDeduction, onAbortToTitle } = {})
     }, 4600);
   }
 
+  const MENU_ICO = {
+    play: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6,4 20,12 6,20" fill="currentColor" stroke="none"/></svg>',
+    bolt: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-12h-7l0-8Z"/></svg>',
+    chapters: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
+    gallery: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-6 6-2-2-5 5"/></svg>',
+    gloss: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22V5.5Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg>',
+    settings: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1Z"/></svg>',
+    restart: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+  };
+
   function renderMenu() {
     const menu = $('#t-menu');
     menu.innerHTML = '';
@@ -193,28 +203,43 @@ export function createScreens({ onStart, onOpenDeduction, onAbortToTitle } = {})
     const fin = finishedYear();
     const any = Object.keys(store.carry || {}).length > 0;
     const first = CHAPTERS[ORDER[0]];
-    const items = [];
+    const est = endingStats();
+    const heroItems = [];
+    const subItems = [];
+
     if (next) {
       const n = CHAPTERS[next.id];
-      items.push({ label: '続きから', sub: `第${n.no}章　${n.title}${monthOf(n) ? `　―　${monthOf(n)}` : ''}`, primary: true, go: () => start(next.id, { skip: false, carry: next.carry }) });
+      heroItems.push({ ico: 'play', badge: 'CONTINUE', label: '続きから', sub: `第${n.no}章　${n.title}${monthOf(n) ? `　―　${monthOf(n)}` : ''}`, primary: true, go: () => start(next.id, { skip: false, carry: next.carry }) });
     }
-    if (!any) items.push({ label: 'はじめる', sub: `第1章　${first.title}　―　${monthOf(first)}`, primary: true, go: () => start(ORDER[0], { skip: false, carry: null }) });
-    else items.push({ label: fin ? 'もう一度、はじめから' : 'はじめから', sub: fin ? 'これまでに見つけた結末は残ります' : null, primary: !next, go: () => start(ORDER[0], { skip: false, carry: null }) });
-    items.push({ label: '15分で体験：監督委員会の夜', sub: '2027年10月・第14章からすぐ遊ぶ ― AIは敵か、味方か', accent: true, go: () => start('ch14', { skip: false, carry: null, highlight: true }) });
-    if (any || unlockAll()) items.push({ label: '章を選ぶ', sub: `たどり着いた章　${reachedCount()} / ${ORDER.length}`, go: () => openChapters() });
-    const est = endingStats();
-    items.push({ label: '結末図鑑・ギャラリー', sub: `世界の結末 ${est.wCount}/${est.wTotal}　・　3人の運命 ${est.fCount}/${est.fTotal}`, go: () => { gallery.open(); show('gallery'); } });
-    items.push({ label: '人物と用語', go: openGloss });
-    items.push({ label: '設定', go: openSettings });
-    items.forEach((it, i) => {
-      const b = mk('button', 't-item' + (it.primary ? ' is-primary' : '') + (it.accent ? ' is-accent' : ''));
+    if (!any) {
+      heroItems.push({ ico: 'play', badge: 'START CAMPAIGN', label: '物語をはじめる', sub: `第1章　${first.title}　―　${monthOf(first)}`, primary: true, go: () => start(ORDER[0], { skip: false, carry: null }) });
+    } else if (!next) {
+      heroItems.push({ ico: 'play', badge: 'NEW RUN', label: fin ? 'もう一度、はじめから' : 'はじめから', sub: fin ? 'これまでに見つけた結末は残ります' : `第1章　${first.title}`, primary: true, go: () => start(ORDER[0], { skip: false, carry: null }) });
+    } else {
+      subItems.push({ ico: 'restart', label: fin ? 'もう一度最初から' : 'はじめから', sub: '第1章から新規開始', go: () => start(ORDER[0], { skip: false, carry: null }) });
+    }
+    heroItems.push({ ico: 'bolt', badge: 'QUICK PLAY · 15 MIN', label: '15分で体験：監督委員会の夜', sub: '2027年10月・第14章 ― AIは敵か、味方か', accent: true, go: () => start('ch14', { skip: false, carry: null, highlight: true }) });
+
+    if (any || unlockAll()) subItems.push({ ico: 'chapters', label: '章を選ぶ', sub: `${reachedCount()} / ${ORDER.length} 章`, go: () => openChapters() });
+    subItems.push({ ico: 'gallery', label: '結末図鑑・ギャラリー', sub: `結末 ${est.wCount}/${est.wTotal} · 運命 ${est.fCount}/${est.fTotal}`, go: () => { gallery.open(); show('gallery'); } });
+    subItems.push({ ico: 'gloss', label: '人物・用語', sub: '登場人物＆AI研究ガイド', go: openGloss });
+    subItems.push({ ico: 'settings', label: '設定・操作', sub: '音量・自動送り・実況モード', go: openSettings });
+
+    let idx = 0;
+    const makeBtn = (it, cls) => {
+      const b = mk('button', cls);
       b.type = 'button';
-      b.style.setProperty('--i', i);
-      b.append(mk('span', 't-label', it.label));
-      if (it.sub) b.append(mk('span', 't-sub', it.sub));
+      b.style.setProperty('--i', idx++);
+      b.innerHTML = `<span class="t-ico">${MENU_ICO[it.ico] || ''}</span><span class="t-txt">${it.badge ? `<span class="t-badge">${esc(it.badge)}</span>` : ''}<span class="t-label">${esc(it.label)}</span>${it.sub ? `<span class="t-sub">${esc(it.sub)}</span>` : ''}</span>${(it.primary || it.accent) ? '<span class="t-arr" aria-hidden="true">›</span>' : ''}`;
       b.addEventListener('click', () => { sfx('confirm'); it.go(); });
-      menu.append(b);
-    });
+      return b;
+    };
+
+    const heroWrap = mk('div', 't-hero-btns');
+    heroItems.forEach(it => heroWrap.append(makeBtn(it, 't-item' + (it.primary ? ' is-primary' : '') + (it.accent ? ' is-accent' : ''))));
+    const gridWrap = mk('div', 't-sub-grid');
+    subItems.forEach(it => gridWrap.append(makeBtn(it, 't-tile')));
+    menu.append(heroWrap, gridWrap);
   }
 
   // ヴェスパーのひとこと。1文字ずつ、AIの声の音で
