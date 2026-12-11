@@ -341,7 +341,7 @@ export function createWorld3D({ container, controller }) {
     renderer.setSize(vw, vh, false);
     camera.aspect = vw / Math.max(1, vh);
     // スマホ縦長でも横の視野を十分に確保（狭い路地感・左右見切れを大幅緩和）
-    camera.fov = portraitView ? 44 : 33;
+    camera.fov = portraitView ? 48 : 33;
     camera.updateProjectionMatrix();
     if (!focused) snapCameraToPlayer();
   }
@@ -360,11 +360,11 @@ export function createWorld3D({ container, controller }) {
       return;
     }
     if (portraitView) {
-      // スマホ縦画面：約7〜8mの横幅を見渡せる広角シネマ三人称カメラ（壁に圧迫されない）
-      const cx = THREE.MathUtils.clamp(px, 2.2, COLS - 2.2);
-      const cz = THREE.MathUtils.clamp(pz, 2.0, ROWS - 1.4);
-      outLook.set(cx, 0.78, cz + 0.12);
-      outPos.set(cx, 6.75, cz + 8.35);
+      // スマホ縦画面：約5.5〜6mの横幅を見渡せる広角シネマ三人称カメラ（端まで行っても見切れにくい）
+      const cx = THREE.MathUtils.clamp(px, 1.6, COLS - 1.6);
+      const cz = THREE.MathUtils.clamp(pz, 1.8, ROWS - 1.4);
+      outLook.set(cx, 0.75, cz + 0.12);
+      outPos.set(cx, 7.55, cz + 9.15);
     } else {
       const cx = THREE.MathUtils.clamp(px * 0.78 + (COLS / 2) * 0.22, 5.2, COLS - 5.2);
       const cz = THREE.MathUtils.clamp(pz * 0.76 + (ROWS / 2) * 0.24, 3.8, ROWS - 3.0);
