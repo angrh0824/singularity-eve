@@ -4,8 +4,8 @@
 // 35mm俳優ポートレート連動ARタグで描画する。
 import * as THREE from 'three';
 import { COLS, ROWS, SOLID, DECALS } from './maps.js';
-import { LOOKS } from './textures.js';
-import { ROOM_THEMES, createStudioEnv, floorMaterial, serverFrontTex, monitorScreenTex, whiteboardTex, shadowDiscTex, softGlowTex, wallPanelTex } from './materials3d.js';
+import { ROOM_THEMES, createStudioEnv, floorMaterial, serverFrontTex, monitorScreenTex, whiteboardTex, softGlowTex, wallPanelTex } from './materials3d.js';
+import { buildHumanoid3D, animateHumanoid } from './humanoid3d.js';
 import { sfx } from '../audio/sound.js';
 
 const HARD_FLOORS = new Set(['f22', 'f9', 'f1', 'annex', 'tn', 'tnroof', 'wh', 'whroof', 'bj', 'plaza']);
@@ -21,7 +21,7 @@ const DIR_YAW = { down: 0, right: Math.PI / 2, up: Math.PI, left: -Math.PI / 2 }
 const DIR_ANGLE = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
 const POV_COLORS = { voss: 0xf3ae4e, kane: 0x9cb4ff, chen: 0xf06256 };
 
-const STEP_MS = 148;
+const STEP_MS = 178;
 const PATROL_MS = 520;
 const DRAG_START = 12;
 const STICK_R = 44;
@@ -40,139 +40,6 @@ function wrapAngle(a) {
 
 function lerpAngle(cur, target, t) {
   return cur + wrapAngle(target - cur) * t;
-}
-
-// スタイリッシュな3Dノワール人物フィギュア（上から見ても歩行・腕振り・姿勢変化がはっきり分かる造形）
-function buildCharacter3D(look, isPlayer = false) {
-  const pal = LOOKS[look] || LOOKS.voss;
-  const g = new THREE.Group();
-
-  // 足元のソフト接地影
-  const shMat = new THREE.MeshBasicMaterial({ map: shadowDiscTex(), transparent: true, opacity: 0.65, depthWrite: false });
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 1.02), shMat);
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = 0.015;
-  g.add(shadow);
-
-  // 主人公の足元を繊細に照らすPOVカラー光輪＋進行方向矢印ドット
-  let halo = null;
-  if (isPlayer) {
-    const col = POV_COLORS[look] || 0xf3ae4e;
-    const hMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
-    halo = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.46, 32), hMat);
-    halo.rotation.x = -Math.PI / 2;
-    halo.position.y = 0.025;
-    g.add(halo);
-    const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.22, 3), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9 }));
-    arrow.rotation.x = Math.PI / 2;
-    arrow.position.set(0, 0.04, 0.56);
-    g.add(arrow);
-  }
-
-  const rig = new THREE.Group();
-  g.add(rig);
-
-  // 暗い床でもシルエットが沈まないよう、わずかに明るい縁取り反射を持たせる
-  const matCoat = new THREE.MeshStandardMaterial({ color: pal.t, roughness: 0.52, metalness: 0.12 });
-  const matPants = new THREE.MeshStandardMaterial({ color: pal.b, roughness: 0.6, metalness: 0.1 });
-  const matShoe = new THREE.MeshStandardMaterial({ color: 0x3b4252, roughness: 0.4, metalness: 0.25 });
-  const matSkin = new THREE.MeshStandardMaterial({ color: pal.s, roughness: 0.55, metalness: 0.02 });
-  const matHair = new THREE.MeshStandardMaterial({ color: pal.h, roughness: 0.65, metalness: 0.08 });
-  const matAccent = new THREE.MeshStandardMaterial({ color: pal.a, roughness: 0.4, metalness: 0.15, emissive: pal.a, emissiveIntensity: isPlayer ? 0.22 : 0.1 });
-
-  // 左右の脚（コートより外まで大きく踏み出し、靴先のハイライトが48°見下ろしでもはっきり見える）
-  const makeLeg = side => {
-    const pivot = new THREE.Group();
-    pivot.position.set(side * 0.13, 0.5, 0);
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.48, 10), matPants);
-    leg.position.y = -0.23;
-    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.28), matShoe);
-    shoe.position.set(0, -0.45, 0.07);
-    pivot.add(leg, shoe);
-    return pivot;
-  };
-  const legL = makeLeg(-1);
-  const legR = makeLeg(1);
-  rig.add(legL, legR);
-
-  // 上半身グループ（歩行時に肩が左右へ自然にひねられる）
-  const torsoGroup = new THREE.Group();
-  torsoGroup.position.y = 0.5;
-  rig.add(torsoGroup);
-
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.24, 0.58, 12), matCoat);
-  torso.position.y = 0.28;
-  torsoGroup.add(torso);
-
-  const shoulders = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.3, 6, 10), matCoat);
-  shoulders.rotation.z = Math.PI / 2;
-  shoulders.position.y = 0.54;
-  torsoGroup.add(shoulders);
-
-  // 襟元・ネクタイ／スカーフのアクセント
-  const accent = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.25, 0.08), matAccent);
-  accent.position.set(0, 0.46, 0.2);
-  torsoGroup.add(accent);
-
-  // 左右の腕（体からわずかに外側へ張り出して大きくスイングさせる）
-  const makeArm = side => {
-    const pivot = new THREE.Group();
-    pivot.position.set(side * 0.29, 0.53, 0);
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.054, 0.46, 8), matCoat);
-    arm.position.y = -0.22;
-    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.05, 8), matAccent);
-    cuff.position.y = -0.41;
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.062, 8, 8), matSkin);
-    hand.position.y = -0.47;
-    pivot.add(arm, cuff, hand);
-    return pivot;
-  };
-  const armL = makeArm(-1);
-  const armR = makeArm(1);
-  torsoGroup.add(armL, armR);
-
-  // 頭部
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 12), matSkin);
-  head.position.y = 0.82;
-  torsoGroup.add(head);
-
-  // 髪型シルエット
-  if (pal.style === 'puff') {
-    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.175, 12, 10), matHair);
-    puff.position.set(0, 0.99, -0.02);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.198, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), matHair);
-    cap.position.y = 0.83;
-    torsoGroup.add(puff, cap);
-  } else if (pal.style === 'long') {
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.202, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), matHair);
-    cap.position.y = 0.83;
-    const back = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.38, 0.17), matHair);
-    back.position.set(0, 0.72, -0.11);
-    torsoGroup.add(cap, back);
-  } else if (pal.style === 'bob') {
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.204, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.68), matHair);
-    cap.position.y = 0.83;
-    const back = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.215, 0.2, 12, 1, false, Math.PI * 0.25, Math.PI * 1.5), matHair);
-    back.position.set(0, 0.76, -0.02);
-    torsoGroup.add(cap, back);
-  } else if (pal.style === 'bald') {
-    const side = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.038, 6, 14, Math.PI * 1.35), matHair);
-    side.rotation.x = Math.PI / 2;
-    side.rotation.z = Math.PI * 0.82;
-    side.position.set(0, 0.83, -0.02);
-    torsoGroup.add(side);
-  } else {
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), matHair);
-    cap.position.y = 0.835;
-    torsoGroup.add(cap);
-  }
-
-  const brow = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.028, 0.03), matHair);
-  brow.position.set(0, 0.84, 0.175);
-  torsoGroup.add(brow);
-
-  g.userData = { rig, torsoGroup, legL, legR, armL, armR, halo, look, isPlayer, matCoat, baseCoat: pal.t };
-  return g;
 }
 
 // 視界コーン（3D床投影の半透明レーザー扇形）
@@ -199,7 +66,9 @@ export function createWorld3D({ container, controller }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.38;
+  renderer.toneMappingExposure = 1.42;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.domElement.className = 'w3d-canvas';
   el.append(renderer.domElement);
 
@@ -210,23 +79,33 @@ export function createWorld3D({ container, controller }) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0d1526);
-  scene.fog = new THREE.FogExp2(0x0d1526, 0.008);
+  scene.fog = new THREE.FogExp2(0x0d1526, 0.007);
   // スタジオ建築リフレクション環境マップ（金属・ガラス・大理石の黒つぶれを完全解消）
   scene.environment = createStudioEnv(renderer);
 
-  const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.5, 120);
+  const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.5, 120);
 
-  // 高視認性の3点シネマ建築ライティング＋主人公周囲のパーソナル・キーライト
-  const hemiLight = new THREE.HemisphereLight(0xc2d6f5, 0x2a3650, 1.55);
+  // 高視認性の3点シネマ建築ライティング＋リアルタイムソフト影＋主人公パーソナル照明
+  const hemiLight = new THREE.HemisphereLight(0xc8dcf8, 0x33415c, 1.65);
   scene.add(hemiLight);
-  const dirLight = new THREE.DirectionalLight(0xfff1dc, 1.48);
-  dirLight.position.set(14, 24, 16);
-  scene.add(dirLight);
-  const rimLight = new THREE.DirectionalLight(0x70d4ff, 0.65);
+  const dirLight = new THREE.DirectionalLight(0xfff1dc, 1.55);
+  dirLight.position.set(16, 22, 16);
+  dirLight.target.position.set(COLS / 2, 0, ROWS / 2);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.set(1024, 1024);
+  dirLight.shadow.camera.left = -18;
+  dirLight.shadow.camera.right = 18;
+  dirLight.shadow.camera.top = 14;
+  dirLight.shadow.camera.bottom = -14;
+  dirLight.shadow.camera.near = 2;
+  dirLight.shadow.camera.far = 52;
+  dirLight.shadow.bias = -0.0008;
+  scene.add(dirLight, dirLight.target);
+  const rimLight = new THREE.DirectionalLight(0x70d4ff, 0.72);
   rimLight.position.set(-14, 12, -10);
   scene.add(rimLight);
-  const playerLight = new THREE.PointLight(0xfff2dc, 2.2, 9.5, 1.5);
-  playerLight.position.set(5.5, 2.6, 6.2);
+  const playerLight = new THREE.PointLight(0xfff3de, 2.4, 10, 1.5);
+  playerLight.position.set(5.5, 2.8, 6.2);
   scene.add(playerLight);
 
   // 足音波紋＆タップ経路ドット群
@@ -384,7 +263,7 @@ export function createWorld3D({ container, controller }) {
     document.documentElement.classList.toggle('map-short', short);
     renderer.setSize(vw, vh, false);
     camera.aspect = vw / Math.max(1, vh);
-    camera.fov = portraitView ? 40 : 33;
+    camera.fov = portraitView ? 38 : 32;
     camera.updateProjectionMatrix();
     if (!focused) snapCameraToPlayer();
   }
@@ -393,26 +272,26 @@ export function createWorld3D({ container, controller }) {
     const px = focused && focusTarget ? focusTarget.x : playerPos.x;
     const pz = focused && focusTarget ? focusTarget.z : playerPos.z;
     if (focused) {
-      // 会話時：斜めアングルへ優雅にドリーインし、会話窓の上に2人を美しく収める
-      const distY = portraitView ? 5.8 : 6.4;
-      const distZ = portraitView ? 5.4 : 6.1;
-      const side = px > COLS * 0.5 ? -1.4 : 1.4;
-      outLook.set(px, 0.72, pz + (portraitView ? 0.95 : 0.75));
+      // 会話時：等身大3D人物の表情・佇まいが映える映画的斜めクローズアップ
+      const distY = portraitView ? 3.8 : 4.2;
+      const distZ = portraitView ? 4.8 : 5.4;
+      const side = px > COLS * 0.5 ? -1.35 : 1.35;
+      outLook.set(px, 1.05, pz + (portraitView ? 0.65 : 0.45));
       outPos.set(px + side, distY, pz + distZ);
       return;
     }
     if (portraitView) {
-      // スマホ縦画面：手のひらの中の建築ジオラマ（距離感・視認性ベストバランス）
-      const cx = THREE.MathUtils.clamp(px, 4.2, COLS - 4.2);
-      const cz = THREE.MathUtils.clamp(pz, 3.8, ROWS - 2.6);
-      outLook.set(cx, 0.35, cz + 0.35);
-      outPos.set(cx, 9.6, cz + 8.6);
+      // スマホ縦画面：約34°の映画的三人称視点（人物の全身・歩行・顔の造形がくっきり見える距離感）
+      const cx = THREE.MathUtils.clamp(px, 2.8, COLS - 2.8);
+      const cz = THREE.MathUtils.clamp(pz, 2.4, ROWS - 1.6);
+      outLook.set(cx, 0.92, cz + 0.15);
+      outPos.set(cx, 5.5, cz + 7.6);
     } else {
-      // PC・横長画面：空間全体を見渡しつつ主人公に心地よく追従する映画カメラ
-      const cx = THREE.MathUtils.clamp(px * 0.58 + (COLS / 2) * 0.42, 7.5, COLS - 7.5);
-      const cz = THREE.MathUtils.clamp(pz * 0.52 + (ROWS / 2) * 0.48, 5.2, ROWS - 4.6);
-      outLook.set(cx, 0.3, cz + 0.2);
-      outPos.set(cx + (px - COLS / 2) * 0.08, 13.8, cz + 12.6);
+      // PC・横長画面：空間の奥行きと人物の存在感を両立するシネマ三人称視点
+      const cx = THREE.MathUtils.clamp(px * 0.72 + (COLS / 2) * 0.28, 5.5, COLS - 5.5);
+      const cz = THREE.MathUtils.clamp(pz * 0.7 + (ROWS / 2) * 0.3, 4.0, ROWS - 3.2);
+      outLook.set(cx, 0.85, cz + 0.1);
+      outPos.set(cx + (px - COLS / 2) * 0.1, 8.6, cz + 11.8);
     }
   }
 
@@ -568,6 +447,7 @@ export function createWorld3D({ container, controller }) {
     const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(COLS, ROWS), flMat);
     floorMesh.rotation.x = -Math.PI / 2;
     floorMesh.position.set(COLS / 2, 0, ROWS / 2);
+    floorMesh.receiveShadow = true;
     floorGroup.add(floorMesh);
 
     const plinth = new THREE.Mesh(
@@ -650,9 +530,11 @@ export function createWorld3D({ container, controller }) {
         const isFrontRim = y === ROWS - 1;
 
         if (ch === '#') {
-          const wh = isFrontRim ? 0.34 : 1.72;
+          const wh = isFrontRim ? 0.2 : 1.72;
           const wall = new THREE.Mesh(new THREE.BoxGeometry(1, wh, 1), wallMat);
           wall.position.set(cx, wh / 2, cz);
+          if (!isFrontRim) wall.castShadow = true;
+          wall.receiveShadow = true;
           floorGroup.add(wall);
           const cap = new THREE.Mesh(new THREE.BoxGeometry(1.01, 0.06, 1.01), wallCapMat);
           cap.position.set(cx, wh + 0.03, cz);
@@ -946,9 +828,9 @@ export function createWorld3D({ container, controller }) {
       cams.push({ x: cx, z: cz, rot: Math.PI / 2, mount, led, cone, seeing: false });
     }
 
-    // プレイヤー3Dフィギュアを生成・配置
+    // プレイヤー3Dヒューマノイドを生成・配置
     if (player) { scene.remove(player); }
-    player = buildCharacter3D(look, true);
+    player = buildHumanoid3D(look, true);
     scene.add(player);
 
     const a = f.arrive[arriveKey] || f.arrive.elevator || Object.values(f.arrive)[0];
@@ -985,7 +867,7 @@ export function createWorld3D({ container, controller }) {
     const S = controller.state();
     for (const n of (floor.npcs || [])) {
       if (n.when && !n.when(S)) continue;
-      const mesh = buildCharacter3D(n.look, false);
+      const mesh = buildHumanoid3D(n.look, false);
       mesh.position.set(n.x + 0.5, 0, n.y + 0.5);
       mesh.rotation.y = DIR_YAW[n.dir] ?? 0;
       npcGroup.add(mesh);
@@ -1050,7 +932,7 @@ export function createWorld3D({ container, controller }) {
         : tr === 'trace' ? '<span class="w3d-pill is-cyan">◈ 痕跡反応</span>'
         : cost ? `<span class="w3d-pill is-amber">${cost}分</span>` : '';
       const elTag = makeArEl(`${faceHtml}<span class="w3d-tag-txt"><b>${esc(nm)}</b>${badge}</span>`, 'is-npc' + (tr ? ` is-${tr}` : ''));
-      arTags.push({ kind: 'npc', ref: n, el: elTag, tr, cost, offsetY: 1.78, alwaysNear: true });
+      arTags.push({ kind: 'npc', ref: n, el: elTag, tr, cost, offsetY: 2.04, alwaysNear: true });
     }
 
     // 近距離で浮き上がる調べられる3Dオブジェクトの案内ラベル（何が置いてあるか一目で分かる）
@@ -1308,7 +1190,6 @@ export function createWorld3D({ container, controller }) {
   }
 
   function spawnFootstep(x, z, side) {
-    if (REDUCE) return;
     const col = POV_COLORS[look] || 0xf3ae4e;
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(0.08, 0.14, 18),
@@ -1687,38 +1568,12 @@ export function createWorld3D({ container, controller }) {
         }
       }
 
-      // 3D人物アニメーション（はっきり視認できる大股ストライド・腕振り・前傾・肩のひねり・着地波紋）
+      // 3D人物アニメーション（2関節の膝・肘バイオメカニクス歩行。prefers-reduced-motionでも歩行は常に再生！）
       if (player) {
         player.position.copy(playerPos);
-        playerLight.position.set(playerPos.x, 2.5, playerPos.z + 0.8);
+        playerLight.position.set(playerPos.x, 2.7, playerPos.z + 1.0);
         player.rotation.y = lerpAngle(player.rotation.y, playerYaw, 0.28);
-        const u = player.userData;
-        const isMovingNow = moving || walking;
-        walkBlend += ((isMovingNow ? 1 : 0) - walkBlend) * Math.min(1, dt * 14);
-        if (walkBlend > 0.02 && !REDUCE) {
-          walkPhase += dt * 15.5;
-          const sw = Math.sin(walkPhase);
-          const cw = Math.cos(walkPhase);
-          u.legL.rotation.x = sw * 0.88 * walkBlend;
-          u.legR.rotation.x = -sw * 0.88 * walkBlend;
-          u.armL.rotation.x = -sw * 0.78 * walkBlend;
-          u.armR.rotation.x = sw * 0.78 * walkBlend;
-          u.torsoGroup.rotation.y = sw * 0.2 * walkBlend;
-          u.rig.rotation.x = 0.16 * walkBlend;
-          u.rig.rotation.z = cw * 0.075 * walkBlend;
-          u.rig.position.y = Math.abs(sw) * 0.13 * walkBlend;
-        } else {
-          u.legL.rotation.x *= 0.75; u.legR.rotation.x *= 0.75;
-          u.armL.rotation.x *= 0.75; u.armR.rotation.x *= 0.75;
-          u.torsoGroup.rotation.y *= 0.8;
-          u.rig.rotation.x *= 0.8;
-          u.rig.rotation.z *= 0.8;
-          u.rig.position.y = REDUCE ? 0 : Math.sin(tSec * 2.2) * 0.018;
-        }
-        if (u.halo && !REDUCE) {
-          const s = 1 + Math.sin(tSec * 3.1) * 0.08;
-          u.halo.scale.set(s, s, 1);
-        }
+        animateHumanoid(player, moving || walking, dt, tSec, 1.05);
       }
       // 足音波紋リングの拡散＆フェード
       for (let i = activeFootsteps.length - 1; i >= 0; i--) {
@@ -1738,21 +1593,7 @@ export function createWorld3D({ container, controller }) {
       }
       for (const n of npcs) {
         n.mesh.rotation.y = lerpAngle(n.mesh.rotation.y, n.yaw, 0.2);
-        const u = n.mesh.userData;
-        if (n.moving && !REDUCE) {
-          const sw = Math.sin(tSec * 10.5 + n.phase);
-          u.legL.rotation.x = sw * 0.72; u.legR.rotation.x = -sw * 0.72;
-          u.armL.rotation.x = -sw * 0.65; u.armR.rotation.x = sw * 0.65;
-          u.torsoGroup.rotation.y = sw * 0.14;
-          u.rig.rotation.x = 0.1;
-          u.rig.position.y = Math.abs(sw) * 0.08;
-        } else {
-          u.legL.rotation.x *= 0.8; u.legR.rotation.x *= 0.8;
-          u.armL.rotation.x *= 0.8; u.armR.rotation.x *= 0.8;
-          u.torsoGroup.rotation.y *= 0.82;
-          u.rig.rotation.x *= 0.82;
-          u.rig.position.y = REDUCE ? 0 : Math.sin(tSec * 2.0 + n.phase) * 0.016;
-        }
+        animateHumanoid(n.mesh, !!n.moving, dt, tSec, 0.78);
       }
 
       // AIコアホログラム・地下電球フリッカー・天気粒子・水面
