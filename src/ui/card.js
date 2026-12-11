@@ -42,7 +42,7 @@ export function probeArt(key) {
 }
 export const loadArt = key => probeArt(key).then(ok => (ok ? `./art/${key}.webp` : null));
 // 章を始めるとき、その章の絵をまとめて確かめておく（章の扉を見ているあいだに終わる）
-export const preloadChapterArt = id => Promise.all(Object.keys(ART).filter(k => (ART[k].chapter || 'ch14') === id).map(probeArt));
+export const preloadChapterArt = id => Promise.all(Object.keys(ART).filter(k => (ART[k].chapter || 'ch14') === id || (ART[k].also || []).some(x => x.chapter === id)).map(probeArt));
 
 const firstOfAct = id => { const ch = CHAPTERS[id]; return ORDER.find(k => CHAPTERS[k].act === ch.act) === id; };
 
@@ -96,7 +96,8 @@ export function createCard() {
     if (firstOfAct(id)) {
       const A = ACTS[ch.act];
       const label = ch.act === 5 ? '終幕' : `第${ch.act}幕`;
-      await hold(`<p class="card-kicker">${label}</p><h1 class="card-act">${esc(A.title)}</h1><p class="card-years">${esc(A.years)}</p>`, 2600, 'is-act');
+      const epi = A.epi ? `<p class="card-epi">${esc(A.epi[0])}</p><p class="card-epi-by">―― ${esc(A.epi[1])}</p>` : '';
+      await hold(`<p class="card-kicker">${label}</p><h1 class="card-act">${esc(A.title)}</h1><p class="card-years">${esc(A.years)}</p>${epi}`, A.epi ? 5200 : 2600, 'is-act');
     }
     const [when, where] = String(ch.date).split('　');
     await hold(`

@@ -59,7 +59,7 @@ export const ACT4 = {
 
   ch24: {
     id: 'ch24', no: 24, act: 4, title: '任せた力', pov: 'ヴォス', aiName: 'ヴェスパー　Vesper-5', mod: ch24,
-    date: '2031年9月4日 15:30　第8章で選んだ現場',
+    date: '2031年9月4日 15:30　最初の提携先の現場',
     premise: 'ハルシオンのAIが最初に送り出された現場は、もうほとんど人がいない。運用の契約を結び直す日。どこまでをAIに任せ、人間が止める仕組みを残すかを決める。',
     goal: '17時半の契約で、どこまでAIに任せ、止める仕組みを残すかを決める',   // 上の帯に出す「目的」
     SC: ch24.SC, ROWS: ch24.ROWS, NODES: ch24.NODES, groups: ch24.GROUPS,

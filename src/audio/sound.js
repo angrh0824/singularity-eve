@@ -1,7 +1,8 @@
-// 効果音と環境音。音のファイルは使わず、ブラウザの中で合成する（あとで本物の音に差し替えられる）。
+// 効果音、環境音、スタジオBGM（26曲）、フルボイス再生・BGMダッキング・自動送り同期。
 // ブラウザの決まりで、最初にクリックかキー入力があるまでは鳴らせない。
 import { store, save } from '../story/common.js';
 import { CUES, playCue } from './music.js';
+import { normalizeSpeaker, voiceHash } from './voice-hash.js';
 
 let ctx = null;
 let master = null;
@@ -11,33 +12,153 @@ let musicBus = null;
 let noise = null;
 let enabled = store.sound !== false;
 let musicEnabled = store.music !== false;
+// ボイスモード: 'all'（フルボイス）| 'ai'（AI・要所のみ）| 'off'（オフ）
+let voiceModeState = store.voiceMode || (store.voice === false ? 'off' : 'all');
 let wanted = null;          // 鳴らせるようになる前に頼まれた環境音
 let wantedMusic;            // 鳴らせるようになる前に頼まれた音楽（undefined なら頼まれていない）
 let amb = null;             // { name, gain, stops: [], timers: [] }
 let mus = null;             // いま鳴っている音楽 { name, stop }
+let curVoice = null;        // いま鳴っているボイス <audio>
+let voiceSpeaking = false;
+let voiceEndWaiters = [];   // 自動送りがボイス完了を待つためのコールバック
+let manifestSet = null;     // Set<string> | null（./audio/voice/manifest.json のID一覧）
+let manifestLoading = null;
 
 const MASTER = 0.8;
-const MUSIC = 0.2;
+const MUSIC = 0.22;
+const MUSIC_DUCK = 0.115;   // ボイス再生中にBGMをそっと下げる音量
 
 export const soundOn = () => enabled;
 export const musicOn = () => musicEnabled;
+export const voiceMode = () => voiceModeState;
+export const voiceOn = () => voiceModeState !== 'off';
+export const isVoiceSpeaking = () => voiceSpeaking;
+
+function updateMusicGain(tau = 0.3) {
+  if (!musicBus || !ctx) return;
+  const target = !musicEnabled ? 0 : (voiceSpeaking ? MUSIC_DUCK : MUSIC);
+  musicBus.gain.setTargetAtTime(target, ctx.currentTime, tau);
+}
+
+function flushVoiceWaiters() {
+  const list = voiceEndWaiters;
+  voiceEndWaiters = [];
+  for (const fn of list) { try { fn(); } catch (e) {} }
+}
+
+// ボイス再生終了を待つ（鳴っていなければ即座に呼ぶ）
+export function onVoiceIdle(fn) {
+  if (!voiceSpeaking) { fn(); return; }
+  voiceEndWaiters.push(fn);
+}
+
+// ./audio/voice/manifest.json を一度だけ読み込む（存在しない音声に対する404ノイズをゼロにする）
+export function loadVoiceManifest() {
+  if (manifestSet) return Promise.resolve(manifestSet);
+  if (manifestLoading) return manifestLoading;
+  manifestLoading = fetch('./audio/voice/manifest.json')
+    .then(r => (r.ok ? r.json() : null))
+    .then(arr => {
+      manifestSet = new Set(Array.isArray(arr) ? arr : []);
+      return manifestSet;
+    })
+    .catch(() => {
+      manifestSet = new Set();
+      return manifestSet;
+    });
+  return manifestLoading;
+}
+
+export function setVoiceMode(mode) {
+  voiceModeState = ['all', 'ai', 'off'].includes(mode) ? mode : 'all';
+  store.voiceMode = voiceModeState;
+  store.voice = voiceModeState !== 'off';
+  save();
+  if (voiceModeState === 'off') stopVoice();
+}
+
+export function setVoice(on) {
+  setVoiceMode(on ? 'all' : 'off');
+}
+
+export function stopVoice() {
+  if (curVoice) {
+    try { curVoice.onended = null; curVoice.onerror = null; curVoice.pause(); curVoice.src = ''; } catch (e) {}
+    curVoice = null;
+  }
+  if (voiceSpeaking) {
+    voiceSpeaking = false;
+    updateMusicGain(0.42);
+    flushVoiceWaiters();
+  }
+}
+
+// 任意の音声ファイルID（./audio/voice/<id>.mp3）を再生する。戻り値: 再生を試みたかどうか
+export function playVoice(id) {
+  stopVoice();
+  if (!enabled || voiceModeState === 'off' || !id) return false;
+  try {
+    const a = new Audio(`./audio/voice/${id}.mp3`);
+    a.volume = 0.88;
+    curVoice = a;
+    voiceSpeaking = true;
+    updateMusicGain(0.14);
+    const finish = () => {
+      if (curVoice !== a) return;
+      curVoice = null;
+      voiceSpeaking = false;
+      updateMusicGain(0.45);
+      flushVoiceWaiters();
+    };
+    a.onended = finish;
+    a.onerror = finish;
+    const p = a.play();
+    if (p && p.catch) p.catch(finish);
+    return true;
+  } catch (e) {
+    stopVoice();
+    return false;
+  }
+}
+
+// セリフオブジェクトに応じた自動ボイス再生（手動の L.voice を最優先、次に manifest 内のハッシュ一致ボイスを再生）
+export function playLineVoice(L, { pov = '', ai = '' } = {}) {
+  stopVoice();
+  if (!enabled || voiceModeState === 'off' || !L) return false;
+  const isAi = L.k === 'ai';
+  if (L.voice) return playVoice(L.voice);
+  if (voiceModeState === 'ai' && !isAi) return false;
+  if (!['s', 'ai', 'you'].includes(L.k)) return false;
+  if (!L.t || !String(L.t).trim()) return false;
+  const sp = isAi ? normalizeSpeaker(ai || 'ヴェスパー') : normalizeSpeaker(L.k === 'you' ? pov : L.s, pov);
+  const id = voiceHash(sp, L.t);
+  if (manifestSet && manifestSet.has(id)) return playVoice(id);
+  if (!manifestSet) {
+    loadVoiceManifest().then(set => {
+      if (set.has(id) && !curVoice && enabled && voiceModeState !== 'off') playVoice(id);
+    });
+  }
+  return false;
+}
 
 // 音楽だけを切り替える（効果音と環境音は「音」のほう）
 export function setMusic(on) {
   musicEnabled = on;
   store.music = on;
   save();
-  if (musicBus) musicBus.gain.setTargetAtTime(on ? MUSIC : 0, ctx.currentTime, 0.3);
+  updateMusicGain(0.3);
 }
 
 export function setSound(on) {
   enabled = on;
   store.sound = on;
   save();
+  if (!on) stopVoice();
   if (master) master.gain.setTargetAtTime(on ? MASTER : 0, ctx.currentTime, 0.05);
 }
 
 export function unlockAudio() {
+  loadVoiceManifest();
   if (ctx) {
     if (ctx.state === 'suspended') ctx.resume();
     return;
@@ -55,7 +176,7 @@ export function unlockAudio() {
   ambBus.gain.value = 0.32;
   ambBus.connect(master);
   musicBus = ctx.createGain();
-  musicBus.gain.value = musicEnabled ? MUSIC : 0;
+  musicBus.gain.value = musicEnabled ? (voiceSpeaking ? MUSIC_DUCK : MUSIC) : 0;
   musicBus.connect(master);
   noise = makeNoise(2);
   if (wanted) { const w = wanted; wanted = null; ambient(w); }
@@ -130,13 +251,35 @@ const SFX = {
   down: () => tone({ freq: 523, to: 349, dur: 0.22, vol: 0.06 }),
   vote: () => tone({ freq: 150, to: 60, dur: 0.35, vol: 0.18 }),
   verdict: () => { for (const [f, d] of [[110, 0], [165, 0.05], [220, 0.1]]) tone({ freq: f, dur: 2.6, vol: 0.06, attack: 0.3, delay: d }); },
-  // 章の扉：低い一打と、遠くで鳴る高い音
   card: () => { tone({ freq: 62, to: 38, dur: 2.4, vol: 0.16, attack: 0.01 }); tone({ type: 'sine', freq: 1318, dur: 1.8, vol: 0.018, attack: 0.4, delay: 0.15 }); },
-  // フローチャートの節目がひとつ灯る
   lit: () => tone({ type: 'sine', freq: 784 + Math.random() * 20, dur: 0.3, vol: 0.03 }),
-  cut: () => { tone({ freq: 70, to: 40, dur: 0.5, vol: 0.2, attack: 0.005 }); burst({ dur: 0.08, vol: 0.12, type: 'highpass', freq: 1800 }); tone({ type: 'sine', freq: 220, to: 110, dur: 0.9, vol: 0.04, delay: 0.05 }); },   // 遮断（重い電源が落ちる音）
-  seen: () => { tone({ type: 'sine', freq: 740, dur: 0.1, vol: 0.035 }); tone({ type: 'sine', freq: 554, dur: 0.16, vol: 0.03, delay: 0.09 }); },   // 監視カメラの視界に入った
-  loc: () => { tone({ freq: 98, to: 82, dur: 1.1, vol: 0.08, attack: 0.02 }); tone({ type: 'sine', freq: 1568, dur: 0.9, vol: 0.012, attack: 0.25, delay: 0.1 }); },   // 時と場所の札（章の扉より軽く）
+  cut: () => { tone({ freq: 70, to: 40, dur: 0.5, vol: 0.2, attack: 0.005 }); burst({ dur: 0.08, vol: 0.12, type: 'highpass', freq: 1800 }); tone({ type: 'sine', freq: 220, to: 110, dur: 0.9, vol: 0.04, delay: 0.05 }); },
+  seen: () => { tone({ type: 'sine', freq: 740, dur: 0.1, vol: 0.035 }); tone({ type: 'sine', freq: 554, dur: 0.16, vol: 0.03, delay: 0.09 }); },
+  loc: () => { tone({ freq: 98, to: 82, dur: 1.1, vol: 0.08, attack: 0.02 }); tone({ type: 'sine', freq: 1568, dur: 0.9, vol: 0.012, attack: 0.25, delay: 0.1 }); },
+  news: () => { tone({ type: 'triangle', freq: 880, dur: 0.12, vol: 0.09 }); tone({ type: 'triangle', freq: 1174, dur: 0.18, vol: 0.08, delay: 0.1 }); tone({ freq: 146, to: 110, dur: 0.45, vol: 0.12, delay: 0.08 }); },
+  glitch: () => {
+    burst({ dur: 0.09, vol: 0.14, type: 'bandpass', freq: 2400, q: 2.5 });
+    tone({ type: 'sawtooth', freq: 1680, to: 420, dur: 0.08, vol: 0.05, delay: 0.03 });
+    tone({ type: 'square', freq: 940, to: 2100, dur: 0.07, vol: 0.04, delay: 0.12 });
+    burst({ dur: 0.07, vol: 0.1, type: 'highpass', freq: 3200, delay: 0.15 });
+  },
+  shutter: () => { burst({ dur: 0.04, vol: 0.12, type: 'highpass', freq: 2200 }); tone({ freq: 1200, to: 600, dur: 0.05, vol: 0.05, delay: 0.03 }); },
+  // 超知能の主観時間経過ウィスパー（かすかな結晶倍音）
+  timeDilate: () => { tone({ type: 'sine', freq: 1480, to: 1396, dur: 0.55, vol: 0.018, attack: 0.08 }); tone({ type: 'sine', freq: 2217, dur: 0.45, vol: 0.01, attack: 0.1, delay: 0.06 }); },
+  // 改ざん済み履歴を開いたときの微細なデジタルノイズ
+  tamper: () => { burst({ dur: 0.035, vol: 0.045, type: 'bandpass', freq: 3100, q: 3.0 }); tone({ type: 'sine', freq: 880, to: 620, dur: 0.09, vol: 0.016, delay: 0.02 }); },
+  // 視覚スキャン（コナー式光学解析スイープ）
+  scan: () => { tone({ type: 'sine', freq: 420, to: 1480, dur: 0.24, vol: 0.055 }); tone({ type: 'triangle', freq: 1180, to: 880, dur: 0.16, vol: 0.025, delay: 0.12 }); },
+  // 推理ボードで点と点が赤い糸で繋がった瞬間の和音
+  deduce: () => { for (const [f, d] of [[523, 0], [659, 0.07], [784, 0.14], [1046, 0.22]]) tone({ type: 'triangle', freq: f, dur: 0.45, vol: 0.065, delay: d }); },
+  // 0.8秒波形割り込み尋問の「待った！」インパクト
+  objection: () => { burst({ dur: 0.1, vol: 0.16, type: 'highpass', freq: 1600 }); tone({ type: 'sawtooth', freq: 293, to: 587, dur: 0.14, vol: 0.08 }); tone({ type: 'triangle', freq: 880, dur: 0.35, vol: 0.07, delay: 0.06 }); },
+  // スマホ端末の着信・通知バイブ
+  phone: () => { tone({ type: 'sine', freq: 1046, dur: 0.07, vol: 0.045 }); tone({ type: 'sine', freq: 1318, dur: 0.11, vol: 0.045, delay: 0.08 }); },
+  // 物理レバーでAI乗っ取りを粉砕する重いアナログ遮断音
+  clunk: () => { burst({ dur: 0.16, vol: 0.22, type: 'lowpass', freq: 520 }); tone({ type: 'square', freq: 95, to: 42, dur: 0.28, vol: 0.14 }); tone({ type: 'sine', freq: 660, to: 990, dur: 0.32, vol: 0.06, delay: 0.16 }); },
+  // 極秘実績トロフィー解除のチャイム
+  trophy: () => { for (const [f, d] of [[587, 0], [880, 0.09], [1174, 0.18]]) tone({ type: 'sine', freq: f, dur: 0.55, vol: 0.06, delay: d }); },
 };
 
 export function sfx(name) {
@@ -176,7 +319,6 @@ function hum(gainNode, freq, vol) {
   return () => stops.forEach(s => s());
 }
 
-// ときどき鳴る音（しずく、電子音、キーボード）
 function every(timers, minMs, maxMs, fn) {
   const next = () => {
     const id = setTimeout(() => { if (ctx && enabled) fn(); next(); }, minMs + Math.random() * (maxMs - minMs));
@@ -186,56 +328,38 @@ function every(timers, minMs, maxMs, fn) {
 }
 
 const AMB = {
-  // プロローグ：遠い街と雨
   eve: (g, t) => [loopNoise(g, { type: 'bandpass', freq: 2400, q: 0.5, vol: 0.12 }), hum(g, 49, 0.03)],
-  // 38階：窓を打つ雨と、静かな空調
   f38: (g, t) => [loopNoise(g, { type: 'highpass', freq: 900, vol: 0.14 }), loopNoise(g, { freq: 220, vol: 0.12 }), hum(g, 55, 0.02)],
-  // 38階の昼：雨はなく、空調だけ
   f38day: (g, t) => [loopNoise(g, { freq: 220, vol: 0.12 }), hum(g, 55, 0.02)],
-  // 14階の昼：人はいるのに静か。ときどき誰かがキーを叩く
   f14day: (g, t) => {
     every(t, 2500, 6000, () => { const n = 2 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) burst({ dur: 0.02, vol: 0.03, type: 'highpass', freq: 2500, delay: i * (0.08 + Math.random() * 0.08), bus: ambBus }); });
     return [loopNoise(g, { freq: 260, vol: 0.16 }), loopNoise(g, { type: 'bandpass', freq: 600, q: 0.8, vol: 0.05, rate: 0.6 })];
   },
-  // ロビーの昼：人の話し声のざわめきと空調
   f1day: (g, t) => [loopNoise(g, { type: 'bandpass', freq: 520, q: 0.9, vol: 0.16, rate: 0.7 }), loopNoise(g, { freq: 240, vol: 0.1 })],
-  // 天衡の研究棟：低い空調と、遠い機械の音
   tn: (g, t) => [loopNoise(g, { freq: 180, vol: 0.16 }), hum(g, 50, 0.03), hum(g, 100.4, 0.012)],
-  // 雪の屋上：風
   roof: (g, t) => [loopNoise(g, { type: 'bandpass', freq: 700, q: 0.6, vol: 0.2, rate: 0.5 }), loopNoise(g, { freq: 120, vol: 0.12 })],
-  // 車の中：路面の低い音
   car: (g, t) => [loopNoise(g, { freq: 140, vol: 0.28 }), hum(g, 46, 0.03)],
-  // 22階：サーバーのうなりとファン
   f22: (g, t) => [loopNoise(g, { freq: 420, vol: 0.35, rate: 1.4 }), hum(g, 60, 0.05), hum(g, 120.5, 0.02)],
-  // 14階：空調と、ときどきキーボード
   f14: (g, t) => {
     every(t, 1800, 4500, () => { const n = 3 + Math.floor(Math.random() * 5); for (let i = 0; i < n; i++) burst({ dur: 0.02, vol: 0.03, type: 'highpass', freq: 2500, delay: i * (0.06 + Math.random() * 0.06), bus: ambBus }); });
     return [loopNoise(g, { freq: 260, vol: 0.16 }), loopNoise(g, { type: 'highpass', freq: 900, vol: 0.06 })];
   },
-  // 9階：実験機器の小さな電子音
   f9: (g, t) => {
     every(t, 2500, 7000, () => tone({ freq: 1200 + Math.random() * 600, dur: 0.06, vol: 0.02, bus: ambBus }));
     return [loopNoise(g, { freq: 300, vol: 0.14 }), loopNoise(g, { type: 'highpass', freq: 900, vol: 0.08 }), hum(g, 50, 0.02)];
   },
-  // ロビー：ガラス越しの雨と、外の人だかり
   f1: (g, t) => [loopNoise(g, { type: 'highpass', freq: 700, vol: 0.2 }), loopNoise(g, { type: 'bandpass', freq: 520, q: 0.9, vol: 0.18, rate: 0.7 })],
-  // 旧館の地下：低いうなりと、しずく
   annex: (g, t) => {
     every(t, 1500, 4200, () => tone({ freq: 1900, to: 900, dur: 0.09, vol: 0.05, bus: ambBus }));
     return [loopNoise(g, { freq: 120, vol: 0.22 }), hum(g, 41, 0.03)];
   },
-  // 委員会：張りつめた低音
   committee: (g, t) => [hum(g, 55, 0.04), hum(g, 82.6, 0.025), loopNoise(g, { freq: 160, vol: 0.08 })],
-  // 倉庫の旧本社：外の通りの音と、サーバーの小さなファン。ときどき誰かがキーを叩く
   wh: (g, t) => {
     every(t, 2200, 5500, () => { const n = 2 + Math.floor(Math.random() * 5); for (let i = 0; i < n; i++) burst({ dur: 0.02, vol: 0.03, type: 'highpass', freq: 2500, delay: i * (0.07 + Math.random() * 0.07), bus: ambBus }); });
     return [loopNoise(g, { freq: 300, vol: 0.13 }), loopNoise(g, { type: 'bandpass', freq: 900, q: 0.6, vol: 0.05, rate: 0.6 }), hum(g, 60, 0.012)];
   },
-  // 倉庫の屋上：海からの風と、遠い車の音
   whroof: (g, t) => [loopNoise(g, { type: 'bandpass', freq: 500, q: 0.5, vol: 0.18, rate: 0.4 }), loopNoise(g, { freq: 150, vol: 0.1 })],
-  // 発表会場：客席のざわめき
   hall: (g, t) => [loopNoise(g, { type: 'bandpass', freq: 650, q: 1.1, vol: 0.22, rate: 0.9 }), loopNoise(g, { freq: 200, vol: 0.12 }), hum(g, 50, 0.02)],
-  // 北京本社の夜：空調と、遠い道路
   bj: (g, t) => [loopNoise(g, { freq: 200, vol: 0.15 }), loopNoise(g, { type: 'bandpass', freq: 420, q: 0.7, vol: 0.05, rate: 0.5 }), hum(g, 50, 0.025)],
 };
 
@@ -259,8 +383,7 @@ export function ambient(name) {
   amb = { name, gain: g, stops, timers };
 }
 
-/* ---------- 音楽（曲の中身は music.js） ---------- */
-// 音楽を替える。name が null なら、ゆっくり止める。同じ曲なら何もしない
+/* ---------- 音楽（全26曲の中身は music.js） ---------- */
 export function music(name) {
   if (!ctx) { wantedMusic = name; return; }
   if (mus && mus.name === name) return;

@@ -3,16 +3,34 @@
 import { getState } from '../story/state.js';
 import { chapter } from '../story/registry.js';
 import { fmt } from '../story/common.js';
+import { mysteryStats } from '../story/mysteries.js';
 import { sfx } from '../audio/sound.js';
 
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = s => document.querySelector(s);
+
+// 上の帯の高さ（隠れているときは0）を --hud-h に入れる。場面の文章・通知・階の表示・地図の大きさが、これを見て帯の下に収まる
+function trackHeight(root) {
+  let last = null;
+  const set = () => {
+    const v = root.hidden ? 0 : Math.round(root.offsetHeight);
+    if (v === last) return;
+    last = v;
+    document.documentElement.style.setProperty('--hud-h', `${v}px`);
+    window.dispatchEvent(new Event('hud-resize'));   // 地図が、帯の下に収まる大きさに合わせ直す
+  };
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(set).observe(root);
+  window.addEventListener('resize', set);
+  set();
+  return set;
+}
 
 export function createHud() {
   const el = {
     root: $('#hud'), place: $('#hud-place'), time: $('#hud-time'), left: $('#hud-left'),
     fill: $('#nf'), plan: $('#np'), band: $('#nt'), marks: $('#night-marks'), toasts: $('#toasts'), goalM: $('#hud-goal-m'),
   };
+  const measure = trackHeight(el.root);
   let goalEl = null;
 
   // 章の「目的」（章の設定の goal。状態で変わる章は関数）。パソコンでは章の題の下に、スマホでは時間の帯の下に出す
@@ -109,24 +127,46 @@ export function createHud() {
     }
     el.left.textContent = chapter().time.left(S);
     setGoal(S);
+    measure();   // 目的の行が出たり消えたりして、帯の高さが変わったか
     night();
   }
 
-  // 関係の上がり下がり（up が true / false）と、手帳に書き留めたこと（up が 'note'）
+  // 関係の上がり下がり（true/false）、手帳（'note'）、痕跡記録（'clue'）、痕跡照合（'payoff'）、極秘実績（'trophy'）
   function toast(label, up) {
     const note = up === 'note';
-    sfx(note ? 'open' : up ? 'up' : 'down');
+    const clue = up === 'clue';
+    const payoff = up === 'payoff';
+    const trophy = up === 'trophy';
+    sfx(trophy ? 'trophy' : payoff ? 'confirm' : clue ? 'lit' : note ? 'open' : up ? 'up' : 'down');
     const t = document.createElement('div');
-    t.className = note ? 'toast note' : 'toast';
+    t.className = trophy ? 'toast trophy' : payoff ? 'toast payoff' : clue ? 'toast clue' : note ? 'toast note' : 'toast';
     const ar = document.createElement('span');
-    ar.className = 'ar ' + (note ? 'note' : up ? 'up' : 'down');
-    ar.textContent = note ? '手帳' : up ? '▲' : '▼';
+    ar.className = 'ar ' + (trophy ? 'trophy' : payoff ? 'payoff' : clue ? 'clue' : note ? 'note' : up ? 'up' : 'down');
+    ar.textContent = trophy ? '🏆 実績' : payoff ? '★ 照合' : clue ? '◆ 記録' : note ? '手帳' : up ? '▲' : '▼';
     const tx = document.createElement('span');
     tx.textContent = label;
     t.append(ar, tx);
     el.toasts.append(t);
-    setTimeout(() => t.remove(), note ? 5500 : 3500);
+    setTimeout(() => t.remove(), (trophy || payoff) ? 6500 : (clue || note) ? 5500 : 3500);
   }
+
+  // 推理ボードの照合可能バッジと、暗号端末の未読バッジを更新
+  const dedBadge = $('#deduce-badge');
+  const phBadge = $('#phone-badge');
+  function syncBadges(phoneUnread = null) {
+    if (dedBadge) {
+      const n = mysteryStats().linkable;
+      dedBadge.textContent = n > 0 ? String(n) : '';
+      dedBadge.hidden = n <= 0;
+      dedBadge.parentElement && dedBadge.parentElement.classList.toggle('is-pulse', n > 0);
+    }
+    if (phBadge && phoneUnread !== null) {
+      phBadge.hidden = !phoneUnread;
+      phBadge.parentElement && phBadge.parentElement.classList.toggle('is-unread', !!phoneUnread);
+    }
+  }
+  window.addEventListener('traces-change', () => syncBadges());
+  syncBadges();
 
   // ヴェスパーの目（見られずに動く章）。v は 0〜1、on は今見られているか、spent はもう数えないか
   const eyeEl = $('#hud-eye');
@@ -139,9 +179,10 @@ export function createHud() {
 
   return {
     eye,
+    syncBadges,
     eyeShow: (on, label) => { eyeEl.hidden = !on; eyeEl.querySelector('.eye-lab').textContent = label || 'ヴェスパーの目'; eye(0, false, false); },
-    show: () => { el.root.hidden = false; },
-    hide: () => { el.root.hidden = true; },
+    show: () => { el.root.hidden = false; measure(); },
+    hide: () => { el.root.hidden = true; measure(); },
     setPlace: t => { el.place.textContent = t; },
     configure,
     update,

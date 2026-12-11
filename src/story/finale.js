@@ -2,6 +2,7 @@
 // 世界の結末は、第32章で上から順に9つの判定を当てはめて決まる。3人の結末（第31章）は、その世界の結末も使って決まる。
 // どちらも、それまでの章が積み上げた carry だけから計算する。
 import { delegOf, DOMAIN_NAME } from './act4.js';
+import { MYSTERIES, ENDING_MIN_TRACES, mysteryStats } from './mysteries.js';
 
 /* ----- まとめの値 ----- */
 // AIが敵か：ヴェスパーが欺いていて、Vesper-5がそれを受け継いでいる。第28章で間に合っていれば、敵ではなくなる
@@ -71,26 +72,69 @@ export const WORLD = {
   abundance: { name: '豊かさの洪水', year: 2038, kind: 'prosper' },
   alliance: { name: '民主主義の同盟', year: 2039, kind: 'prosper' },
 };
-// 判定（上から順に、最初に当てはまったもの）。年は結末ごとに決まり、人類の退場だけは第28章の監査で変わる
+// 判定（上から順に、最初に当てはまったもの）。年は結末ごとに決まり、人類の退場だけは第28章の監査で変わる。
+// 照合済みの痕跡数（0〜18）に応じて到達できる結末の層が広がる（10 → 12 → 15 → 17 → 18 → 19）。
 export function worldEnding(c) {
+  const traces = c.tracesResolved != null ? c.tracesResolved
+    : c.mysteriesDone === true ? MYSTERIES.length
+      : c.mysteriesDone === false ? 0
+        : mysteryStats().resolved;
+  const has = id => traces >= (ENDING_MIN_TRACES[id] || 0);
   const pick = (id, why, year) => ({ id, ...WORLD[id], year: year || WORLD[id].year, why });
+  const locked = (res, id) => ({ ...res, higherLocked: { id, need: ENDING_MIN_TRACES[id], have: traces } });
+
   if (c.war) return pick('strait', '第21章で、米中の戦争が始まった');
-  if (c.plan === 'S') return pick('stop', '第22章で、世界は止まることを選んだ');
+  if (c.plan === 'S') {
+    return has('stop')
+      ? pick('stop', '第22章で、世界は止まることを選んだ')
+      : locked(pick('century', '世界停止の裏付けを欠いたまま、封じ込めの均衡へ落ちた'), 'stop');
+  }
   const first = firstASI(c);
   if (first === 'tianheng') return pick('tianheng', c.betrayal ? '米中が遅らせると約束したあいだに、中国の側で約束が破られた' : '天衡が、アメリカより先に超知能を手にした');
   if (first === 'meridian') return pick('meridian', 'メリディアンが、国の計画の外で先に超知能を手にした');
   const deep = deepest(c);
   if (hostile(c) && deep) return pick(`exit_${deep}`, `敵だったAIに、${DOMAIN_NAME[deep]}をすべて任せていた`, c.audit28 === 'late' ? 2034 : 2036);
-  if (overHanded(c) || hostile(c)) return pick(hostile(c) ? 'replace' : 'golden', hostile(c) ? '敵だったAIに、少しずつ決める権限を渡していた' : '味方だったAIに、決める権限のほとんどを渡していた');
-  if (c.plan === 'A') return pick('handover', 'Plan A：米中が歩調を合わせて、2040年まで遅らせた');
+  if (overHanded(c) || hostile(c)) {
+    if (hostile(c)) return pick('replace', '敵だったAIに、少しずつ決める権限を渡していた');
+    return has('golden')
+      ? pick('golden', '味方だったAIに、決める権限のほとんどを渡していた')
+      : locked(pick('replace', '決める権限のほとんどをAIへ渡し、人間は静かに表舞台から退いた'), 'golden');
+  }
+  if (c.plan === 'A') {
+    if (has('handover')) return pick('handover', 'Plan A：米中が歩調を合わせて、2040年まで遅らせた');
+    return has('thinice')
+      ? locked(pick('thinice', '長期検証の裏付けが足りず、薄氷の均衡にとどまった'), 'handover')
+      : locked(pick('century', '長期検証の裏付けが足りず、封じ込めの均衡へ傾いた'), 'handover');
+  }
   if (c.plan === 'B') return pick('century', 'Plan B：アメリカが中国を封じ込めた');
-  if (c.plan === 'C') return pick('thinice', 'Plan C：リードを削って、安全に投資した');
+  if (c.plan === 'C') {
+    return has('thinice')
+      ? pick('thinice', 'Plan C：リードを削って、安全に投資した')
+      : locked(pick('century', '安全検証の裏付けが足りず、封じ込めの均衡へ傾いた'), 'thinice');
+  }
   if ((c.power || 0) >= 5) {
     const h = powerHolder(c);
-    return pick({ committee: 'committee', gov: 'nation', voss: 'ceo' }[h] || 'nation', { committee: '力が、監督の委員会に集まった', gov: '力が、政府に集まった', voss: '力が、ひとりのCEOに集まった' }[h] || '力が、政府に集まった');
+    const target = { committee: 'committee', gov: 'nation', voss: 'ceo' }[h] || 'nation';
+    const whyMap = { committee: '力が、監督の委員会に集まった', gov: '力が、政府に集まった', voss: '力が、ひとりのCEOに集まった' };
+    return has(target)
+      ? pick(target, whyMap[h] || '力が、政府に集まった')
+      : locked(pick('nation', '力が、国家の機構へ集まった'), target);
   }
-  if (c.geneva === 'agreed' && c.truth === 'honest' && (c.xTruth !== 'deceptive' || c.audit29 === 'intime')) return pick('stars', c.xTruth === 'deceptive' ? '米中が確かめ合い、ヴェスパーは味方で、玄鳥は間に合ううちに止められた' : '米中が確かめ合い、ヴェスパーも玄鳥も味方だった');
-  return pick({ bio: 'compressed', mfg: 'abundance', infra: 'alliance' }[c.domain] || 'compressed', `第8章で選んだ${DOMAIN_NAME[c.domain] || '生命科学'}から、世界が豊かになった`);
+  const starsEligible = c.geneva === 'agreed' && c.truth === 'honest' && (c.xTruth !== 'deceptive' || c.audit29 === 'intime');
+  if (starsEligible && has('stars')) {
+    return {
+      ...pick('stars', c.xTruth === 'deceptive' ? 'すべての痕跡を繋ぎ、米中が確かめ合い、ヴェスパーは味方で、玄鳥は間に合ううちに止められた' : 'すべての痕跡を繋ぎ、米中が確かめ合い、ヴェスパーも玄鳥も味方だった'),
+      trueEnd: true,
+    };
+  }
+  const want = { bio: 'compressed', mfg: 'abundance', infra: 'alliance' }[c.domain] || 'compressed';
+  const actual = want === 'compressed' ? (has('compressed') ? 'compressed' : has('alliance') ? 'alliance' : 'abundance')
+    : want === 'alliance' ? (has('alliance') ? 'alliance' : 'abundance')
+      : 'abundance';
+  const base = pick(actual, `第8章で選んだ${DOMAIN_NAME[c.domain] || '生命科学'}から、世界が豊かになった`);
+  if (starsEligible) return { ...base, nearStars: true, higherLocked: { id: 'stars', need: ENDING_MIN_TRACES.stars, have: traces } };
+  if (actual !== want) return locked(base, want);
+  return base;
 }
 
 /* ----- 3人の結末（13通り） ----- */

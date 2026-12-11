@@ -6,9 +6,10 @@ let S = null;
 export const getState = () => S;
 export const setState = s => { S = s; };
 
-// 関係の上下を画面に知らせる関数。UI側から差し込む
+// 関係の上下や痕跡の記録・照合を画面に知らせる関数。UI側から差し込む
 let notify = () => {};
 export const setNotifier = fn => { notify = fn; };
+export const pushNotice = (label, kind) => { notify(label, kind); };
 
 // 上がり下がりを通知する数値（どの章でも同じ名前なら同じ呼び方）
 const VISIBLE = {

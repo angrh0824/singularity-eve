@@ -2,7 +2,8 @@
 // デトロイトの「現場を調べる」に当たる遊び。見つけた数が、物語の手がかりになる（第12章、のちに第28・29章でも使う）。
 // 中身（グラフの数字、どこが正解か、説明）は物語のファイルに書き、ここは描くことと、指したかどうかの判定だけを受け持つ。
 //
-// def = { kicker, seconds, doneLabel, countLabel, panels: [panel...] }
+// def = { kicker, seconds, doneLabel, countLabel, stepLabel, nextLabel, resultLabel, panels: [panel...] }
+//   stepLabel / nextLabel / resultLabel：画面の言葉（なければ「データ」「次のデータへ」「監査の結果」。第17章の下書きを読む遊びでは「条文」など）
 //   countLabel：数える物の名前（なければ「手がかり」。見つけた数がそのまま手がかりにならない章では「おかしなところ」）
 //   panel.type = 'line' | 'list' | 'bars' | 'scatter'
 //   共通：id, title（グラフの題）, q（問い）, explain（見つけたときの説明）, short（結果に並べる短い言葉）
@@ -96,7 +97,7 @@ export function runAnalysis(def, onDone, paused = () => false) {
   root.className = 'aud';
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-label', def.kicker);
-  const timed = store.timers !== false;
+  const timed = store.timers !== false && !store.streamer;
   const unit = def.countLabel || '手がかり';
   root.innerHTML = `
     <header class="aud-top">
@@ -139,15 +140,15 @@ export function runAnalysis(def, onDone, paused = () => false) {
     const p = def.panels[i];
     setSize(stage.clientWidth < 560);
     const body = p.type === 'list'
-      ? `<div class="aud-list" role="list">${p.head ? `<div class="aud-row aud-head">${p.head.map(h => `<span>${esc(h)}</span>`).join('')}</div>` : ''}${p.rows.map(r => `<button type="button" class="aud-row tap" ${r.hit ? 'data-hit="1"' : 'data-miss="1"'}>${r.cells.map(c => `<span>${esc(c)}</span>`).join('')}</button>`).join('')}</div>`
+      ? `<div class="aud-list cols-${(p.head || p.rows[0].cells).length}" role="list">${p.head ? `<div class="aud-row aud-head">${p.head.map(h => `<span>${esc(h)}</span>`).join('')}</div>` : ''}${p.rows.map(r => `<button type="button" class="aud-row tap" ${r.hit ? 'data-hit="1"' : 'data-miss="1"'}>${r.cells.map(c => `<span>${esc(c)}</span>`).join('')}</button>`).join('')}</div>`
       : legend(p) + `<svg class="aud-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(p.title)}">${p.type === 'line' ? lineChart(p) : p.type === 'bars' ? barChart(p) : scatterChart(p)}<g class="marks"></g></svg>`;
     stage.innerHTML = `
-      <p class="aud-step">データ ${i + 1} / ${def.panels.length}　${esc(p.title)}</p>
+      <p class="aud-step">${esc(def.stepLabel || 'データ')} ${i + 1} / ${def.panels.length}　${esc(p.title)}</p>
       <h2 class="aud-q">${esc(p.q)}</h2>
       ${body}
       <p class="aud-note" aria-live="polite"></p>`;
     stage.scrollTop = 0;   // 前のデータを下まで読んでいても、次は問いから見せる
-    next.textContent = i === def.panels.length - 1 ? '結果を見る' : '次のデータへ';
+    next.textContent = i === def.panels.length - 1 ? '結果を見る' : (def.nextLabel || '次のデータへ');
     stage.classList.remove('is-in'); void stage.offsetWidth; stage.classList.add('is-in');
   }
 
@@ -203,7 +204,7 @@ export function runAnalysis(def, onDone, paused = () => false) {
     sfx(found.length >= Math.ceil(def.panels.length / 2) ? 'up' : 'down');
     const shorts = def.panels.filter(p => found.includes(p.id)).map(p => `<li>${esc(p.short)}</li>`).join('');
     stage.innerHTML = `
-      <p class="aud-step">${left <= 0 && timed ? '時間切れ' : '監査の結果'}</p>
+      <p class="aud-step">${left <= 0 && timed ? '時間切れ' : esc(def.resultLabel || '監査の結果')}</p>
       <h2 class="aud-q">見つけた${esc(unit)}　<b>${found.length}</b> / ${def.panels.length}</h2>
       ${shorts ? `<ul class="aud-found">${shorts}</ul>` : '<p class="aud-note">何も見つけられなかった。</p>'}`;
     stage.scrollTop = 0;

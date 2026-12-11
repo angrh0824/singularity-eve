@@ -23,8 +23,10 @@ export const ACT1 = {
     resultLabel: c => ({ speed: '最速を約束した', safe: '安全を約束した', half: '何も約束しなかった' }[c.pledge]),
     chartTitle: 'あなたの一日',
     endParams: [['board', '取締役会の信頼', 'bi'], ['gideon', 'ギデオンの信頼', 'bi'], ['okafor', 'オカフォーの信頼', 'bi']],
-    start: skip => (skip ? 'intro' : 'pro'),
+    start: skip => (skip ? 'intro' : 'cold'),   // はじめから遊ぶときは、2年半後の委員会の夜を一瞬見せてから
+    prelude: opts => !opts.skip,   // その夜は、章の扉より前に見せる（扉は、次の「ここまでのこと」の前に出る）
     startFloor: 'wh', startArrive: 'start',
+    musicFor: id => (id === 'cold' ? 'cold_open' : undefined),
     floors: FLOORS1,
     main: {
       okafor: { key: 'okafor', cost: 75, scene: 'ok1', who: 'okafor' },
@@ -49,7 +51,7 @@ export const ACT1 = {
     light: 'day',
     ambientFor: f => f,
     sounds: {},
-    sceneAmbient: { pro: 'wh', intro: 'wh', car1: 'car', p0: 'f38day', p1: 'f38day', hire0: 'wh', hire1: 'wh' },
+    sceneAmbient: { cold: 'committee', pro: 'wh', intro: 'wh', car1: 'car', p0: 'f38day', p1: 'f38day', gev: 'wh', hire0: 'wh', hire1: 'wh' },
     cinemaAmbient: 'committee',
   },
 
@@ -155,26 +157,29 @@ export const ACT1 = {
       okaforMd: { key: 'okafor', cost: 30, scene: 'okm1', who: 'okaforMd' },
       gideon: { key: 'gideon', cost: 30, scene: 'gd1', who: 'gideon' },
       vdesk: { key: 'board', cost: 15, scene: 'bd1', who: 'board' },
-      stage: { key: 'speech', cost: 60, scene: 'sp1', who: 'speech' },
       mercer: { key: 'mercer', cost: 20, scene: 'mc1', who: 'mercer' },
     },
-    labels: { ...LABELS, stairs: '屋上への階段', stairsDown: '階段を下りる', street: '出口（発表会場へ）', hallExit: '出口（倉庫へ戻る）', vdesk: '取締役に電話する', mtable: '机を見る', wrack: 'サーバーを見る', boxes: '箱を見る', bench: 'ベンチ', stage: '演説を聞く', screen: '画面を見る', booth: '展示を見る' },
+    labels: { ...LABELS, stairs: '屋上への階段', stairsDown: '階段を下りる', street: '出口（発表会場へ）', hallExit: '出口（倉庫へ戻る）', vdesk: '取締役に電話する', mtable: '机を見る', wrack: 'サーバーを見る', boxes: '箱を見る', bench: 'ベンチ', stage: '舞台を見る', booth: '展示を見る', bigscreen: '中継を見る' },
     deadline: ch04.DECIDE,
     route(S) {
       if (S.pend) { S.clock += S.pend; S.pend = 0; }
       if (S.clock >= ch04.DECIDE) return 'w_deadline';
+      // 15:30、マーサーの発表が始まる。会場にいれば会場で、倉庫か屋上にいれば中継で見る（強制の出来事）
+      const arrived = !!S.f.driving;   // 車で着いたばかりか（会話を終えたところか）
+      S.f.driving = false;
+      if (!S.f.speechDone && S.clock >= ch04.SPEECH) { S.f.speechArrived = arrived; return S.floor === 'hall' ? 'sp0' : 'tv0'; }
       return null;
     },
     time: {
       from: ch04.START, to: ch04.DECIDE,
-      marks: [{ t: ch04.START, label: '14:30' }, { t: ch04.DECIDE, label: '18:00 公開の判断' }],
+      marks: [{ t: ch04.START, label: '14:30' }, { t: ch04.SPEECH, label: '15:30 発表' }, { t: ch04.DECIDE, label: '18:00 公開の判断' }],
       left: S => (S.clock < ch04.DECIDE ? `判断まで ${dur(ch04.DECIDE - S.clock)}` : '判断'),
       band: () => null,
     },
     light: 'day',
     ambientFor: f => f,
     sounds: {},
-    sceneAmbient: { pro: 'wh', intro: 'wh', sp1: 'hall' },
+    sceneAmbient: { pro: 'wh', intro: 'wh', sp0: 'hall', tv0: 'wh' },
     cinemaAmbient: 'committee',
   },
 

@@ -9,16 +9,24 @@ import { pickEnding, ENDINGS, TRUTH, carryOut as carryOut14 } from '../story/ch1
 import * as ch15 from '../story/ch15.js';
 import { AUDIT12 } from '../story/ch12.js';
 import { AUDIT28 } from '../story/ch28.js';
+import { DRAFT17 } from '../story/ch17.js';
+import { SEAT25 } from '../story/ch25.js';
 import { AUDIT29 } from '../story/ch29.js';
 import * as ch32 from '../story/ch32.js';
 import { FATES } from '../story/finale.js';
-import { withPersonal } from '../story/personal.js';
+import { mysteryStats, tierForCount } from '../story/mysteries.js';
+import { withPersonal, closeness } from '../story/personal.js';
+import { unlockTrophy } from './achievements.js';
 import { fmt, found, store, save } from '../story/common.js';
-import { ambient, music, sfx } from '../audio/sound.js';
+import { ambient, music, sfx, stopVoice } from '../audio/sound.js';
 import { createCard, povOf, loadArt } from './card.js';
 import { reached, reachedCount, playedBefore, markDone, continueTarget, finishedYear, unlockAll } from './progress.js';
 import { hostLines } from './host.js';
 import { makeRain } from './rain.js';
+import { historyLines } from './history.js';
+import { mountShareCard } from './share.js';
+import { createGallery, endingStats } from './gallery.js';
+import { initTabWhisper, noteBacklogOpen, observationDossierHtml } from './vesper-meta.js';
 
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = s => document.querySelector(s);
@@ -65,27 +73,34 @@ function endArt(ch, S) {
 if (!store.carry) store.carry = store.act2 && store.act2.from === 'ch12' ? { ch12: store.act2 } : {};
 delete store.act2;
 
-export function createScreens({ onStart }) {
-  const screens = ['title', 'chapters', 'end', 'chart'];
+export function createScreens({ onStart, onOpenDeduction, onAbortToTitle } = {}) {
+  const screens = ['title', 'chapters', 'end', 'chart', 'gallery'];
   let current = 'title';
   let lineDrawer = null;
   let last = null;   // 最後に始めた章と、その始め方（「もう一度プレイ」で使う）
   const card = createCard();
   const titleRain = makeRain($('#t-rain'), { count: 170 });
+  const gallery = createGallery({ onBack: () => show('title'), onOpenDeduction });
   let hostTimer = null;
   let yearTimer = null;
 
   function show(name) {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    stopVoice();
     current = name;
     for (const id of screens) $('#scr-' + id).hidden = id !== name;
     if (name === 'title') {
+      delete document.body.dataset.act;
       renderTitle();
       ambient(null);
       music('theme');
       titleRain.start();
+      const tv = $('#t-art video');
+      if (tv) tv.play().catch(() => {});
     } else {
       titleRain.stop();
+      const tv = $('#t-art video');
+      if (tv) tv.pause();
       clearTimeout(hostTimer);
       clearInterval(yearTimer);
     }
@@ -97,8 +112,18 @@ export function createScreens({ onStart }) {
     if (opts.carry && ch.absent && ch.absent(opts.carry)) { showSkipped(id, opts.carry); return; }
     last = { id, opts };
     show(null);
-    await card.play(id);
+    // 章の扉より先に見せる場面（第1章の、2年半後の夜）があれば、扉はその場面のあと（chapterCard の場面）で出す
+    if (ch.prelude && ch.prelude(opts)) deferred = id;
+    else { deferred = null; await card.play(id); }
     onStart(id, opts);
+  }
+  let deferred = null;
+  // 後回しにした章の扉を出す。出すものがなければ null
+  function playDeferredCard() {
+    if (!deferred) return null;
+    const id = deferred;
+    deferred = null;
+    return card.play(id);
   }
 
   /* ================= タイトル ================= */
@@ -107,6 +132,34 @@ export function createScreens({ onStart }) {
     if (!art.dataset.loaded) {
       art.dataset.loaded = '1';
       loadArt('eve-skyline').then(src => { if (src) { art.style.backgroundImage = `url("${src}")`; requestAnimationFrame(() => art.classList.add('is-on')); } });
+      if (!REDUCE && ART['eve-skyline']?.video) {
+        const vid = document.createElement('video');
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.setAttribute('playsinline', '');
+        vid.loop = false;
+        vid.preload = 'auto';
+        vid.className = 'cin-vid';
+        let landed = false;
+        const land = () => {
+          if (landed || !vid.isConnected) return;
+          landed = true;
+          vid.classList.add('is-fading');
+          setTimeout(() => { if (vid.isConnected) vid.remove(); }, 1250);
+        };
+        vid.addEventListener('loadeddata', () => {
+          vid.classList.add('is-live');
+          art.classList.add('is-on', 'has-video');
+          if (current === 'title') vid.play().catch(land);
+        }, { once: true });
+        vid.addEventListener('timeupdate', () => {
+          if (vid.duration && vid.currentTime >= Math.max(0.5, vid.duration - 1.15)) land();
+        });
+        vid.addEventListener('ended', land, { once: true });
+        vid.addEventListener('error', () => vid.remove(), { once: true });
+        vid.src = './art/eve-skyline.mp4';
+        art.append(vid);
+      }
     }
     renderYears();
     renderMenu();
@@ -147,11 +200,14 @@ export function createScreens({ onStart }) {
     }
     if (!any) items.push({ label: 'はじめる', sub: `第1章　${first.title}　―　${monthOf(first)}`, primary: true, go: () => start(ORDER[0], { skip: false, carry: null }) });
     else items.push({ label: fin ? 'もう一度、はじめから' : 'はじめから', sub: fin ? 'これまでに見つけた結末は残ります' : null, primary: !next, go: () => start(ORDER[0], { skip: false, carry: null }) });
+    items.push({ label: '15分で体験：監督委員会の夜', sub: '2027年10月・第14章からすぐ遊ぶ ― AIは敵か、味方か', accent: true, go: () => start('ch14', { skip: false, carry: null, highlight: true }) });
     if (any || unlockAll()) items.push({ label: '章を選ぶ', sub: `たどり着いた章　${reachedCount()} / ${ORDER.length}`, go: () => openChapters() });
+    const est = endingStats();
+    items.push({ label: '結末図鑑・ギャラリー', sub: `世界の結末 ${est.wCount}/${est.wTotal}　・　3人の運命 ${est.fCount}/${est.fTotal}`, go: () => { gallery.open(); show('gallery'); } });
     items.push({ label: '人物と用語', go: openGloss });
     items.push({ label: '設定', go: openSettings });
     items.forEach((it, i) => {
-      const b = mk('button', 't-item' + (it.primary ? ' is-primary' : ''));
+      const b = mk('button', 't-item' + (it.primary ? ' is-primary' : '') + (it.accent ? ' is-accent' : ''));
       b.type = 'button';
       b.style.setProperty('--i', i);
       b.append(mk('span', 't-label', it.label));
@@ -284,14 +340,43 @@ export function createScreens({ onStart }) {
   /* ================= 人物と用語、設定 ================= */
   const gloss = $('#gloss');
   const settings = $('#settings');
-  const modalOpen = () => !gloss.hidden || !settings.hidden;
+  const backlog = $('#backlog');
+  const setInGame = $('#set-in-game');
+  const modalOpen = () => !gloss.hidden || !settings.hidden || !backlog.hidden || gallery.lightboxOpen();
   function openGloss() { gloss.hidden = false; gloss.scrollTop = 0; $('#gloss-close').focus(); }
-  function openSettings() { settings.hidden = false; settings.scrollTop = 0; $('#set-close').focus(); }
-  function closeModal() { gloss.hidden = true; settings.hidden = true; if (document.activeElement) document.activeElement.blur(); }
+  function openSettings() {
+    if (setInGame) setInGame.hidden = current !== null;
+    settings.hidden = false;
+    settings.scrollTop = 0;
+    $('#set-close').focus();
+  }
+  // 履歴：その章でこれまでに出た文。いちばん新しいものが下
+  function openLog() {
+    const list = $('#log-list');
+    const L = historyLines();
+    const hasTampered = L.some(l => l.tampered);
+    noteBacklogOpen(hasTampered);
+    list.innerHTML = L.length
+      ? L.map(l => `<p class="lg${l.tampered ? ' lg-tampered' : ''}">${l.who ? `<b>${esc(l.who)}</b>` : ''}<span>${esc(l.text)}</span>${l.tampered ? '<em class="lg-tag">LOG // 検証済</em>' : ''}</p>`).join('')
+      : '<p class="lg lg-none">まだ、何もありません。</p>';
+    backlog.hidden = false;
+    backlog.scrollTop = backlog.scrollHeight;
+    $('#log-close').focus();
+  }
+  function closeModal() { gloss.hidden = true; settings.hidden = true; backlog.hidden = true; gallery.closeLightbox(); if (document.activeElement) document.activeElement.blur(); }
+  $('#btn-log').addEventListener('click', e => { e.stopPropagation(); openLog(); });
+  $('#log-close').addEventListener('click', closeModal);
   $('#btn-gloss').addEventListener('click', e => { e.stopPropagation(); openGloss(); });
   $('#btn-settings').addEventListener('click', e => { e.stopPropagation(); openSettings(); });
   $('#gloss-close').addEventListener('click', closeModal);
   $('#set-close').addEventListener('click', closeModal);
+  [gloss, settings, backlog].forEach(m => m.addEventListener('click', e => { if (e.target === m) closeModal(); }));
+  const quitBtn = $('#btn-quit-title');
+  if (quitBtn) quitBtn.addEventListener('click', () => {
+    sfx('confirm');
+    if (onAbortToTitle) onAbortToTitle();
+    else { closeModal(); show('title'); }
+  });
   const timersBox = $('#opt-timers');
   timersBox.checked = store.timers !== false;
   timersBox.addEventListener('change', () => { store.timers = timersBox.checked; save(); });
@@ -319,7 +404,39 @@ export function createScreens({ onStart }) {
     actions.forEach((a, i) => $(`[data-act="${i}"]`).addEventListener('click', () => { sfx('confirm'); a.on(); }));
     show('end');
     root.scrollTop = 0;
-    loadArt(art).then(src => { const bg = $('#end-bg'); if (src && bg) bg.style.backgroundImage = `url("${src}")`; });
+    loadArt(art).then(src => {
+      const bg = $('#end-bg');
+      if (!bg) return;
+      if (src) bg.style.backgroundImage = `url("${src}")`;
+      if (!REDUCE && art && ART[art]?.video) {
+        const vid = document.createElement('video');
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.setAttribute('playsinline', '');
+        vid.loop = false;
+        vid.preload = 'auto';
+        vid.className = 'cin-vid';
+        let landed = false;
+        const land = () => {
+          if (landed || !vid.isConnected) return;
+          landed = true;
+          vid.classList.add('is-fading');
+          setTimeout(() => { if (vid.isConnected) vid.remove(); }, 1250);
+        };
+        vid.addEventListener('loadeddata', () => {
+          if (!vid.isConnected) return;
+          vid.classList.add('is-live');
+          vid.play().catch(land);
+        }, { once: true });
+        vid.addEventListener('timeupdate', () => {
+          if (vid.duration && vid.currentTime >= Math.max(0.5, vid.duration - 1.15)) land();
+        });
+        vid.addEventListener('ended', land, { once: true });
+        vid.addEventListener('error', () => vid.remove(), { once: true });
+        vid.src = `./art/${art}.mp4`;
+        bg.append(vid);
+      }
+    });
     countUps(root);
   }
 
@@ -486,8 +603,10 @@ export function createScreens({ onStart }) {
       ['hayase', 'オカフォーの信頼', 'bi'], ['gideon', 'ギデオンの信頼', 'bi'], ['kane', 'ケインとの関係', 'bi'], ['board', '取締役会の信頼', 'bi'],
       ['public', '世論', 'bi'], ['power', '権力の集中', 'bi', true], ['evidence', '証拠の強さ', 'ev', true], ['aware', 'ヴェスパーの警戒', 'aw', true],
     ]);
+    const isHighlight = !!(last && last.opts && last.opts.highlight);
+    const ch14Art = endArt(ch, S);
     renderEnd({
-      ch, kicker: '第14章　監督委員会の夜　結末', title: E.title, route: E.route, epi: E.lines(S, t, v), art: endArt(ch, S),
+      ch, kicker: '第14章　監督委員会の夜　結末', title: E.title, route: E.route, epi: E.lines(S, t, v), art: ch14Art,
       body: `
         <section>
           <h2 class="sec-h">真実</h2>
@@ -501,11 +620,19 @@ export function createScreens({ onStart }) {
           ${gidLine}
           ${julyHtml}
           ${septHtml}
+          ${observationDossierHtml('ch14', 14)}
         </section>
+        <section id="end-share"></section>
         ${chartSection('あなたの夜', foundPct(ch))}
         <section><h2 class="sec-h">隠しパラメータ</h2><div class="params">${params}</div></section>`,
-      actions: [{ label: '第15章へ進む', primary: true, on: () => start('ch15', { skip: true, carry }) }, ...againActs()],
+      actions: [
+        ...(isHighlight ? [{ label: '第1章（2025年春）から本編を始める', primary: true, on: () => start('ch1', { skip: false, carry: null }) }] : []),
+        { label: '第15章へ進む', primary: !isHighlight, on: () => start('ch15', { skip: true, carry }) },
+        ...againActs(),
+      ],
     });
+    mountShareCard($('#end-share'), { kind: 'ch14', title: E.title, year: 2027, art: ch14Art, truth: S.truth, S });
+    if (S.path.some(p => p.node === 'cx_2')) unlockTrophy('committee_ace');
     drawPath(S.path);
   }
 
@@ -556,18 +683,32 @@ export function createScreens({ onStart }) {
     const nWorld = worlds.filter(id => found.has(id)).length, nFate = fateIds.filter(id => found.has(id)).length;
     // 32章の道のり：章ごとに、最後に遊んだときの結果
     const route = ORDER.map(id => `<li><b>第${CHAPTERS[id].no}章　${esc(CHAPTERS[id].title === 'yyyy' ? String(w.year) : CHAPTERS[id].title)}</b>　${esc(resultOf(id) || '遊んでいない')}</li>`).join('');
+    const ms = mysteryStats();
+    const tr = tierForCount(ms.resolved);
+    const starsBanner = w.id === 'stars'
+      ? '<p class="true-stars-badge">★ TRUE END // 全18痕跡照合・人類最良結末</p>'
+      : w.nearStars
+        ? `<div class="near-stars"><b>★ 歴史の最奥にある結末まで、あと一歩</b><br>米中の検証合意と誠実な知能の条件はすべて揃っていた。残された痕跡（現在 <b>${ms.resolved} / ${ms.total}</b> 照合・到達可能結末 <b>${tr.cur.maxEndings} / 19</b>）をすべて繋ぎ合わせたとき、隠された最良の未来が開かれる。ギャラリーの「痕跡ファイル」から手がかりを辿れる。</div>`
+        : w.higherLocked
+          ? `<div class="near-stars"><b>◆ 歴史のさらに深い分岐に触れていた</b><br>あなたの選択はもう一段先の結末へ届きかけていたが、裏付けとなる記録がまだ足りていない（痕跡照合 <b>${ms.resolved} / ${ms.total}</b>・この分岐の解放まであと <b>${Math.max(1, w.higherLocked.need - ms.resolved)}</b> 件）。別の夜、別の部屋に目を凝らせば、結末は書き換わるかもしれない。</div>`
+          : '';
     renderEnd({
       ch, kicker: `第32章　${w.year}　世界の結末`, title: w.name, route: w.why, epi, art: `world-${w.id}`,
       body: `
+        ${starsBanner}
+        <section id="end-share"></section>
         <section>
           <h2 class="sec-h">真実</h2>
           <p class="truth-h">${esc(R.vesper.head)}</p>
           <p class="truth-b">${esc(R.vesper.body)}</p>
           ${R.lines.map(x => `<p class="truth-test">${esc(x)}</p>`).join('')}
+          ${readList('Vesper-4の下書きで見つけたこと', DRAFT17, c.found17, c.truth === 'deceptive' ? 'deceptive' : 'honest')}
           ${m ? `<h3 class="sub-h">ヴェスパーが言ったこと</h3><ul class="carry-list"><li>「${esc(m.quote)}」<br><span class="truth-note">${esc(m.read)}</span></li></ul>` : ''}
           ${readList('最後の監査で見つけたこと', AUDIT28, c.found28, c.truth === 'deceptive' && c.v5Inherit ? 'hostile' : 'honest')}
           ${R.xuan ? `<h3 class="sub-h">玄鳥</h3><p class="truth-h">${esc(R.xuan.head)}</p>${R.xuan.lines.map(x => `<p class="truth-test">${esc(x)}</p>`).join('')}` : ''}
+          ${readList('承認の席で見つけたこと', SEAT25, c.found25, c.xTruth === 'deceptive' ? 'deceptive' : 'honest')}
           ${readList('工場のデータで見つけたこと', AUDIT29, c.found29, c.xTruth === 'deceptive' ? 'hostile' : 'honest')}
+          ${observationDossierHtml('ch32', 32)}
           <p class="truth-note">ヴェスパーと玄鳥の本心は、プレイするたびに変わります。</p>
         </section>
         <section><h2 class="sec-h">3人の結末</h2><ul class="carry-list">${fateList}</ul></section>
@@ -584,10 +725,16 @@ export function createScreens({ onStart }) {
         </section>`,
       actions: [
         { label: '第1章から遊ぶ', primary: true, on: () => start('ch1', { skip: false, carry: null }) },
+        { label: '結末図鑑を見る', on: () => { gallery.open(); show('gallery'); } },
         { label: 'もう一度見る', on: () => start(last.id, last.opts) },
         { label: 'タイトルへ', on: () => show('title') },
       ],
     });
+    mountShareCard($('#end-share'), { kind: 'ch32', title: w.name, year: w.year, art: `world-${w.id}`, truth: c.truth, world: w, carry: c, nWorld });
+    if (nWorld >= 5) unlockTrophy('world_5');
+    if (nWorld >= 10) unlockTrophy('world_10');
+    if (w.id === 'stars') unlockTrophy('true_stars');
+    if (closeness(c.vossTie || 0) === 'close' && closeness(c.kaneTie || 0) === 'close' && closeness(c.chenTie || 0) === 'close') unlockTrophy('human_bonds');
     renderChart($('#end-chart'), null, ch);
     const c31 = CHAPTERS.ch31;
     renderChart($('#end-chart2'), null, { ...c31, ROWS: Object.fromEntries(Object.entries(c31.ROWS).filter(([, v]) => v.g !== 'end')) });
@@ -625,6 +772,28 @@ export function createScreens({ onStart }) {
         nodes.append(nd);
       });
       row.append(head, nodes);
+      // デトロイト式・分岐即ジャンプ：任意の章のフローチャート行をクリックして、直前の引き継ぎ状態のまま即やり直しできる
+      const jumpable = ch && ch.id && ch.id !== 'ch32' && (reached(ch.id) || ch.id === 'ch1' || ch.id === 'ch14');
+      if (jumpable) {
+        row.classList.add('is-jumpable');
+        row.title = `クリックして第${ch.no}章の分岐へ即ジャンプ`;
+        row.addEventListener('click', () => {
+          fc.querySelectorAll('.fc-jump-bar').forEach(x => x.remove());
+          const bar = mk('div', 'fc-jump-bar');
+          const info = mk('span', '', `第${ch.no}章「${ch.title}」—「${ROWS[r].t}」の分岐をやり直しますか？`);
+          const go = mk('button', 'btn-primary fc-jump-btn', '▶ この章から即リトライ');
+          go.type = 'button';
+          go.addEventListener('click', e => {
+            e.stopPropagation();
+            sfx('confirm');
+            const prevCarry = ch.carryFrom ? (store.carry[ch.carryFrom] || null) : null;
+            start(ch.id, { skip: true, carry: prevCarry });
+          });
+          bar.append(info, go);
+          row.after(bar);
+          sfx('open');
+        });
+      }
       fc.append(row);
     });
     el.append(fc);
@@ -688,6 +857,7 @@ export function createScreens({ onStart }) {
   let rz = null;
   addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (lineDrawer) lineDrawer(); }, 120); });
 
+  initTabWhisper(() => (current ? null : (chapter() ? chapter().id : null)));
   show('title');
-  return { show, showEnd, glossOpen: modalOpen, closeGloss: closeModal, current: () => current };
+  return { show, showTitle: () => show('title'), showEnd, refreshGallery: () => gallery.refresh(), openLog, openGloss, openSettings, glossOpen: modalOpen, closeGloss: closeModal, current: () => current, playDeferredCard };
 }

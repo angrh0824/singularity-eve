@@ -43,7 +43,16 @@ const CEILING = {
 
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' };
+const PERP = { up: ['left', 'right'], down: ['left', 'right'], left: ['up', 'down'], right: ['up', 'down'] };
+const NEI = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const STEP_MS = 150;
+// キーは、あとから押したほうを優先する。2つの向きを押していれば、斜めに歩く
+const KEYDIR = [['LEFT', 'left'], ['A', 'left'], ['RIGHT', 'right'], ['D', 'right'], ['UP', 'up'], ['W', 'up'], ['DOWN', 'down'], ['S', 'down']];
+// 画面をなぞって歩く：指をこれだけ動かしたら、その場にスティックが出る（画面のpx）
+const DRAG_START = 12;
+const STICK_R = 44;     // スティックのつまみが動ける半径
+const STICK_DEAD = 10;  // これより小さい動きは、止まっているとみなす
+const DIAG = 0.42;      // なぞった向きの、横と縦の比がこれ以上なら、2つの向きを交互に歩いて斜めに進む
 // 監視カメラの視界：長さ5マス、左右に約18度ずつ開く。章が「見られずに動く」を使うとき（章の設定の watch）、この中に入ると見られる
 const CONE_LEN = 160;
 const CONE_HALF = 0.32;
@@ -75,34 +84,66 @@ export class MapScene extends Phaser.Scene {
     this.player.setVisible(false);
     this.dir = 'down';
     this.cell = { x: 0, y: 0 };
+    this.from = { x: 0, y: 0 };
     this.moving = false;
+    this.walking = false;   // 続けて歩いているあいだ（止まったときだけ、立ち姿と案内を出し直す）
+    this.stepT = 0;         // いまの一歩の進み具合（0〜1）
     this.paused = true;
     this.resumeAt = 0;
     this.npcs = [];
     this.cams = [];
+    this.route = null;      // タップした場所までの道のり
+    this.press = null;      // 画面に触れている指（マウス）
+    this.stick = null;      // なぞって歩くときの、指の向き
+    this.diagAcc = 0;       // 斜めに歩くとき、横の一歩と縦の一歩をまぜる割合
+    this.armed = null;      // そばまで来て、もう一度タップすれば話しかける相手
+    this.marker = this.add.graphics().setDepth(9.6).setVisible(false);    // 行き先の印
+    this.hoverBox = this.add.graphics().setDepth(9.6).setVisible(false);  // マウスを乗せた相手の枠
+    this.scanGfx = this.add.graphics().setDepth(9.45).setVisible(false);  // コナー式・視覚スキャンオーバーレイ
+    this.scanOn = false;
+    this.scanTags = [];
+    this.setupPointer();
     this.setupView();
     // 画面のふちを少し暗く（WebGL で描けるときだけ）
     if (this.cameras.main.postFX) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.92, 0.28);
     let rz = null;
     window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => this.setupView(), 150); });
+    // 上の帯の高さが変わったら（目的の行が出たときなど）、地図の大きさを合わせ直す。会話でカメラが寄っているあいだは待つ
+    let hz = null;
+    const refit = () => { clearTimeout(hz); hz = setTimeout(() => { if (this.focused) refit(); else this.setupView(); }, 150); };
+    window.addEventListener('hud-resize', refit);
     this.ctrl.attachMap(this);
   }
 
-  // 縦長の画面（スマホを縦に持ったとき）は、階の半分を大きく映して、カメラがヴォスを追う
+  // 縦長の画面（スマホを縦に持ったとき）は、階の一部を大きく映して、カメラが主人公を左右に追う。
+  // 1マスが指で押しやすい大きさ（画面で34pxほど）になるよう、横に映すマスの数を決める。上は帯のぶん、下は会話の窓のぶん、あける。
+  // 背の低い横長の画面（スマホを横に持ったとき）は、地図を帯の下だけに映して（#game を帯の下から始める）、カメラが上下に追う
   setupView() {
-    const portrait = window.innerHeight > window.innerWidth * 1.1;
-    const w = portrait ? 480 : COLS * TILE;
-    const h = ROWS * TILE;
-    if (this.scale.gameSize.width !== w) this.scale.setGameSize(w, h);
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const hudVar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hud-h'));
+    const portrait = vh > vw * 1.1;
+    const short = !portrait && vh < 560;
+    document.documentElement.classList.toggle('map-short', short);
+    let w = COLS * TILE, h = ROWS * TILE;
+    if (portrait) {
+      const hudH = Math.max(110, hudVar || 126);
+      const s = Math.min(vw / (10.5 * TILE), (vh - 2 * hudH) / (ROWS * TILE));
+      w = Math.round(Phaser.Math.Clamp(vw / Math.max(s, 0.1), 9 * TILE, COLS * TILE));
+    } else if (short) {
+      const avail = vh - (hudVar || 100);
+      h = Math.round(Phaser.Math.Clamp(avail * (w / vw), 8 * TILE, ROWS * TILE));
+    }
+    const follow = portrait || h < ROWS * TILE;
+    if (this.scale.gameSize.width !== w || this.scale.gameSize.height !== h) this.scale.setGameSize(w, h);
     const cam = this.cameras.main;
     cam.setSize(w, h);
-    cam.setBounds(0, 0, COLS * TILE, h);
-    this.portraitView = portrait;
+    cam.setBounds(0, 0, COLS * TILE, ROWS * TILE);
+    this.portraitView = follow;   // カメラが主人公を追う見せ方（話しかけたときの寄り方も変わる）
     this.focused = false;
     cam.zoomEffect.reset(); cam.panEffect.reset();
     cam.setZoom(1);
     cam.setFollowOffset(0, 0);
-    if (portrait) cam.startFollow(this.player, true, 0.25, 0.25);
+    if (follow) cam.startFollow(this.player, true, 0.25, 0.25);
     else { cam.stopFollow(); cam.setScroll(0, 0); }
   }
 
@@ -141,6 +182,12 @@ export class MapScene extends Phaser.Scene {
     for (const o of this.fx) o.destroy();
     this.fx = [];
     this.moving = false;
+    this.walking = false;
+    this.armed = null;
+    this.cancelRoute();
+    this.clearHover();
+    this.clearScanTags();
+    if (this.scanGfx) this.scanGfx.clear().setVisible(false);
     // 人物は背景とは別に置いているので、階を移るときは自分で消す
     for (const n of this.npcs) { this.tweens.killTweensOf(n.img); n.img.destroy(); if (n.cone) n.cone.destroy(); }
     this.npcs = [];
@@ -343,8 +390,121 @@ export class MapScene extends Phaser.Scene {
 
   pause() {
     this.paused = true;
+    this.releasePress();
+    this.clearHover();
     this.ctrl.prompt(null);
     this.ctrl.mapActive(false);
+    if (this.scanOn) this.setScan(false, true);
+  }
+
+  // コナー式・視覚スキャンモード（部屋の中の痕跡・重要人物・監視死角を光学解析表示する）
+  setScan(on, silent = false) {
+    const next = !!on && !this.paused && !!this.floor;
+    if (this.scanOn === next && !next) return false;
+    this.scanOn = next;
+    document.body.classList.toggle('is-scanning', next);
+    if (!next) {
+      this.clearScanTags();
+      if (this.scanGfx) this.scanGfx.clear().setVisible(false);
+      return false;
+    }
+    if (!silent) sfx('scan');
+    if (this.scanGfx) this.scanGfx.setVisible(true);
+    this.rebuildScanTags();
+    return true;
+  }
+
+  clearScanTags() {
+    if (!this.scanTags) return;
+    for (const t of this.scanTags) t.destroy();
+    this.scanTags = [];
+  }
+
+  rebuildScanTags() {
+    this.clearScanTags();
+    if (!this.scanOn || !this.floor) return;
+    const makeTag = (cx, cy, label, color, bg) => {
+      const t = this.add.text(cx, cy, label, {
+        fontFamily: '"IBM Plex Mono", "M PLUS 1 Code", monospace',
+        fontSize: '10px',
+        color,
+        backgroundColor: bg,
+        padding: { x: 4, y: 2 },
+      }).setOrigin(0.5, 1).setDepth(9.55);
+      this.scanTags.push(t);
+    };
+    const S = this.ctrl.state();
+    for (const o of (this.floor.objects || [])) {
+      if (o.when && !o.when(S)) continue;
+      if (!this.ctrl.interactive({ kind: 'object', id: o.id, obj: o })) continue;
+      const tr = this.ctrl.traceTag ? this.ctrl.traceTag(o.id) : null;
+      const cost = this.ctrl.cost({ kind: 'object', id: o.id, obj: o });
+      const cx = (o.x + (o.w || 1) / 2) * TILE;
+      const cy = o.y * TILE - 2;
+      if (tr === 'trace') makeTag(cx, cy, '◈ 痕跡反応', '#7be3ff', 'rgba(6,22,38,0.88)');
+      else if (tr === 'ready') makeTag(cx, cy, '★ 照合反応', '#ffd37a', 'rgba(38,24,6,0.92)');
+      else if (cost) makeTag(cx, cy, `● 重要 ${cost}分`, '#f1a646', 'rgba(20,16,8,0.85)');
+    }
+    for (const n of this.npcs) {
+      if (!this.ctrl.interactive({ kind: 'npc', id: n.id, npc: n })) continue;
+      const tr = this.ctrl.traceTag ? this.ctrl.traceTag(n.id) : null;
+      const cost = this.ctrl.cost({ kind: 'npc', id: n.id, npc: n });
+      const cx = n.img.x;
+      const cy = n.img.y - TILE * 1.45;
+      if (tr === 'trace') makeTag(cx, cy, '◈ 痕跡反応', '#7be3ff', 'rgba(6,22,38,0.88)');
+      else if (tr === 'ready') makeTag(cx, cy, '★ 照合反応', '#ffd37a', 'rgba(38,24,6,0.92)');
+      else if (cost) makeTag(cx, cy, `● 重要 ${cost}分`, '#f1a646', 'rgba(20,16,8,0.85)');
+    }
+  }
+
+  updateScan(time) {
+    if (!this.scanOn || !this.scanGfx || !this.floor) return;
+    const g = this.scanGfx;
+    g.clear();
+    const w = COLS * TILE, h = ROWS * TILE;
+    const pulse = 0.55 + 0.45 * Math.sin(time / 280);
+    // うっすら青い光学グリッド＋上から下へ流れるスキャンライン
+    g.fillStyle(0x0b2c44, 0.14);
+    g.fillRect(0, 0, w, h);
+    if (!REDUCE) {
+      const sy = ((time * 0.16) % (h + 60)) - 30;
+      g.fillStyle(0x45b4df, 0.22);
+      g.fillRect(0, sy, w, 3);
+      g.fillStyle(0x45b4df, 0.06);
+      g.fillRect(0, sy - 24, w, 24);
+    }
+    const drawCornerBox = (x, y, bw, bh, col, a) => {
+      const s = Math.min(8, bw / 3, bh / 3);
+      g.lineStyle(2, col, a);
+      g.beginPath();
+      g.moveTo(x, y + s); g.lineTo(x, y); g.lineTo(x + s, y);
+      g.moveTo(x + bw - s, y); g.lineTo(x + bw, y); g.lineTo(x + bw, y + s);
+      g.moveTo(x + bw, y + bh - s); g.lineTo(x + bw, y + bh); g.lineTo(x + bw - s, y + bh);
+      g.moveTo(x + s, y + bh); g.lineTo(x, y + bh); g.lineTo(x, y + bh - s);
+      g.strokePath();
+    };
+    const S = this.ctrl.state();
+    for (const o of (this.floor.objects || [])) {
+      if (o.when && !o.when(S)) continue;
+      if (!this.ctrl.interactive({ kind: 'object', id: o.id, obj: o })) continue;
+      const tr = this.ctrl.traceTag ? this.ctrl.traceTag(o.id) : null;
+      const cost = this.ctrl.cost({ kind: 'object', id: o.id, obj: o });
+      const bx = o.x * TILE, by = o.y * TILE, bw = (o.w || 1) * TILE, bh = (o.h || 1) * TILE;
+      if (tr === 'ready') drawCornerBox(bx - 2, by - 2, bw + 4, bh + 4, 0xf1a646, 0.65 + 0.35 * pulse);
+      else if (tr === 'trace') drawCornerBox(bx - 2, by - 2, bw + 4, bh + 4, 0x45b4df, 0.65 + 0.35 * pulse);
+      else if (cost) drawCornerBox(bx - 1, by - 1, bw + 2, bh + 2, 0xf1a646, 0.55);
+      else drawCornerBox(bx, by, bw, bh, 0x7bc2dd, 0.25);
+    }
+    for (const n of this.npcs) {
+      if (!this.ctrl.interactive({ kind: 'npc', id: n.id, npc: n })) continue;
+      const tr = this.ctrl.traceTag ? this.ctrl.traceTag(n.id) : null;
+      const cost = this.ctrl.cost({ kind: 'npc', id: n.id, npc: n });
+      const bx = n.img.x - TILE / 2, by = n.img.y - TILE * 1.4, bw = TILE, bh = TILE * 1.4;
+      if (tr === 'ready') drawCornerBox(bx - 2, by - 2, bw + 4, bh + 4, 0xf1a646, 0.65 + 0.35 * pulse);
+      else if (tr === 'trace') drawCornerBox(bx - 2, by - 2, bw + 4, bh + 4, 0x45b4df, 0.65 + 0.35 * pulse);
+      else if (cost) drawCornerBox(bx - 1, by - 1, bw + 2, bh + 2, 0xf1a646, 0.55);
+      else drawCornerBox(bx, by, bw, bh, 0x7bc2dd, 0.25);
+    }
   }
 
   resume() {
@@ -361,6 +521,19 @@ export class MapScene extends Phaser.Scene {
   placePlayer() {
     this.player.setPosition(this.cell.x * TILE + TILE / 2, this.cell.y * TILE + TILE + FOOT);
     this.player.setDepth(personDepth(this.cell.y) + 0.001);
+  }
+
+  // 一歩のとちゅう。前のマスから次のマスへ、少しずつ進める
+  placeBetween() {
+    const t = Math.min(1, this.stepT);
+    const fx = this.from.x * TILE + TILE / 2, fy = this.from.y * TILE + TILE + FOOT;
+    const tx = this.cell.x * TILE + TILE / 2, ty = this.cell.y * TILE + TILE + FOOT;
+    this.player.setPosition(fx + (tx - fx) * t, fy + (ty - fy) * t);
+  }
+
+  faceTo(dir) {
+    this.dir = dir;
+    this.setPlayerFrame(0);
   }
 
   setPlayerFrame(frame) {
@@ -385,15 +558,29 @@ export class MapScene extends Phaser.Scene {
     return SOLID.has(this.tileAt(x, y)) || !!this.npcAt(x, y);
   }
 
-  // 目の前のマスにいる人、または調べられる物
-  target() {
-    const [dx, dy] = DIRS[this.dir];
+  // ある向きの隣のマスにいる人、または調べられる物
+  lookAt(dir) {
+    const [dx, dy] = DIRS[dir];
     const x = this.cell.x + dx;
     const y = this.cell.y + dy;
     const npc = this.npcAt(x, y);
     if (npc) return { kind: 'npc', id: npc.id, npc };
     const obj = this.objectAt(x, y);
     if (obj) return { kind: 'object', id: obj.id, obj };
+    return null;
+  }
+
+  // 話しかける相手。目の前を先に見て、目の前に何もなければ、となりにいる人（なければ物）の方へ向き直る（turn）
+  target(frontOnly = false) {
+    const t = this.lookAt(this.dir);
+    if (t || frontOnly) return t;
+    for (const kind of ['npc', 'object']) {
+      for (const d of ['down', 'left', 'right', 'up']) {
+        if (d === this.dir) continue;
+        const s = this.lookAt(d);
+        if (s && s.kind === kind && this.ctrl.interactive(s)) return { ...s, turn: d };
+      }
+    }
     return null;
   }
 
@@ -406,64 +593,402 @@ export class MapScene extends Phaser.Scene {
     return Phaser.Input.Keyboard.JustDown(key) && key.timeDown >= this.resumeAt;
   }
 
+  // 決定のキー（スペース、案内のボタン）：目の前か、となりの相手に話しかける
+  tryInteract() {
+    const t = this.target();
+    if (!t) return false;
+    if (t.turn) this.faceTo(t.turn);
+    this.interactWith(t);
+    return true;
+  }
+
+  interactWith(t) {
+    this.cancelRoute();
+    this.armed = null;
+    if (t.npc) t.npc.img.setTexture(`${t.npc.look}_${OPPOSITE[this.dir]}_0`);
+    this.ctrl.interact(t);
+  }
+
   /* ---------- 毎フレーム ---------- */
 
   update(time, delta) {
     this.updateCams(time, delta);
+    this.updateScan(time);
     if (!this.paused && !this.ctrl.uiBlocked() && !this.ctrl.talking()) this.updatePatrols(time);
-    if (this.paused || this.moving || !this.floor || this.ctrl.uiBlocked()) return;
+    if (this.paused || !this.floor || this.ctrl.uiBlocked()) return;
+
+    // 一歩のとちゅうなら進める。一歩が終わったら、余った時間を次の一歩に持ちこして、止まらずに歩き続ける
+    let carry = 0;
+    if (this.moving) {
+      this.stepT += delta / STEP_MS;
+      if (this.stepT < 1) { this.placeBetween(); return; }
+      carry = Math.min(this.stepT - 1, 0.6);
+      this.moving = false;
+      this.placePlayer();
+    }
+
     const k = this.keys;
     const touch = this.ctrl.touch;
     const touchAction = touch.action;
     touch.action = false;
-
     if (this.justPressed(k.SPACE) || this.justPressed(k.ENTER) || this.justPressed(k.Z) || touchAction) {
-      const t = this.target();
-      if (t) {
-        if (t.npc) t.npc.img.setTexture(`${t.npc.look}_${OPPOSITE[this.dir]}_0`);
-        this.ctrl.interact(t);
-        return;
-      }
+      if (this.tryInteract()) return;
     }
 
-    let dir = touch.dir;
-    if (k.LEFT.isDown || k.A.isDown) dir = 'left';
-    else if (k.RIGHT.isDown || k.D.isDown) dir = 'right';
-    else if (k.UP.isDown || k.W.isDown) dir = 'up';
-    else if (k.DOWN.isDown || k.S.isDown) dir = 'down';
-    if (!dir) return;
+    // タップした場所に着いた
+    if (this.route && !this.route.cells.length) {
+      this.arrive();
+      if (this.paused) return;
+    }
 
-    if (dir !== this.dir) {
-      this.dir = dir;
+    const step = this.decide();
+    if (step && step.move) { this.startStep(step.move, step.face, carry); return; }
+
+    // 止まる（ふさがった方へ押したときは、向きだけ変える）
+    const turned = !!(step && step.face && step.face !== this.dir);
+    if (turned) this.dir = step.face;
+    if (this.walking || turned) {
+      this.walking = false;
       this.setPlayerFrame(0);
-    }
-    const [dx, dy] = DIRS[dir];
-    const nx = this.cell.x + dx;
-    const ny = this.cell.y + dy;
-    if (this.blocked(nx, ny)) {
       this.refreshPrompt();
-      return;
     }
-    const fromY = this.cell.y;
-    this.cell = { x: nx, y: ny };
+  }
+
+  // どちらへ一歩進むか。なぞる指 → キー（と方向ボタン）→ タップした場所への道のり、の順に見る
+  decide() {
+    if (this.stick) {
+      const { x, y } = this.stick;
+      if (Math.hypot(x, y) < STICK_DEAD) return null;
+      if (this.route) this.cancelRoute();
+      const ax = Math.abs(x), ay = Math.abs(y);
+      const horiz = ax >= ay;
+      const major = horiz ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up');
+      const mv = horiz ? ay : ax;
+      const minor = mv < 1 ? null : horiz ? (y > 0 ? 'down' : 'up') : (x > 0 ? 'right' : 'left');
+      return this.steer(major, minor, mv / Math.max(ax, ay));
+    }
+    const held = this.heldDirs();
+    if (held.length) {
+      if (this.route) this.cancelRoute();
+      const major = held[0];
+      const minor = held.find(d => PERP[major].includes(d)) || null;
+      return this.steer(major, minor, minor ? 1 : 0);
+    }
+    if (this.route) return this.followRoute();
+    this.diagAcc = 0;
+    return null;
+  }
+
+  // 押しているキーの向き。あとから押したものほど前に
+  heldDirs() {
+    const out = [];
+    if (this.ctrl.touch.dir) out.push({ d: this.ctrl.touch.dir, t: Infinity });
+    for (const [key, d] of KEYDIR) {
+      const kk = this.keys[key];
+      if (kk.isDown && kk.timeDown >= this.resumeAt) out.push({ d, t: kk.timeDown });
+    }
+    out.sort((a, b) => b.t - a.t);
+    return [...new Set(out.map(o => o.d))];
+  }
+
+  // major の向きを向いたまま、minor の向きを ratio の割合でまぜて歩く（斜めに進む）。前がふさがっていれば、まぜる向きへすべる
+  steer(major, minor, ratio) {
+    let order = [major];
+    if (minor && ratio >= DIAG) {
+      this.diagAcc += ratio / (1 + ratio);
+      if (this.diagAcc >= 1) { this.diagAcc -= 1; order = [minor, major]; } else order = [major, minor];
+    } else {
+      this.diagAcc = 0;
+      if (minor && ratio >= 0.2) order = [major, minor];
+    }
+    for (const d of order) {
+      const [dx, dy] = DIRS[d];
+      if (!this.blocked(this.cell.x + dx, this.cell.y + dy)) return { move: d, face: major };
+    }
+    return { move: null, face: major };
+  }
+
+  startStep(move, face, carry) {
+    this.armed = null;
+    if (!this.route) this.hideMarker();
+    if (face) this.dir = face;
+    const [dx, dy] = DIRS[move];
+    this.from = { x: this.cell.x, y: this.cell.y };
+    this.cell = { x: this.cell.x + dx, y: this.cell.y + dy };
     this.moving = true;
+    this.walking = true;
+    this.stepT = carry;
     this.stepN++;
     this.setPlayerFrame(this.stepN % 2 ? 1 : 3);
-    this.player.setDepth(personDepth(Math.max(fromY, ny)) + 0.001);
+    this.player.setDepth(personDepth(Math.max(this.from.y, this.cell.y)) + 0.001);
     this.ctrl.prompt(null);
     sfx(HARD_FLOORS.has(this.floor.style) ? 'stepHard' : 'step');
-    this.tweens.add({
-      targets: this.player,
-      x: nx * TILE + TILE / 2,
-      y: ny * TILE + TILE + FOOT,
-      duration: STEP_MS,
-      onComplete: () => {
-        this.moving = false;
-        this.player.setDepth(personDepth(ny) + 0.001);
-        this.setPlayerFrame(0);
-        this.refreshPrompt();
-      },
-    });
+    this.placeBetween();
+  }
+
+  /* ---------- タップした場所へ歩く ---------- */
+
+  // タップしたマスにいる人（頭のマスをタップしても、その人）か、物
+  targetAtCell(x, y) {
+    const npc = this.npcAt(x, y) || this.npcAt(x, y + 1);
+    if (npc) return { kind: 'npc', id: npc.id, npc };
+    const obj = this.objectAt(x, y);
+    if (obj) return { kind: 'object', id: obj.id, obj };
+    return null;
+  }
+
+  // 相手が占めているマス
+  footprint(goal) {
+    if (goal.npc) return [[goal.npc.x, goal.npc.y]];
+    const o = goal.obj, out = [];
+    for (let y = o.y; y < o.y + (o.h || 1); y++) for (let x = o.x; x < o.x + (o.w || 1); x++) out.push([x, y]);
+    return out;
+  }
+
+  // 相手のとなりに立っていれば、相手のいる向き
+  adjacentDir(goal) {
+    for (const [x, y] of this.footprint(goal)) {
+      const dx = x - this.cell.x, dy = y - this.cell.y;
+      if (Math.abs(dx) + Math.abs(dy) !== 1) continue;
+      return dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up';
+    }
+    return null;
+  }
+
+  // 相手のとなりの、立てるマス
+  standCells(goal) {
+    const fp = this.footprint(goal);
+    const inFp = (x, y) => fp.some(([a, b]) => a === x && b === y);
+    const out = [];
+    for (const [x, y] of fp) for (const [dx, dy] of NEI) {
+      const nx = x + dx, ny = y + dy;
+      if (!inFp(nx, ny) && !out.some(([a, b]) => a === nx && b === ny)) out.push([nx, ny]);
+    }
+    return out;
+  }
+
+  // いまいるマスから、歩けるマスへの近さ（人のいるマスと、通れない家具は通らない）
+  bfs() {
+    const N = COLS * ROWS;
+    const dist = new Int16Array(N).fill(-1), prev = new Int16Array(N).fill(-1);
+    const s = this.cell.y * COLS + this.cell.x;
+    dist[s] = 0;
+    const q = [s];
+    for (let i = 0; i < q.length; i++) {
+      const c = q[i], x = c % COLS, y = (c / COLS) | 0;
+      for (const [dx, dy] of NEI) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+        const n = ny * COLS + nx;
+        if (dist[n] >= 0 || this.blocked(nx, ny)) continue;
+        dist[n] = dist[c] + 1;
+        prev[n] = c;
+        q.push(n);
+      }
+    }
+    return { dist, prev };
+  }
+
+  trace({ prev }, end) {
+    const s = this.cell.y * COLS + this.cell.x, out = [];
+    for (let c = end; c !== s && c >= 0; c = prev[c]) out.push([c % COLS, (c / COLS) | 0]);
+    return out.reverse();
+  }
+
+  // いちばん近くに着ける候補のマスまでの道のり（もう着いていれば []、着けなければ null）
+  pathTo(cells) {
+    const g = this.bfs();
+    let best = -1;
+    for (const [x, y] of cells) {
+      if (x < 0 || y < 0 || x >= COLS || y >= ROWS) continue;
+      const n = y * COLS + x;
+      if (g.dist[n] >= 0 && (best < 0 || g.dist[n] < g.dist[best])) best = n;
+    }
+    return best < 0 ? null : this.trace(g, best);
+  }
+
+  // タップしたマスへ。歩けないマスなら、そのいちばん近くの歩けるマスへ
+  pathNear(tx, ty) {
+    const g = this.bfs();
+    let best = -1, bestScore = Infinity;
+    for (let n = 0; n < COLS * ROWS; n++) {
+      if (g.dist[n] < 0) continue;
+      const m = Math.abs((n % COLS) - tx) + Math.abs(((n / COLS) | 0) - ty);
+      if (m > 3) continue;
+      const score = m * 1000 + g.dist[n];
+      if (score < bestScore) { bestScore = score; best = n; }
+    }
+    return best < 0 ? null : this.trace(g, best);
+  }
+
+  tapAt(wx, wy) {
+    const tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
+    if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return;
+    const t = this.targetAtCell(tx, ty);
+    if (t && this.ctrl.interactive(t)) {
+      const path = this.pathTo(this.standCells(t));
+      if (path) { this.startRoute(path, t); return; }
+    }
+    if (tx === this.cell.x && ty === this.cell.y) return;
+    const path = this.pathNear(tx, ty);
+    if (path && path.length) this.startRoute(path, null);
+  }
+
+  startRoute(cells, goal) {
+    this.route = { cells, goal, tries: 0 };
+    if (cells.length) this.showMarker(goal, cells[cells.length - 1]);
+    else this.hideMarker();
+  }
+
+  cancelRoute() {
+    this.route = null;
+    this.hideMarker();
+  }
+
+  followRoute() {
+    const r = this.route;
+    if (!r.cells.length) return null;
+    const [nx, ny] = r.cells[0];
+    // 見回りの人などが道をふさいだら、道を引き直す
+    if (this.blocked(nx, ny)) {
+      const again = r.tries++ < 4 && (r.goal ? this.pathTo(this.standCells(r.goal)) : this.pathNear(...r.cells[r.cells.length - 1]));
+      if (again && again.length) { r.cells = again; return this.followRoute(); }
+      this.cancelRoute();
+      return null;
+    }
+    r.cells.shift();
+    const d = nx > this.cell.x ? 'right' : nx < this.cell.x ? 'left' : ny > this.cell.y ? 'down' : 'up';
+    return { move: d, face: d };
+  }
+
+  // 着いた。相手がいれば、そちらを向く
+  arrive() {
+    const r = this.route;
+    this.cancelRoute();
+    if (!r.goal) return;
+    const d = this.adjacentDir(r.goal);
+    if (!d) {   // 相手が動いていた
+      const again = r.tries < 4 && this.pathTo(this.standCells(r.goal));
+      if (again) { this.startRoute(again, r.goal); this.route.tries = r.tries + 1; }
+      return;
+    }
+    this.faceTo(d);
+    this.engage(r.goal);
+  }
+
+  // そばに着いた相手と話す。時間のかかる会話は、ここで一度止まって、かかる時間を見せる（もう一度タップすれば話す）
+  engage(goal) {
+    const t = this.target(true);
+    if (!t || t.id !== goal.id) return;
+    if (this.ctrl.cost(t) && this.armed !== t.id) {
+      this.armed = t.id;
+      this.walking = false;
+      this.setPlayerFrame(0);
+      this.refreshPrompt();
+      this.showMarker(t, null);
+      sfx('open');
+      return;
+    }
+    this.interactWith(t);
+  }
+
+  // 行き先の印。相手がいれば相手を枠で囲み、床なら足もとに輪を描く
+  showMarker(goal, cell) {
+    const g = this.marker;
+    this.tweens.killTweensOf(g);
+    g.clear();
+    if (goal) {
+      g.lineStyle(2, 0xf1a646, 0.95);
+      for (const r of this.boxesOf(goal)) g.strokeRoundedRect(r.x, r.y, r.w, r.h, 4);
+    } else {
+      const [x, y] = cell;
+      g.lineStyle(2, 0x45b4df, 0.95);
+      g.strokeEllipse(x * TILE + TILE / 2, y * TILE + TILE - 6, 20, 9);
+    }
+    g.setVisible(true).setAlpha(1);
+    if (!REDUCE) this.tweens.add({ targets: g, alpha: { from: 1, to: 0.35 }, duration: 520, yoyo: true, repeat: -1 });
+  }
+
+  hideMarker() {
+    if (!this.marker) return;
+    this.tweens.killTweensOf(this.marker);
+    this.marker.clear().setVisible(false);
+  }
+
+  // 相手を囲む枠（人は頭まで）
+  boxesOf(t) {
+    if (t.npc) return [{ x: t.npc.x * TILE + 2, y: t.npc.y * TILE - TILE / 2 - 2, w: TILE - 4, h: TILE * 1.5 + 4 }];
+    const o = t.obj;
+    return [{ x: o.x * TILE + 1, y: o.y * TILE + 1, w: (o.w || 1) * TILE - 2, h: (o.h || 1) * TILE - 2 }];
+  }
+
+  /* ---------- 指とマウス ---------- */
+
+  // タップ（クリック）すると、その場所へ歩く。指を置いたまま動かすと、その場にスティックが出て、指の向きに歩き続ける
+  setupPointer() {
+    const down = p => {
+      if (this.press || (p.rightButtonDown && p.rightButtonDown())) return;
+      if (this.ctrl.uiBlocked()) return;
+      if (this.ctrl.talking()) { this.ctrl.tapDialogue(); return; }   // 会話の窓の外をタップしても、会話は先へ進む
+      if (this.paused || performance.now() - this.resumeAt < 150) return;
+      this.press = { id: p.id, x: p.x, y: p.y, drag: false };
+    };
+    const move = p => {
+      if (!this.press) { this.hoverAt(p); return; }
+      if (p.id !== this.press.id) return;
+      const ds = this.scale.displayScale;
+      const dx = (p.x - this.press.x) / ds.x, dy = (p.y - this.press.y) / ds.y;
+      if (!this.press.drag) {
+        if (Math.hypot(dx, dy) < DRAG_START) return;
+        this.press.drag = true;
+        this.cancelRoute();
+        this.clearHover();
+        const r = this.game.canvas.getBoundingClientRect();
+        this.ctrl.stick.show(r.left + this.press.x / ds.x, r.top + this.press.y / ds.y);
+      }
+      const m = Math.hypot(dx, dy), k = m > STICK_R ? STICK_R / m : 1;
+      this.stick = { x: dx, y: dy };
+      this.ctrl.stick.move(dx * k, dy * k);
+    };
+    const up = (p, outside) => {
+      if (!this.press || p.id !== this.press.id) return;
+      const pr = this.press;
+      this.releasePress();
+      if (pr.drag || outside) return;
+      if (this.paused || this.ctrl.uiBlocked() || this.ctrl.talking()) return;
+      const w = this.cameras.main.getWorldPoint(p.x, p.y);
+      this.tapAt(w.x, w.y);
+    };
+    this.input.on('pointerdown', down);
+    this.input.on('pointermove', move);
+    this.input.on('pointerup', p => up(p, false));
+    this.input.on('pointerupoutside', p => up(p, true));
+    this.game.events.on('blur', () => this.releasePress());
+  }
+
+  releasePress() {
+    this.press = null;
+    this.stick = null;
+    if (this.ctrl && this.ctrl.stick) this.ctrl.stick.hide();
+  }
+
+  // マウスを乗せた人や物を、薄い枠で囲む（指で触る端末では出さない）
+  hoverAt(p) {
+    if (p.wasTouch || this.paused || this.ctrl.uiBlocked() || this.ctrl.talking() || !this.floor) { this.clearHover(); return; }
+    const w = this.cameras.main.getWorldPoint(p.x, p.y);
+    const t = this.targetAtCell(Math.floor(w.x / TILE), Math.floor(w.y / TILE));
+    const g = this.hoverBox;
+    g.clear();
+    if (!t || !this.ctrl.interactive(t)) { g.setVisible(false); this.input.setDefaultCursor('default'); return; }
+    g.lineStyle(1.5, 0xe8e4da, 0.55);
+    for (const r of this.boxesOf(t)) g.strokeRoundedRect(r.x, r.y, r.w, r.h, 4);
+    g.setVisible(true);
+    this.input.setDefaultCursor('pointer');
+  }
+
+  clearHover() {
+    if (this.hoverBox) this.hoverBox.clear().setVisible(false);
+    if (this.input) this.input.setDefaultCursor('default');
   }
 
   // 視界の三角（カメラは赤、人は黄色）

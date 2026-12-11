@@ -3,6 +3,8 @@
 //   方針：careful（よく人と話し、黙らず、「おそれがある」と書かれた選択をたいてい避ける）／ random（何も避けない）
 // 環境変数：PREFER=選択肢のid,...（あれば必ずそれを選ぶ）
 //   FORCE_AT=章 FORCE='{"キー":値}'（その章のあとで、引き継ぐ値を書きかえる。めったに出ない道筋を作るとき）、FORCE_NOTE=そのとき本文に入れる注記
+//   FORCES='{"章":{"キー":値}, ...}'（いくつもの章のあとで、まとめて書きかえる。章をまたぐ糸を1本の道でそろえて読むとき）
+//   CONT=1（第2章から先を、ゲームの「次の章へ」と同じく「ここまでのこと」を飛ばして始める。続けて遊ぶ人が読む文章を確かめるとき）
 // 書き出しの約束：「（心の声）」は主人公の心の声、［案内］は操作の案内、［手帳］は右上に小さく出る表示、「＞」はその道筋で選んだ答え。
 // マップで調べる物や、すれ違う人のひとことは、遊ぶときは歩きながら一つずつ出会うが、ここでは続けて並ぶ。
 const mem = {};
@@ -74,7 +76,8 @@ function playChapter(chId, carry) {
     }
     throw new Error('stuck at hub');
   };
-  let id = ch.start(false);
+  // CONT=1 なら、ゲームの「次の章へ」と同じく、第2章から先は「ここまでのこと」を飛ばして始める（続けて遊ぶ人の見る文章）
+  let id = ch.start(process.env.CONT === '1' && ch.no > 1);
   for (;;) {
     if (++steps > 3000) throw new Error('too many steps');
     if (id === 'hub') { id = hub(); continue; }
@@ -162,6 +165,8 @@ for (let i = 0; i < ORDER.length; i++) {
   }
   say(`\n\n==============================\n第${ch.no}章　${ch.title}\n==============================`);
   carry = playChapter(id, carry).carry;
+  const FORCES = JSON.parse(process.env.FORCES || '{}');
+  if (FORCES[id]) Object.assign(carry, FORCES[id]);
   if (process.env.FORCE_AT === id) {
     Object.assign(carry, JSON.parse(process.env.FORCE || '{}'));
     if (process.env.FORCE_NOTE) say(`\n（注：${process.env.FORCE_NOTE}）`);

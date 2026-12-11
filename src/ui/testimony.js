@@ -4,7 +4,9 @@
 //
 // def = { kicker, who, lives, max, statements:[{ id, text, hits:[手帳のid...], broken:[崩れたときの行...] }],
 //         items:[{ id, name, desc, line（つきつけたときのあなたの言葉）, miss（外れたときの相手の言葉。なければ def.miss） }],
-//         miss, doneLabel }
+//         miss, doneLabel, words }
+// words：画面の言葉（第14章の委員会が既定。第7章の交渉では「言い分」「忍耐」などに替える）
+//   { claim, lives, end, go, missNote, lostNote, lostHead, none }
 // 行は { who, text } か、{ text }（地の文）。onDone({ broken:[主張のid...], misses, lost })
 import { sfx } from '../audio/sound.js';
 
@@ -13,6 +15,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const lineHtml = l => (l.who ? `<p class="tsm-l"><span class="who">${esc(l.who)}</span>${esc(l.text)}</p>` : `<p class="tsm-l tsm-n">${esc(l.text)}</p>`);
 
 export function runTestimony(def, onDone) {
+  const W = { claim: '主張', lives: '信用', end: '反論を終える', go: 'つきつける', missNote: '委員たちが、顔を見合わせた。（信用 −1）', lostNote: '委員たちは、もうヴォスの言葉を聞いていなかった。', lostHead: '信用を失った', none: '反論しなかった', ...(def.words || {}) };
   const root = document.createElement('div');
   root.className = 'aud tsm';
   root.setAttribute('role', 'dialog');
@@ -21,20 +24,20 @@ export function runTestimony(def, onDone) {
   root.innerHTML = `
     <header class="aud-top">
       <p class="aud-kicker">${esc(def.kicker)}</p>
-      <p class="aud-count">崩した主張 <b>0</b> / ${max}</p>
-      <p class="tsm-lives" aria-label="信用">信用 <span></span></p>
+      <p class="aud-count">崩した${esc(W.claim)} <b>0</b> / ${max}</p>
+      <p class="tsm-lives" aria-label="${esc(W.lives)}">${esc(W.lives)} <span></span></p>
     </header>
     <div class="aud-stage tsm-stage">
       <div class="tsm-card">
         <p class="aud-step tsm-step"></p>
         <blockquote class="tsm-say"><span class="who">${esc(def.who)}</span><span class="txt"></span></blockquote>
-        <div class="tsm-nav"><button type="button" class="btn-ghost tsm-prev" aria-label="前の主張">◀ 前</button><button type="button" class="btn-ghost tsm-next" aria-label="次の主張">次 ▶</button></div>
+        <div class="tsm-nav"><button type="button" class="btn-ghost tsm-prev" aria-label="前の${esc(W.claim)}">◀ 前</button><button type="button" class="btn-ghost tsm-next" aria-label="次の${esc(W.claim)}">次 ▶</button></div>
       </div>
       <div class="tsm-log" aria-live="polite"></div>
       <p class="tsm-h">手帳</p>
       <div class="tsm-items" role="listbox" aria-label="手帳"></div>
     </div>
-    <footer class="aud-foot"><button type="button" class="btn-ghost tsm-end">反論を終える</button><button type="button" class="btn-primary tsm-go" disabled>つきつける</button></footer>`;
+    <footer class="aud-foot"><button type="button" class="btn-ghost tsm-end">${esc(W.end)}</button><button type="button" class="btn-primary tsm-go" disabled>${esc(W.go)}</button></footer>`;
   document.querySelector('#ui').append(root);
   const $ = s => root.querySelector(s);
   const stage = $('.tsm-stage');
@@ -58,7 +61,7 @@ export function runTestimony(def, onDone) {
   function show(i) {
     idx = (i + def.statements.length) % def.statements.length;
     const st = def.statements[idx];
-    step.textContent = `主張 ${idx + 1} / ${def.statements.length}`;
+    step.textContent = `${W.claim} ${idx + 1} / ${def.statements.length}`;
     say.querySelector('.txt').textContent = st.text;
     say.classList.toggle('is-broken', broken.includes(st.id));
     say.classList.remove('is-in'); void say.offsetWidth; say.classList.add('is-in');
@@ -85,7 +88,7 @@ export function runTestimony(def, onDone) {
     if (!pick || over) return;
     const st = def.statements[idx];
     const it = def.items.find(x => x.id === pick);
-    if (broken.includes(st.id)) { say2([{ text: 'この主張は、もう崩した。' }]); return; }
+    if (broken.includes(st.id)) { say2([{ text: `この${W.claim}は、もう崩した。` }]); return; }
     if (st.hits.includes(pick)) {
       broken.push(st.id);
       count.textContent = Math.min(broken.length, max);
@@ -102,7 +105,7 @@ export function runTestimony(def, onDone) {
       drawLives();
       sfx('down');
       stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake');
-      say2([{ who: def.me, text: it.line }, it.miss || def.miss, lives > 0 ? { text: `委員たちが、顔を見合わせた。（信用 −1）` } : { text: '委員たちは、もうヴォスの言葉を聞いていなかった。' }], 'is-ng');
+      say2([{ who: def.me, text: it.line }, it.miss || def.miss, lives > 0 ? { text: W.missNote } : { text: W.lostNote }], 'is-ng');
       if (lives <= 0) finish(true);
     }
   });
@@ -112,7 +115,7 @@ export function runTestimony(def, onDone) {
     over = true;
     go.disabled = true;
     root.classList.add('is-over');
-    const head = lost ? '信用を失った' : broken.length ? `主張を ${broken.length} つ崩した` : '反論しなかった';
+    const head = lost ? W.lostHead : broken.length ? `${W.claim}を ${broken.length} つ崩した` : W.none;
     log.insertAdjacentHTML('beforeend', `<p class="tsm-result">${esc(head)}</p>`);
     log.scrollIntoView({ block: 'nearest', behavior: REDUCE ? 'auto' : 'smooth' });
     sfx(broken.length && !lost ? 'up' : 'down');

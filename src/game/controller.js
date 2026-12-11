@@ -5,17 +5,26 @@ import { durJ } from '../story/common.js';
 import { chapter } from '../story/registry.js';
 import { useChapter } from '../story/chapters.js';
 import { getState, setState } from '../story/state.js';
+import { TRACE_MAP, mysteryState } from '../story/mysteries.js';
 import { sfx, ambient } from '../audio/sound.js';
+import { unlockTrophy } from '../ui/achievements.js';
 
-export function createController({ dialogue, hud, screens, promptEl, bannerEl, touch }) {
+export function createController({ dialogue, hud, screens, promptEl, bannerEl, touch, scanBtn, overlayBlocked = () => false, onChapterStart = () => {} }) {
   let map = null;
   let readyResolve;
   const ready = new Promise(r => { readyResolve = r; });
 
   // 案内をクリック（タップ）しても話しかけられる
   promptEl.addEventListener('click', () => { touch.state.action = true; });
-  promptEl.querySelector('.p-key').textContent = touch.enabled ? '決定' : 'スペース';
-  promptEl.classList.toggle('lifted', touch.enabled);
+  const promptKey = () => {
+    promptEl.querySelector('.p-key').textContent = touch.dpadOn() ? '決定' : touch.enabled ? 'タップ' : 'スペース';
+    const lifted = touch.dpadOn();
+    promptEl.classList.toggle('lifted', lifted);   // 方向ボタンがあるときだけ、案内を上に出す
+    if (scanBtn) scanBtn.classList.toggle('lifted', lifted);
+    document.body.classList.toggle('is-touch', !!touch.enabled);
+  };
+  promptKey();
+  window.addEventListener('opt-change', promptKey);
 
   let bannerTimer = null;
   let eyeOn = false;
@@ -30,17 +39,78 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
 
   const ctl = {
     state: getState,
-    uiBlocked: () => screens.glossOpen(),
+    uiBlocked: () => screens.glossOpen() || overlayBlocked(),
     talking: () => dialogue.isOpen(),
+    // 視覚スキャン用：現在の章・オブジェクトに未回収または照合可能な痕跡があるか
+    traceTag(objId) {
+      const ch = chapter();
+      const map = ch && TRACE_MAP[ch.id];
+      const mid = map && map[objId];
+      if (!mid) return null;
+      const st = mysteryState(mid);
+      if (st.resolved) return null;
+      return (st.seeded || st.pairReady) ? 'ready' : 'trace';
+    },
+    canScan() {
+      return !!(map && !map.paused && !ctl.uiBlocked() && !ctl.talking());
+    },
+    isScanning: () => !!(map && map.scanOn),
+    scanOff() {
+      if (map && map.scanOn) map.setScan(false, true);
+      if (scanBtn) {
+        scanBtn.classList.remove('is-on');
+        scanBtn.setAttribute('aria-pressed', 'false');
+      }
+    },
+    toggleScan() {
+      if (!ctl.canScan()) return false;
+      const on = map.setScan(!map.scanOn);
+      if (on) unlockTrophy('first_scan');
+      if (scanBtn) {
+        scanBtn.classList.toggle('is-on', on);
+        scanBtn.setAttribute('aria-pressed', String(on));
+      }
+      return true;
+    },
+    abortToTitle() {
+      ctl.scanOff();
+      if (map) map.pause();
+      dialogue.abort();
+      document.querySelectorAll('#ui > .aud').forEach(n => n.remove());
+      hud.hide();
+      screens.closeGloss();
+      screens.showTitle();
+    },
     touch: touch.state,
+    stick: touch.stick,
+    tapDialogue: () => dialogue.tap(),
+    // 話しかけたり調べたりできる相手か（章の本筋の相手か、調べたときの文章がある物）
+    interactive(target) {
+      const ch = chapter();
+      return !!(ch.main[target.id] || ch.SC['w_' + target.id]);
+    },
+    // 話すと時間がかかる相手なら、その分数（タップで歩いて行ったときは、話す前に一度止まって見せる）
+    cost(target) {
+      const ch = chapter();
+      const S = getState();
+      const main = ch.main[target.id];
+      return main && !S.visited[main.key] && S.clock + main.cost <= ch.deadline ? main.cost : 0;
+    },
     floors: () => chapter().floors,
     light: () => chapter().light,
     playerLook: () => { const ch = chapter(); return (ch.lookFor ? ch.lookFor(getState()) : ch.look) || 'voss'; },
     weather: () => chapter().weather || 'rain',
 
-    // マップが操作できる間だけ、スマホの操作ボタンを出す
+    // マップが操作できる間だけ、スマホの操作ボタンと視覚スキャンボタンを出す
     mapActive(active) {
       touch.show(active);
+      if (scanBtn) {
+        scanBtn.hidden = !active;
+        if (!active) {
+          scanBtn.classList.remove('is-on');
+          scanBtn.setAttribute('aria-pressed', 'false');
+        }
+      }
     },
 
     // 見られずに動く：章の設定の watch がある章で、監視カメラがあるときだけ
@@ -79,6 +149,7 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
     async newGame(id, { skip = false, carry = null } = {}) {
       await ready;
       const ch = useChapter(id);
+      document.body.dataset.act = String(ch.act || 1);
       setState(ch.fresh(carry));
       const S = getState();
       S.floor = ch.startFloor;
@@ -86,9 +157,12 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
       map.loadFloor(ch.startFloor, ch.startArrive);
       map.pause();
       if (ch.noHud) hud.hide(); else hud.show();   // 全画面の場面だけの章（第31・32章）は、上の帯を出さない
+      document.querySelectorAll('#ui > .aud').forEach(n => n.remove());   // 遊びの画面（謎解き・停止の操作など）が残っていれば片づける
       hud.eyeShow(ctl.watching(), (ch.watch || {}).label);
       hud.setPlace(ch.floors[ch.startFloor].name);
       hud.update(null);
+      onChapterStart(ch);
+      map.setupView();   // 帯（目的の行まで）の高さが決まってから、縦長の画面での地図の大きさを決め直す
       dialogue.start(ch.start(skip));
     },
 
@@ -127,6 +201,7 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
       }
       map.pause();
       hud.hide();
+      if (chapter().watch && !S.f.noCams && (S.eyeHits || 0) === 0) unlockTrophy('unseen_ghost');
       if (!getState().tally) sfx('verdict');   // 投票のない結末でも、締めの音を鳴らす
       screens.showEnd();
     },

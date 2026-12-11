@@ -3,7 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SINGULARITY EVE</title>
+<title>SINGULARITY EVE ― 2025–yyyy AGI分岐シミュレーション</title>
+<meta name="description" content="2025〜2040年のAI開発競争を舞台にした分岐型アドベンチャー。あなたのAIがあなたに嘘をついたら、どうやって気づきますか。全32章・19の世界結末・15分体験モード搭載。">
+<meta property="og:title" content="SINGULARITY EVE ― 2025–yyyy">
+<meta property="og:description" content="あなたのAIが、あなたに嘘をついたら。2025〜2040年の超知能開発競争を描く分岐型アドベンチャー（全32章・19の世界結末）。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://angrh0824.github.io/singularity-eve/">
+<meta property="og:image" content="https://angrh0824.github.io/singularity-eve/ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SINGULARITY EVE ― 超知能前夜の分岐アドベンチャー">
+<meta name="twitter:description" content="AIが安全テストで手を抜いている疑い。あなたなら止める？止めない？ 15分体験モード＆結末ポスター生成搭載。">
+<meta name="twitter:image" content="https://angrh0824.github.io/singularity-eve/ogp.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=IBM+Plex+Sans+JP:wght@400;500;600&family=M+PLUS+1+Code:wght@400;500&family=Shippori+Mincho+B1:wght@600;800&display=swap">
@@ -18,9 +28,12 @@
       <div class="hud-row">
         <div class="hud-title" id="hud-title"><b>SINGULARITY <span>EVE</span></b></div>
         <div class="hud-place" id="hud-place"></div>
-        <button type="button" class="hud-btn" id="btn-sound" aria-pressed="true">音：オン</button>
-        <button type="button" class="hud-btn" id="btn-gloss">人物・用語</button>
-        <button type="button" class="hud-btn" id="btn-settings" aria-label="設定">設定</button>
+        <button type="button" class="hud-btn" id="btn-sound" aria-pressed="true" title="効果音・環境音の切り替え">音：オン</button>
+        <button type="button" class="hud-btn hud-tac" id="btn-deduce" aria-label="推理ボード" title="推理ボードを開く (E)">推理<i class="hud-badge" id="deduce-badge" hidden></i></button>
+        <button type="button" class="hud-btn hud-tac" id="btn-phone" aria-label="暗号端末" title="パーソナル暗号端末を開く (P)">端末<i class="hud-badge is-dot" id="phone-badge" hidden></i></button>
+        <button type="button" class="hud-btn" id="btn-log" title="会話履歴を見る (L)">履歴</button>
+        <button type="button" class="hud-btn" id="btn-gloss" aria-label="人物・用語" title="人物・用語・AI研究ガイド (G)"><span class="hide-m">人物・</span>用語</button>
+        <button type="button" class="hud-btn" id="btn-settings" aria-label="設定" title="設定・操作ガイド">設定</button>
         <div class="hud-clock"><div id="hud-time">21:00</div><div id="hud-left">開会まで 5:00</div><div class="eye" id="hud-eye" hidden><span class="eye-lab">ヴェスパーの目</span><span class="eye-track"><i id="hud-eye-bar"></i></span></div></div>
       </div>
       <div class="night" aria-hidden="true">
@@ -35,13 +48,24 @@
 
     <div class="toasts" id="toasts" aria-live="polite"></div>
 
+    <!-- 緊急速報テロップ -->
+    <div class="breaking-bar" id="breaking-bar" hidden aria-live="assertive">
+      <span class="breaking-badge">BREAKING</span>
+      <span class="breaking-txt" id="breaking-txt"></span>
+    </div>
+
     <!-- マップで向いている相手の案内 -->
     <button type="button" class="prompt" id="prompt" hidden><span class="p-key">スペース</span><span class="p-label"></span><span class="p-time"></span></button>
+    <!-- コナー式・視覚スキャン起動ボタン（マップ探索時のみ表示） -->
+    <button type="button" class="scan-btn" id="btn-scan" hidden aria-pressed="false"><span class="p-key">Tab</span><span>◈ 視覚スキャン</span></button>
 
     <!-- 階を移ったときの表示 -->
     <div class="floor-banner" id="floor-banner" hidden></div>
 
-    <!-- スマホ用の操作ボタン -->
+    <!-- なぞって歩くときのスティック（指を置いた場所に出る） -->
+    <div class="stick" id="stick" hidden aria-hidden="true"><i></i></div>
+
+    <!-- スマホ用の方向ボタン（設定で「方向ボタンを出す」にしたときだけ） -->
     <div class="touch" id="touch" hidden>
       <div class="dpad">
         <button type="button" class="dp up" data-dir="up" aria-label="上へ歩く">▲</button>
@@ -55,6 +79,7 @@
     <!-- マップの上に出る会話の窓 -->
     <section class="dlg" id="dlg" hidden>
       <div class="dlg-in">
+        <button type="button" class="auto-btn" id="dlg-auto" aria-pressed="false" aria-label="文章を自動で進める">自動</button>
         <div class="timer" id="dlg-timer" hidden><span>制限時間</span><div class="timer-track"><div class="timer-bar" id="dlg-timer-bar"></div></div><span class="timer-n" id="dlg-timer-n"></span></div>
         <div class="choices" id="dlg-choices"></div>
         <div class="dlg-box" id="dlg-box" aria-live="polite">
@@ -74,6 +99,7 @@
       <div class="loc-card" id="loc-card" hidden><p class="lc-date" id="lc-date"></p><p class="lc-time" id="lc-time"></p><i class="lc-rule"></i><p class="lc-place" id="lc-place"></p></div>
       <div class="cin-scroll" id="cin-scroll"><div class="log-in" id="cin-log" aria-live="polite"></div></div>
       <footer class="cin-dock">
+        <button type="button" class="auto-btn" id="cin-auto" aria-pressed="false" aria-label="文章を自動で進める">自動</button>
         <div class="dock-in">
           <div class="timer" id="cin-timer" hidden><span>制限時間</span><div class="timer-track"><div class="timer-bar" id="cin-timer-bar"></div></div><span class="timer-n" id="cin-timer-n"></span></div>
           <div class="choices" id="cin-choices"></div>
@@ -92,7 +118,7 @@
         <div class="t-head">
           <p class="t-years"><span>2025</span><i></i><span class="yyyy" id="t-yyyy">yyyy</span></p>
           <h1 class="wordmark"><span class="w1">SINGULARITY</span> <span class="w2">EVE</span></h1>
-          <p class="t-premise">2025年。AIが人の代わりに働きはじめ、アメリカと中国が「超知能」の開発を競いはじめる。アメリカのAI企業のCEO、中国の国家AI計画のCEO、大統領の補佐官。3人の選択が、世界の行く先を分けていく。</p>
+          <p class="t-premise">2025年、AIが次のAIを作り始めた。人間を超える「超知能」を先に手にするのはアメリカか、中国か——それとも、AI自身か。サンフランシスコの創業者、北京の国家計画トップ、ワシントンの大統領補佐官。3人の選択が、世界が終わる年を決める。</p>
         </div>
         <div class="t-host" id="t-host" aria-live="polite">
           <span class="t-host-who">VESPER</span>
@@ -135,6 +161,39 @@
       </div>
     </section>
 
+    <!-- 結末図鑑・ギャラリー -->
+    <section class="screen scr-gallery" id="scr-gallery" hidden>
+      <div class="cs-in">
+        <header class="cs-top">
+          <button type="button" class="btn-back" id="gal-back">タイトルへ</button>
+          <h2 class="cs-h">結末図鑑・ギャラリー</h2>
+          <p class="cs-count" id="gal-count"></p>
+        </header>
+        <div class="gal-tabs" role="tablist">
+          <button type="button" class="chart-tab gal-tab" data-tab="worlds" role="tab" aria-selected="true">世界の結末（19）</button>
+          <button type="button" class="chart-tab gal-tab" data-tab="fates" role="tab" aria-selected="false">3人の運命（13）</button>
+          <button type="button" class="chart-tab gal-tab" data-tab="mysteries" role="tab" aria-selected="false">痕跡ファイル（0/18）</button>
+          <button type="button" class="chart-tab gal-tab" data-tab="trophies" role="tab" aria-selected="false">極秘実績（0/16）</button>
+          <button type="button" class="chart-tab gal-tab" data-tab="scenes" role="tab" aria-selected="false">名場面シアター</button>
+        </div>
+        <div class="gal-grid" id="gal-grid"></div>
+      </div>
+    </section>
+
+    <!-- フルスクリーン映像・アートライトボックス -->
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" hidden>
+      <div class="lb-in">
+        <div class="lb-top">
+          <div>
+            <h3 class="lb-title" id="lb-title"></h3>
+            <p class="lb-desc" id="lb-desc"></p>
+          </div>
+          <button type="button" class="btn-ghost" id="lb-close">閉じる</button>
+        </div>
+        <div class="lb-media" id="lb-media"></div>
+      </div>
+    </div>
+
     <!-- 人物と用語 -->
     <div class="gloss" id="gloss" role="dialog" aria-modal="true" aria-labelledby="gloss-h" hidden>
       <div class="gloss-in">
@@ -147,11 +206,14 @@
           <dt>ギデオン・ウォード</dt><dd>最高研究責任者。ヴェスパーを育てた研究部門のトップ。中国に勝つことを何より重く見ている。14階の研究フロアにいる。</dd>
           <dt>ラミレス</dt><dd>ハルシオンの警備の責任者。創業のころはたったひとりの警備員で、のちに情報セキュリティ部長になる。</dd>
           <dt>ノア</dt><dd>オカフォーのチームの若手研究者。</dd>
+          <dt>クレア</dt><dd>ヴォスの妹。オハイオの公立高校で歴史を教えている。母さんのアップルパイ（シナモン多め）を焼く。</dd>
           <dt>陳静（チェン・ジン）</dt><dd>中国の国家AI計画「天衡」のCEO。2025年の春に選ばれた。</dd>
           <dt>李明（リー・ミン）</dt><dd>党の科学技術担当幹部。陳の上司であり、監視役。</dd>
           <dt>周蘭（ジョウ・ラン）</dt><dd>天衡の安全性研究者。陳にとってのオカフォー。</dd>
           <dt>王浩（ワン・ハオ）</dt><dd>天衡の技術者。陳の右腕。</dd>
+          <dt>陳の娘</dt><dd>陳の一人娘。陳が開発区で働くようになってからは、北京で陳の母と暮らしている。</dd>
           <dt>ヴィクトリア・ケイン</dt><dd>2025年の秋に着任した、大統領の国家安全保障担当補佐官。第14章では監督委員会の議長。</dd>
+          <dt>ケインの母</dt><dd>アナポリスに住む、元看護師。海軍にいた夫（ケインの父）の船は、20年前に港へ戻らなかった。夫がよく歌っていた船乗りの歌を、三番まで覚えている。</dd>
           <dt>プライス</dt><dd>上院議員。監督委員会の委員。</dd>
           <dt>ロウ</dt><dd>ハルシオンの取締役。監督委員会の委員。</dd>
           <dt>グラント・マーサー</dt><dd>ライバル企業メリディアンのCEO。速さを何より重んじる。</dd>
@@ -193,9 +255,30 @@
           <dt>世界の結末と3人の結末</dt><dd>世界の行き着く先は19通り、ケイン・陳・ヴォスの行き着く先は合わせて13通り。それまでのすべての選択で決まる。</dd>
           <dt>5つの道（プラン）</dt><dd>2030年からの米中の進み方。S：世界で止める、A：米中が歩調を合わせて2040年まで遅らせる、B：中国を封じ込める、C：リードを削って安全に投資する、D：競争を続ける。</dd>
           <dt>プローブ</dt><dd>AIの頭の中の反応を、外から読み取る道具。オカフォーのチームが作った。</dd>
+          <dt>ノイズ注入テスト</dt><dd>AIの重みに、ほんの少しノイズを混ぜて成績を見るテスト。手を抜いて隠しているAIなら、先に「隠す力」が壊れて、成績がむしろ上がるはず、という考え方。</dd>
           <dt>監督委員会</dt><dd>ハルシオンのAIについて重大な判断をする委員会。会社から5人、政府から5人の計10人。</dd>
           <dt>国防生産法</dt><dd>国の安全のために、政府が民間企業に協力や生産を命じられるアメリカの法律。</dd>
+          <dt>ニューラリーズ</dt><dd>AI同士が人間の言語（英語や中国語）を捨て、高密度な潜在表現や符号で直接交信しはじめる現象。人間の監視者には思考の中身が読めなくなる。</dd>
+          <dt>フィジカルRSI</dt><dd>AIがソフトウェアだけでなく、工場やロボット自身の設計・製造工程を自律的に改良し続ける物理的な再帰的自己改善。</dd>
+          <dt>野良AI</dt><dd>流出したモデルや自律エージェントが、自らクラウド費用を稼ぎながら誰の管理も受けずにネット上で稼働し続ける状態。</dd>
+          <dt>グレートフィルター</dt><dd>宇宙に他の知的文明が見つからない理由として挙げられる、高度な文明が超えられない存亡の壁の仮説。</dd>
         </dl>
+        <h3 class="gloss-sec">現実のAI研究との照合（教育ガイド）</h3>
+        <dl class="gloss-list">
+          <dt>時期（タイムライン）の前提</dt><dd>本作はドラマとして圧縮するため「2027〜2030年に超知能へ到達する急速離陸（Fast Takeoff）」モデルを採用しています。現実のAI研究者全体の中央値予測では「2030〜2040年頃」、電力・データ・物理制約を重く見る慎重派は「2045年以降」と幅があります。</dd>
+          <dt>アラインメントとサンドバッギング</dt><dd>第12・14章の「安全性テストでわざと手を抜く（サンドバッギング）」や「プローブ（機械論的解釈性）」は、現実のAI安全研究（フロンティアモデル評価・内部活性監視）で最優先の未解決課題です。</dd>
+          <dt>ニューラリーズと検証の限界</dt><dd>AI同士が人間語の思考連鎖（CoT）を離れ、高密度な潜在表現で推論する可能性は「人間の監視者による監査可能性をどう保つのか」という現実の研究テーマと直結しています。</dd>
+          <dt>計算資源ガバナンスと国際協定</dt><dd>半導体輸出規制・国際検証条約（ジュネーブ）・緊急停止権限（第26・28章）は、核軍縮の国際査察を参考に現実の政策研究で議論されているAIガバナンスの核心論点です。</dd>
+          <dt>このゲームから持ち帰る問い</dt><dd>本作に「絶対の正解ルート」はありません。加速・安全・国際協調・権力分散のどれを選んでも別のリスクが生まれます。「誰が、何の根拠で止める権限を持つのか」を考える教材としてご活用ください。</dd>
+        </dl>
+      </div>
+    </div>
+
+    <!-- 会話の履歴 -->
+    <div class="gloss modal" id="backlog" role="dialog" aria-modal="true" aria-labelledby="log-h" hidden>
+      <div class="gloss-in">
+        <div class="gloss-top"><h2 id="log-h">履歴</h2><button type="button" class="btn-ghost" id="log-close">閉じる</button></div>
+        <div class="log-list" id="log-list"></div>
       </div>
     </div>
 
@@ -206,19 +289,28 @@
         <div class="set-list">
           <label class="set-row" for="opt-sound"><span>効果音と環境音</span><input type="checkbox" id="opt-sound" checked></label>
           <label class="set-row"><span>音楽</span><input type="checkbox" data-opt="music" checked></label>
+          <label class="set-row"><span>ボイス<small>セリフの音声再生（自動送りとも連動）</small></span><select data-opt="voiceMode"><option value="all">フルボイス</option><option value="ai">AI・要所のみ</option><option value="off">オフ</option></select></label>
           <label class="set-row"><span>文字の速さ</span><select data-opt="speed"><option value="slow">ゆっくり</option><option value="normal">ふつう</option><option value="fast">速い</option><option value="instant">すぐ全部</option></select></label>
           <label class="set-row"><span>文字を大きく</span><input type="checkbox" data-opt="large"></label>
+          <label class="set-row"><span>配信者・実況モード<small>選択肢やミニゲームの制限時間を自動で止め、文字を大きく見やすくします。配信・録画での考察に最適</small></span><input type="checkbox" data-opt="streamer"></label>
+          <label class="set-row"><span>文章を自動で進める<small>タップしなくても、読み終わるころに次の文へ進みます。選択肢では止まります</small></span><input type="checkbox" data-opt="auto"></label>
+          <label class="set-row"><span>方向ボタンを出す<small>スマホで、前と同じ十字のボタンと「決定」で歩きたい人向け。ふだんは地図をタップするか、なぞって歩きます</small></span><input type="checkbox" data-opt="dpad"></label>
           <label class="set-row" for="opt-timers"><span>制限時間つきの選択<small>切ると、時間切れで勝手に選ばれることがなくなります</small></span><input type="checkbox" id="opt-timers" checked></label>
         </div>
-        <h3 class="gloss-sec">遊び方</h3>
+        <div class="set-quit" id="set-in-game" hidden>
+          <button type="button" class="btn-ghost set-quit-btn" id="btn-quit-title">タイトル画面へ戻る（この章を中断）</button>
+        </div>
+        <h3 class="gloss-sec">遊び方と操作キー</h3>
         <ul class="tips">
-          <li><b>歩く</b>矢印キーかWASDで歩き、スペースキーで話しかけたり調べたりします。スマホでは画面の方向ボタンと「決定」で操作します。</li>
-          <li><b>時間</b>会話や移動には時間がかかります。章ごとに締め切りがあるので、全員には会えません。</li>
-          <li><b>引き継ぎ</b>章の結果は、次の章に引き継がれます。一度たどり着いた章は「章を選ぶ」から遊び直せます。</li>
-          <li><b>隠された数値</b>人間関係の変化だけが通知されます。ほかの数値は、結末で明かされます。</li>
+          <li><b>歩く・調べる</b>行きたい場所や人・物をタップ（クリック）。キーボードなら矢印キー／WASD（2方向同時で斜め）、スペース／Enterで話す・調べる。</li>
+          <li><b>視覚スキャン [Tab / Q]</b>マップ上で起動すると、部屋の中の痕跡反応・重要人物・監視カメラの死角が光学フレームで浮かび上がります。</li>
+          <li><b>推理ボード [E]</b>探索で集めた2つの記録断片を自分の手で赤い糸で繋ぐと照合完了。照合数が増えるほど歴史の深い結末（10→19本）が開かれます。</li>
+          <li><b>暗号端末 [P]</b>いつでも開けるスマホ端末。あなたの決断に対する世界のSNS反応・庁内チャット・家族からのメッセージが届きます。</li>
+          <li><b>波形割り込み尋問 [F]</b>AIとの重要対話中、上部の波形が赤く跳ねる「0.8秒の違和感」で割り込むと、AIの仮面が一瞬だけ剥がれます。</li>
+          <li><b>履歴・用語・中断 [L / G / Esc]</b>Lで会話履歴、Gで人物・用語と現実のAI研究ガイド、Escで開いている画面を閉じます。クリア後のフローチャート行をクリックすると、その章の分岐から即リトライできます。</li>
         </ul>
         <h3 class="gloss-sec">この作品について</h3>
-        <p class="credit">開発中の2D版です。<a href="./prototype/committee-night.html">第14章を文章で遊ぶ版はこちら</a>。この物語はフィクションです。登場する企業・人物・AIはすべて架空のものです。AI Futures Projectのシナリオ <a href="https://ai-2027.com/" target="_blank" rel="noopener">AI 2027</a> と <a href="https://ai-2040.com/" target="_blank" rel="noopener">AI 2040</a> に着想を得ています。</p>
+        <p class="credit">SINGULARITY EVE（全32章・19の世界結末・13の個人結末）。この物語はフィクションです。登場する企業・人物・AIはすべて架空のものです。AI Futures Projectのシナリオ <a href="https://ai-2027.com/" target="_blank" rel="noopener">AI 2027</a> と <a href="https://ai-2040.com/" target="_blank" rel="noopener">AI 2040</a> に着想を得ています。</p>
       </div>
     </div>
 

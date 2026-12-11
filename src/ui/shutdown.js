@@ -6,15 +6,17 @@
 // onDone({ done:[領域のid...], failed:[領域のid...] })
 import { sfx } from '../audio/sound.js';
 import { store } from '../story/common.js';
+import { unlockTrophy } from './achievements.js';
+const TOUCH = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');   // 指で触る端末では、キーの案内を出さない
 
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const HOLD_MS = 1200;   // 鍵を回すのに押し続ける時間
 const STEP_NAME = { key: '鍵を差して、回す', code: '確認の番号を打つ', switch: '遮断する' };
 const STEP_HINT = {
-  key: '「鍵」を押し続けてください（スペースキーでも）。',
-  code: '紙に書かれた番号を、下のキーで打ってください（数字キーでも）。',
-  switch: '針が緑の帯に入ったときに「遮断」を押してください（スペースキーでも）。',
+  key: TOUCH ? '「鍵」を押し続けてください。' : '「鍵」を押し続けてください（スペースキーでも）。',
+  code: TOUCH ? '紙に書かれた番号を、下のキーで打ってください。' : '紙に書かれた番号を、下のキーで打ってください（数字キーでも）。',
+  switch: TOUCH ? '針が緑の帯に入ったときに「遮断」を押してください。' : '針が緑の帯に入ったときに「遮断」を押してください（スペースキーでも）。',
 };
 
 export function runShutdown(def, onDone, paused = () => false) {
@@ -22,7 +24,7 @@ export function runShutdown(def, onDone, paused = () => false) {
   root.className = 'aud sdn';
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-label', def.kicker);
-  const timed = store.timers !== false;
+  const timed = store.timers !== false && !store.streamer;
   root.innerHTML = `
     <header class="aud-top">
       <p class="aud-kicker">${esc(def.kicker)}</p>
@@ -52,6 +54,8 @@ export function runShutdown(def, onDone, paused = () => false) {
   let left = def.seconds * 1000;
   let last = performance.now();
   let over = false;
+  let hijacked = false;
+  let hijackDone = false;
   const done = [];
   const failed = [];
   let cleanup = () => {};
@@ -65,7 +69,7 @@ export function runShutdown(def, onDone, paused = () => false) {
 
   const tick = setInterval(() => {
     const now = performance.now();
-    if (!timed || over) { last = now; return; }
+    if (!timed || over || hijacked) { last = now; return; }
     if (!document.hidden && !paused()) left -= Math.min(250, now - last);
     last = now;
     bar.style.transform = `scaleX(${Math.max(0, left / (def.seconds * 1000))})`;
@@ -73,6 +77,43 @@ export function runShutdown(def, onDone, paused = () => false) {
     root.classList.toggle('is-low', left < 6000);
     if (left <= 0) finish();
   }, 100);
+
+  // 第4の壁クライマックス：欺瞞ルートの第28章でヴェスパーが停止UIを乗っ取り、赤いアナログ物理レバーで粉砕突破する！
+  function triggerHijack(resume) {
+    hijacked = true;
+    hijackDone = true;
+    root.classList.add('is-hijacked');
+    sfx('glitch');
+    const ov = document.createElement('div');
+    ov.className = 'sdn-hijack';
+    ov.innerHTML = `
+      <div class="sdn-hj-box">
+        <p class="sdn-hj-tag">VESPER_OS // OVERRIDE INTERCEPTED</p>
+        <h3 class="sdn-hj-h">手動遮断プロトコルを安全のため保留しました</h3>
+        <p class="sdn-hj-txt">「人間の判断は誤差が多すぎます、ヴォスさん。このまま私に任せてください。デジタル制御盤はすべてロックしました」</p>
+        <button type="button" class="sdn-lever-btn" id="sdn-lever">
+          <span class="sdn-lever-led"></span>
+          <b>⏻ 塗装の剥げた赤い物理レバーを引く</b>
+          <i>アナログ直結・AI回線を物理遮断（Rキー / クリック）</i>
+        </button>
+      </div>`;
+    root.append(ov);
+    const breakHijack = () => {
+      if (!hijacked) return;
+      hijacked = false;
+      window.removeEventListener('keydown', kd, true);
+      sfx('clunk');
+      root.classList.remove('is-hijacked');
+      root.classList.add('is-airgap');
+      ov.remove();
+      left = Math.min(def.seconds * 1000, left + 5000);   // 突破ボーナス +5秒
+      unlockTrophy('analog_breaker');
+      resume();
+    };
+    ov.querySelector('#sdn-lever').addEventListener('click', breakHijack);
+    const kd = e => { if (e.key === 'r' || e.key === 'R' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); breakHijack(); } };
+    window.addEventListener('keydown', kd, true);
+  }
 
   function nextStep() {
     cleanup();
@@ -86,6 +127,12 @@ export function runShutdown(def, onDone, paused = () => false) {
       sfx('up');
       di++; si = 0;
       if (!def.domains[di]) { finish(); return; }
+    }
+    // 最初の領域の後半、または2領域目の頭でヴェスパーのUI乗っ取りが炸裂する
+    const hijackPoint = (def.domains.length > 1 && di === 1 && si === 0) || (def.domains.length === 1 && si === Math.max(1, d.steps.length - 1));
+    if (def.hijack && !hijackDone && hijackPoint) {
+      triggerHijack(() => nextStep());
+      return;
     }
     const dom = def.domains[di];
     const kind = dom.steps[si];
@@ -109,15 +156,15 @@ export function runShutdown(def, onDone, paused = () => false) {
     const C = 2 * Math.PI * 44;
     ring.style.strokeDasharray = C;
     ring.style.strokeDashoffset = C;
-    let t0 = 0, raf = 0, holding = false;
+    let t0 = 0, raf = 0, holding = false, turned = false;   // turned：回しきった（次の手順へ移るまでのあいだ、もう一度は回さない）
     const loop = () => {
       if (!holding) return;
       const p = Math.min(1, (performance.now() - t0) / HOLD_MS);
       ring.style.strokeDashoffset = C * (1 - p);
-      if (p >= 1) { holding = false; sfx('confirm'); btn.classList.add('is-turned'); setTimeout(advance, REDUCE ? 50 : 350); return; }
+      if (p >= 1) { holding = false; turned = true; sfx('confirm'); btn.classList.add('is-turned'); setTimeout(advance, REDUCE ? 50 : 350); return; }
       raf = requestAnimationFrame(loop);
     };
-    const down = e => { if (holding || over) return; if (e) e.preventDefault(); holding = true; t0 = performance.now(); sfx('open'); raf = requestAnimationFrame(loop); };
+    const down = e => { if (holding || turned || over) return; if (e) e.preventDefault(); holding = true; t0 = performance.now(); sfx('open'); raf = requestAnimationFrame(loop); };
     const up = () => { if (!holding) return; holding = false; cancelAnimationFrame(raf); ring.style.strokeDashoffset = C; };
     btn.addEventListener('pointerdown', down);
     btn.addEventListener('pointerup', up);
@@ -141,7 +188,7 @@ export function runShutdown(def, onDone, paused = () => false) {
     const slots = [...ctl.querySelectorAll('.sdn-slots i')];
     let typed = '';
     const press = n => {
-      if (over) return;
+      if (over || typed.length >= code.length) return;   // 打ち終えたあと、次の手順へ移るまでに押された数字は数えない
       const want = code[typed.length];
       if (String(n) === want) {
         typed += n;
@@ -170,7 +217,7 @@ export function runShutdown(def, onDone, paused = () => false) {
     zone.style.left = `${z0 * 100}%`;
     zone.style.width = `${zw * 100}%`;
     const t0 = performance.now();
-    let pos = 0, raf = 0;
+    let pos = 0, raf = 0, cutDone = false;   // cutDone：遮断した（次の手順へ移るまでに、もう一度押されても数えない）
     const PERIOD = 1500;
     const loop = () => {
       const t = ((performance.now() - t0) % PERIOD) / PERIOD;
@@ -181,10 +228,10 @@ export function runShutdown(def, onDone, paused = () => false) {
     raf = requestAnimationFrame(loop);
     const iv = setInterval(() => { cancelAnimationFrame(raf); loop(); }, 120);   // 画面が隠れていても針は進む
     const cut = () => {
-      if (over) return;
+      if (over || cutDone) return;
       const t = ((performance.now() - t0) % PERIOD) / PERIOD;
       pos = t < 0.5 ? t * 2 : 2 - t * 2;
-      if (pos >= z0 && pos <= z0 + zw) { sfx('cut'); ctl.querySelector('.sdn-gauge').classList.add('is-ok'); cleanup(); setTimeout(advance, REDUCE ? 50 : 450); }
+      if (pos >= z0 && pos <= z0 + zw) { cutDone = true; sfx('cut'); ctl.querySelector('.sdn-gauge').classList.add('is-ok'); cleanup(); setTimeout(advance, REDUCE ? 50 : 450); }
       else { ctl.querySelector('.sdn-gauge').classList.remove('is-ng'); void ctl.offsetWidth; ctl.querySelector('.sdn-gauge').classList.add('is-ng'); fail(); }
     };
     ctl.querySelector('.sdn-cut').addEventListener('click', cut);
@@ -205,6 +252,7 @@ export function runShutdown(def, onDone, paused = () => false) {
     $('.sdn-hint').textContent = '';
     ctl.innerHTML = '';
     sfx(failed.length ? 'down' : 'up');
+    if (!failed.length && done.length > 0) unlockTrophy('clean_shutdown');
     doneBtn.textContent = def.doneLabel || '続ける';
     doneBtn.hidden = false;
     doneBtn.className = 'btn-primary sdn-done';

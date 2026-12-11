@@ -4,7 +4,7 @@ import { getState, record } from '../story/state.js';
 import { chapter } from '../story/registry.js';
 import { fmt, store, save, QS } from '../story/common.js';
 import { ART } from '../story/art.js';
-import { sfx, ambient, music } from '../audio/sound.js';
+import { sfx, ambient, music, playLineVoice, stopVoice, isVoiceSpeaking, onVoiceIdle } from '../audio/sound.js';
 import { speedFactor } from './settings.js';
 import { POV_KEY, artKnown, probeArt, chapterArt } from './card.js';
 import { runAnalysis } from './analysis.js';
@@ -12,13 +12,22 @@ import { runTestimony } from './testimony.js';
 import { runShutdown } from './shutdown.js';
 import { runCrisis } from './crisis.js';
 import { faceOf } from './faces.js';
+import { pushLine, clearHistory } from './history.js';
+import { aiTelemetryTag, maybeTamperBacklog, resetChapterMeta, mountChoiceMeta, noteChoicePicked } from './vesper-meta.js';
+import { createInterrogator } from './interrogate.js';
+const TOUCH = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');   // 指で触る端末
 
 // 場面の中身と、場面に合わせて鳴らす音は、章ごとに src/story/chapters.js にある
 const SC = () => chapter().SC;
 
 const DEV = import.meta.env.DEV || QS.has('debug');
 // その場面で出す一枚絵のキー（場所などで絵が変わる場面もある）
-const artFor = (id, S) => Object.keys(ART).find(key => (ART[key].chapter || 'ch14') === chapter().id && ART[key].scene === id && (!ART[key].when || ART[key].when(S)));
+// also：同じ絵を、別の章の場面にも敷く（第1章の冒頭の、2年半後の夜など）
+const artFor = (id, S) => Object.keys(ART).find(key => {
+  const a = ART[key], ch = chapter().id;
+  const here = ((a.chapter || 'ch14') === ch && a.scene === id) || (a.also || []).some(x => x.chapter === ch && x.scene === id);
+  return here && (!a.when || a.when(S));
+});
 
 // 一枚絵の予定地（開発中だけ、画像がない場面に出す）
 function artPlaceholder(key) {
@@ -29,9 +38,8 @@ function artPlaceholder(key) {
   fig.append(cap);
   return fig;
 }
-// 一枚絵を、画面全体の場面の背景に敷く（絵があるときだけ）。
-// art.js で video を決めた絵は、public/art/<キー>.mp4 があれば、読みこめた時点で静止画と入れ替えて流す（音なし）。
-// 動画がなければ静止画のまま。「動きを減らす」設定の人には流さない。'once' は一度流して最後の場面で止め、'loop' はくり返す
+// 動画がある場面は「冒頭の7秒シネマティック導入ショット」として1回だけ滑らかに再生し、
+// 終端の1.1秒前から高精細な静止画(.webp)へクロスフェード着地させる（8秒ごとのプチッ飛びループを根絶）。
 function backdropMedia(key, bg) {
   const img = new Image();
   img.alt = '';
@@ -43,15 +51,25 @@ function backdropMedia(key, bg) {
     vid.muted = true;
     vid.playsInline = true;
     vid.setAttribute('playsinline', '');   // スマホで全画面にならないように
-    vid.loop = mode === 'loop';
+    vid.loop = false;
     vid.preload = 'auto';
-    vid.hidden = true;
+    vid.className = 'cin-vid';
+    let landed = false;
+    const land = () => {
+      if (landed || !vid.isConnected) return;
+      landed = true;
+      vid.classList.add('is-fading');
+      setTimeout(() => { if (vid.isConnected) vid.remove(); }, 1250);
+    };
     vid.addEventListener('loadeddata', () => {
       if (!vid.isConnected) return;
-      img.remove();
-      vid.hidden = false;
-      vid.play().catch(() => {});   // 自動で流せない端末では、最初の場面の静止画として残る
+      vid.classList.add('is-live');
+      vid.play().catch(land);
     }, { once: true });
+    vid.addEventListener('timeupdate', () => {
+      if (vid.duration && vid.currentTime >= Math.max(0.5, vid.duration - 1.15)) land();
+    });
+    vid.addEventListener('ended', land, { once: true });
     vid.addEventListener('error', () => vid.remove(), { once: true });
     vid.src = `./art/${key}.mp4`;
     bg.append(vid);
@@ -78,7 +96,7 @@ const WHO = {
   th: () => povName(),
 };
 
-export function createDialogue({ hud, onHub, onEnd, paused }) {
+export function createDialogue({ hud, onHub, onEnd, paused, playCard }) {
   const P = {
     root: $('#dlg'), box: $('#dlg-box'), face: $('#dlg-face'), who: $('#dlg-who'), text: $('#dlg-text'), next: $('#dlg-next'),
     choices: $('#dlg-choices'), timer: $('#dlg-timer'), bar: $('#dlg-timer-bar'), n: $('#dlg-timer-n'),
@@ -100,6 +118,10 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
   let busy = false;
   let tmr = null;
   let openedAt = 0;   // マップから会話に入った時刻。その直後のタップは数えない
+  let choicesAt = 0;  // 選択肢が表示された時刻（迷いの秒数を観測）
+  let lastTapAt = performance.now();
+  let stopChoiceMeta = null;
+  const interrogator = createInterrogator();
   const tooSoon = () => performance.now() - openedAt < 400;
 
   const R = () => (mode === 'cinema' ? C : P);
@@ -140,6 +162,10 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
 
   function close() {
     stopTimer();
+    stopAuto();
+    stopVoice();
+    interrogator.hide();
+    if (stopChoiceMeta) { stopChoiceMeta(); stopChoiceMeta = null; }
     endCard(true);
     open = false;
     typing = null;
@@ -181,33 +207,80 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     then();
   }
 
-  // 場面に合わせて音楽を選ぶ。undefined なら、いま鳴っている曲のまま。
-  // 章の「ここまでのこと」は始まりの曲、制限時間つきの決断は張りつめた曲（章の終わりまで続く）、章の終わりの家族の場面は家族の曲。
+  // 全26曲のスタジオオーケストラBGMから、章・主人公・AI対話・危機・結末に最も合う曲を選ぶ。
   // マップに戻ると止める（歩いているあいだは環境音だけ）。章ごとに決めたいときは、章の設定の musicFor(場面, 状態) で
   function musicFor(ch, id, sc, S) {
     if (ch.musicFor) { const m = ch.musicFor(id, S); if (m !== undefined) return m; }
-    if (id === 'coda' || id === 'coda2') return 'family';
-    if (typeof sc.dateline === 'string' && sc.dateline.startsWith('PROLOGUE')) return 'theme';
+    // 家族の場面（coda / 電話 / 娘の訪問など）
+    if (id === 'coda' || id === 'coda2' || id === 'cl1' || id === 'cl2' || id === 'cl3' || id === 'home1' || id === 'mom1' || id === 'dv1' || id === 'dau1' || id === 'c_dau' || id === 'v_claire' || ((ch.id === 'ch2' || ch.id === 'ch29') && id === 'call1')) return 'family';
+    // AIとの直接対話（ヴェスパー／玄鳥の端末室）
+    const look = povLook();
+    if (look === 'chen' && (/^xn\d/.test(id) || id === 'c_xn')) return 'xuanniao_talk';
+    if (look !== 'chen' && (/^(v|ves|sion)\d/.test(id) || id === 'v_ves')) return 'vesper_talk';
+    // 監査・ニューラリーズ・データ解析の場面
+    if (/^(aud|rc|ts)\d/.test(id) || (ch.id === 'ch29' && id === 'fc1') || (ch.id === 'ch13' && id === 'zl1')) return 'audit';
+    // 制限時間つきの決断（張りつめた時間）
     const timed = typeof sc.timer === 'function' ? sc.timer(S) : sc.timer;
-    if (sc.mode === 'cinema' && timed) return 'tension';
+    if (sc.mode === 'cinema' && timed) {
+      if (ch.id === 'ch21') return 'strait_crisis';
+      if (ch.id === 'ch14' || ch.id === 'ch18') return 'committee_night';
+      return 'tension';
+    }
+    // 章ごとの特徴的なライトモチーフ
+    if (ch.id === 'ch14') {
+      if (id === 'prologue' || id === 'intro1') return 'cold_open';
+      if (sc.mode === 'cinema' && (/^(com|vote|tally|w_deadline)/.test(id) || sc.custom === 'tally')) return 'committee_night';
+    }
+    if (ch.id === 'ch18' && sc.mode === 'cinema' && /^(mt|c\d|w_deadline)/.test(id)) return 'committee_night';
+    if (ch.id === 'ch4' && (id === 'sp0' || id === 'tv0' || id === 'mc1' || /^dec/.test(id))) return 'mercer_stage';
+    if (ch.id === 'ch21' && sc.mode === 'cinema') return 'strait_crisis';
+    if (ch.id === 'ch20' && (sc.mode === 'cinema' || /^lk\d/.test(id))) return 'geneva';
+    if (ch.id === 'ch19' && (sc.mode === 'cinema' || id === 'pt1')) return 'stray_ai';
+    if (ch.id === 'ch23' && sc.mode === 'cinema') return 'genius_nation';
+    if ((ch.id === 'ch24' || ch.id === 'ch25') && sc.mode === 'cinema') return 'physical_rsi';
+    if ((ch.id === 'ch28' || ch.id === 'ch29') && (id === 'pro' || id === 'intro')) return 'cold_open';
+    if ((ch.id === 'ch7' || ch.id === 'ch15' || ch.id === 'ch22' || ch.id === 'ch30') && sc.mode === 'cinema') {
+      if (id === 'seg_chen') return 'beijing';
+      if (id === 'seg_kane') return 'kane_dc';
+      if (id === 'seg_voss') return 'voss_sf';
+      return 'negotiation';
+    }
+    // プロローグや通常の全画面場面：舞台・主人公別のライトモチーフ
+    if (sc.mode === 'cinema') {
+      if (ch.id === 'ch1') return id === 'cold' ? 'cold_open' : 'warehouse';
+      if (ch.id === 'ch4' && (id === 'pro' || id === 'intro')) return 'warehouse';
+      if (look === 'chen') return 'beijing';
+      if (look === 'kane') return 'kane_dc';
+      return 'voss_sf';
+    }
     return undefined;
   }
 
   function go(id) {
+    stopAuto();
     const S = getState();
     if (id === 'hub') { close(); music(null); onHub(); return; }
     if (id === '__end') { close(); onEnd(); return; }
     const sc = SC()[id];
     if (!sc) { console.error('scene not found:', id); close(); onHub(); return; }
+    // 章の扉を後回しにした章では、この場面の前で扉を出す（扉が消えると、この場面が始まる）
+    if (sc.chapterCard && playCard && !cardWait) {
+      const p = playCard();
+      if (p) { cardWait = true; C.choices.innerHTML = ''; p.then(() => { cardWait = false; go(id); }); return; }
+    }
     if (cardThen) endCard(true);
     const prev = S.clock;
     const wasOpen = open && mode === 'panel';
     const prevMode = open ? mode : null;
     const firstOfChapter = S !== lastS;
+    if (firstOfChapter) { clearHistory(); resetChapterMeta(); interrogator.resetChapter(); }
     lastS = S;
+    if (stopChoiceMeta) { stopChoiceMeta(); stopChoiceMeta = null; }
     if (!open) openedAt = performance.now();
     cur = id;
     if (sc.enter) sc.enter(S);
+    // 場面ごとに上の帯を隠す（第1章の冒頭の、2年半後の夜など。時計や目的は、まだ関係がない）
+    if (sc.noHud) { if (!sceneHid) { sceneHid = true; hud.hide(); } } else if (sceneHid) { sceneHid = false; if (!chapter().noHud) hud.show(); }
     setMode(sc.mode || 'panel');
     setPov();
     open = true;
@@ -238,6 +311,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
       C.log.append(mk('p', 'ln-date', dtext));
       if (S.echo) {
         const e = mk('div', 'ln ln-s you'); e.append(mk('span', 'who', povName()), mk('p', 'txt', S.echo)); C.log.append(e);
+        pushLine(povName(), S.echo);
       }
       C.scroller.scrollTop = 0;
       const prologue = typeof dateline === 'string' && dateline.startsWith('PROLOGUE');
@@ -261,8 +335,11 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
 
   let lastS = null;
   let lastDateline = null;
+  let cardWait = false;   // 章の扉を出しているあいだは、会話を進めない
+  let sceneHid = false;   // noHud の場面で上の帯を隠しているか
   function advance() {
-    if (!open) return;
+    stopAuto();
+    if (!open || cardWait) return;
     if (cardThen) { endCard(); return; }
     if (choicesUp) { if (contBtn) contBtn.click(); return; }
     if (typing) { typing.finish(); return; }
@@ -284,13 +361,94 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
   }
 
   function showMore() {
-    if (mode === 'cinema') { C.log.append(mk('p', 'more', 'スペースキーかクリックで進む ▾')); scrollLog(); }
-    else P.next.hidden = false;
+    if (mode === 'cinema') { C.log.append(mk('p', 'more' + (store.autoRead ? ' is-auto' : ''), store.autoRead ? '自動で進みます ▾' : TOUCH ? 'タップで進む ▾' : 'スペースキーかクリックで進む ▾')); scrollLog(); }
+    else { P.next.hidden = false; P.next.classList.toggle('is-auto', !!store.autoRead); }
+    scheduleAuto(() => advance());
+  }
+
+  // 自動で読み進める（設定の「文章を自動で進める」）。読み終わるころに次の文へ進む。選択肢と遊びの画面では止まる
+  // 場面の下の右端と、会話の窓の右上の「自動」でも切り替えられる（切り替えると、設定にも残る）
+  const autoBtns = [$('#cin-auto'), $('#dlg-auto')].filter(Boolean);
+  function paintAuto() { for (const b of autoBtns) { b.setAttribute('aria-pressed', String(!!store.autoRead)); b.classList.toggle('is-on', !!store.autoRead); } }
+  for (const b of autoBtns) {
+    b.addEventListener('pointerdown', e => e.stopPropagation());
+    // 押したあとはフォーカスを外す（スペースキーで文を進めたときに、また切り替わらないように）
+    b.addEventListener('click', e => { e.stopPropagation(); b.blur(); store.autoRead = !store.autoRead; save(); dispatchEvent(new Event('auto-change')); });
+  }
+  // 切り替えた瞬間に、いま待っている文から自動にする（または止める）
+  function autoKick() {
+    stopAuto();
+    const more = C.log.querySelector('.more');
+    if (more) { more.className = 'more' + (store.autoRead ? ' is-auto' : ''); more.textContent = store.autoRead ? '自動で進みます ▾' : TOUCH ? 'タップで進む ▾' : 'スペースキーかクリックで進む ▾'; }
+    P.next.classList.toggle('is-auto', !!store.autoRead);
+    if (!store.autoRead || !open || typing || cardWait) return;
+    if (choicesUp) {
+      if (contBtn && contTarget !== '__end') { const b = contBtn; scheduleAuto(() => { if (contBtn === b) b.click(); }); }
+      return;
+    }
+    scheduleAuto(() => advance());
+  }
+  addEventListener('auto-change', () => { paintAuto(); autoKick(); });
+  paintAuto();
+  let contTarget = null;
+  let autoT = null;
+  let lastLen = 0;
+  let lastKind = 'n';
+  function stopAuto() { clearTimeout(autoT); autoT = null; }
+  function autoDelay() {
+    const per = lastKind === 'th' ? 110 : lastKind === 'big' ? 120 : lastKind === 'sys' ? 70 : 88;
+    const base = lastKind === 'big' ? 1700 : 950;
+    const f = speedFactor();
+    const k = f >= 1.5 ? 1.3 : f <= 0.5 ? 0.8 : 1;
+    return Math.min(9000, (base + per * lastLen) * k);
+  }
+  function scheduleAuto(fn) {
+    stopAuto();
+    if (!store.autoRead) return;
+    const at = cur;
+    const tick = () => {
+      autoT = null;
+      if (!open || cur !== at || cardWait) return;
+      if (paused() || document.hidden || !C.card.hidden) { autoT = setTimeout(tick, 400); return; }
+      if (isVoiceSpeaking()) {
+        onVoiceIdle(() => {
+          if (!store.autoRead || !open || cur !== at || cardWait) return;
+          autoT = setTimeout(tick, 480);
+        });
+        return;
+      }
+      fn();
+    };
+    autoT = setTimeout(tick, isVoiceSpeaking() ? 450 : autoDelay());
   }
 
   function scrollLog() { C.scroller.scrollTop = C.scroller.scrollHeight; }
 
   /* ----- 1行を描く ----- */
+
+  // 緊急速報テロップのフラッシュ表示（L.breaking のとき）
+  let breakT = null;
+  function flashBreaking(headline) {
+    const bar = $('#breaking-bar');
+    if (!bar) return;
+    clearTimeout(breakT);
+    $('#breaking-txt').textContent = headline;
+    bar.hidden = false;
+    bar.classList.remove('is-on');
+    void bar.offsetWidth;
+    bar.classList.add('is-on');
+    breakT = setTimeout(() => { bar.classList.remove('is-on'); setTimeout(() => { bar.hidden = true; }, 350); }, 4200);
+  }
+
+  // ニューラリーズ侵食グリッチ演出（人間には読めない高密度記号が一瞬走ってから日本語へ復号される）
+  const NEURAL_GLYPHS = '⟨⟩⟁⟐∇ψΩλ⊗⊕⧗⊞017FA9C';
+  function triggerGlitchStage() {
+    if (REDUCE) return;
+    stage.classList.remove('is-glitching');
+    void stage.offsetWidth;
+    stage.classList.add('is-glitching');
+    setTimeout(() => stage.classList.remove('is-glitching'), 460);
+  }
 
   // 話し手の顔。同じ人が続くあいだは出し直さない。ヴェスパーと玄鳥は、声の輪で表す
   let faceKey;
@@ -300,7 +458,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     if (L.k === 'ai') key = 'ai';
     else if (L.k === 's' || L.k === 'you' || L.k === 'th') {
       const pov = povLook();
-      f = L.k === 's' && L.s !== 'あなた' ? faceOf(L.s, pov) : faceOf(null, pov, pov);
+      f = L.k === 's' && L.s !== 'あなた' ? faceOf(L.s, pov, null, L.emo) : faceOf(null, pov, pov, L.emo);
       if (f) key = f.url;
     }
     P.box.classList.toggle('has-face', !!key);
@@ -314,30 +472,61 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     return f;
   }
 
+  // 履歴に残すときの、話し手の名前
+  const whoOf = L => ({ s: L.s, ai: aiName(), m: 'MESSAGE　' + L.s, th: '心の声', you: povName(), era: L.d, news: 'ニュース', sys: '案内' }[L.k] || '');
   function render(L, done) {
-    if (mode === 'cinema') return renderCinema(L, done);
-    P.box.className = 'dlg-box k-' + L.k;
+    const waitSec = Math.max(0.3, Math.min(9.9, (performance.now() - lastTapAt) / 1000));
+    lastTapAt = performance.now();
+    lastLen = [...String(L.t || '') + String(L.sub || '')].length;
+    lastKind = L.k;
+    const rawWho = whoOf(L);
+    const rawText = L.k === 'news' ? `${L.t}　${L.sub || ''}` : L.t;
+    const logEntry = maybeTamperBacklog(rawWho, rawText, chapter(), getState());
+    pushLine(rawWho, logEntry.text, logEntry.tampered ? { tampered: true } : null);
+    const voiced = playLineVoice(L, { pov: povName(), ai: aiName() });
+    if (L.glitch) { sfx('glitch'); triggerGlitchStage(); }
+    interrogator.onLine(L, chapter(), getState(), cur, mode);
+    const aiTel = L.k === 'ai' ? aiTelemetryTag(chapter(), waitSec) : '';
+    if (mode === 'cinema') return renderCinema(L, done, voiced, aiTel);
+    P.box.className = 'dlg-box k-' + L.k + (L.glitch ? ' is-glitch-line' : '');
     const f = setFace(L);
     const who = WHO[L.k] ? WHO[L.k](L) : '';
-    P.who.innerHTML = who ? `<span class="nm">${esc(who)}</span>${f && f.role && L.k === 's' ? `<span class="rl">${esc(f.role)}</span>` : ''}` : '';
+    P.who.innerHTML = who
+      ? `<span class="nm">${esc(who)}</span>${f && f.role && L.k === 's' ? `<span class="rl">${esc(f.role)}</span>` : ''}${aiTel ? `<span class="ai-tel">${esc(aiTel)}</span>` : ''}`
+      : '';
     if (L.k === 'news') {
+      sfx('news');
+      if (L.breaking) flashBreaking(L.t);
       P.text.innerHTML = `<span class="news-h">${esc(L.t)}</span><span class="news-sub">${esc(L.sub)}</span>`;
       done();
       return;
     }
     const speed = L.k === 'you' || L.k === 'sys' ? 0 : L.k === 'ai' ? 26 : L.k === 'big' ? 45 : L.k === 'th' ? 24 : 16;
-    typeInto(P.text, L.t, REDUCE ? 0 : speed, done, L.k === 'ai' ? 'blipAi' : 'blip');
+    const blip = voiced ? null : (L.k === 'ai' ? 'blipAi' : 'blip');
+    typeInto(P.text, L.t, REDUCE ? 0 : speed, done, blip, L.glitch ? (L.raw || true) : false);
   }
 
-  function renderCinema(L, done) {
+  function renderCinema(L, done, voiced, aiTel = '') {
     let el;
     let txt;
     let speed = 16;
     switch (L.k) {
       case 's': el = mk('div', 'ln ln-s' + (L.s === 'あなた' ? ' you' : '')); el.append(mk('span', 'who', L.s)); txt = mk('p', 'txt'); el.append(txt); break;
-      case 'ai': el = mk('div', 'ln ln-ai'); el.append(mk('span', 'who', aiName())); txt = mk('p', 'txt'); el.append(txt); speed = 26; break;
+      case 'ai': {
+        el = mk('div', 'ln ln-ai' + (L.glitch ? ' is-glitch-line' : ''));
+        const w = mk('span', 'who', aiName() + (L.glitch ? '  //  NEURALESE DETECTED' : ''));
+        if (aiTel) w.append(mk('span', 'ai-tel', aiTel));
+        el.append(w);
+        txt = mk('p', 'txt'); el.append(txt); speed = 26; break;
+      }
       case 'm': el = mk('div', 'ln ln-m'); el.append(mk('span', 'who', 'MESSAGE　' + L.s)); txt = mk('p', 'txt'); el.append(txt); break;
-      case 'news': el = mk('div', 'ln ln-news'); el.append(mk('p', 'h', L.t), mk('p', 'sub', L.sub)); C.log.append(el); scrollLog(); done(); return;
+      case 'news':
+        sfx('news');
+        if (L.breaking) flashBreaking(L.t);
+        el = mk('div', 'ln ln-news' + (L.breaking ? ' is-breaking' : ''));
+        if (L.breaking) el.append(mk('span', 'news-tag', 'BREAKING NEWS'));
+        el.append(mk('p', 'h', L.t), mk('p', 'sub', L.sub));
+        C.log.append(el); scrollLog(); done(); return;
       case 'big': el = mk('p', 'ln ln-big'); txt = el; speed = 55; break;
       case 'sys': el = mk('p', 'ln ln-sys'); txt = el; speed = 0; break;
       case 'th': el = mk('p', 'ln ln-th'); txt = el; speed = 24; break;
@@ -346,11 +535,12 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     }
     C.log.append(el);
     scrollLog();
-    typeInto(txt, L.t, REDUCE ? 0 : speed, () => { scrollLog(); done(); }, L.k === 'ai' ? 'blipAi' : null);
+    const blip = voiced ? null : (L.k === 'ai' ? 'blipAi' : null);
+    typeInto(txt, L.t, REDUCE ? 0 : speed, () => { scrollLog(); done(); }, blip, L.glitch ? (L.raw || true) : false);
   }
 
-  // 1文字ずつ出す。blip を渡すと、数文字ごとに小さな音を鳴らす
-  function typeInto(el, text, speed, done, blip) {
+  // 1文字ずつ出す。blip を渡すと、数文字ごとに小さな音を鳴らす。glitch 指定時は復号前のニューラリーズを走らせる
+  function typeInto(el, text, speed, done, blip, glitch) {
     speed = speed ? Math.round(speed * speedFactor()) : 0;   // 設定の「文字の速さ」
     if (!speed) { el.textContent = text; done(); return; }
     const chars = [...text];
@@ -358,9 +548,19 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     el.classList.add('typing');
     P.box.classList.add('is-talking');   // 話しているあいだ、声の輪が速く脈打つ
     const end = () => { clearInterval(iv); typing = null; el.textContent = text; el.classList.remove('typing'); P.box.classList.remove('is-talking'); done(); };
+    const scramble = n => {
+      let s = '';
+      for (let k = 0; k < n; k++) s += NEURAL_GLYPHS[Math.floor(Math.random() * NEURAL_GLYPHS.length)];
+      return s;
+    };
     const iv = setInterval(() => {
       i++;
-      el.textContent = chars.slice(0, i).join('');
+      if (glitch && i < chars.length) {
+        const tail = Math.min(4, chars.length - i);
+        el.textContent = chars.slice(0, i).join('') + scramble(tail);
+      } else {
+        el.textContent = chars.slice(0, i).join('');
+      }
       if (blip && i % 3 === 1 && chars[i - 1].trim()) sfx(blip);
       if (mode === 'cinema' && i % 8 === 0) scrollLog();
       if (i >= chars.length) end();
@@ -371,6 +571,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
   /* ----- 選択肢 ----- */
 
   function showChoices() {
+    interrogator.hide();
     P.next.hidden = true;
     const more = C.log.querySelector('.more'); if (more) more.remove();
     choicesUp = true;
@@ -380,6 +581,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     // 監査の謎解き：画面全体に重ねて遊び、終わったら結果を状態に書いて、次の場面へ
     if (sc.custom === 'analysis') {
       const at = cur;
+      music('audit');
       runAnalysis(sc.analysis(S), r => {
         if (cur !== at) return;
         sc.result(getState(), r);
@@ -391,6 +593,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     // 同時に起きる危機をさばく：画面全体に重ねて遊び、終わったら結果を状態に書いて、次の場面へ
     if (sc.custom === 'crisis') {
       const at = cur;
+      music('strait_crisis');
       runCrisis(sc.crisis(S), r => {
         if (cur !== at) return;
         sc.result(getState(), r);
@@ -402,6 +605,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     // 止める操作：画面全体に重ねて遊び、終わったら結果を状態に書いて、次の場面へ
     if (sc.custom === 'shutdown') {
       const at = cur;
+      music('shutdown');
       runShutdown(sc.shutdown(S), r => {
         if (cur !== at) return;
         sc.result(getState(), r);
@@ -413,6 +617,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     // 証言の食い違いを突く：画面全体に重ねて遊び、終わったら結果を状態に書いて、次の場面へ
     if (sc.custom === 'testimony') {
       const at = cur;
+      music('testimony');
       runTestimony(sc.testimony(S), r => {
         if (cur !== at) return;
         sc.result(getState(), r);
@@ -438,8 +643,11 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
       box.append(b);
     });
     shown = vis;
+    choicesAt = performance.now();
+    if (stopChoiceMeta) stopChoiceMeta();
+    stopChoiceMeta = mountChoiceMeta(box, vis, chapter(), S);
     const tsec = typeof sc.timer === 'function' ? sc.timer(S) : sc.timer;   // 制限時間は、場面の状態で変えられる
-    if (tsec && store.timers !== false && onTimeout) {
+    if (tsec && store.timers !== false && !store.streamer && onTimeout) {
       const at = cur;
       startTimer(tsec, () => { if (cur === at && choicesUp) pick(onTimeout); });
     }
@@ -447,6 +655,7 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
 
   function continueBtn(sc) {
     const target = typeof sc.next === 'function' ? sc.next(getState()) : sc.next;
+    contTarget = target;
     if (mode === 'cinema') {
       C.choices.innerHTML = '';
       const b = mk('button', 'continue', target === '__end' ? '結末へ' : '続ける');
@@ -460,10 +669,17 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
       contBtn = { click: () => { if (!busy) go(target); } };
     }
     shown = null;
+    // 自動で読み進めるときは、最後の文を読み終わるころに、次の場面へ（章の終わりの「結末へ」では止まる）
+    if (target !== '__end') { const b = contBtn; scheduleAuto(() => { if (contBtn === b) b.click(); }); }
   }
 
   function pick(c) {
+    stopAuto();
+    stopVoice();
+    if (stopChoiceMeta) { stopChoiceMeta(); stopChoiceMeta = null; }
     if (busy || c.disabled) return;
+    if (choicesAt) noteChoicePicked(c.id, (performance.now() - choicesAt) / 1000, chapter().no);
+    lastTapAt = performance.now();
     busy = true;
     stopTimer();
     sfx('confirm');
@@ -548,8 +764,12 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
 
   P.box.addEventListener('click', () => { if (!tooSoon()) advance(); });
   C.scroller.addEventListener('click', () => { if (!tooSoon()) advance(); });
+  // 画面の下の帯（選択肢の置き場）の、ボタンのないところを押しても進む（スマホで親指が届くところ）
+  const dock = C.root.querySelector('.cin-dock');
+  if (dock) dock.addEventListener('click', e => { if (e.target.closest('button')) return; if (!tooSoon()) advance(); });
 
   function key(e) {
+    if (interrogator.handleKey(e)) return true;
     if (!open) return false;
     if (/^[1-9]$/.test(e.key) && shown) {
       const c = shown[+e.key - 1];
@@ -564,5 +784,16 @@ export function createDialogue({ hud, onHub, onEnd, paused }) {
     return false;
   }
 
-  return { start: go, isOpen: () => open, key };
+  // 会話の窓の外（地図）をタップしたとき。選択肢が出ていなければ、先へ進む
+  const tap = () => { if (open && mode !== 'cinema' && !tooSoon()) advance(); };
+
+  return {
+    start: go,
+    abort: () => { interrogator.closeModal(); close(); },
+    isOpen: () => open,
+    isProbeOpen: () => interrogator.isModalOpen(),
+    closeProbe: () => interrogator.closeModal(),
+    key,
+    tap,
+  };
 }

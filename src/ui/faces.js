@@ -51,11 +51,25 @@ const US = { '研究員': 'res1', '研究者': 'res2' };
 
 // 写実寄りの顔の絵がある人（art-src/ANTIGRAVITY.md の face- の行。採用したら足す）
 const PAINTED = new Set(['voss', 'kane', 'chen', 'okafor', 'gideon', 'liming', 'zhoulan', 'mercer', 'wanghao', 'noah', 'price', 'nkosi', 'lowe', 'ramirez', 'daughter', 'president']);
+// 表情差分（tense / shock / resolve）が存在する人物と表情。Phase 3 で生成・採用した分をここへ登録する
+export const PAINTED_EMO = {
+  okafor: ['tense', 'shock'],
+  gideon: ['tense'],
+  mercer: ['tense'],
+  voss: ['tense'],
+  chen: ['tense'],
+  kane: ['tense'],
+  liming: ['tense'],
+  zhoulan: ['shock'],
+};
+
 // その場面で使う顔の絵のファイル名。絵を使わないときは null（ドット絵の顔になる）
-function paintedFile(look) {
+function paintedFile(look, emo) {
   if (!PAINTED.has(look)) return null;
   // 陳の娘の絵は大学生の姿なので、大学に進む第25章から。それまでは子どもなので、ドット絵の顔のまま
   if (look === 'daughter') { const ch = chapter(); return ch && ch.no >= 25 ? 'face-daughter' : null; }
+  // 表情差分が用意されているときは優先する
+  if (emo && PAINTED_EMO[look] && PAINTED_EMO[look].includes(emo)) return `face-${look}-${emo}`;
   // 陳は、第6章の夏に娘から赤いスカーフをもらってから、スカーフを巻いた絵になる（もらう前と、もらわなかった道は灰色の襟元）
   if (look === 'chen') {
     let scarf = false;
@@ -64,15 +78,15 @@ function paintedFile(look) {
   }
   return `face-${look}`;
 }
-const faceUrl = look => { const f = paintedFile(look); return f ? `./art/${f}.webp` : bustUrl(look); };
+const faceUrl = (look, emo) => { const f = paintedFile(look, emo); return f ? `./art/${f}.webp` : bustUrl(look); };
 
-// name：話し手の名前、pov：いまの主人公の見た目（'voss' / 'kane' / 'chen'）。
+// name：話し手の名前、pov：いまの主人公の見た目（'voss' / 'kane' / 'chen'）、emo：任意の表情。
 // 主人公自身（選んだ言葉と心の声）は、名前の代わりに見た目（self）で渡す
-export function faceOf(name, pov, self) {
+export function faceOf(name, pov, self, emo) {
   const side = pov === 'chen' ? CN : US;
   const hit = name ? CAST[name] : null;
   const look = self || (hit ? hit[0] : side[name]);
   if (!look) return null;
-  const url = faceUrl(look);
-  return url ? { look, url, painted: !!paintedFile(look), role: hit ? hit[1] : '' } : null;
+  const url = faceUrl(look, emo);
+  return url ? { look, url, painted: !!paintedFile(look, emo), role: hit ? hit[1] : '' } : null;
 }

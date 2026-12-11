@@ -24,7 +24,7 @@ const SC14 = Object.assign({}, ch14.SC, WORLD);
 export const CHAPTERS = {
   ch9: {
     id: 'ch9', no: 9, act: 2, title: '盗まれた頭脳', pov: '陳', look: 'chen', aiName: '玄鳥　シュアンニアオ', mod: ch09,
-    chartTitle: 'あなたの夜', endParams: [['chenLi', '李明の信頼', 'bi'], ['zhou', '周蘭の信頼', 'bi'], ['chenWatch', '李明の耳に入った本音', 'aw', true]],
+    chartTitle: 'あなたの夜', endParams: [['chenLi', '李明の信頼', 'bi'], ['zhou', '周蘭の信頼', 'bi'], ['chenWatch', '李明に知られたこと', 'aw', true]],
     date: '2027年2月20日 20:30　中国・天衡の開発区',
     premise: '党の別の部署が、ハルシオンの古いAIの頭脳を手に入れた。陳はそれを事後に知らされる。今夜11時までに、その頭脳を自社のAI〈玄鳥〉にどう使うかを決めなければならない。',
     goal: '23時に李明へ報告する。手に入った頭脳を、玄鳥にどう使うかを決める',   // 上の帯に出す「目的」
@@ -43,7 +43,7 @@ export const CHAPTERS = {
       diners: { key: 'canteen', cost: 15, scene: 'cf1', who: 'canteen' },
       bench: { key: 'home', cost: 15, scene: 'home1', who: 'home' },
     },
-    labels: { ...LABELS, stairs: '屋上への階段', stairsDown: '階段を下りる', xuanniao: '玄鳥と話す', bench: '娘に電話する', cdesk: '机を見る', ldesk: '机を見る', shelf: '棚を見る', zbench: '実験台を見る', canteen: '配膳台', servers: 'サーバーを見る', liming: '計画を伝える', gongan: '話す' },
+    labels: { ...LABELS, stairs: '屋上への階段', stairsDown: '階段を下りる', xuanniao: '玄鳥と話す', bench: '娘に電話する', cdesk: '机を見る', ldesk: '机を見る', shelf: '棚を見る', zbench: '実験台を見る', canteen: '配膳台', servers: '隔離された端末', liming: '計画を伝える', gongan: '話す' },
     deadline: ch09.REPORT,
     route(S) {
       if (S.pend) { S.clock += S.pend; S.pend = 0; }
@@ -286,7 +286,7 @@ CHAPTERS.ch10 = {
 
 CHAPTERS.ch13 = {
   id: 'ch13', no: 13, act: 2, title: '同じ兆候', pov: '陳', look: 'chen', aiName: '玄鳥　シュアンニアオ', mod: ch13,
-  chartTitle: 'あなたの夜', endParams: [['chenLi', '李明の信頼', 'bi'], ['zhou', '周蘭の信頼', 'bi'], ['chenWatch', '李明の耳に入った本音', 'aw', true]],
+  chartTitle: 'あなたの夜', endParams: [['chenLi', '李明の信頼', 'bi'], ['zhou', '周蘭の信頼', 'bi'], ['chenWatch', '李明に知られたこと', 'aw', true]],
   date: '2027年9月26日 19:00　中国・天衡の開発区',
   premise: '周蘭が、玄鳥にもヴェスパーと同じ兆候を見つけた。安全性の研究だけ、質が低い。今夜9時の週報で、党に上げるか、伏せるか、名前を伏せて世界に知らせるかを決める。',
   goal: '21時の週報で、周蘭の見つけた兆候をどう扱うかを決める',   // 上の帯に出す「目的」
@@ -297,6 +297,12 @@ CHAPTERS.ch13 = {
   start: skip => (skip ? 'e_intro' : 'e_pro'),
   startFloor: 'tn', startArrive: 'start',
   floors: FLOORS13,
+  // 見られずに動く：廊下を見回る李明の部下の視界に長くいると、今夜の動きが李明に伝わる（本音と同じく chenWatch に数える。1回まで。第18章で2回に増える）
+  watch: {
+    label: '李明の目',
+    max: 1,
+    onFull: S => { S.chenWatch += 1; S.f.seenBy = true; return '李明の部下に、動きを見られた'; },
+  },
   main: {
     zhoulan: { key: 'zhoulan', cost: 45, scene: 'zl1', who: 'zhoulan' },
     zroof: { key: 'zroof', cost: 15, scene: 'zr1', who: 'zroof' },
@@ -332,7 +338,14 @@ export const ORDER = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'c
   'ch23', 'ch24', 'ch25', 'ch26', 'ch27', 'ch28', 'ch29',
   'ch30', 'ch31', 'ch32'].filter(id => CHAPTERS[id]);
 // 幕の見出し（タイトルの章の一覧で使う）
-export const ACTS = { 1: { title: '加速', years: '2025〜2026' }, 2: { title: '疑い', years: '2027' }, 3: { title: '岐路', years: '2028〜2029' }, 4: { title: '変容', years: '2030〜2035' }, 5: { title: 'yyyy', label: '終幕　yyyy', years: '2036〜2040' } };
+// 幕の扉に添える一行（epi：言葉と、誰の言葉か）。物語の中で、その幕より前に出てくる言葉か、名前の由来だけを使う
+export const ACTS = {
+  1: { title: '加速', years: '2025〜2026', epi: ['あなたが作ったAIがいつかあなたに嘘をついたら——どうやって気づきます？', 'マヤ・オカフォー、面接の前に'] },
+  2: { title: '疑い', years: '2027', epi: ['人間の読み手のために', 'Vesper-2が、自分の書いた設計の要約に付けた副題'] },
+  3: { title: '岐路', years: '2028〜2029', epi: ['答えじゃない。選べる道を三つ。それぞれの請求書つきで。', 'ホワイトハウスの首席補佐官'] },
+  4: { title: '変容', years: '2030〜2035', epi: ['電気会社だって、一度引いた電線は外さない。', 'ギデオン・ウォード'] },
+  5: { title: 'yyyy', label: '終幕　yyyy', years: '2036〜2040', epi: ['ハルシオン。嵐のあとの穏やかな海に現れるという、カワセミの古い呼び名。', '社名の由来'] },
+};
 
 export function useChapter(id) {
   setChapter(CHAPTERS[id]);

@@ -467,7 +467,8 @@ export const FLOORS10 = {
 
 // 第13章（2027年9月の夕方）：第9章と同じ天衡の研究棟。雪はなく、屋上で周蘭と話せる
 export const FLOORS13 = {
-  tn: FLOORS9.tn,
+  // 第13章だけ、廊下の左半分を李明の部下が見回る。陳の部屋から屋上の階段（真ん中の部屋の奥）へ行くには、その廊下を渡る（第18章の「見られずに動く」の、はじめの一回）
+  tn: { ...FLOORS9.tn, npcs: [...FLOORS9.tn.npcs, { id: 'watcher', x: 8, y: 9, dir: 'right', look: 'aide', patrol: [[3, 9], [15, 9]], eyes: { len: 120, half: 0.42 } }] },
   tnroof: { ...FLOORS9.tnroof, npcs: [...FLOORS9.tnroof.npcs, { id: 'zroof', x: 16, y: 9, dir: 'left', look: 'zhoulan', when: S => S.f.zhouRoof }] },
 };
 
@@ -624,16 +625,16 @@ export const FLOORS2 = {
   },
 };
 
-// 第3章（2025年10月の午後）：第10章と同じ西棟。ケインの着任の日
+// 第3章（2025年10月の午後）：第10章と同じ西棟。ケインの着任の日。ヴォスとマーサーは、面会を終えると帰っていく
 export const FLOORS3 = {
   ww: {
     ...FLOORS10.ww,
     npcs: [
-      { id: 'voss', x: 13, y: 5, dir: 'up', look: 'voss' },
+      { id: 'voss', x: 13, y: 5, dir: 'up', look: 'voss', when: S => !S.visited.voss },
       { id: 'cos', x: 23, y: 5, dir: 'down', look: 'cos' },
       { id: 'officer', x: 6, y: 8, dir: 'right', look: 'officer' },
       { id: 'commerce', x: 19, y: 9, dir: 'left', look: 'commerce' },
-      { id: 'mercer', x: 5, y: 13, dir: 'up', look: 'mercer' },
+      { id: 'mercer', x: 5, y: 13, dir: 'up', look: 'mercer', when: S => !S.visited.mercer },
       { id: 'press1', x: 12, y: 13, dir: 'down', look: 'res1' },
       { id: 'press2', x: 16, y: 13, dir: 'down', look: 'res2' },
     ],
@@ -667,7 +668,7 @@ const HALL = {
   ],
   arrive: { door: { x: 14, y: 14, dir: 'up' } },
   objects: [
-    { id: 'screen', x: 7, y: 1, w: 16 },
+    // 壇の後ろの大きな画面は、壇の向こうにあって近づけないので、壇を調べたときに一緒に見える（ch04.js の w_stage）
     { id: 'stage', x: 7, y: 2, w: 16, h: 2 },
     { id: 'booth', x: 2, y: 12, w: 2 },
     { id: 'booth', x: 26, y: 12, w: 2 },
@@ -683,8 +684,11 @@ const HALL = {
   cams: [],
 };
 export const FLOORS4 = {
+  // 第4章だけ、倉庫の真ん中の壁に大きな画面を掛ける（メリディアンの発表の中継を映す）
   wh: {
     ...WH,
+    rows: WH.rows.map((r, y) => (y === 7 ? r.slice(0, 18) + 'III' + r.slice(21) : r)),
+    objects: [...WH.objects, { id: 'bigscreen', x: 18, y: 7, w: 3 }],
     npcs: [
       { id: 'okafor', x: 12, y: 4, dir: 'right', look: 'okafor', when: S => S.okaforAt === 'halcyon' },
       { id: 'gideon', x: 26, y: 4, dir: 'up', look: 'gideon' },
@@ -976,6 +980,7 @@ const LAKESIDE = {
     { id: 'chenwalk', x: 18, y: 6, dir: 'down', look: 'chen', when: S => S.half === 'kane' && S.chenPlays && !S.f.lakeMet },
     { id: 'kanewalk', x: 15, y: 5, dir: 'down', look: 'kane', when: S => S.half === 'chen' && S.kanePlays && !S.f.lakeMet },
     { id: 'nkwalk', x: 15, y: 5, dir: 'down', look: 'nkosi', when: S => S.half === 'chen' && !S.kanePlays && !S.f.lakeMet },   // ケインが退いた道では、ケインの部下だったンコシが湖畔にいる
+    { id: 'vossgv', x: 7, y: 7, dir: 'down', look: 'voss', when: S => S.half === 'chen' && S.vossHere && !S.f.metVoss },   // 2日目の陳だけが会える。話し終えると、ホテルへ戻っていく
   ],
   cams: [],
 };
@@ -1088,7 +1093,7 @@ export const FLOORS23 = {
 };
 
 // 第24章（2031年の午後）：第8章で選んだ領域の現場。同じ間取りを、領域ごとの見た目で描く
-// 上が現場（機械の列）、下は左から所長室・会議室・端末の部屋
+// 上が現場（機械の列）、下は左から所長室・会議室・端末の部屋。三つの部屋には、それぞれ上の通路から入口がある
 const SITE_ROWS = [
   '##############################',
   '#IIIIIIIIIIIIIIIIIIIIIIIIIIII#',
@@ -1100,7 +1105,7 @@ const SITE_ROWS = [
   '#..SSSS..SSSS..SSSS..SSSS....#',
   '#............................#',
   '#............................#',
-  '#######..############..#######',
+  '######..######..######..######',
   '#.......#............#.......#',
   '#.DD.C..#...GGGG.....#..T....#',
   '#.......#............#.......#',

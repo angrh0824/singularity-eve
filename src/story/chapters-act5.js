@@ -10,6 +10,17 @@ import * as ch32 from './ch32.js';
 import { FATES } from './finale.js';
 import { FLOORS30 } from '../game/maps.js';
 
+// 全19の世界結末それぞれに最も響く専用オーケストラ曲
+const WORLD_MUSIC = {
+  stars: 'cosmos', compressed: 'cosmos',
+  abundance: 'finale', alliance: 'finale', handover: 'finale', thinice: 'finale',
+  golden: 'golden_cage',
+  ceo: 'dominion', nation: 'dominion', committee: 'dominion', tianheng: 'dominion', meridian: 'dominion', century: 'dominion',
+  stop: 'geneva',
+  strait: 'loss', exit_bio: 'loss', exit_mfg: 'loss', exit_infra: 'loss', replace: 'loss',
+};
+const worldMusic = w => (w && WORLD_MUSIC[w.id]) || 'finale';
+
 // 全画面の場面だけの章（第31・32章）に共通の設定。マップは裏で読み込むだけで、歩くことはない
 const CINEMA_ONLY = {
   start: skip => (skip ? 'intro' : 'pro'),
@@ -90,7 +101,7 @@ export const ACT5 = {
     SC: ch31.SC, ROWS: ch31.ROWS, NODES: ch31.NODES, groups: ch31.GROUPS,
     fresh: carry => ch31.fresh(carry),
     carryFrom: 'ch30',
-    musicFor: (id, S) => (S.world && (['exit', 'clash'].includes(S.world.kind) || S.world.id === 'replace') ? 'loss' : 'finale'),
+    musicFor: (id, S) => worldMusic(S.world),
     resultLabel: c => (c.fates ? `ヴォスは${FATES.voss[c.fates.voss]}` : '―'),
     chartTitle: '3人の結末',
   },
@@ -103,7 +114,7 @@ export const ACT5 = {
     SC: ch32.SC, ROWS: ch32.ROWS, NODES: ch32.NODES, groups: ch32.GROUPS,
     fresh: carry => ch32.fresh(carry),
     carryFrom: 'ch31',
-    musicFor: (id, S) => (S.world && (['exit', 'clash'].includes(S.world.kind) || S.world.id === 'replace') ? 'loss' : 'finale'),
+    musicFor: (id, S) => worldMusic(S.world),
     resultLabel: c => (c.world ? c.world.name : '―'),
     chartTitle: '世界の結末',
   },

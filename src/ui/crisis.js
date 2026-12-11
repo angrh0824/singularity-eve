@@ -18,8 +18,8 @@ export function runCrisis(def, onDone, paused = () => false) {
   root.className = 'aud crs';
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-label', def.kicker);
-  // 時間制限を切る設定では、締め切りをゆるめる（3倍）
-  const slow = store.timers === false ? 3 : 1;
+  // 時間制限を切る設定・配信者モードでは、締め切りをゆるめる（3倍）
+  const slow = (store.timers === false || store.streamer) ? 3 : 1;
   root.innerHTML = `
     <header class="aud-top">
       <p class="aud-kicker">${esc(def.kicker)}</p>
