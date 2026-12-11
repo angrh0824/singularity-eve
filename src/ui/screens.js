@@ -221,8 +221,8 @@ export function createScreens({ onStart, onOpenDeduction, onAbortToTitle } = {})
     heroItems.push({ ico: 'bolt', badge: 'QUICK PLAY · 15 MIN', label: '15分で体験：監督委員会の夜', sub: '2027年10月・第14章 ― AIは敵か、味方か', accent: true, go: () => start('ch14', { skip: false, carry: null, highlight: true }) });
 
     if (any || unlockAll()) subItems.push({ ico: 'chapters', label: '章を選ぶ', sub: `${reachedCount()} / ${ORDER.length} 章`, go: () => openChapters() });
-    subItems.push({ ico: 'gallery', label: '結末図鑑・ギャラリー', sub: `結末 ${est.wCount}/${est.wTotal} · 運命 ${est.fCount}/${est.fTotal}`, go: () => { gallery.open(); show('gallery'); } });
-    subItems.push({ ico: 'gloss', label: '人物・用語', sub: '登場人物＆AI研究ガイド', go: openGloss });
+    subItems.push({ ico: 'gallery', label: '結末図鑑', sub: `結末 ${est.wCount}/${est.wTotal} · 運命 ${est.fCount}/${est.fTotal}`, go: () => { gallery.open(); show('gallery'); } });
+    subItems.push({ ico: 'gloss', label: '人物・用語', sub: '人物＆AI研究ガイド', go: openGloss });
     subItems.push({ ico: 'settings', label: '設定・操作', sub: '音量・自動送り・実況モード', go: openSettings });
 
     let idx = 0;

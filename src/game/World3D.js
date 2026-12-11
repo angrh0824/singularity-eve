@@ -1,9 +1,10 @@
 // SINGULARITY EVE — リアルタイム3D建築ジオラマ＆360°フリー移動探索エンジン（Three.js WebGL）。
-// 全32章・17建築テーマを奥行きのある3D空間・動的ライティング・ホログラムAIコア・
-// リアル7頭身リグ付き3D人物（.glb + AnimationMixer）・完全ノン・グリッド360°ヌルヌル移動で描画する。
+// リアル7頭身リグ付き3D人物（.glb + スムース法線 + AnimationMixer）・512px PBR床壁・
+// 面取りラウンド建築家具・カメラ手前壁の自動カットアウェイ透過・ARタグ画面内クランプ・
+// 60fpsモバイル最適化を備える。
 import * as THREE from 'three';
 import { COLS, ROWS, SOLID } from './maps.js';
-import { ROOM_THEMES, createStudioEnv, floorMaterial, serverFrontTex, monitorScreenTex, whiteboardTex, softGlowTex, wallPanelTex } from './materials3d.js';
+import { ROOM_THEMES, createStudioEnv, floorMaterial, wallMaterial, woodMaterial, serverFrontTex, monitorScreenTex, whiteboardTex, softGlowTex } from './materials3d.js';
 import { createAvatar3D, updateAvatar3D, disposeAvatar3D, preloadCoreAvatars } from './avatars3d.js';
 import { sfx } from '../audio/sound.js';
 
@@ -20,11 +21,11 @@ const POV_COLORS = { voss: 0xf3ae4e, kane: 0x9cb4ff, chen: 0xf06256 };
 // 360°アナログ連続移動・当たり判定パラメータ（1タイル = 1.0m）
 const PLAYER_RADIUS = 0.27;
 const NPC_RADIUS = 0.30;
-const WALK_SPEED = 4.15;      // 標準歩行速度 (m/s)
-const SPRINT_SPEED = 4.95;    // スティック全開時の軽快な早歩き (m/s)
-const PATROL_SPEED = 1.85;    // 警備巡回の連続歩行速度 (m/s)
-const ACCEL = 24.0;           // 滑らかな立ち上がり加速
-const DECEL = 20.0;           // 自然な減速ブレーキ
+const WALK_SPEED = 4.15;
+const SPRINT_SPEED = 4.95;
+const PATROL_SPEED = 1.85;
+const ACCEL = 24.0;
+const DECEL = 20.0;
 const DRAG_START = 10;
 const STICK_R = 46;
 const STICK_DEAD = 8;
@@ -43,9 +44,70 @@ function lerpAngle(cur, target, t) {
   return cur + wrapAngle(target - cur) * t;
 }
 
+// 共有プロシージャル幾何キャッシュ（フロア内の家具ジオメトリを再利用しモバイルGPUの負荷とカクツキを激減）
+const sharedGeoCache = new Map();
+function sharedGeo(key, build) {
+  if (!sharedGeoCache.has(key)) {
+    const g = build();
+    g.userData = g.userData || {};
+    g.userData.shared = true;
+    sharedGeoCache.set(key, g);
+  }
+  return sharedGeoCache.get(key);
+}
+
+// 角丸＆面取り（ベベル）付き建築天板・クッション・テーブル用ジオメトリ
+function roundedSlabGeo(w, h, d, r = 0.06, bevel = 0.014) {
+  const key = `rslab_${w.toFixed(2)}_${h.toFixed(2)}_${d.toFixed(2)}_${r.toFixed(3)}_${bevel.toFixed(3)}`;
+  return sharedGeo(key, () => {
+    const hw = Math.max(0.01, w / 2 - bevel);
+    const hd = Math.max(0.01, d / 2 - bevel);
+    const cr = Math.min(r, hw * 0.85, hd * 0.85);
+    const shape = new THREE.Shape();
+    shape.moveTo(-hw + cr, -hd);
+    shape.lineTo(hw - cr, -hd);
+    shape.quadraticCurveTo(hw, -hd, hw, -hd + cr);
+    shape.lineTo(hw, hd - cr);
+    shape.quadraticCurveTo(hw, hd, hw - cr, hd);
+    shape.lineTo(-hw + cr, hd);
+    shape.quadraticCurveTo(-hw, hd, -hw, hd - cr);
+    shape.lineTo(-hw, -hd + cr);
+    shape.quadraticCurveTo(-hw, -hd, -hw + cr, -hd);
+    const depth = Math.max(0.008, h - bevel * 2);
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth,
+      bevelEnabled: true,
+      bevelSegments: 2,
+      steps: 1,
+      bevelSize: bevel,
+      bevelThickness: bevel,
+      curveSegments: 6,
+    });
+    geo.rotateX(-Math.PI / 2);
+    geo.center();
+    return geo;
+  });
+}
+
+// 滑らかな陶器プランター（旋盤形状）
+function planterPotGeo() {
+  return sharedGeo('planter_pot', () => {
+    const pts = [
+      new THREE.Vector2(0.01, 0),
+      new THREE.Vector2(0.16, 0),
+      new THREE.Vector2(0.21, 0.16),
+      new THREE.Vector2(0.24, 0.36),
+      new THREE.Vector2(0.25, 0.42),
+      new THREE.Vector2(0.21, 0.43),
+      new THREE.Vector2(0.20, 0.36),
+    ];
+    return new THREE.LatheGeometry(pts, 20);
+  });
+}
+
 // 視界コーン（3D床投影の半透明レーザー扇形）
 function buildVisionCone(lenTiles, halfAngle, colorHex) {
-  const geo = new THREE.CircleGeometry(lenTiles, 24, -halfAngle, halfAngle * 2);
+  const geo = new THREE.CircleGeometry(lenTiles, 28, -halfAngle, halfAngle * 2);
   geo.rotateX(-Math.PI / 2);
   const mat = new THREE.MeshBasicMaterial({
     color: colorHex,
@@ -67,15 +129,15 @@ export function createWorld3D({ container, controller }) {
   el.innerHTML = '';
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const isCoarse = matchMedia('(pointer: coarse)').matches;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isCoarse ? 1.75 : 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.42;
+  renderer.toneMappingExposure = 1.4;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.domElement.className = 'w3d-canvas';
   el.append(renderer.domElement);
 
-  // 3D空間座標からリアルタイム投影するフローティングARラベル層
   const arLayer = document.createElement('div');
   arLayer.className = 'w3d-ar-layer';
   el.append(arLayer);
@@ -83,7 +145,6 @@ export function createWorld3D({ container, controller }) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0d1526);
   scene.fog = new THREE.FogExp2(0x0d1526, 0.007);
-  // スタジオ建築リフレクション環境マップ（金属・ガラス・大理石の黒つぶれを完全解消）
   scene.environment = createStudioEnv(renderer);
 
   const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.5, 120);
@@ -107,26 +168,26 @@ export function createWorld3D({ container, controller }) {
   const rimLight = new THREE.DirectionalLight(0x70d4ff, 0.72);
   rimLight.position.set(-14, 12, -10);
   scene.add(rimLight);
-  const playerLight = new THREE.PointLight(0xfff3de, 2.5, 10.5, 1.5);
+  const playerLight = new THREE.PointLight(0xfff3de, 2.35, 10.5, 1.5);
   playerLight.position.set(5.5, 2.8, 6.2);
   scene.add(playerLight);
 
-  // 足音波紋＆スムーズ移動リボン経路
+  // 足音波紋＆スムーズ移動リボン経路（GCゼロの事前確保バッファ）
   const footstepGroup = new THREE.Group();
   scene.add(footstepGroup);
-  const routeTrailGroup = new THREE.Group();
-  scene.add(routeTrailGroup);
   const activeFootsteps = [];
 
-  // 連続移動リボン用ライン（プレイヤーの足元から目的地までシームレスに追従）
-  const routeLineMat = new THREE.LineBasicMaterial({ color: 0x5ce1ff, transparent: true, opacity: 0.78, depthWrite: false });
+  const MAX_ROUTE_PTS = 48;
+  const routePositions = new Float32Array(MAX_ROUTE_PTS * 3);
   const routeLineGeo = new THREE.BufferGeometry();
+  routeLineGeo.setAttribute('position', new THREE.BufferAttribute(routePositions, 3));
+  routeLineGeo.setDrawRange(0, 0);
+  const routeLineMat = new THREE.LineBasicMaterial({ color: 0x5ce1ff, transparent: true, opacity: 0.78, depthWrite: false });
   const routeLine = new THREE.Line(routeLineGeo, routeLineMat);
   routeLine.visible = false;
   routeLine.frustumCulled = false;
   scene.add(routeLine);
 
-  // 階ごとのオブジェクトルート
   const floorGroup = new THREE.Group();
   scene.add(floorGroup);
   const objHitGroup = new THREE.Group();
@@ -140,7 +201,7 @@ export function createWorld3D({ container, controller }) {
   const markerGroup = new THREE.Group();
   markerGroup.visible = false;
   const markerRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.26, 0.36, 32),
+    new THREE.RingGeometry(0.25, 0.35, 36),
     new THREE.MeshBasicMaterial({ color: 0x4cc2ee, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }),
   );
   markerRing.rotation.x = -Math.PI / 2;
@@ -149,7 +210,7 @@ export function createWorld3D({ container, controller }) {
   scene.add(markerGroup);
 
   const hoverRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.42, 0.49, 28),
+    new THREE.RingGeometry(0.42, 0.49, 32),
     new THREE.MeshBasicMaterial({ color: 0xf0ece3, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }),
   );
   hoverRing.rotation.x = -Math.PI / 2;
@@ -157,12 +218,12 @@ export function createWorld3D({ container, controller }) {
   hoverRing.visible = false;
   scene.add(hoverRing);
 
-  // コナー式3D視覚スキャン：プレイヤーから広がるシアン衝撃波＋オブジェクト用ホログラム柱
+  // コナー式3D視覚スキャン
   const scanGroup = new THREE.Group();
   scanGroup.visible = false;
   scene.add(scanGroup);
   const pulseRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.85, 1.0, 48),
+    new THREE.RingGeometry(0.85, 1.0, 56),
     new THREE.MeshBasicMaterial({ color: 0x4cc2ee, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }),
   );
   pulseRing.rotation.x = -Math.PI / 2;
@@ -171,7 +232,6 @@ export function createWorld3D({ container, controller }) {
 
   // 内部ステート（完全連続浮動小数点ベース）
   let floor = null;
-  let floorId = null;
   let day = false;
   let look = 'voss';
   let player = null;
@@ -184,6 +244,7 @@ export function createWorld3D({ container, controller }) {
   let resumeAt = 0;
   let npcs = [];
   let cams = [];
+  let cutawayWalls = []; // カメラとプレイヤーの間に来た内壁を自動でカットアウェイ低下させるリスト
   let animatedProps = [];
   let flickerLights = [];
   let weatherParticles = null;
@@ -192,7 +253,7 @@ export function createWorld3D({ container, controller }) {
   let scanPulseT = 0;
   let scanBeacons = [];
   let arTags = [];
-  let route = null; // { points: [{x, z}, ...], goal: target|null, tries: 0 }
+  let route = null;
   let press = null;
   let stick = null;
   let armed = null;
@@ -200,8 +261,8 @@ export function createWorld3D({ container, controller }) {
   let focused = false;
   let focusTarget = null;
   let portraitView = false;
+  let smoothDt = 1 / 60;
 
-  // スムーズカメラ補間用
   const camPosCur = new THREE.Vector3(15, 12, 19);
   const camLookCur = new THREE.Vector3(15, 0.5, 8.5);
   const wantPos = new THREE.Vector3();
@@ -213,7 +274,6 @@ export function createWorld3D({ container, controller }) {
   const projVec = new THREE.Vector3();
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  // キーボード管理（8方向連続ベクトル）
   const heldKeys = new Set();
   const KEY_TO_DIR = {
     ArrowUp: 'up', KeyW: 'up',
@@ -277,39 +337,38 @@ export function createWorld3D({ container, controller }) {
     portraitView = vh > vw * 1.1;
     const short = !portraitView && vh < 560;
     document.documentElement.classList.toggle('map-short', short);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, (portraitView || isCoarse) ? 1.75 : 2));
     renderer.setSize(vw, vh, false);
     camera.aspect = vw / Math.max(1, vh);
-    camera.fov = portraitView ? 38 : 32;
+    // スマホ縦長でも横の視野を十分に確保（狭い路地感・左右見切れを大幅緩和）
+    camera.fov = portraitView ? 44 : 33;
     camera.updateProjectionMatrix();
     if (!focused) snapCameraToPlayer();
   }
 
   function desiredCamera(outPos, outLook) {
-    // 進行方向へわずかに視線を先行させる映画的ルックアヘッド
     const leadX = focused ? 0 : playerVel.x * 0.14;
     const leadZ = focused ? 0 : playerVel.y * 0.14;
     const px = focused && focusTarget ? focusTarget.x : playerPos.x + leadX;
     const pz = focused && focusTarget ? focusTarget.z : playerPos.z + leadZ;
     if (focused) {
-      // 会話時：等身大3D人物の全身・佇まいが映える斜めクローズアップ
-      const distY = portraitView ? 3.5 : 3.9;
-      const distZ = portraitView ? 4.5 : 5.1;
+      const distY = portraitView ? 3.8 : 4.0;
+      const distZ = portraitView ? 5.0 : 5.2;
       const side = px > COLS * 0.5 ? -1.35 : 1.35;
-      outLook.set(px, 1.05, pz + (portraitView ? 0.55 : 0.4));
+      outLook.set(px, 1.0, pz + (portraitView ? 0.5 : 0.4));
       outPos.set(px + side, distY, pz + distZ);
       return;
     }
     if (portraitView) {
-      // スマホ縦画面：約34°の映画的三人称視点（7頭身モデルの歩行と周囲の部屋がくっきり見える）
-      const cx = THREE.MathUtils.clamp(px, 2.5, COLS - 2.5);
-      const cz = THREE.MathUtils.clamp(pz, 2.2, ROWS - 1.5);
-      outLook.set(cx, 0.92, cz + 0.12);
-      outPos.set(cx, 5.2, cz + 7.25);
+      // スマホ縦画面：約7〜8mの横幅を見渡せる広角シネマ三人称カメラ（壁に圧迫されない）
+      const cx = THREE.MathUtils.clamp(px, 2.2, COLS - 2.2);
+      const cz = THREE.MathUtils.clamp(pz, 2.0, ROWS - 1.4);
+      outLook.set(cx, 0.78, cz + 0.12);
+      outPos.set(cx, 6.75, cz + 8.35);
     } else {
-      // PC・横長画面：空間の奥行きとリアル人物の存在感を両立する三人称視点
       const cx = THREE.MathUtils.clamp(px * 0.78 + (COLS / 2) * 0.22, 5.2, COLS - 5.2);
       const cz = THREE.MathUtils.clamp(pz * 0.76 + (ROWS / 2) * 0.24, 3.8, ROWS - 3.0);
-      outLook.set(cx, 0.88, cz + 0.1);
+      outLook.set(cx, 0.85, cz + 0.1);
       outPos.set(cx + (px - COLS / 2) * 0.1, 8.2, cz + 11.2);
     }
   }
@@ -333,7 +392,7 @@ export function createWorld3D({ container, controller }) {
     if (instant) snapCameraToPlayer();
   }
 
-  /* ---------- 3D建築・外景・家具の立体構築 ---------- */
+  /* ---------- 3D建築・外景・滑らかなラウンド建築家具の立体構築 ---------- */
 
   function buildSkyline(style, isDay) {
     const th = ROOM_THEMES[style] || ROOM_THEMES.f38;
@@ -388,7 +447,7 @@ export function createWorld3D({ container, controller }) {
     const isSnow = !isDay && weather === 'snow';
     const isRain = !isDay && weather !== 'clear' && !isSnow;
 
-    const count = isSnow ? 240 : isRain ? 180 : 90;
+    const count = isSnow ? 200 : isRain ? 150 : 80;
     const pos = new Float32Array(count * 3);
     const vel = new Float32Array(count);
     for (let i = 0; i < count; i++) {
@@ -424,6 +483,7 @@ export function createWorld3D({ container, controller }) {
     arLayer.innerHTML = '';
     arTags = [];
     cams = [];
+    cutawayWalls = [];
     animatedProps = [];
     flickerLights = [];
     weatherParticles = null;
@@ -437,7 +497,6 @@ export function createWorld3D({ container, controller }) {
 
     const f = controller.floors()[id];
     floor = f;
-    floorId = id;
     day = controller.light() === 'day' && !INDOOR.has(f.style);
     look = controller.playerLook();
 
@@ -457,9 +516,10 @@ export function createWorld3D({ container, controller }) {
 
     buildSkyline(f.style, day);
 
-    // ベース床（シームレスPBRテクスチャ）＋建築ジオラマ台座＆金属トリム
+    // ベース床（512px高精細PBR＋バンプマップ）＋建築ジオラマ台座＆金属トリム
     const flMat = floorMaterial(f.style);
     flMat.map.repeat.set(COLS / 2, ROWS / 2);
+    if (flMat.bumpMap) flMat.bumpMap.repeat.set(COLS / 2, ROWS / 2);
     const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(COLS, ROWS), flMat);
     floorMesh.rotation.x = -Math.PI / 2;
     floorMesh.position.set(COLS / 2, 0, ROWS / 2);
@@ -474,12 +534,12 @@ export function createWorld3D({ container, controller }) {
     floorGroup.add(plinth);
     const rimEdge = new THREE.LineSegments(
       new THREE.EdgesGeometry(new THREE.BoxGeometry(COLS + 0.52, 0.04, ROWS + 0.52)),
-      new THREE.LineBasicMaterial({ color: th.accent, transparent: true, opacity: 0.32 }),
+      new THREE.LineBasicMaterial({ color: th.accent, transparent: true, opacity: 0.34 }),
     );
     rimEdge.position.set(COLS / 2, -0.01, ROWS / 2);
     floorGroup.add(rimEdge);
 
-    // 調べられる3Dオブジェクト用の精密レイキャスト当たり判定＆重要目標ダイヤマーカー
+    // 調べられる3Dオブジェクトの精密レイキャスト当たり判定＆重要目標ダイヤマーカー
     const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
     const S0 = controller.state();
     for (const o of (f.objects || [])) {
@@ -500,32 +560,68 @@ export function createWorld3D({ container, controller }) {
       }
     }
 
-    // 建築マテリアル群
-    const wallMat = new THREE.MeshStandardMaterial({ map: wallPanelTex(f.style), roughness: 0.68, metalness: 0.08 });
-    const wallCapMat = new THREE.MeshStandardMaterial({ color: th.cap, roughness: 0.8, metalness: 0.15 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: th.trim, roughness: 0.28, metalness: 0.72 });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x9ce2ff, transparent: true, opacity: 0.28, roughness: 0.08, metalness: 0.6 });
-    const darkMetal = new THREE.MeshStandardMaterial({ color: 0x45546e, roughness: 0.36, metalness: 0.58 });
-    const elevDoorMat = new THREE.MeshStandardMaterial({ color: 0xb89a64, roughness: 0.28, metalness: 0.74 });
-    const woodMat = new THREE.MeshStandardMaterial({ color: f.style === 'bj' || f.style === 'ww' ? 0x7c4e36 : 0x6b4c3b, roughness: 0.42, metalness: 0.14 });
-    const deskTopMat = new THREE.MeshStandardMaterial({ color: 0x87674d, roughness: 0.42, metalness: 0.12 });
-    const srvMat = new THREE.MeshStandardMaterial({ map: serverFrontTex(), emissive: 0x3895cc, emissiveMap: serverFrontTex(), emissiveIntensity: 1.25, roughness: 0.35, metalness: 0.45 });
+    // 高精細建築マテリアル群
+    const wallMat = wallMaterial(f.style);
+    const wallCapMat = new THREE.MeshStandardMaterial({ color: th.cap, roughness: 0.72, metalness: 0.16 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: th.trim, roughness: 0.26, metalness: 0.74 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x9ce2ff, transparent: true, opacity: 0.26, roughness: 0.06, metalness: 0.65 });
+    const darkMetal = new THREE.MeshStandardMaterial({ color: 0x3b4961, roughness: 0.34, metalness: 0.62 });
+    const brushedSteel = new THREE.MeshStandardMaterial({ color: 0x8e9db3, roughness: 0.28, metalness: 0.78 });
+    const elevDoorMat = new THREE.MeshStandardMaterial({ color: 0xb89a64, roughness: 0.26, metalness: 0.76 });
+    const woodMat = woodMaterial(f.style === 'bj' || f.style === 'ww' ? '#7b4d35' : '#6c4d3b');
+    const deskTopMat = woodMaterial('#8c6a4e');
+    const srvMat = new THREE.MeshStandardMaterial({ map: serverFrontTex(), emissive: 0x3895cc, emissiveMap: serverFrontTex(), emissiveIntensity: 1.15, roughness: 0.32, metalness: 0.45 });
     const monAccentHex = f.style === 'md' || f.style === 'hall' ? '#63f09c' : f.style === 'tn' ? '#ff6b5e' : '#5ce1ff';
-    const monMat = new THREE.MeshBasicMaterial({ map: monitorScreenTex(monAccentHex) });
-    const wbMat = new THREE.MeshStandardMaterial({ map: whiteboardTex(), roughness: 0.28, metalness: 0.05 });
-    const sofaMat = new THREE.MeshStandardMaterial({ color: 0x526b91, roughness: 0.82, metalness: 0.04 });
-    const plantMat = new THREE.MeshStandardMaterial({ color: 0x3d945c, roughness: 0.7, metalness: 0.02 });
-    const potMat = new THREE.MeshStandardMaterial({ color: 0x79879e, roughness: 0.55, metalness: 0.12 });
-    const rugMat = new THREE.MeshStandardMaterial({ color: f.style === 'bj' || f.style === 'gv' ? 0x8a3a4a : 0x455f8f, roughness: 0.88, metalness: 0.02 });
+    // 机ごとに異なる4種のモニター画面
+    const monMats = [0, 1, 2, 3].map(v => new THREE.MeshBasicMaterial({ map: monitorScreenTex(monAccentHex, v) }));
+    const wbMat = new THREE.MeshStandardMaterial({ map: whiteboardTex(), roughness: 0.26, metalness: 0.05 });
+    const sofaMat = new THREE.MeshStandardMaterial({ color: 0x4b6387, roughness: 0.76, metalness: 0.05 });
+    const sofaCushionMat = new THREE.MeshStandardMaterial({ color: 0x5c769e, roughness: 0.78, metalness: 0.04 });
+    const plantMat = new THREE.MeshStandardMaterial({ color: 0x3b8f59, roughness: 0.64, metalness: 0.04 });
+    const plantLightMat = new THREE.MeshStandardMaterial({ color: 0x51ad70, roughness: 0.62, metalness: 0.04 });
+    const potMat = new THREE.MeshStandardMaterial({ color: 0xd8dee8, roughness: 0.34, metalness: 0.08 });
+    const soilMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1e, roughness: 0.95 });
+    const rugMat = new THREE.MeshStandardMaterial({ color: f.style === 'bj' || f.style === 'gv' ? 0x8a3a4a : 0x435d8c, roughness: 0.86, metalness: 0.02 });
     const cableMat = new THREE.MeshBasicMaterial({ color: th.accent, transparent: true, opacity: 0.82 });
-    const boxMat = new THREE.MeshStandardMaterial({ color: 0xcfa272, roughness: 0.82, metalness: 0.02 });
-    const labGlassMat = new THREE.MeshStandardMaterial({ color: 0x9cecff, transparent: true, opacity: 0.65, roughness: 0.12, metalness: 0.2, emissive: 0x2e82ab, emissiveIntensity: 0.65 });
+    const boxMat = new THREE.MeshStandardMaterial({ color: 0xc99c6d, roughness: 0.8, metalness: 0.02 });
+    const labGlassMat = new THREE.MeshStandardMaterial({ color: 0x9cecff, transparent: true, opacity: 0.68, roughness: 0.1, metalness: 0.2, emissive: 0x2e82ab, emissiveIntensity: 0.65 });
+    const whiteTopMat = new THREE.MeshStandardMaterial({ color: 0xd9e2ee, roughness: 0.22, metalness: 0.18 });
+    const keybMat = new THREE.MeshStandardMaterial({ color: 0x1e2636, roughness: 0.45, metalness: 0.3 });
+    const mugMat = new THREE.MeshStandardMaterial({ color: 0xf0ece3, roughness: 0.25, metalness: 0.05 });
+    const paperMat = new THREE.MeshStandardMaterial({ color: 0xede9e0, roughness: 0.88 });
+    const lampGlowMat = new THREE.MeshBasicMaterial({ color: 0xffe4ad });
+    const bookMats = [0x3b6fa0, 0xa8433b, 0x3c7d5c, 0xc79545, 0x5c4c7d].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.72 }));
+
+    // 共有ジオメトリ参照（フロア内で何回置いてもGPUジオメトリは1個だけ）
+    const deskTopGeo = roundedSlabGeo(0.94, 0.055, 0.74, 0.05, 0.012);
+    const deskLegGeo = sharedGeo('desk_leg', () => new THREE.CylinderGeometry(0.024, 0.024, 0.66, 10));
+    const deskDrawerGeo = roundedSlabGeo(0.32, 0.56, 0.62, 0.03, 0.01);
+    const monBodyGeo = roundedSlabGeo(0.62, 0.35, 0.036, 0.025, 0.008);
+    const monScrGeo = sharedGeo('mon_scr', () => new THREE.PlaneGeometry(0.57, 0.3));
+    const monStandGeo = sharedGeo('mon_stand', () => new THREE.CylinderGeometry(0.022, 0.028, 0.16, 10));
+    const monFootGeo = roundedSlabGeo(0.24, 0.018, 0.16, 0.03, 0.004);
+    const keybGeo = roundedSlabGeo(0.36, 0.016, 0.13, 0.015, 0.004);
+    const mugGeo = sharedGeo('mug', () => new THREE.CylinderGeometry(0.036, 0.032, 0.08, 12));
+    const chairSeatGeo = roundedSlabGeo(0.46, 0.07, 0.44, 0.08, 0.018);
+    const chairBackGeo = roundedSlabGeo(0.44, 0.4, 0.065, 0.08, 0.018);
+    const chairStemGeo = sharedGeo('chair_stem', () => new THREE.CylinderGeometry(0.028, 0.035, 0.38, 10));
+    const chairBaseGeo = sharedGeo('chair_base', () => new THREE.CylinderGeometry(0.22, 0.24, 0.04, 16));
+    const sofaSeatGeo = roundedSlabGeo(0.96, 0.24, 0.74, 0.08, 0.024);
+    const sofaBackGeo = roundedSlabGeo(0.96, 0.44, 0.22, 0.08, 0.024);
+    const sofaArmGeo = roundedSlabGeo(0.14, 0.38, 0.76, 0.05, 0.02);
+    const wallBoxGeo = sharedGeo('wall_box', () => new THREE.BoxGeometry(1, 1, 1));
+    const wallCapGeo = sharedGeo('wall_cap', () => new THREE.BoxGeometry(1.01, 0.05, 1.01));
+    const leafSphereGeo = sharedGeo('leaf_sph', () => new THREE.SphereGeometry(0.22, 14, 10));
+    const benchTopGeo = roundedSlabGeo(0.96, 0.055, 0.8, 0.04, 0.012);
+    const srvRackGeo = roundedSlabGeo(0.86, 1.66, 0.82, 0.04, 0.015);
+    const srvFaceGeo = sharedGeo('srv_face', () => new THREE.PlaneGeometry(0.76, 1.54));
 
     const rows = f.rows;
     const at = (x, y) => (x < 0 || y < 0 || x >= COLS || y >= ROWS ? '#' : rows[y][x]);
+    const maxLights = portraitView || isCoarse ? 4 : 7;
     let pointLightCount = 0;
     const addPoint = (x, y, z, color, intensity, dist, flicker = false) => {
-      if (pointLightCount >= 9) return null;
+      if (pointLightCount >= maxLights) return null;
       pointLightCount++;
       const l = new THREE.PointLight(color, intensity * (day ? 0.45 : 1), dist, 1.8);
       l.position.set(x, y, z);
@@ -543,25 +639,51 @@ export function createWorld3D({ container, controller }) {
         const cx = x + 0.5;
         const cz = y + 0.5;
         const isFrontRim = y === ROWS - 1;
+        const isPerimeter = y === 0 || y === ROWS - 1 || x === 0 || x === COLS - 1;
 
         if (ch === '#') {
-          const wh = isFrontRim ? 0.2 : 1.72;
-          const wall = new THREE.Mesh(new THREE.BoxGeometry(1, wh, 1), wallMat);
-          wall.position.set(cx, wh / 2, cz);
-          if (!isFrontRim) wall.castShadow = true;
-          wall.receiveShadow = true;
-          floorGroup.add(wall);
-          const cap = new THREE.Mesh(new THREE.BoxGeometry(1.01, 0.06, 1.01), wallCapMat);
-          cap.position.set(cx, wh + 0.03, cz);
-          floorGroup.add(cap);
+          if (isFrontRim) {
+            const wall = new THREE.Mesh(wallBoxGeo, wallMat);
+            wall.scale.set(1, 0.22, 1);
+            wall.position.set(cx, 0.11, cz);
+            wall.receiveShadow = true;
+            const cap = new THREE.Mesh(wallCapGeo, wallCapMat);
+            cap.position.set(cx, 0.245, cz);
+            floorGroup.add(wall, cap);
+          } else if (isPerimeter) {
+            const wh = 1.72;
+            const wall = new THREE.Mesh(wallBoxGeo, wallMat);
+            wall.scale.set(1, wh, 1);
+            wall.position.set(cx, wh / 2, cz);
+            wall.castShadow = true;
+            wall.receiveShadow = true;
+            const cap = new THREE.Mesh(wallCapGeo, wallCapMat);
+            cap.position.set(cx, wh + 0.025, cz);
+            floorGroup.add(wall, cap);
+          } else {
+            // 室内の仕切り壁：プレイヤーとカメラの間に来たら自動で低くカットアウェイして視界を完全確保！
+            const wh = 1.56;
+            const piv = new THREE.Group();
+            piv.position.set(cx, 0, cz);
+            const wall = new THREE.Mesh(wallBoxGeo, wallMat);
+            wall.scale.set(1, wh, 1);
+            wall.position.y = wh / 2;
+            wall.castShadow = true;
+            wall.receiveShadow = true;
+            const cap = new THREE.Mesh(wallCapGeo, wallCapMat);
+            cap.position.y = wh + 0.025;
+            piv.add(wall, cap);
+            floorGroup.add(piv);
+            cutawayWalls.push({ group: piv, cx, cz, curScale: 1 });
+          }
           continue;
         }
         if (ch === 'W') {
           const sill = new THREE.Mesh(new THREE.BoxGeometry(1, 0.28, 0.22), darkMetal);
           sill.position.set(cx, 0.14, cz);
-          const pane = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.48, 0.06), glassMat);
+          const pane = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.48, 0.05), glassMat);
           pane.position.set(cx, 1.02, cz);
-          const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.78, 0.16), darkMetal);
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.78, 10), brushedSteel);
           post.position.set(cx - 0.48, 0.89, cz);
           floorGroup.add(sill, pane, post);
           if (!day && x % 7 === 3 && y <= 2) {
@@ -576,55 +698,64 @@ export function createWorld3D({ container, controller }) {
           continue;
         }
         if (ch === 'E') {
-          const frame = new THREE.Mesh(new THREE.BoxGeometry(1, 1.76, 0.96), wallMat);
+          const frame = new THREE.Mesh(wallBoxGeo, wallMat);
+          frame.scale.set(1, 1.76, 0.96);
           frame.position.set(cx, 0.88, cz);
-          const door = new THREE.Mesh(new THREE.BoxGeometry(0.86, 1.46, 0.08), elevDoorMat);
-          door.position.set(cx, 0.73, cz + 0.47);
-          const bar = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.07, 0.09), new THREE.MeshBasicMaterial({ color: 0xffcf7a }));
+          const door = new THREE.Mesh(roundedSlabGeo(0.84, 1.44, 0.06, 0.02, 0.008), elevDoorMat);
+          door.position.set(cx, 0.72, cz + 0.47);
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.06, 0.08), new THREE.MeshBasicMaterial({ color: 0xffcf7a }));
           bar.position.set(cx, 1.56, cz + 0.48);
           floorGroup.add(frame, door, bar);
           if (at(x - 1, y) !== 'E') addPoint(cx + 0.5, 1.7, cz + 1.2, 0xffcf7a, 2.8, 8);
           continue;
         }
         if (ch === 'H' || ch === 'V' || ch === 'I' || ch === 'N' || ch === 'J' || ch === 'A') {
-          const wh = isFrontRim ? 0.34 : 1.72;
-          const wall = new THREE.Mesh(new THREE.BoxGeometry(1, wh, 1), wallMat);
-          wall.position.set(cx, wh / 2, cz);
-          floorGroup.add(wall);
+          const wh = isFrontRim ? 0.34 : isPerimeter ? 1.72 : 1.56;
+          const piv = new THREE.Group();
+          piv.position.set(cx, 0, cz);
+          const wall = new THREE.Mesh(wallBoxGeo, wallMat);
+          wall.scale.set(1, wh, 1);
+          wall.position.y = wh / 2;
+          piv.add(wall);
+          const cap = new THREE.Mesh(wallCapGeo, wallCapMat);
+          cap.position.y = wh + 0.025;
+          piv.add(cap);
           if (!isFrontRim) {
             if (ch === 'H') {
-              const board = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.86, 0.06), wbMat);
-              board.position.set(cx, 1.04, cz + 0.52);
-              floorGroup.add(board);
+              const board = new THREE.Mesh(roundedSlabGeo(0.92, 0.84, 0.05, 0.03, 0.008), wbMat);
+              board.position.set(0, 1.0, 0.52);
+              piv.add(board);
             } else if (ch === 'V' || ch === 'I') {
-              const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.72, 0.08), darkMetal);
-              bezel.position.set(cx, 1.06, cz + 0.52);
-              const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.6), monMat);
-              scr.position.set(cx, 1.06, cz + 0.57);
-              floorGroup.add(bezel, scr);
+              const bezel = new THREE.Mesh(roundedSlabGeo(0.94, 0.7, 0.06, 0.03, 0.008), darkMetal);
+              bezel.position.set(0, 1.02, 0.52);
+              const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.6), monMats[(x + y) % 4]);
+              scr.position.set(0, 1.02, 0.56);
+              piv.add(bezel, scr);
               if (at(x - 1, y) !== ch) addPoint(cx + 0.5, 1.2, cz + 1.3, 0x4cc2ee, 1.8, 6.5);
             } else if (ch === 'N') {
-              const frame = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.84, 0.06), trimMat);
-              frame.position.set(cx, 1.05, cz + 0.52);
+              const frame = new THREE.Mesh(roundedSlabGeo(0.74, 0.86, 0.05, 0.03, 0.008), trimMat);
+              frame.position.set(0, 1.0, 0.52);
               const inner = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.7), new THREE.MeshBasicMaterial({ color: 0x162944 }));
-              inner.position.set(cx, 1.05, cz + 0.56);
-              floorGroup.add(frame, inner);
+              inner.position.set(0, 1.0, 0.555);
+              piv.add(frame, inner);
             } else if (ch === 'J') {
-              const box = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.2), darkMetal);
-              box.position.set(cx, 0.96, cz + 0.56);
-              const lever = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, 0.1), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d, roughness: 0.4 }));
-              lever.position.set(cx + 0.16, 0.92, cz + 0.68);
+              const box = new THREE.Mesh(roundedSlabGeo(0.46, 0.62, 0.18, 0.03, 0.01), darkMetal);
+              box.position.set(0, 0.94, 0.56);
+              const lever = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.24, 6, 10), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d, roughness: 0.35 }));
+              lever.position.set(0.16, 0.9, 0.68);
               lever.rotation.x = 0.45;
-              floorGroup.add(box, lever);
+              piv.add(box, lever);
             } else if (ch === 'A') {
-              const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.45, 14), darkMetal);
-              pod.position.set(cx, 0.92, cz + 0.56);
-              const ring = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.02, 8, 20), new THREE.MeshBasicMaterial({ color: 0x4cc2ee }));
+              const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.45, 18), darkMetal);
+              pod.position.set(0, 0.9, 0.56);
+              const ring = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.02, 10, 24), new THREE.MeshBasicMaterial({ color: 0x4cc2ee }));
               ring.rotation.x = Math.PI / 2;
-              ring.position.set(cx, 1.15, cz + 0.56);
-              floorGroup.add(pod, ring);
+              ring.position.set(0, 1.13, 0.56);
+              piv.add(pod, ring);
             }
           }
+          floorGroup.add(piv);
+          if (!isPerimeter) cutawayWalls.push({ group: piv, cx, cz, curScale: 1 });
           continue;
         }
 
@@ -632,18 +763,20 @@ export function createWorld3D({ container, controller }) {
         if (ch === 'r') {
           const rug = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.02, 1.0), rugMat);
           rug.position.set(cx, 0.01, cz);
+          rug.receiveShadow = true;
           floorGroup.add(rug);
           continue;
         }
         if (ch === 'k') {
-          const cab = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 1.0), cableMat);
-          cab.position.set(cx, 0.014, cz);
+          const cab = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.0, 8), cableMat);
+          cab.rotation.x = Math.PI / 2;
+          cab.position.set(cx, 0.022, cz);
           floorGroup.add(cab);
           continue;
         }
         if (ch === 'p') {
           for (let k = 0; k < 2; k++) {
-            const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.3), new THREE.MeshStandardMaterial({ color: 0xe8e4da, roughness: 0.9 }));
+            const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.3), paperMat);
             sheet.rotation.x = -Math.PI / 2;
             sheet.rotation.z = k * 1.1 + x;
             sheet.position.set(cx + (k ? 0.14 : -0.14), 0.015, cz + (k ? -0.1 : 0.12));
@@ -652,7 +785,7 @@ export function createWorld3D({ container, controller }) {
           continue;
         }
         if (ch === 'w') {
-          const pud = new THREE.Mesh(new THREE.CircleGeometry(0.36, 16), new THREE.MeshStandardMaterial({ color: 0x264463, roughness: 0.08, metalness: 0.75, transparent: true, opacity: 0.72 }));
+          const pud = new THREE.Mesh(new THREE.CircleGeometry(0.36, 20), new THREE.MeshStandardMaterial({ color: 0x264463, roughness: 0.06, metalness: 0.78, transparent: true, opacity: 0.72 }));
           pud.rotation.x = -Math.PI / 2;
           pud.position.set(cx, 0.014, cz);
           floorGroup.add(pud);
@@ -665,137 +798,185 @@ export function createWorld3D({ container, controller }) {
           continue;
         }
 
-        // 立体3D家具群
+        // 滑らかな面取り・立体ディテール付き3D建築家具群
+        const vHash = (x * 7 + y * 13) >>> 0;
         if (ch === 'T') {
-          const base = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.88, 0.76), darkMetal);
-          base.position.set(cx, 0.44, cz);
-          const trim = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.05, 0.78), new THREE.MeshBasicMaterial({ color: 0x4cc2ee }));
+          const base = new THREE.Mesh(roundedSlabGeo(0.92, 0.86, 0.76, 0.06, 0.018), darkMetal);
+          base.position.set(cx, 0.43, cz);
+          base.castShadow = true;
+          const trim = new THREE.Mesh(roundedSlabGeo(0.94, 0.05, 0.78, 0.06, 0.01), new THREE.MeshBasicMaterial({ color: 0x4cc2ee }));
           trim.position.set(cx, 0.88, cz);
           floorGroup.add(base, trim);
           if (at(x - 1, y) !== 'T') {
             const span = at(x + 1, y) === 'T' ? 0.5 : 0;
             const holo = new THREE.Group();
             holo.position.set(cx + span, 1.48, cz);
-            const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.022, 10, 32), new THREE.MeshBasicMaterial({ color: 0x4cc2ee, transparent: true, opacity: 0.88 }));
-            const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.016, 10, 28), new THREE.MeshBasicMaterial({ color: 0x9ce8ff, transparent: true, opacity: 0.72 }));
+            const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.02, 12, 36), new THREE.MeshBasicMaterial({ color: 0x4cc2ee, transparent: true, opacity: 0.88 }));
+            const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.015, 12, 32), new THREE.MeshBasicMaterial({ color: 0x9ce8ff, transparent: true, opacity: 0.72 }));
             r2.rotation.x = Math.PI / 3;
             const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), new THREE.MeshBasicMaterial({ color: 0xc2f5ff, wireframe: true }));
             holo.add(r1, r2, core);
             floorGroup.add(holo);
-            const pl = addPoint(cx + span, 1.6, cz, 0x4cc2ee, 3.8, 9.5);
+            const pl = addPoint(cx + span, 1.6, cz, 0x4cc2ee, 3.6, 9.5);
             animatedProps.push({ kind: 'holo', holo, r1, r2, core, pl });
           }
         } else if (ch === 'S') {
-          const rack = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.68, 0.84), [darkMetal, darkMetal, darkMetal, darkMetal, srvMat, darkMetal]);
-          rack.position.set(cx, 0.84, cz);
-          floorGroup.add(rack);
+          const rack = new THREE.Mesh(srvRackGeo, darkMetal);
+          rack.position.set(cx, 0.83, cz);
+          rack.castShadow = true;
+          const face = new THREE.Mesh(srvFaceGeo, srvMat);
+          face.position.set(cx, 0.84, cz + 0.415);
+          floorGroup.add(rack, face);
         } else if (ch === 'D') {
-          const top = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.08, 0.74), deskTopMat);
-          top.position.set(cx, 0.68, cz);
-          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.66, 0.6), darkMetal);
-          leg.position.set(cx, 0.33, cz);
-          const mon = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.36, 0.04), [darkMetal, darkMetal, darkMetal, darkMetal, monMat, darkMetal]);
-          mon.position.set(cx, 0.94, cz - 0.14);
-          mon.rotation.x = 0.08;
-          floorGroup.add(top, leg, mon);
+          // ワークデスク：角丸木目天板＋スチール脚4本＋サイド引き出し＋4種モニター＋キーボード＋小物バリエーション
+          const top = new THREE.Mesh(deskTopGeo, deskTopMat);
+          top.position.set(cx, 0.69, cz);
+          top.castShadow = true;
+          top.receiveShadow = true;
+          const leg1 = new THREE.Mesh(deskLegGeo, brushedSteel); leg1.position.set(cx - 0.4, 0.33, cz - 0.29);
+          const leg2 = new THREE.Mesh(deskLegGeo, brushedSteel); leg2.position.set(cx - 0.4, 0.33, cz + 0.29);
+          const drawer = new THREE.Mesh(deskDrawerGeo, darkMetal); drawer.position.set(cx + 0.28, 0.34, cz);
+          const mFoot = new THREE.Mesh(monFootGeo, brushedSteel); mFoot.position.set(cx - 0.04, 0.725, cz - 0.16);
+          const mStand = new THREE.Mesh(monStandGeo, brushedSteel); mStand.position.set(cx - 0.04, 0.81, cz - 0.18);
+          const mBody = new THREE.Mesh(monBodyGeo, darkMetal); mBody.position.set(cx - 0.04, 0.96, cz - 0.15); mBody.rotation.x = 0.06;
+          const mScr = new THREE.Mesh(monScrGeo, monMats[vHash % 4]); mScr.position.set(cx - 0.04, 0.96, cz - 0.13); mScr.rotation.x = 0.06;
+          const kb = new THREE.Mesh(keybGeo, keybMat); kb.position.set(cx - 0.06, 0.725, cz + 0.12);
+          floorGroup.add(top, leg1, leg2, drawer, mFoot, mStand, mBody, mScr, kb);
+          // 机上の個性小物（マグカップ・書類束・デスクライト）
+          if (vHash % 3 === 0) {
+            const mug = new THREE.Mesh(mugGeo, mugMat);
+            mug.position.set(cx + 0.28, 0.76, cz + 0.16);
+            floorGroup.add(mug);
+          } else if (vHash % 3 === 1) {
+            const st = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.025, 0.24), paperMat);
+            st.position.set(cx + 0.27, 0.73, cz + 0.08);
+            st.rotation.y = 0.18;
+            floorGroup.add(st);
+          } else {
+            const lBase = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.02, 12), brushedSteel);
+            lBase.position.set(cx + 0.32, 0.73, cz - 0.18);
+            const lStem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.34, 8), brushedSteel);
+            lStem.position.set(cx + 0.32, 0.9, cz - 0.18);
+            const lHead = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.09, 14), lampGlowMat);
+            lHead.position.set(cx + 0.28, 1.05, cz - 0.14);
+            lHead.rotation.z = 0.35;
+            floorGroup.add(lBase, lStem, lHead);
+          }
         } else if (ch === 'G') {
-          const tbl = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.1, 1.0), woodMat);
-          tbl.position.set(cx, 0.68, cz);
-          const ped = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.64, 0.74), darkMetal);
+          const tbl = new THREE.Mesh(roundedSlabGeo(1.0, 0.08, 1.0, 0.03, 0.012), woodMat);
+          tbl.position.set(cx, 0.69, cz);
+          tbl.castShadow = true;
+          tbl.receiveShadow = true;
+          const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 0.64, 14), darkMetal);
           ped.position.set(cx, 0.32, cz);
           floorGroup.add(tbl, ped);
           if (at(x - 1, y) === 'G' && at(x + 1, y) === 'G' && at(x, y - 1) === 'G' && at(x, y + 1) === 'G') {
-            const inlay = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), new THREE.MeshBasicMaterial({ color: th.accent, transparent: true, opacity: 0.28 }));
+            const inlay = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshBasicMaterial({ color: th.accent, transparent: true, opacity: 0.28 }));
             inlay.rotation.x = -Math.PI / 2;
-            inlay.position.set(cx, 0.74, cz);
+            inlay.position.set(cx, 0.736, cz);
             floorGroup.add(inlay);
           }
         } else if (ch === 'B') {
-          const bench = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.76, 0.8), darkMetal);
-          bench.position.set(cx, 0.38, cz);
-          const top = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.06, 0.82), new THREE.MeshStandardMaterial({ color: 0xc5d2e3, roughness: 0.25, metalness: 0.3 }));
-          top.position.set(cx, 0.79, cz);
-          const vial = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.32, 10), labGlassMat);
-          vial.position.set(cx + 0.15, 0.98, cz);
-          floorGroup.add(bench, top, vial);
+          const top = new THREE.Mesh(benchTopGeo, whiteTopMat);
+          top.position.set(cx, 0.77, cz);
+          top.castShadow = true;
+          const legL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.74, 0.72), darkMetal); legL.position.set(cx - 0.42, 0.37, cz);
+          const legR = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.74, 0.72), darkMetal); legR.position.set(cx + 0.42, 0.37, cz);
+          const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.04, 0.64), darkMetal); shelf.position.set(cx, 0.22, cz);
+          const vial1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.28, 14), labGlassMat); vial1.position.set(cx + 0.16, 0.94, cz);
+          const vial2 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.2, 12), labGlassMat); vial2.position.set(cx - 0.14, 0.9, cz + 0.1);
+          floorGroup.add(top, legL, legR, shelf, vial1, vial2);
         } else if (ch === 'P') {
-          const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.42, 10), potMat);
-          pot.position.set(cx, 0.21, cz);
-          const bush1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.34, 0), plantMat);
-          bush1.position.set(cx, 0.68, cz);
-          const bush2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), plantMat);
-          bush2.position.set(cx + 0.1, 0.92, cz - 0.06);
-          floorGroup.add(pot, bush1, bush2);
+          const pot = new THREE.Mesh(planterPotGeo(), potMat);
+          pot.position.set(cx, 0, cz);
+          pot.castShadow = true;
+          const soil = new THREE.Mesh(new THREE.CircleGeometry(0.2, 16), soilMat);
+          soil.rotation.x = -Math.PI / 2;
+          soil.position.set(cx, 0.38, cz);
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.04, 0.34, 10), soilMat);
+          trunk.position.set(cx, 0.54, cz);
+          const b1 = new THREE.Mesh(leafSphereGeo, plantMat); b1.scale.set(1.25, 0.92, 1.2); b1.position.set(cx, 0.74, cz);
+          const b2 = new THREE.Mesh(leafSphereGeo, plantLightMat); b2.scale.set(0.95, 0.85, 0.95); b2.position.set(cx + 0.12, 0.92, cz - 0.06);
+          const b3 = new THREE.Mesh(leafSphereGeo, plantMat); b3.scale.set(0.88, 0.78, 0.88); b3.position.set(cx - 0.12, 0.86, cz + 0.08);
+          floorGroup.add(pot, soil, trunk, b1, b2, b3);
         } else if (ch === '=') {
-          const seat = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.38, 0.76), sofaMat);
-          seat.position.set(cx, 0.19, cz + 0.06);
-          const back = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.46, 0.2), sofaMat);
-          back.position.set(cx, 0.56, cz - 0.24);
-          floorGroup.add(seat, back);
+          const seat = new THREE.Mesh(sofaSeatGeo, sofaCushionMat); seat.position.set(cx, 0.28, cz + 0.05); seat.castShadow = true;
+          const back = new THREE.Mesh(sofaBackGeo, sofaMat); back.position.set(cx, 0.56, cz - 0.26); back.rotation.x = -0.1; back.castShadow = true;
+          const l1 = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.018, 0.16, 8), brushedSteel); l1.position.set(cx - 0.38, 0.08, cz + 0.26);
+          const l2 = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.018, 0.16, 8), brushedSteel); l2.position.set(cx + 0.38, 0.08, cz + 0.26);
+          floorGroup.add(seat, back, l1, l2);
+          if (at(x - 1, y) !== '=') {
+            const armL = new THREE.Mesh(sofaArmGeo, sofaMat); armL.position.set(cx - 0.44, 0.38, cz); floorGroup.add(armL);
+          }
+          if (at(x + 1, y) !== '=') {
+            const armR = new THREE.Mesh(sofaArmGeo, sofaMat); armR.position.set(cx + 0.44, 0.38, cz); floorGroup.add(armR);
+          }
         } else if (ch === 'C') {
-          const seat = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.1, 0.48), sofaMat);
-          seat.position.set(cx, 0.44, cz);
-          const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.2, 0.42, 8), darkMetal);
-          stem.position.set(cx, 0.21, cz);
-          const back = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.42, 0.08), sofaMat);
-          back.position.set(cx, 0.68, cz - 0.2);
-          floorGroup.add(seat, stem, back);
+          const base = new THREE.Mesh(chairBaseGeo, brushedSteel); base.position.set(cx, 0.02, cz);
+          const stem = new THREE.Mesh(chairStemGeo, brushedSteel); stem.position.set(cx, 0.22, cz);
+          const seat = new THREE.Mesh(chairSeatGeo, sofaMat); seat.position.set(cx, 0.44, cz); seat.castShadow = true;
+          const back = new THREE.Mesh(chairBackGeo, sofaCushionMat); back.position.set(cx, 0.68, cz - 0.2); back.rotation.x = -0.08;
+          floorGroup.add(base, stem, seat, back);
         } else if (ch === 'R') {
-          const cnt = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.96, 0.8), woodMat);
-          cnt.position.set(cx, 0.48, cz);
-          const lip = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.06, 0.84), trimMat);
-          lip.position.set(cx, 0.97, cz);
+          const cnt = new THREE.Mesh(roundedSlabGeo(1.0, 0.94, 0.78, 0.04, 0.014), woodMat);
+          cnt.position.set(cx, 0.47, cz); cnt.castShadow = true;
+          const lip = new THREE.Mesh(roundedSlabGeo(1.0, 0.055, 0.84, 0.04, 0.012), trimMat);
+          lip.position.set(cx, 0.96, cz);
           floorGroup.add(cnt, lip);
         } else if (ch === 'K') {
-          const cab = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.72, 0.74), darkMetal);
-          cab.position.set(cx, 0.36, cz);
-          const mach = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.38), new THREE.MeshStandardMaterial({ color: 0x3b4556, roughness: 0.3, metalness: 0.6 }));
-          mach.position.set(cx, 0.91, cz);
-          const led = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.05), new THREE.MeshBasicMaterial({ color: 0xf3ae4e }));
-          led.position.set(cx, 0.96, cz + 0.19);
+          const cab = new THREE.Mesh(roundedSlabGeo(0.88, 0.72, 0.74, 0.04, 0.014), darkMetal); cab.position.set(cx, 0.36, cz);
+          const mach = new THREE.Mesh(roundedSlabGeo(0.4, 0.38, 0.36, 0.04, 0.012), brushedSteel); mach.position.set(cx, 0.91, cz);
+          const led = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.035, 0.04), new THREE.MeshBasicMaterial({ color: 0xf3ae4e })); led.position.set(cx, 0.96, cz + 0.18);
           floorGroup.add(cab, mach, led);
         } else if (ch === 'F') {
-          const body = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.82, 0.46), new THREE.MeshStandardMaterial({ color: 0xd0d8e6, roughness: 0.4 }));
-          body.position.set(cx, 0.41, cz);
-          const jug = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.44, 12), labGlassMat);
-          jug.position.set(cx, 1.04, cz);
+          const body = new THREE.Mesh(roundedSlabGeo(0.44, 0.82, 0.44, 0.05, 0.014), whiteTopMat); body.position.set(cx, 0.41, cz);
+          const jug = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.42, 16), labGlassMat); jug.position.set(cx, 1.04, cz);
           floorGroup.add(body, jug);
         } else if (ch === 'M') {
-          const pr = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.74, 0.66), new THREE.MeshStandardMaterial({ color: 0x2e3748, roughness: 0.45 }));
-          pr.position.set(cx, 0.37, cz);
-          const led = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 0.04), new THREE.MeshBasicMaterial({ color: 0x59db8e }));
-          led.position.set(cx + 0.2, 0.64, cz + 0.34);
-          floorGroup.add(pr, led);
+          const pr = new THREE.Mesh(roundedSlabGeo(0.76, 0.74, 0.66, 0.05, 0.015), darkMetal); pr.position.set(cx, 0.37, cz);
+          const tray = new THREE.Mesh(roundedSlabGeo(0.48, 0.04, 0.38, 0.02, 0.006), whiteTopMat); tray.position.set(cx, 0.76, cz);
+          const led = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.035, 0.04), new THREE.MeshBasicMaterial({ color: 0x59db8e })); led.position.set(cx + 0.2, 0.64, cz + 0.34);
+          floorGroup.add(pr, tray, led);
         } else if (ch === 'L') {
-          const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.86, 1.56, 0.66), woodMat);
-          shelf.position.set(cx, 0.78, cz);
-          floorGroup.add(shelf);
+          // オープン書棚：ウォルナット外枠＋3段の棚板＋カラフルな蔵書・バインダー列
+          const back = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.54, 0.05), woodMat); back.position.set(cx, 0.77, cz - 0.24);
+          const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.54, 0.54), woodMat); sideL.position.set(cx - 0.42, 0.77, cz);
+          const sideR = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.54, 0.54), woodMat); sideR.position.set(cx + 0.42, 0.77, cz);
+          const topP = new THREE.Mesh(roundedSlabGeo(0.9, 0.05, 0.56, 0.02, 0.008), woodMat); topP.position.set(cx, 1.54, cz);
+          floorGroup.add(back, sideL, sideR, topP);
+          for (let s = 0; s < 3; s++) {
+            const sy = 0.22 + s * 0.44;
+            const sh = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.04, 0.5), woodMat);
+            sh.position.set(cx, sy, cz);
+            floorGroup.add(sh);
+            // 棚ごとの本・資料ファイル群
+            for (let b = 0; b < 4; b++) {
+              const bh = 0.24 + ((vHash + s * 5 + b * 3) % 3) * 0.04;
+              const book = new THREE.Mesh(new THREE.BoxGeometry(0.14, bh, 0.28), bookMats[(vHash + s + b) % bookMats.length]);
+              book.position.set(cx - 0.27 + b * 0.18, sy + 0.02 + bh / 2, cz - 0.04);
+              floorGroup.add(book);
+            }
+          }
         } else if (ch === 'Q') {
-          const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.46, 0.56), boxMat);
-          b1.position.set(cx - 0.1, 0.23, cz + 0.08);
-          const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.38, 0.44), boxMat);
-          b2.position.set(cx + 0.14, 0.64, cz - 0.06);
-          b2.rotation.y = 0.28;
+          const b1 = new THREE.Mesh(roundedSlabGeo(0.56, 0.44, 0.56, 0.03, 0.01), boxMat); b1.position.set(cx - 0.1, 0.22, cz + 0.08);
+          const b2 = new THREE.Mesh(roundedSlabGeo(0.44, 0.36, 0.44, 0.03, 0.01), boxMat); b2.position.set(cx + 0.14, 0.62, cz - 0.06); b2.rotation.y = 0.28;
           floorGroup.add(b1, b2);
         } else if (ch === 'U') {
-          const st = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.52, 10), darkMetal);
-          st.position.set(cx, 0.26, cz);
+          const st = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.52, 16), darkMetal); st.position.set(cx, 0.26, cz);
           floorGroup.add(st);
         } else if (ch === 'X') {
-          const portal = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.08, 0.92), new THREE.MeshBasicMaterial({ color: th.accent, transparent: true, opacity: 0.42 }));
-          portal.position.set(cx, 0.04, cz);
+          const portal = new THREE.Mesh(roundedSlabGeo(0.9, 0.06, 0.9, 0.08, 0.01), new THREE.MeshBasicMaterial({ color: th.accent, transparent: true, opacity: 0.42 }));
+          portal.position.set(cx, 0.03, cz);
           floorGroup.add(portal);
         } else if (ch === 'Y') {
           for (let s = 0; s < 4; s++) {
-            const step = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.18 + s * 0.16, 0.24), darkMetal);
+            const step = new THREE.Mesh(roundedSlabGeo(0.92, 0.18 + s * 0.16, 0.24, 0.02, 0.008), darkMetal);
             step.position.set(cx, (0.18 + s * 0.16) / 2, cz - 0.36 + s * 0.24);
             floorGroup.add(step);
           }
         } else if (ch === 'O') {
-          const deck = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.42, 1.0), darkMetal);
-          deck.position.set(cx, 0.21, cz);
-          const edge = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.05, 0.06), new THREE.MeshBasicMaterial({ color: 0x59db8e }));
-          edge.position.set(cx, 0.43, cz + 0.48);
+          const deck = new THREE.Mesh(roundedSlabGeo(1.0, 0.42, 1.0, 0.03, 0.012), darkMetal); deck.position.set(cx, 0.21, cz);
+          const edge = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.05, 0.06), new THREE.MeshBasicMaterial({ color: 0x59db8e })); edge.position.set(cx, 0.43, cz + 0.48);
           floorGroup.add(deck, edge);
         }
       }
@@ -803,7 +984,7 @@ export function createWorld3D({ container, controller }) {
 
     if (hasWater) {
       const wDepth = Math.max(1, waterMaxZ - waterMinZ);
-      const wMat = new THREE.MeshStandardMaterial({ color: 0x16446b, roughness: 0.12, metalness: 0.82, emissive: 0x0a223a, emissiveIntensity: 0.5 });
+      const wMat = new THREE.MeshStandardMaterial({ color: 0x16446b, roughness: 0.1, metalness: 0.84, emissive: 0x0a223a, emissiveIntensity: 0.5 });
       waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(COLS, wDepth, 24, 6), wMat);
       waterMesh.rotation.x = -Math.PI / 2;
       waterMesh.position.set(COLS / 2, 0.04, waterMinZ + wDepth / 2);
@@ -815,18 +996,17 @@ export function createWorld3D({ container, controller }) {
     addPoint(COLS * 0.75, midY, ROWS * 0.45, th.accent, th.flicker ? 2.4 : 1.5, 15, !!th.flicker);
     if (f.style === 'hall') addPoint(COLS * 0.5, 4.2, 3.2, 0x7ef5b5, 3.8, 16);
 
-    // 監視カメラと3D回転レーザー視界コーン
     const S = controller.state();
     for (const c of (S && S.f && S.f.noCams ? [] : (f.cams || []))) {
       const cx = c.x + 0.5;
       const cz = c.y + 0.22;
       const mount = new THREE.Group();
       mount.position.set(cx, 1.55, cz);
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.18), darkMetal);
-      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.12, 8), new THREE.MeshStandardMaterial({ color: 0x080c14, metalness: 0.9, roughness: 0.1 }));
+      const body = new THREE.Mesh(roundedSlabGeo(0.28, 0.16, 0.18, 0.03, 0.01), darkMetal);
+      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.12, 12), new THREE.MeshStandardMaterial({ color: 0x080c14, metalness: 0.9, roughness: 0.1 }));
       lens.rotation.z = Math.PI / 2;
       lens.position.x = 0.16;
-      const led = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), new THREE.MeshBasicMaterial({ color: 0xf06256 }));
+      const led = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 10), new THREE.MeshBasicMaterial({ color: 0xf06256 }));
       led.position.set(0.08, 0.08, 0);
       mount.add(body, lens, led);
       floorGroup.add(mount);
@@ -837,7 +1017,6 @@ export function createWorld3D({ container, controller }) {
       cams.push({ x: cx, z: cz, rot: Math.PI / 2, mount, led, cone, seeing: false });
     }
 
-    // プレイヤー：リアル7頭身リグ付き3Dアバター（.glb + AnimationMixer）
     if (player) {
       scene.remove(player);
       disposeAvatar3D(player);
@@ -857,13 +1036,15 @@ export function createWorld3D({ container, controller }) {
     updateNight();
     snapCameraToPlayer();
     refreshPrompt(true);
+    // フロア切替時の初回シェーダーコンパイルによる一瞬のカクツキを防止
+    try { renderer.compile(scene, camera); } catch (_) {}
   }
 
   function updateNight() {
     const S = controller.state();
     if (!S || !floor) return;
     const th = ROOM_THEMES[floor.style] || ROOM_THEMES.f38;
-    if (day) { renderer.toneMappingExposure = 1.46; return; }
+    if (day) { renderer.toneMappingExposure = 1.44; return; }
     const t = THREE.MathUtils.clamp((S.clock - 21 * 60) / (5 * 60), 0, 1);
     renderer.toneMappingExposure = 1.4 - 0.14 * t;
     hemiLight.intensity = th.ambI * (1 - 0.16 * t);
@@ -899,7 +1080,7 @@ export function createWorld3D({ container, controller }) {
     rebuildArTags();
   }
 
-  /* ---------- デトロイト式3D視覚スキャン＆フローティングARポートレートタグ ---------- */
+  /* ---------- デトロイト式3D視覚スキャン＆画面内クランプ付きフローティングARタグ ---------- */
 
   function clearScanVisuals() {
     for (const b of scanBeacons) {
@@ -932,6 +1113,7 @@ export function createWorld3D({ container, controller }) {
       const tr = controller.traceTag ? controller.traceTag(n.id) : null;
       const cost = controller.cost({ kind: 'npc', id: n.id, npc: n });
       const nm = (controller.labelOf && controller.labelOf(n.id)) || n.label || '';
+      if (!nm && !tr && !cost) continue;
       const faceHtml = PAINTED_LOOKS.has(n.look)
         ? `<img class="w3d-av" src="./art/face-${n.look}.webp" alt="">`
         : '';
@@ -967,13 +1149,13 @@ export function createWorld3D({ container, controller }) {
       const grp = new THREE.Group();
       grp.position.set(cx, 0, cz);
       const ring = new THREE.Mesh(
-        new THREE.RingGeometry(Math.max(bw, bd) * 0.42, Math.max(bw, bd) * 0.5, 24),
+        new THREE.RingGeometry(Math.max(bw, bd) * 0.42, Math.max(bw, bd) * 0.5, 28),
         new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }),
       );
       ring.rotation.x = -Math.PI / 2;
       ring.position.y = 0.05;
       const pillar = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.06, 0.24, 2.2, 12, 1, true),
+        new THREE.CylinderGeometry(0.06, 0.24, 2.2, 16, 1, true),
         new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }),
       );
       pillar.position.y = 1.1;
@@ -1035,7 +1217,6 @@ export function createWorld3D({ container, controller }) {
   const cellBlocked = (x, y, ignoreNpcId = null) =>
     isSolidTile(x, y) || npcs.some(n => n.id !== ignoreNpcId && Math.floor(n.pos.x) === x && Math.floor(n.pos.z) === y);
 
-  // 壁・家具の角に引っかからずヌルッと滑り抜ける Circle-vs-AABB + Circle-vs-NPC 衝突解消
   function resolveCollisions(pos, radius = PLAYER_RADIUS) {
     let x = THREE.MathUtils.clamp(pos.x, radius + 0.05, COLS - radius - 0.05);
     let z = THREE.MathUtils.clamp(pos.z, radius + 0.05, ROWS - radius - 0.05);
@@ -1060,7 +1241,6 @@ export function createWorld3D({ container, controller }) {
               x += (dx / d) * push;
               z += (dz / d) * push;
             } else {
-              // 中心が埋まった場合の最小押し出し
               const left = x - tx, right = tx + 1 - x;
               const top = z - ty, bot = ty + 1 - z;
               const m = Math.min(left, right, top, bot);
@@ -1072,7 +1252,6 @@ export function createWorld3D({ container, controller }) {
           }
         }
       }
-      // NPCの周囲を自然に回り込む円形衝突
       const minNpcD = radius + NPC_RADIUS;
       for (const n of npcs) {
         const dx = x - n.pos.x;
@@ -1090,7 +1269,6 @@ export function createWorld3D({ container, controller }) {
     pos.z = z;
   }
 
-  // 任意の連続点 (x, z) が半径 r で壁・NPCに干渉しないか
   function isFreePoint(x, z, r = PLAYER_RADIUS, ignoreNpcId = null) {
     if (x < r || z < r || x > COLS - r || z > ROWS - r) return false;
     const minX = Math.floor(x - r);
@@ -1115,7 +1293,6 @@ export function createWorld3D({ container, controller }) {
     return true;
   }
 
-  // 2点間にまっすぐ歩ける視線・通行クリア判定（String Pulling用）
   function hasClearLine(x0, z0, x1, z1, r = PLAYER_RADIUS + 0.03, ignoreNpcId = null) {
     const dist = Math.hypot(x1 - x0, z1 - z0);
     if (dist < 0.08) return true;
@@ -1127,7 +1304,6 @@ export function createWorld3D({ container, controller }) {
     return true;
   }
 
-  // グリッド階段経路を直線・斜めの滑らかなウェイポイントへ最適化（String Pulling）
   function smoothWaypoints(rawPts, ignoreNpcId = null) {
     if (rawPts.length <= 1) return rawPts;
     const out = [];
@@ -1148,7 +1324,6 @@ export function createWorld3D({ container, controller }) {
     return out;
   }
 
-  // 連続近接インタラクト探索（向きと距離から最も自然な対象を自動認識）
   function objEdgeDist(o, px, pz) {
     const ow = o.w || 1, oh = o.h || 1;
     const cx = Math.max(o.x, Math.min(px, o.x + ow));
@@ -1306,7 +1481,6 @@ export function createWorld3D({ container, controller }) {
     if (inInteractRange(goal)) return [];
     const c = goalCenter(goal);
     const ignoreId = goal.npc ? goal.npc.id : null;
-    // 視線が通っていれば目標のすぐ手前へ一直線！
     const dx = c.x - playerPos.x, dz = c.z - playerPos.z;
     const d = Math.hypot(dx, dz);
     const stopDist = goal.npc ? 1.05 : 0.72;
@@ -1317,7 +1491,6 @@ export function createWorld3D({ container, controller }) {
         return [{ x: tx, z: tz }];
       }
     }
-    // 障害物がある場合は BFS → String Pulling で滑らかな斜めショートカット経路を構築
     const g = bfs(Math.floor(playerPos.x), Math.floor(playerPos.z), ignoreId);
     let best = -1;
     for (const [x, y] of standCells(goal)) {
@@ -1326,19 +1499,16 @@ export function createWorld3D({ container, controller }) {
       if (g.dist[n] >= 0 && (best < 0 || g.dist[n] < g.dist[best])) best = n;
     }
     if (best < 0) return null;
-    const raw = tracePoints(g, best);
-    return smoothWaypoints(raw, ignoreId);
+    return smoothWaypoints(tracePoints(g, best), ignoreId);
   }
 
   function buildRouteToWorld(wx, wz) {
-    // タップした正確な浮動小数点座標へ押し出し補正して、障害物がなければ完全一直線！
     const dest = new THREE.Vector3(wx, 0, wz);
     resolveCollisions(dest, PLAYER_RADIUS);
     if (Math.hypot(dest.x - playerPos.x, dest.z - playerPos.z) < 0.16) return null;
     if (hasClearLine(playerPos.x, playerPos.z, dest.x, dest.z, PLAYER_RADIUS + 0.03)) {
       return [{ x: dest.x, z: dest.z }];
     }
-    const tx = Math.floor(dest.x), ty = Math.floor(dest.z);
     const g = bfs(Math.floor(playerPos.x), Math.floor(playerPos.z));
     let best = -1, bestScore = Infinity;
     for (let n = 0; n < COLS * ROWS; n++) {
@@ -1372,14 +1542,24 @@ export function createWorld3D({ container, controller }) {
     markerGroup.visible = true;
   }
 
+  // GC・バッファ再生成ゼロの連続移動リボン更新
   function updateRouteVisuals() {
     if (!route || !route.points.length) {
       routeLine.visible = false;
       return;
     }
-    const pts = [new THREE.Vector3(playerPos.x, 0.045, playerPos.z)];
-    for (const p of route.points) pts.push(new THREE.Vector3(p.x, 0.045, p.z));
-    routeLineGeo.setFromPoints(pts);
+    const count = Math.min(MAX_ROUTE_PTS, route.points.length + 1);
+    routePositions[0] = playerPos.x;
+    routePositions[1] = 0.045;
+    routePositions[2] = playerPos.z;
+    for (let i = 1; i < count; i++) {
+      const p = route.points[i - 1];
+      routePositions[i * 3] = p.x;
+      routePositions[i * 3 + 1] = 0.045;
+      routePositions[i * 3 + 2] = p.z;
+    }
+    routeLineGeo.setDrawRange(0, count);
+    routeLineGeo.attributes.position.needsUpdate = true;
     routeLineMat.color.setHex(route.goal ? 0xf3ae4e : 0x5ce1ff);
     routeLine.visible = true;
   }
@@ -1387,10 +1567,9 @@ export function createWorld3D({ container, controller }) {
   function spawnFootstep(x, z, side) {
     const col = POV_COLORS[look] || 0xf3ae4e;
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.07, 0.13, 18),
-      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.58, side: THREE.DoubleSide, depthWrite: false }),
+      sharedGeo('foot_ring', () => { const g = new THREE.RingGeometry(0.07, 0.13, 20); g.rotateX(-Math.PI / 2); return g; }),
+      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.56, side: THREE.DoubleSide, depthWrite: false }),
     );
-    ring.rotation.x = -Math.PI / 2;
     const off = side * 0.14;
     ring.position.set(x + Math.cos(playerYaw) * off, 0.022, z - Math.sin(playerYaw) * off);
     footstepGroup.add(ring);
@@ -1401,7 +1580,6 @@ export function createWorld3D({ container, controller }) {
     route = null;
     markerGroup.visible = false;
     routeLine.visible = false;
-    clearGroup(routeTrailGroup);
   }
 
   function screenToWorld(clientX, clientY) {
@@ -1476,7 +1654,6 @@ export function createWorld3D({ container, controller }) {
     }
   }
 
-  // ポインター／タッチ操作（360°アナログドラッグスティック＆任意座標タップ移動）
   function releasePress() {
     press = null;
     stick = null;
@@ -1537,7 +1714,6 @@ export function createWorld3D({ container, controller }) {
   dom.addEventListener('pointerup', e => onPointerUp(e, false));
   dom.addEventListener('pointercancel', e => onPointerUp(e, true));
 
-  // 360°アナログ入力ベクトル計算（仮想スティック・キーボードWASD・画面Dパッド）
   function computeManualVelocity() {
     if (stick) {
       const m = Math.hypot(stick.x, stick.y);
@@ -1608,7 +1784,6 @@ export function createWorld3D({ container, controller }) {
       const step = Math.min(dist, PATROL_SPEED * dt);
       const nextX = n.pos.x + dirX * step;
       const nextZ = n.pos.z + dirZ * step;
-      // プレイヤーがすぐ目の前に立っていれば一旦立ち止まる
       if (Math.hypot(nextX - playerPos.x, nextZ - playerPos.z) < PLAYER_RADIUS + NPC_RADIUS + 0.12) {
         n.speed = 0;
         continue;
@@ -1646,7 +1821,6 @@ export function createWorld3D({ container, controller }) {
     for (const n of npcs) {
       if (!n.cone) continue;
       const sway = n.speed > 0.2 ? 0.08 : (n.eyes.sweep ?? 0.35);
-      // yaw (0=+Z, PI/2=+X) を 2D 視界角 (0=+X, PI/2=+Z) へ変換: angle = PI/2 - yaw
       const faceAng = Math.PI / 2 - n.yaw;
       const targetRot = faceAng + Math.sin(now / 1100 + n.id.length) * sway;
       n.coneRot = lerpAngle(n.coneRot, targetRot, 0.18);
@@ -1661,20 +1835,24 @@ export function createWorld3D({ container, controller }) {
     if (watch && live) controller.seen(Math.min(dt, 0.1), seen);
   }
 
-  /* ---------- 毎フレーム60fpsアニメーション＆360°物理更新 ---------- */
+  /* ---------- 毎フレーム60fpsアニメーション・自動壁カットアウェイ・ARクランプ ---------- */
 
+  const hudEl = document.getElementById('hud');
   let lastFrame = performance.now();
+
   function animate(now) {
     requestAnimationFrame(animate);
-    const dt = Math.min(0.05, (now - lastFrame) / 1000);
+    const rawDt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
     lastFrame = now;
+    // 軽微なフレーム揺らぎを吸収してヌルヌル感を最大化
+    smoothDt += (rawDt - smoothDt) * 0.35;
+    const dt = smoothDt;
     const tSec = now * 0.001;
 
     if (floor) {
       updateCams(now, dt);
       if (!paused && !controller.uiBlocked() && !controller.talking()) updatePatrols(now, dt);
 
-      // プレイヤー360°連続移動ロジック（マス拘束ゼロ！）
       let actualSpeed = 0;
       if (!paused && !controller.uiBlocked()) {
         const touchAct = controller.touch.action;
@@ -1683,7 +1861,7 @@ export function createWorld3D({ container, controller }) {
         actionQueued = false;
 
         if (doAct && tryInteract()) {
-          // 会話・調査開始済み
+          // handled
         } else {
           let wantVx = 0, wantVz = 0;
           const manual = computeManualVelocity();
@@ -1721,7 +1899,6 @@ export function createWorld3D({ container, controller }) {
             }
           }
 
-          // スムーズな加減速補間
           const hasInput = Math.hypot(wantVx, wantVz) > 0.05;
           const rate = 1 - Math.exp(-dt * (hasInput ? ACCEL : DECEL));
           playerVel.x += (wantVx - playerVel.x) * rate;
@@ -1738,7 +1915,6 @@ export function createWorld3D({ container, controller }) {
           const moved = Math.hypot(playerPos.x - prevX, playerPos.z - prevZ);
           actualSpeed = dt > 0.0001 ? moved / dt : 0;
 
-          // 実進行方向へ360°スムーズに体を向ける
           if (actualSpeed > 0.18) {
             const targetYaw = Math.atan2(playerPos.x - prevX, playerPos.z - prevZ);
             playerYaw = lerpAngle(playerYaw, targetYaw, 1 - Math.exp(-dt * 16));
@@ -1747,7 +1923,6 @@ export function createWorld3D({ container, controller }) {
             playerYaw = lerpAngle(playerYaw, targetYaw, 1 - Math.exp(-dt * 14));
           }
 
-          // 実歩行距離に連動した足音波紋＆サウンド（0.95mごとに左右交互）
           if (moved > 0.001) {
             footstepDist += moved;
             if (footstepDist >= 0.95) {
@@ -1758,7 +1933,6 @@ export function createWorld3D({ container, controller }) {
             }
           }
 
-          // ルート進行中に壁・NPCに完全に塞がれたら自動再探索
           if (route && route.points.length && hasInput && actualSpeed < 0.25) {
             route.stuckT = (route.stuckT || 0) + dt;
             if (route.stuckT > 0.35) {
@@ -1778,7 +1952,23 @@ export function createWorld3D({ container, controller }) {
         playerVel.set(0, 0);
       }
 
-      // プレイヤー＆NPC：リグ付きGLBアニメーション更新（実速度連動！）
+      // カメラ手前の室内仕切り壁を自動で低くカットアウェイ（主人公・家具が壁に隠れる問題を完全解決！）
+      if (cutawayWalls.length) {
+        const refX = focused && focusTarget ? focusTarget.x : playerPos.x;
+        const refZ = focused && focusTarget ? focusTarget.z : playerPos.z;
+        const cutDamp = 1 - Math.exp(-dt * 11);
+        for (const w of cutawayWalls) {
+          const dz = w.cz - refZ;
+          const dx = Math.abs(w.cx - refX);
+          const blocksView = dz > -0.25 && dz < 6.2 && dx < (portraitView ? 3.2 : 3.8);
+          const targetS = blocksView ? 0.22 : 1.0;
+          if (Math.abs(w.curScale - targetS) > 0.002) {
+            w.curScale += (targetS - w.curScale) * cutDamp;
+            w.group.scale.y = w.curScale;
+          }
+        }
+      }
+
       if (player) {
         player.position.copy(playerPos);
         playerLight.position.set(playerPos.x, 2.75, playerPos.z + 1.0);
@@ -1786,20 +1976,18 @@ export function createWorld3D({ container, controller }) {
         updateAvatar3D(player, actualSpeed, dt, tSec);
       }
 
-      // 足音波紋リングの拡散＆フェード
       for (let i = activeFootsteps.length - 1; i >= 0; i--) {
         const fs = activeFootsteps[i];
         fs.age += dt;
         const p = fs.age / 0.42;
         if (p >= 1) {
           footstepGroup.remove(fs.mesh);
-          fs.mesh.geometry.dispose();
           fs.mesh.material.dispose();
           activeFootsteps.splice(i, 1);
         } else {
           const sc = 1 + p * 2.6;
-          fs.mesh.scale.set(sc, sc, 1);
-          fs.mesh.material.opacity = (1 - p) * 0.55;
+          fs.mesh.scale.set(sc, 1, sc);
+          fs.mesh.material.opacity = (1 - p) * 0.54;
         }
       }
 
@@ -1808,7 +1996,6 @@ export function createWorld3D({ container, controller }) {
         updateAvatar3D(n.mesh, n.speed || 0, dt, tSec);
       }
 
-      // AIコアホログラム・地下電球フリッカー・天気粒子・水面
       for (const p of animatedProps) {
         if (p.kind === 'holo' && !REDUCE) {
           p.r1.rotation.y = tSec * 0.9;
@@ -1841,7 +2028,6 @@ export function createWorld3D({ container, controller }) {
         attr.needsUpdate = true;
       }
 
-      // 移動先マーカー＆3D視覚スキャン衝撃波パルス
       if (markerGroup.visible && !REDUCE) {
         const s = 1 + Math.sin(tSec * 6.5) * 0.14;
         markerRing.scale.set(s, s, 1);
@@ -1855,30 +2041,40 @@ export function createWorld3D({ container, controller }) {
         for (const b of scanBeacons) b.rotation.y = tSec * 1.2;
       }
 
-      // スムーズな3Dカメラ追従＆会話フォーカス補間
       desiredCamera(wantPos, wantLook);
-      const damp = REDUCE ? 1 : 1 - Math.exp(-dt * (focused ? 6.8 : 6.0));
+      const damp = REDUCE ? 1 : 1 - Math.exp(-dt * (focused ? 6.8 : 6.2));
       camPosCur.lerp(wantPos, damp);
       camLookCur.lerp(wantLook, damp);
       camera.position.copy(camPosCur);
       camera.lookAt(camLookCur);
 
-      // フローティングARポートレートタグの3D→2D投影更新
+      // フローティングARポートレートタグの3D→2D投影＋スマホ画面内セーフエリア・クランプ（左右見切れ＆HUD裏潜り込みゼロ！）
       const vw = el.clientWidth || 1, vh = el.clientHeight || 1;
       const showAr = !paused && !controller.uiBlocked() && !controller.talking();
       arLayer.style.opacity = showAr ? '1' : '0';
       if (showAr) {
+        const hudBottom = hudEl && !hudEl.hidden ? hudEl.getBoundingClientRect().bottom : 0;
+        const safeTop = hudBottom + (scanOn ? 64 : 36);
+        const safeBottom = vh - (portraitView ? 92 : 76);
         for (const tag of arTags) {
           const wx = tag.kind === 'npc' ? tag.ref.pos.x : tag.x;
           const wz = tag.kind === 'npc' ? tag.ref.pos.z : tag.z;
           const dist = Math.hypot(wx - playerPos.x, wz - playerPos.z);
           const vis = scanOn || (tag.alwaysNear && dist < (tag.nearDist || 6.2));
-          tag.el.hidden = !vis;
-          if (!vis) continue;
+          if (!vis) { tag.el.hidden = true; continue; }
           projVec.set(wx, tag.offsetY, wz).project(camera);
           if (projVec.z > 1) { tag.el.hidden = true; continue; }
-          const sx = (projVec.x * 0.5 + 0.5) * vw;
-          const sy = (-projVec.y * 0.5 + 0.5) * vh;
+          const rawX = (projVec.x * 0.5 + 0.5) * vw;
+          const rawY = (-projVec.y * 0.5 + 0.5) * vh;
+          // 画面外に大きく出た対象のタグは非表示にして端切れを防ぐ
+          if (rawX < -24 || rawX > vw + 24 || rawY < safeTop - 44 || rawY > safeBottom + 36) {
+            tag.el.hidden = true;
+            continue;
+          }
+          tag.el.hidden = false;
+          const hw = Math.min((tag.el.offsetWidth || 96) * 0.5, vw * 0.44);
+          const sx = THREE.MathUtils.clamp(rawX, hw + 8, vw - hw - 8);
+          const sy = THREE.MathUtils.clamp(rawY, safeTop, safeBottom);
           tag.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
         }
       }

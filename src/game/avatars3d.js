@@ -89,11 +89,14 @@ export function preloadCoreAvatars() {
   loadModelAsset('suit-f');
 }
 
-function setMatColor(mat, hex, roughness = 0.62, metalness = 0.06) {
+function setMatColor(mat, hex, roughness = 0.56, metalness = 0.05) {
   if (!mat || !hex) return;
   mat.color.set(hex);
   if ('roughness' in mat) mat.roughness = roughness;
   if ('metalness' in mat) mat.metalness = metalness;
+  if ('flatShading' in mat) mat.flatShading = false;
+  if ('envMapIntensity' in mat) mat.envMapIntensity = 0.82;
+  mat.needsUpdate = true;
 }
 
 function darkenHex(hex, factor = 0.72) {
@@ -133,29 +136,38 @@ function applyLookPalette(root, modelKey, look, arch) {
       const mn = m.name || '';
 
       if (mn === 'Skin') {
-        setMatColor(m, skinHex, 0.58, 0.02);
+        setMatColor(m, skinHex, 0.5, 0.02);
+        // 肌にほのかな温かみを与えて暗い影での落ち込みを防ぐ
+        m.emissive.set(skinHex);
+        m.emissiveIntensity = 0.06;
       } else if (mn === 'Skin_Darker') {
-        m.color.copy(darkenHex(skinHex, 0.84));
-        m.roughness = 0.6;
+        m.color.copy(darkenHex(skinHex, 0.86));
+        m.roughness = 0.54;
         m.metalness = 0.02;
+        m.flatShading = false;
       } else if (mn === 'Eye') {
-        setMatColor(m, eyeHex, 0.25, 0.1);
+        setMatColor(m, '#28221e', 0.12, 0.18);
+        m.envMapIntensity = 1.35;
       } else if (mn === 'Eyebrows') {
         m.color.copy(darkenHex(hairHex, 0.85));
-        m.roughness = 0.75;
+        m.roughness = 0.7;
+        m.flatShading = false;
       } else if (mn === 'Hair' || mn === 'Hair_Blond') {
-        setMatColor(m, hairHex, 0.7, 0.08);
+        setMatColor(m, hairHex, 0.56, 0.14);
+        m.envMapIntensity = 0.95;
       } else if (mn === 'Hair_Brown') {
         if (modelKey === 'tactical-f') {
-          setMatColor(m, hairHex, 0.7, 0.08);
+          setMatColor(m, hairHex, 0.56, 0.14);
+          m.envMapIntensity = 0.95;
         } else {
           // suit-f / casual-f の眉パーツ
           m.color.copy(darkenHex(hairHex, 0.85));
-          m.roughness = 0.75;
+          m.roughness = 0.7;
+          m.flatShading = false;
         }
       } else if (mn === 'Brown') {
         // 女性モデルの瞳／眉
-        setMatColor(m, isHead ? eyeHex : shoeHex, 0.3, 0.08);
+        setMatColor(m, isHead ? '#28221e' : shoeHex, isHead ? 0.14 : 0.32, isHead ? 0.18 : 0.16);
       } else if (modelKey === 'suit-m') {
         if (mn === 'Suit') setMatColor(m, isLegs ? pantsHex : topHex, 0.56, 0.08);
         else if (mn === 'Tie') {
