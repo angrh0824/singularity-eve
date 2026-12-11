@@ -1,11 +1,10 @@
-// SINGULARITY EVE — リアルタイム3D建築ジオラマ探索エンジン（Three.js WebGL）。
-// 従来の平面2Dドット絵マップを完全刷新し、全32章・17建築テーマを
-// 奥行きのある3D空間・動的ライティング・ホログラムAIコア・3D視覚スキャンパルス・
-// 35mm俳優ポートレート連動ARタグで描画する。
+// SINGULARITY EVE — リアルタイム3D建築ジオラマ＆360°フリー移動探索エンジン（Three.js WebGL）。
+// 全32章・17建築テーマを奥行きのある3D空間・動的ライティング・ホログラムAIコア・
+// リアル7頭身リグ付き3D人物（.glb + AnimationMixer）・完全ノン・グリッド360°ヌルヌル移動で描画する。
 import * as THREE from 'three';
-import { COLS, ROWS, SOLID, DECALS } from './maps.js';
+import { COLS, ROWS, SOLID } from './maps.js';
 import { ROOM_THEMES, createStudioEnv, floorMaterial, serverFrontTex, monitorScreenTex, whiteboardTex, softGlowTex, wallPanelTex } from './materials3d.js';
-import { buildHumanoid3D, animateHumanoid } from './humanoid3d.js';
+import { createAvatar3D, updateAvatar3D, disposeAvatar3D, preloadCoreAvatars } from './avatars3d.js';
 import { sfx } from '../audio/sound.js';
 
 const HARD_FLOORS = new Set(['f22', 'f9', 'f1', 'annex', 'tn', 'tnroof', 'wh', 'whroof', 'bj', 'plaza']);
@@ -13,21 +12,23 @@ const INDOOR = new Set(['annex', 'hall']);
 const WALLISH = new Set(['#', 'W', 'E', 'H', 'V', 'A', 'I', 'N', 'J']);
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-const OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' };
-const PERP = { up: ['left', 'right'], down: ['left', 'right'], left: ['up', 'down'], right: ['up', 'down'] };
 const NEI = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const DIR_YAW = { down: 0, right: Math.PI / 2, up: Math.PI, left: -Math.PI / 2 };
 const DIR_ANGLE = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
 const POV_COLORS = { voss: 0xf3ae4e, kane: 0x9cb4ff, chen: 0xf06256 };
 
-const STEP_MS = 178;
-const PATROL_MS = 520;
-const DRAG_START = 12;
-const STICK_R = 44;
-const STICK_DEAD = 10;
-const DIAG = 0.42;
-const CONE_LEN_TILES = 5.0; // 旧 CONE_LEN = 160px / 32px
+// 360°アナログ連続移動・当たり判定パラメータ（1タイル = 1.0m）
+const PLAYER_RADIUS = 0.27;
+const NPC_RADIUS = 0.30;
+const WALK_SPEED = 4.15;      // 標準歩行速度 (m/s)
+const SPRINT_SPEED = 4.95;    // スティック全開時の軽快な早歩き (m/s)
+const PATROL_SPEED = 1.85;    // 警備巡回の連続歩行速度 (m/s)
+const ACCEL = 24.0;           // 滑らかな立ち上がり加速
+const DECEL = 20.0;           // 自然な減速ブレーキ
+const DRAG_START = 10;
+const STICK_R = 46;
+const STICK_DEAD = 8;
+const CONE_LEN_TILES = 5.0;
 const CONE_HALF = 0.32;
 
 const PAINTED_LOOKS = new Set(['voss', 'kane', 'chen', 'okafor', 'gideon', 'liming', 'zhoulan', 'mercer', 'wanghao', 'noah', 'price', 'nkosi', 'lowe', 'ramirez', 'president']);
@@ -60,6 +61,8 @@ function buildVisionCone(lenTiles, halfAngle, colorHex) {
 }
 
 export function createWorld3D({ container, controller }) {
+  preloadCoreAvatars();
+
   const el = typeof container === 'string' ? document.querySelector(container) : container;
   el.innerHTML = '';
 
@@ -104,16 +107,24 @@ export function createWorld3D({ container, controller }) {
   const rimLight = new THREE.DirectionalLight(0x70d4ff, 0.72);
   rimLight.position.set(-14, 12, -10);
   scene.add(rimLight);
-  const playerLight = new THREE.PointLight(0xfff3de, 2.4, 10, 1.5);
+  const playerLight = new THREE.PointLight(0xfff3de, 2.5, 10.5, 1.5);
   playerLight.position.set(5.5, 2.8, 6.2);
   scene.add(playerLight);
 
-  // 足音波紋＆タップ経路ドット群
+  // 足音波紋＆スムーズ移動リボン経路
   const footstepGroup = new THREE.Group();
   scene.add(footstepGroup);
   const routeTrailGroup = new THREE.Group();
   scene.add(routeTrailGroup);
   const activeFootsteps = [];
+
+  // 連続移動リボン用ライン（プレイヤーの足元から目的地までシームレスに追従）
+  const routeLineMat = new THREE.LineBasicMaterial({ color: 0x5ce1ff, transparent: true, opacity: 0.78, depthWrite: false });
+  const routeLineGeo = new THREE.BufferGeometry();
+  const routeLine = new THREE.Line(routeLineGeo, routeLineMat);
+  routeLine.visible = false;
+  routeLine.frustumCulled = false;
+  scene.add(routeLine);
 
   // 階ごとのオブジェクトルート
   const floorGroup = new THREE.Group();
@@ -129,7 +140,7 @@ export function createWorld3D({ container, controller }) {
   const markerGroup = new THREE.Group();
   markerGroup.visible = false;
   const markerRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.28, 0.38, 32),
+    new THREE.RingGeometry(0.26, 0.36, 32),
     new THREE.MeshBasicMaterial({ color: 0x4cc2ee, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }),
   );
   markerRing.rotation.x = -Math.PI / 2;
@@ -158,22 +169,16 @@ export function createWorld3D({ container, controller }) {
   pulseRing.position.y = 0.06;
   scanGroup.add(pulseRing);
 
-  // 内部ステート（MapScene と100%互換）
+  // 内部ステート（完全連続浮動小数点ベース）
   let floor = null;
   let floorId = null;
   let day = false;
   let look = 'voss';
   let player = null;
-  let playerPos = new THREE.Vector3(5.5, 0, 5.5);
+  const playerPos = new THREE.Vector3(5.5, 0, 5.5);
+  const playerVel = new THREE.Vector2(0, 0);
   let playerYaw = 0;
-  let cell = { x: 5, y: 5 };
-  let from = { x: 5, y: 5 };
-  let dir = 'down';
-  let moving = false;
-  let walking = false;
-  let walkBlend = 0;
-  let walkPhase = 0;
-  let stepT = 0;
+  let footstepDist = 0;
   let stepN = 0;
   let paused = true;
   let resumeAt = 0;
@@ -187,17 +192,16 @@ export function createWorld3D({ container, controller }) {
   let scanPulseT = 0;
   let scanBeacons = [];
   let arTags = [];
-  let route = null;
+  let route = null; // { points: [{x, z}, ...], goal: target|null, tries: 0 }
   let press = null;
   let stick = null;
-  let diagAcc = 0;
   let armed = null;
+  let lastPromptKey = '__init__';
   let focused = false;
   let focusTarget = null;
   let portraitView = false;
 
   // スムーズカメラ補間用
-  const camTarget = new THREE.Vector3(15, 0.5, 8.5);
   const camPosCur = new THREE.Vector3(15, 12, 19);
   const camLookCur = new THREE.Vector3(15, 0.5, 8.5);
   const wantPos = new THREE.Vector3();
@@ -209,8 +213,8 @@ export function createWorld3D({ container, controller }) {
   const projVec = new THREE.Vector3();
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  // キーボード管理
-  const heldKeyMap = new Map();
+  // キーボード管理（8方向連続ベクトル）
+  const heldKeys = new Set();
   const KEY_TO_DIR = {
     ArrowUp: 'up', KeyW: 'up',
     ArrowDown: 'down', KeyS: 'down',
@@ -222,9 +226,7 @@ export function createWorld3D({ container, controller }) {
   window.addEventListener('keydown', e => {
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-    if (KEY_TO_DIR[e.code]) {
-      if (!heldKeyMap.has(e.code)) heldKeyMap.set(e.code, performance.now());
-    }
+    if (KEY_TO_DIR[e.code]) heldKeys.add(e.code);
     if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyZ') && !e.repeat) {
       if (!paused && !controller.uiBlocked() && !controller.talking() && performance.now() >= resumeAt) {
         actionQueued = true;
@@ -232,10 +234,10 @@ export function createWorld3D({ container, controller }) {
     }
   });
   window.addEventListener('keyup', e => {
-    if (KEY_TO_DIR[e.code]) heldKeyMap.delete(e.code);
+    if (KEY_TO_DIR[e.code]) heldKeys.delete(e.code);
   });
   window.addEventListener('blur', () => {
-    heldKeyMap.clear();
+    heldKeys.clear();
     releasePress();
   });
 
@@ -244,13 +246,27 @@ export function createWorld3D({ container, controller }) {
       const ch = grp.children[0];
       grp.remove(ch);
       ch.traverse(o => {
-        if (o.geometry) o.geometry.dispose();
+        if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose();
         if (o.material) {
           const ms = Array.isArray(o.material) ? o.material : [o.material];
           for (const m of ms) if (m && !m.userData?.shared) m.dispose();
         }
       });
     }
+  }
+
+  function clearNpcs() {
+    for (const n of npcs) {
+      npcGroup.remove(n.mesh);
+      disposeAvatar3D(n.mesh);
+      if (n.cone) {
+        fxGroup.remove(n.cone);
+        n.cone.geometry.dispose();
+        n.cone.material.dispose();
+      }
+    }
+    clearGroup(npcGroup);
+    npcs = [];
   }
 
   /* ---------- 3Dカメラとリサイズ ---------- */
@@ -269,29 +285,32 @@ export function createWorld3D({ container, controller }) {
   }
 
   function desiredCamera(outPos, outLook) {
-    const px = focused && focusTarget ? focusTarget.x : playerPos.x;
-    const pz = focused && focusTarget ? focusTarget.z : playerPos.z;
+    // 進行方向へわずかに視線を先行させる映画的ルックアヘッド
+    const leadX = focused ? 0 : playerVel.x * 0.14;
+    const leadZ = focused ? 0 : playerVel.y * 0.14;
+    const px = focused && focusTarget ? focusTarget.x : playerPos.x + leadX;
+    const pz = focused && focusTarget ? focusTarget.z : playerPos.z + leadZ;
     if (focused) {
-      // 会話時：等身大3D人物の表情・佇まいが映える映画的斜めクローズアップ
-      const distY = portraitView ? 3.8 : 4.2;
-      const distZ = portraitView ? 4.8 : 5.4;
+      // 会話時：等身大3D人物の全身・佇まいが映える斜めクローズアップ
+      const distY = portraitView ? 3.5 : 3.9;
+      const distZ = portraitView ? 4.5 : 5.1;
       const side = px > COLS * 0.5 ? -1.35 : 1.35;
-      outLook.set(px, 1.05, pz + (portraitView ? 0.65 : 0.45));
+      outLook.set(px, 1.05, pz + (portraitView ? 0.55 : 0.4));
       outPos.set(px + side, distY, pz + distZ);
       return;
     }
     if (portraitView) {
-      // スマホ縦画面：約34°の映画的三人称視点（人物の全身・歩行・顔の造形がくっきり見える距離感）
-      const cx = THREE.MathUtils.clamp(px, 2.8, COLS - 2.8);
-      const cz = THREE.MathUtils.clamp(pz, 2.4, ROWS - 1.6);
-      outLook.set(cx, 0.92, cz + 0.15);
-      outPos.set(cx, 5.5, cz + 7.6);
+      // スマホ縦画面：約34°の映画的三人称視点（7頭身モデルの歩行と周囲の部屋がくっきり見える）
+      const cx = THREE.MathUtils.clamp(px, 2.5, COLS - 2.5);
+      const cz = THREE.MathUtils.clamp(pz, 2.2, ROWS - 1.5);
+      outLook.set(cx, 0.92, cz + 0.12);
+      outPos.set(cx, 5.2, cz + 7.25);
     } else {
-      // PC・横長画面：空間の奥行きと人物の存在感を両立するシネマ三人称視点
-      const cx = THREE.MathUtils.clamp(px * 0.72 + (COLS / 2) * 0.28, 5.5, COLS - 5.5);
-      const cz = THREE.MathUtils.clamp(pz * 0.7 + (ROWS / 2) * 0.3, 4.0, ROWS - 3.2);
-      outLook.set(cx, 0.85, cz + 0.1);
-      outPos.set(cx + (px - COLS / 2) * 0.1, 8.6, cz + 11.8);
+      // PC・横長画面：空間の奥行きとリアル人物の存在感を両立する三人称視点
+      const cx = THREE.MathUtils.clamp(px * 0.78 + (COLS / 2) * 0.22, 5.2, COLS - 5.2);
+      const cz = THREE.MathUtils.clamp(pz * 0.76 + (ROWS / 2) * 0.24, 3.8, ROWS - 3.0);
+      outLook.set(cx, 0.88, cz + 0.1);
+      outPos.set(cx + (px - COLS / 2) * 0.1, 8.2, cz + 11.2);
     }
   }
 
@@ -321,7 +340,6 @@ export function createWorld3D({ container, controller }) {
     if (th.sky === 'none') return;
     const skyGrp = new THREE.Group();
 
-    // 遠景の薄明かりホライゾン幕
     const bgCol = isDay ? 0x6b8eb5 : th.sky === 'zone' ? 0x161216 : th.sky === 'lake' ? 0x0f1e34 : 0x091326;
     const backdrop = new THREE.Mesh(
       new THREE.PlaneGeometry(76, 26),
@@ -330,7 +348,6 @@ export function createWorld3D({ container, controller }) {
     backdrop.position.set(COLS / 2, 6, -24);
     skyGrp.add(backdrop);
 
-    // 窓の外に広がる3D高層ビル群＆夜景の灯り
     let seed = 1337;
     const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
     const towerMat = new THREE.MeshStandardMaterial({ color: isDay ? 0x455a75 : 0x0d1526, roughness: 0.7, metalness: 0.25 });
@@ -397,25 +414,24 @@ export function createWorld3D({ container, controller }) {
 
   function loadFloor(id, arriveKey) {
     unfocus(true);
+    clearNpcs();
     clearGroup(floorGroup);
     clearGroup(objHitGroup);
-    clearGroup(npcGroup);
     clearGroup(fxGroup);
     clearGroup(footstepGroup);
     activeFootsteps.length = 0;
-    walkBlend = 0;
     clearScanVisuals();
     arLayer.innerHTML = '';
     arTags = [];
-    npcs = [];
     cams = [];
     animatedProps = [];
     flickerLights = [];
     weatherParticles = null;
     waterMesh = null;
-    moving = false;
-    walking = false;
+    playerVel.set(0, 0);
+    footstepDist = 0;
     armed = null;
+    lastPromptKey = '__init__';
     cancelRoute();
     hoverRing.visible = false;
 
@@ -441,7 +457,7 @@ export function createWorld3D({ container, controller }) {
 
     buildSkyline(f.style, day);
 
-    // ベース床（シームレスPBRテクスチャを繰り返す一枚大床）＋漆黒の建築ジオラマ台座＆金属トリム
+    // ベース床（シームレスPBRテクスチャ）＋建築ジオラマ台座＆金属トリム
     const flMat = floorMaterial(f.style);
     flMat.map.repeat.set(COLS / 2, ROWS / 2);
     const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(COLS, ROWS), flMat);
@@ -484,7 +500,7 @@ export function createWorld3D({ container, controller }) {
       }
     }
 
-    // 建築マテリアル群（一目で家具と用途が分かる明度差・質感コントラスト）
+    // 建築マテリアル群
     const wallMat = new THREE.MeshStandardMaterial({ map: wallPanelTex(f.style), roughness: 0.68, metalness: 0.08 });
     const wallCapMat = new THREE.MeshStandardMaterial({ color: th.cap, roughness: 0.8, metalness: 0.15 });
     const trimMat = new THREE.MeshStandardMaterial({ color: th.trim, roughness: 0.28, metalness: 0.72 });
@@ -518,7 +534,6 @@ export function createWorld3D({ container, controller }) {
       return l;
     };
 
-    // 空間のフロアタイル＆家具を立体構築
     let hasWater = false;
     let waterMinZ = ROWS, waterMaxZ = 0;
 
@@ -542,7 +557,6 @@ export function createWorld3D({ container, controller }) {
           continue;
         }
         if (ch === 'W') {
-          // ガラスカーテンウォール＋アルミマリオン柱＋床への夜景反射光
           const sill = new THREE.Mesh(new THREE.BoxGeometry(1, 0.28, 0.22), darkMetal);
           sill.position.set(cx, 0.14, cz);
           const pane = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.48, 0.06), glassMat);
@@ -562,7 +576,6 @@ export function createWorld3D({ container, controller }) {
           continue;
         }
         if (ch === 'E') {
-          // エレベーター：輝くシャンパンゴールド扉＋温色ダウンライト
           const frame = new THREE.Mesh(new THREE.BoxGeometry(1, 1.76, 0.96), wallMat);
           frame.position.set(cx, 0.88, cz);
           const door = new THREE.Mesh(new THREE.BoxGeometry(0.86, 1.46, 0.08), elevDoorMat);
@@ -597,7 +610,6 @@ export function createWorld3D({ container, controller }) {
               inner.position.set(cx, 1.05, cz + 0.56);
               floorGroup.add(frame, inner);
             } else if (ch === 'J') {
-              // 手動切断スイッチボックス＆赤いアナログレバー
               const box = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.2), darkMetal);
               box.position.set(cx, 0.96, cz + 0.56);
               const lever = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, 0.1), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d, roughness: 0.4 }));
@@ -655,7 +667,6 @@ export function createWorld3D({ container, controller }) {
 
         // 立体3D家具群
         if (ch === 'T') {
-          // AIコア端末：漆黒台座＋浮遊回転する3Dホログラム・ジャイロリング＆結晶コア
           const base = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.88, 0.76), darkMetal);
           base.position.set(cx, 0.44, cz);
           const trim = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.05, 0.78), new THREE.MeshBasicMaterial({ color: 0x4cc2ee }));
@@ -790,7 +801,6 @@ export function createWorld3D({ container, controller }) {
       }
     }
 
-    // ジュネーブ湖のゆらめく水面
     if (hasWater) {
       const wDepth = Math.max(1, waterMaxZ - waterMinZ);
       const wMat = new THREE.MeshStandardMaterial({ color: 0x16446b, roughness: 0.12, metalness: 0.82, emissive: 0x0a223a, emissiveIntensity: 0.5 });
@@ -800,7 +810,6 @@ export function createWorld3D({ container, controller }) {
       floorGroup.add(waterMesh);
     }
 
-    // 部屋全体のムード・ダウンライト（旧館地下は裸電球が微かにちらつく）
     const midY = 3.2;
     addPoint(COLS * 0.25, midY, ROWS * 0.45, th.accent, th.flicker ? 2.6 : 1.6, 15, !!th.flicker);
     addPoint(COLS * 0.75, midY, ROWS * 0.45, th.accent, th.flicker ? 2.4 : 1.5, 15, !!th.flicker);
@@ -828,17 +837,17 @@ export function createWorld3D({ container, controller }) {
       cams.push({ x: cx, z: cz, rot: Math.PI / 2, mount, led, cone, seeing: false });
     }
 
-    // プレイヤー3Dヒューマノイドを生成・配置
-    if (player) { scene.remove(player); }
-    player = buildHumanoid3D(look, true);
+    // プレイヤー：リアル7頭身リグ付き3Dアバター（.glb + AnimationMixer）
+    if (player) {
+      scene.remove(player);
+      disposeAvatar3D(player);
+    }
+    player = createAvatar3D(look, true);
     scene.add(player);
 
     const a = f.arrive[arriveKey] || f.arrive.elevator || Object.values(f.arrive)[0];
-    cell = { x: a.x, y: a.y };
-    from = { x: a.x, y: a.y };
-    dir = a.dir || 'down';
-    playerPos.set(cell.x + 0.5, 0, cell.y + 0.5);
-    playerYaw = DIR_YAW[dir] ?? 0;
+    playerPos.set(a.x + 0.5, 0, a.y + 0.5);
+    playerYaw = DIR_YAW[a.dir || 'down'] ?? 0;
     player.position.copy(playerPos);
     player.rotation.y = playerYaw;
     player.visible = true;
@@ -847,7 +856,7 @@ export function createWorld3D({ container, controller }) {
     buildWeather(f.style, day);
     updateNight();
     snapCameraToPlayer();
-    refreshPrompt();
+    refreshPrompt(true);
   }
 
   function updateNight() {
@@ -861,13 +870,12 @@ export function createWorld3D({ container, controller }) {
   }
 
   function refreshNpcs() {
-    clearGroup(npcGroup);
-    npcs = [];
+    clearNpcs();
     if (!floor) return;
     const S = controller.state();
     for (const n of (floor.npcs || [])) {
       if (n.when && !n.when(S)) continue;
-      const mesh = buildHumanoid3D(n.look, false);
+      const mesh = createAvatar3D(n.look, false);
       mesh.position.set(n.x + 0.5, 0, n.y + 0.5);
       mesh.rotation.y = DIR_YAW[n.dir] ?? 0;
       npcGroup.add(mesh);
@@ -876,11 +884,11 @@ export function createWorld3D({ container, controller }) {
         mesh,
         pos: mesh.position,
         yaw: mesh.rotation.y,
-        phase: (n.x * 1.7 + n.y * 2.3),
+        speed: 0,
         cone: null,
         coneRot: DIR_ANGLE[n.dir] ?? Math.PI / 2,
       };
-      if (n.patrol) Object.assign(npc, { pi: 1, wait: 0, moving: false, moveT: 0, fromX: n.x, fromY: n.y, step: 0 });
+      if (n.patrol) Object.assign(npc, { pi: 1, wait: 0 });
       if (n.eyes) {
         npc.cone = buildVisionCone((n.eyes.len || 128) / 32, n.eyes.half || 0.32, 0xf3ae4e);
         npc.cone.position.set(n.x + 0.5, 0.05, n.y + 0.5);
@@ -919,7 +927,6 @@ export function createWorld3D({ container, controller }) {
     if (!floor) return;
     const S = controller.state();
 
-    // 常時：重要NPCの近くに立つかスキャン中に浮き上がる35mm顔写真付きARネームプレート
     for (const n of npcs) {
       if (!controller.interactive({ kind: 'npc', id: n.id, npc: n })) continue;
       const tr = controller.traceTag ? controller.traceTag(n.id) : null;
@@ -932,10 +939,9 @@ export function createWorld3D({ container, controller }) {
         : tr === 'trace' ? '<span class="w3d-pill is-cyan">◈ 痕跡反応</span>'
         : cost ? `<span class="w3d-pill is-amber">${cost}分</span>` : '';
       const elTag = makeArEl(`${faceHtml}<span class="w3d-tag-txt"><b>${esc(nm)}</b>${badge}</span>`, 'is-npc' + (tr ? ` is-${tr}` : ''));
-      arTags.push({ kind: 'npc', ref: n, el: elTag, tr, cost, offsetY: 2.04, alwaysNear: true });
+      arTags.push({ kind: 'npc', ref: n, el: elTag, tr, cost, offsetY: 2.02, alwaysNear: true });
     }
 
-    // 近距離で浮き上がる調べられる3Dオブジェクトの案内ラベル（何が置いてあるか一目で分かる）
     for (const o of (floor.objects || [])) {
       if (o.when && !o.when(S)) continue;
       if (!controller.interactive({ kind: 'object', id: o.id, obj: o })) continue;
@@ -949,10 +955,9 @@ export function createWorld3D({ container, controller }) {
         : tr === 'trace' ? '<span class="w3d-pill is-cyan">◈ 痕跡</span>'
         : cost ? `<span class="w3d-pill is-amber">${cost}分</span>` : '';
       const elTag = makeArEl(`<span class="w3d-tag-txt"><b>${esc(nm)}</b>${pill}</span>`, 'is-obj' + (tr ? ` is-${tr}` : ''));
-      arTags.push({ kind: 'obj', x: cx, z: cz, el: elTag, offsetY: 1.55, alwaysNear: true, nearDist: cost ? 7.0 : 4.2 });
+      arTags.push({ kind: 'obj', x: cx, z: cz, el: elTag, offsetY: 1.55, alwaysNear: true, nearDist: cost ? 7.0 : 4.4 });
     }
 
-    // スキャン時：オブジェクト側の3Dホログラム柱
     clearScanVisuals();
     if (!scanOn) return;
     scanGroup.visible = true;
@@ -1003,8 +1008,8 @@ export function createWorld3D({ container, controller }) {
     document.body.classList.toggle('is-scanning', next);
     if (floor) {
       const th = ROOM_THEMES[floor.style] || ROOM_THEMES.f38;
-      scene.fog.color.setHex(next ? 0x051a2e : (day ? 0x1e2c42 : th.fog));
-      hemiLight.color.setHex(next ? 0x58ccf2 : (day ? 0xe8f3ff : th.amb));
+      scene.fog.color.setHex(next ? 0x051a2e : (day ? 0x263854 : th.fog));
+      hemiLight.color.setHex(next ? 0x58ccf2 : (day ? 0xf2f7ff : th.amb));
     }
     if (!next) {
       clearScanVisuals();
@@ -1016,85 +1021,243 @@ export function createWorld3D({ container, controller }) {
     return true;
   }
 
-  /* ---------- グリッド・BFS・操作（MapScene 完全互換） ---------- */
+  /* ---------- 連続円形スライディング衝突判定＆ノン・グリッド経路探索 ---------- */
 
   const tileAt = (x, y) => (x < 0 || y < 0 || x >= COLS || y >= ROWS || !floor ? '#' : floor.rows[y][x]);
-  const npcAt = (x, y) => npcs.find(n => n.x === x && n.y === y) || null;
-  const objectAt = (x, y) => {
+  const isSolidTile = (x, y) => SOLID.has(tileAt(x, y));
+
+  const npcAtCell = (x, y) => npcs.find(n => Math.floor(n.pos.x) === x && Math.floor(n.pos.z) === y) || null;
+  const objectAtCell = (x, y) => {
     if (!floor) return null;
     const S = controller.state();
     return floor.objects.find(o => (!o.when || o.when(S)) && x >= o.x && x < o.x + (o.w || 1) && y >= o.y && y < o.y + (o.h || 1)) || null;
   };
-  const blocked = (x, y) => SOLID.has(tileAt(x, y)) || !!npcAt(x, y);
+  const cellBlocked = (x, y, ignoreNpcId = null) =>
+    isSolidTile(x, y) || npcs.some(n => n.id !== ignoreNpcId && Math.floor(n.pos.x) === x && Math.floor(n.pos.z) === y);
 
-  function lookAt(d) {
-    const [dx, dy] = DIRS[d];
-    const x = cell.x + dx, y = cell.y + dy;
-    const npc = npcAt(x, y);
-    if (npc) return { kind: 'npc', id: npc.id, npc };
-    const obj = objectAt(x, y);
-    if (obj) return { kind: 'object', id: obj.id, obj };
-    return null;
-  }
+  // 壁・家具の角に引っかからずヌルッと滑り抜ける Circle-vs-AABB + Circle-vs-NPC 衝突解消
+  function resolveCollisions(pos, radius = PLAYER_RADIUS) {
+    let x = THREE.MathUtils.clamp(pos.x, radius + 0.05, COLS - radius - 0.05);
+    let z = THREE.MathUtils.clamp(pos.z, radius + 0.05, ROWS - radius - 0.05);
 
-  function target(frontOnly = false) {
-    const t = lookAt(dir);
-    if (t || frontOnly) return t;
-    for (const kind of ['npc', 'object']) {
-      for (const d of ['down', 'left', 'right', 'up']) {
-        if (d === dir) continue;
-        const s = lookAt(d);
-        if (s && s.kind === kind && controller.interactive(s)) return { ...s, turn: d };
+    for (let iter = 0; iter < 2; iter++) {
+      const minX = Math.floor(x - radius) - 1;
+      const maxX = Math.floor(x + radius) + 1;
+      const minZ = Math.floor(z - radius) - 1;
+      const maxZ = Math.floor(z + radius) + 1;
+      for (let ty = minZ; ty <= maxZ; ty++) {
+        for (let tx = minX; tx <= maxX; tx++) {
+          if (!isSolidTile(tx, ty)) continue;
+          const cx = Math.max(tx, Math.min(x, tx + 1));
+          const cz = Math.max(ty, Math.min(z, ty + 1));
+          const dx = x - cx;
+          const dz = z - cz;
+          const d2 = dx * dx + dz * dz;
+          if (d2 < radius * radius) {
+            if (d2 > 1e-8) {
+              const d = Math.sqrt(d2);
+              const push = radius - d;
+              x += (dx / d) * push;
+              z += (dz / d) * push;
+            } else {
+              // 中心が埋まった場合の最小押し出し
+              const left = x - tx, right = tx + 1 - x;
+              const top = z - ty, bot = ty + 1 - z;
+              const m = Math.min(left, right, top, bot);
+              if (m === left) x = tx - radius;
+              else if (m === right) x = tx + 1 + radius;
+              else if (m === top) z = ty - radius;
+              else z = ty + 1 + radius;
+            }
+          }
+        }
+      }
+      // NPCの周囲を自然に回り込む円形衝突
+      const minNpcD = radius + NPC_RADIUS;
+      for (const n of npcs) {
+        const dx = x - n.pos.x;
+        const dz = z - n.pos.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < minNpcD * minNpcD) {
+          const d = Math.sqrt(Math.max(1e-6, d2));
+          const push = minNpcD - d;
+          x += (dx / d) * push;
+          z += (dz / d) * push;
+        }
       }
     }
-    return null;
+    pos.x = x;
+    pos.z = z;
   }
 
-  function refreshPrompt() {
+  // 任意の連続点 (x, z) が半径 r で壁・NPCに干渉しないか
+  function isFreePoint(x, z, r = PLAYER_RADIUS, ignoreNpcId = null) {
+    if (x < r || z < r || x > COLS - r || z > ROWS - r) return false;
+    const minX = Math.floor(x - r);
+    const maxX = Math.floor(x + r);
+    const minZ = Math.floor(z - r);
+    const maxZ = Math.floor(z + r);
+    for (let ty = minZ; ty <= maxZ; ty++) {
+      for (let tx = minX; tx <= maxX; tx++) {
+        if (!isSolidTile(tx, ty)) continue;
+        const cx = Math.max(tx, Math.min(x, tx + 1));
+        const cz = Math.max(ty, Math.min(z, ty + 1));
+        const dx = x - cx, dz = z - cz;
+        if (dx * dx + dz * dz < r * r) return false;
+      }
+    }
+    const minNpcD = r + NPC_RADIUS * 0.88;
+    for (const n of npcs) {
+      if (n.id === ignoreNpcId) continue;
+      const dx = x - n.pos.x, dz = z - n.pos.z;
+      if (dx * dx + dz * dz < minNpcD * minNpcD) return false;
+    }
+    return true;
+  }
+
+  // 2点間にまっすぐ歩ける視線・通行クリア判定（String Pulling用）
+  function hasClearLine(x0, z0, x1, z1, r = PLAYER_RADIUS + 0.03, ignoreNpcId = null) {
+    const dist = Math.hypot(x1 - x0, z1 - z0);
+    if (dist < 0.08) return true;
+    const steps = Math.ceil(dist / 0.16);
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      if (!isFreePoint(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, r, ignoreNpcId)) return false;
+    }
+    return true;
+  }
+
+  // グリッド階段経路を直線・斜めの滑らかなウェイポイントへ最適化（String Pulling）
+  function smoothWaypoints(rawPts, ignoreNpcId = null) {
+    if (rawPts.length <= 1) return rawPts;
+    const out = [];
+    let cur = { x: playerPos.x, z: playerPos.z };
+    let i = 0;
+    while (i < rawPts.length) {
+      let far = i;
+      for (let j = rawPts.length - 1; j > i; j--) {
+        if (hasClearLine(cur.x, cur.z, rawPts[j].x, rawPts[j].z, PLAYER_RADIUS + 0.03, ignoreNpcId)) {
+          far = j;
+          break;
+        }
+      }
+      out.push(rawPts[far]);
+      cur = rawPts[far];
+      i = far + 1;
+    }
+    return out;
+  }
+
+  // 連続近接インタラクト探索（向きと距離から最も自然な対象を自動認識）
+  function objEdgeDist(o, px, pz) {
+    const ow = o.w || 1, oh = o.h || 1;
+    const cx = Math.max(o.x, Math.min(px, o.x + ow));
+    const cz = Math.max(o.y, Math.min(pz, o.y + oh));
+    return { dist: Math.hypot(px - cx, pz - cz), cx: o.x + ow / 2, cz: o.y + oh / 2 };
+  }
+
+  function hasWallBetween(x0, z0, x1, z1) {
+    const d = Math.hypot(x1 - x0, z1 - z0);
+    if (d < 0.25) return false;
+    const steps = Math.ceil(d / 0.22);
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      const tx = Math.floor(x0 + (x1 - x0) * t);
+      const ty = Math.floor(z0 + (z1 - z0) * t);
+      if (WALLISH.has(tileAt(tx, ty))) return true;
+    }
+    return false;
+  }
+
+  function target() {
+    if (!floor) return null;
+    const S = controller.state();
+    let best = null;
+    let bestScore = Infinity;
+
+    for (const n of npcs) {
+      const dx = n.pos.x - playerPos.x;
+      const dz = n.pos.z - playerPos.z;
+      const d = Math.hypot(dx, dz);
+      if (d > 1.6) continue;
+      if (hasWallBetween(playerPos.x, playerPos.z, n.pos.x, n.pos.z)) continue;
+      const cand = { kind: 'npc', id: n.id, npc: n };
+      const inter = controller.interactive(cand);
+      const ang = Math.abs(wrapAngle(Math.atan2(dx, dz) - playerYaw));
+      const score = d - Math.cos(ang) * 0.52 + (inter ? -0.25 : 4.0);
+      if (score < bestScore) { bestScore = score; best = cand; }
+    }
+
+    for (const o of (floor.objects || [])) {
+      if (o.when && !o.when(S)) continue;
+      const { dist, cx, cz } = objEdgeDist(o, playerPos.x, playerPos.z);
+      if (dist > 0.98) continue;
+      const cand = { kind: 'object', id: o.id, obj: o };
+      const inter = controller.interactive(cand);
+      if (!inter) continue;
+      const ang = Math.abs(wrapAngle(Math.atan2(cx - playerPos.x, cz - playerPos.z) - playerYaw));
+      const score = dist - Math.cos(ang) * 0.45;
+      if (score < bestScore) { bestScore = score; best = cand; }
+    }
+
+    return best;
+  }
+
+  function refreshPrompt(force = false) {
     if (paused) return;
-    controller.prompt(target());
+    const t = target();
+    const key = t ? `${t.kind}:${t.id}` : '';
+    if (!force && key === lastPromptKey) return;
+    lastPromptKey = key;
+    controller.prompt(t);
+  }
+
+  function goalCenter(t) {
+    if (t.npc) return { x: t.npc.pos.x, z: t.npc.pos.z };
+    return { x: t.obj.x + (t.obj.w || 1) / 2, z: t.obj.y + (t.obj.h || 1) / 2 };
+  }
+
+  function inInteractRange(t) {
+    if (t.npc) {
+      return Math.hypot(t.npc.pos.x - playerPos.x, t.npc.pos.z - playerPos.z) <= 1.48;
+    }
+    return objEdgeDist(t.obj, playerPos.x, playerPos.z).dist <= 0.88;
   }
 
   function tryInteract() {
     const t = target();
     if (!t) return false;
-    if (t.turn) { dir = t.turn; playerYaw = DIR_YAW[dir]; }
     interactWith(t);
     return true;
   }
 
   function interactWith(t) {
     cancelRoute();
+    playerVel.set(0, 0);
     armed = null;
+    const c = goalCenter(t);
+    playerYaw = Math.atan2(c.x - playerPos.x, c.z - playerPos.z);
     if (t.npc) {
-      t.npc.dir = OPPOSITE[dir];
-      t.npc.yaw = DIR_YAW[t.npc.dir];
+      t.npc.yaw = Math.atan2(playerPos.x - t.npc.pos.x, playerPos.z - t.npc.pos.z);
+      t.npc.x = t.npc.pos.x - 0.5;
+      t.npc.y = t.npc.pos.z - 0.5;
     }
     controller.interact(t);
   }
 
   function targetAtCell(x, y) {
-    const npc = npcAt(x, y) || npcAt(x, y + 1);
+    const npc = npcAtCell(x, y) || npcAtCell(x, y + 1);
     if (npc) return { kind: 'npc', id: npc.id, npc };
-    const obj = objectAt(x, y);
+    const obj = objectAtCell(x, y);
     if (obj) return { kind: 'object', id: obj.id, obj };
     return null;
   }
 
   function footprint(goal) {
-    if (goal.npc) return [[goal.npc.x, goal.npc.y]];
+    if (goal.npc) return [[Math.floor(goal.npc.pos.x), Math.floor(goal.npc.pos.z)]];
     const o = goal.obj, out = [];
     for (let y = o.y; y < o.y + (o.h || 1); y++) for (let x = o.x; x < o.x + (o.w || 1); x++) out.push([x, y]);
     return out;
-  }
-
-  function adjacentDir(goal) {
-    for (const [x, y] of footprint(goal)) {
-      const dx = x - cell.x, dy = y - cell.y;
-      if (Math.abs(dx) + Math.abs(dy) !== 1) continue;
-      return dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up';
-    }
-    return null;
   }
 
   function standCells(goal) {
@@ -1108,10 +1271,12 @@ export function createWorld3D({ container, controller }) {
     return out;
   }
 
-  function bfs() {
+  function bfs(startX, startY, ignoreNpcId = null) {
     const N = COLS * ROWS;
     const dist = new Int16Array(N).fill(-1), prev = new Int16Array(N).fill(-1);
-    const s = cell.y * COLS + cell.x;
+    const sx = THREE.MathUtils.clamp(startX, 0, COLS - 1);
+    const sy = THREE.MathUtils.clamp(startY, 0, ROWS - 1);
+    const s = sy * COLS + sx;
     dist[s] = 0;
     const q = [s];
     for (let i = 0; i < q.length; i++) {
@@ -1120,80 +1285,110 @@ export function createWorld3D({ container, controller }) {
         const nx = x + dx, ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
         const n = ny * COLS + nx;
-        if (dist[n] >= 0 || blocked(nx, ny)) continue;
+        if (dist[n] >= 0 || cellBlocked(nx, ny, ignoreNpcId)) continue;
         dist[n] = dist[c] + 1;
         prev[n] = c;
         q.push(n);
       }
     }
-    return { dist, prev };
+    return { dist, prev, s };
   }
 
-  function trace({ prev }, end) {
-    const s = cell.y * COLS + cell.x, out = [];
-    for (let c = end; c !== s && c >= 0; c = prev[c]) out.push([c % COLS, (c / COLS) | 0]);
+  function tracePoints(g, end) {
+    const out = [];
+    for (let c = end; c !== g.s && c >= 0; c = g.prev[c]) {
+      out.push({ x: (c % COLS) + 0.5, z: ((c / COLS) | 0) + 0.5 });
+    }
     return out.reverse();
   }
 
-  function pathTo(cells) {
-    const g = bfs();
+  function buildRouteToGoal(goal) {
+    if (inInteractRange(goal)) return [];
+    const c = goalCenter(goal);
+    const ignoreId = goal.npc ? goal.npc.id : null;
+    // 視線が通っていれば目標のすぐ手前へ一直線！
+    const dx = c.x - playerPos.x, dz = c.z - playerPos.z;
+    const d = Math.hypot(dx, dz);
+    const stopDist = goal.npc ? 1.05 : 0.72;
+    if (d > stopDist) {
+      const tx = c.x - (dx / d) * stopDist;
+      const tz = c.z - (dz / d) * stopDist;
+      if (isFreePoint(tx, tz, PLAYER_RADIUS, ignoreId) && hasClearLine(playerPos.x, playerPos.z, tx, tz, PLAYER_RADIUS + 0.03, ignoreId)) {
+        return [{ x: tx, z: tz }];
+      }
+    }
+    // 障害物がある場合は BFS → String Pulling で滑らかな斜めショートカット経路を構築
+    const g = bfs(Math.floor(playerPos.x), Math.floor(playerPos.z), ignoreId);
     let best = -1;
-    for (const [x, y] of cells) {
+    for (const [x, y] of standCells(goal)) {
       if (x < 0 || y < 0 || x >= COLS || y >= ROWS) continue;
       const n = y * COLS + x;
       if (g.dist[n] >= 0 && (best < 0 || g.dist[n] < g.dist[best])) best = n;
     }
-    return best < 0 ? null : trace(g, best);
+    if (best < 0) return null;
+    const raw = tracePoints(g, best);
+    return smoothWaypoints(raw, ignoreId);
   }
 
-  function pathNear(tx, ty) {
-    const g = bfs();
+  function buildRouteToWorld(wx, wz) {
+    // タップした正確な浮動小数点座標へ押し出し補正して、障害物がなければ完全一直線！
+    const dest = new THREE.Vector3(wx, 0, wz);
+    resolveCollisions(dest, PLAYER_RADIUS);
+    if (Math.hypot(dest.x - playerPos.x, dest.z - playerPos.z) < 0.16) return null;
+    if (hasClearLine(playerPos.x, playerPos.z, dest.x, dest.z, PLAYER_RADIUS + 0.03)) {
+      return [{ x: dest.x, z: dest.z }];
+    }
+    const tx = Math.floor(dest.x), ty = Math.floor(dest.z);
+    const g = bfs(Math.floor(playerPos.x), Math.floor(playerPos.z));
     let best = -1, bestScore = Infinity;
     for (let n = 0; n < COLS * ROWS; n++) {
       if (g.dist[n] < 0) continue;
-      const m = Math.abs((n % COLS) - tx) + Math.abs(((n / COLS) | 0) - ty);
-      if (m > 3) continue;
-      const score = m * 1000 + g.dist[n];
+      const nx = n % COLS, ny = (n / COLS) | 0;
+      const m = Math.hypot(nx + 0.5 - dest.x, ny + 0.5 - dest.z);
+      if (m > 3.5) continue;
+      const score = m * 100 + g.dist[n];
       if (score < bestScore) { bestScore = score; best = n; }
     }
-    return best < 0 ? null : trace(g, best);
+    if (best < 0) return null;
+    const raw = tracePoints(g, best);
+    if (isFreePoint(dest.x, dest.z, PLAYER_RADIUS) && raw.length) {
+      const last = raw[raw.length - 1];
+      if (hasClearLine(last.x, last.z, dest.x, dest.z, PLAYER_RADIUS)) raw.push({ x: dest.x, z: dest.z });
+    }
+    return smoothWaypoints(raw);
   }
 
-  function showMarker(goal, targetCell) {
+  function showMarker(goal, pt) {
     if (goal) {
-      const cx = goal.npc ? goal.npc.x + 0.5 : goal.obj.x + (goal.obj.w || 1) / 2;
-      const cz = goal.npc ? goal.npc.y + 0.5 : goal.obj.y + (goal.obj.h || 1) / 2;
-      markerGroup.position.set(cx, 0, cz);
+      const c = goalCenter(goal);
+      markerGroup.position.set(c.x, 0, c.z);
       markerRing.material.color.setHex(0xf3ae4e);
-      markerGroup.scale.setScalar(goal.npc ? 1.3 : Math.max(goal.obj.w || 1, goal.obj.h || 1) * 0.9);
-    } else if (targetCell) {
-      markerGroup.position.set(targetCell[0] + 0.5, 0, targetCell[1] + 0.5);
+      markerGroup.scale.setScalar(goal.npc ? 1.25 : Math.max(goal.obj.w || 1, goal.obj.h || 1) * 0.85);
+    } else if (pt) {
+      markerGroup.position.set(pt.x, 0, pt.z);
       markerRing.material.color.setHex(0x4cc2ee);
-      markerGroup.scale.setScalar(1);
+      markerGroup.scale.setScalar(0.95);
     }
     markerGroup.visible = true;
   }
 
-  function rebuildRouteTrail() {
-    clearGroup(routeTrailGroup);
-    if (!route || !route.cells.length) return;
-    const col = route.goal ? 0xf3ae4e : 0x5ce1ff;
-    const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.72, depthWrite: false });
-    const geo = new THREE.CircleGeometry(0.1, 12);
-    geo.rotateX(-Math.PI / 2);
-    for (let i = 0; i < route.cells.length; i++) {
-      const [rx, ry] = route.cells[i];
-      const dot = new THREE.Mesh(geo, mat);
-      dot.position.set(rx + 0.5, 0.032, ry + 0.5);
-      routeTrailGroup.add(dot);
+  function updateRouteVisuals() {
+    if (!route || !route.points.length) {
+      routeLine.visible = false;
+      return;
     }
+    const pts = [new THREE.Vector3(playerPos.x, 0.045, playerPos.z)];
+    for (const p of route.points) pts.push(new THREE.Vector3(p.x, 0.045, p.z));
+    routeLineGeo.setFromPoints(pts);
+    routeLineMat.color.setHex(route.goal ? 0xf3ae4e : 0x5ce1ff);
+    routeLine.visible = true;
   }
 
   function spawnFootstep(x, z, side) {
     const col = POV_COLORS[look] || 0xf3ae4e;
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.08, 0.14, 18),
-      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false }),
+      new THREE.RingGeometry(0.07, 0.13, 18),
+      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.58, side: THREE.DoubleSide, depthWrite: false }),
     );
     ring.rotation.x = -Math.PI / 2;
     const off = side * 0.14;
@@ -1205,64 +1400,83 @@ export function createWorld3D({ container, controller }) {
   function cancelRoute() {
     route = null;
     markerGroup.visible = false;
+    routeLine.visible = false;
     clearGroup(routeTrailGroup);
   }
 
-  function screenToCell(clientX, clientY) {
+  function screenToWorld(clientX, clientY) {
     const rect = renderer.domElement.getBoundingClientRect();
     ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
     ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(ndc, camera);
-    // まずNPCの3D胴体、次に調べられる3D家具・壁面プロップへの精密レイキャスト判定
     if (npcGroup.children.length) {
       const hits = raycaster.intersectObjects(npcGroup.children, true);
       if (hits.length) {
         let obj = hits[0].object;
         while (obj.parent && obj.parent !== npcGroup) obj = obj.parent;
         const npc = npcs.find(n => n.mesh === obj);
-        if (npc) return { tx: npc.x, ty: npc.y, directNpc: npc, directObj: null };
+        if (npc) return { wx: npc.pos.x, wz: npc.pos.z, tx: Math.floor(npc.pos.x), ty: Math.floor(npc.pos.z), directNpc: npc, directObj: null };
       }
     }
     if (objHitGroup.children.length) {
       const ohits = raycaster.intersectObjects(objHitGroup.children, false);
       if (ohits.length && ohits[0].object.userData && ohits[0].object.userData.obj) {
         const o = ohits[0].object.userData.obj;
-        return { tx: o.x, ty: o.y, directNpc: null, directObj: o };
+        return { wx: o.x + (o.w || 1) / 2, wz: o.y + (o.h || 1) / 2, tx: o.x, ty: o.y, directNpc: null, directObj: o };
       }
     }
     if (!raycaster.ray.intersectPlane(floorPlane, tapPt)) return null;
-    return { tx: Math.floor(tapPt.x), ty: Math.floor(tapPt.z), directNpc: null, directObj: null };
+    return { wx: tapPt.x, wz: tapPt.z, tx: Math.floor(tapPt.x), ty: Math.floor(tapPt.z), directNpc: null, directObj: null };
+  }
+
+  function finishGoalArrival(goal) {
+    cancelRoute();
+    playerVel.set(0, 0);
+    const c = goalCenter(goal);
+    playerYaw = Math.atan2(c.x - playerPos.x, c.z - playerPos.z);
+    if (controller.cost(goal) && armed !== goal.id) {
+      armed = goal.id;
+      refreshPrompt(true);
+      showMarker(goal, null);
+      sfx('open');
+      return;
+    }
+    interactWith(goal);
   }
 
   function tapAt(clientX, clientY) {
-    const hit = screenToCell(clientX, clientY);
+    const hit = screenToWorld(clientX, clientY);
     if (!hit) return;
-    const { tx, ty, directNpc, directObj } = hit;
-    if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return;
+    const { wx, wz, tx, ty, directNpc, directObj } = hit;
+    if (wx < 0 || wz < 0 || wx >= COLS || wz >= ROWS) return;
     const t = directNpc
       ? { kind: 'npc', id: directNpc.id, npc: directNpc }
       : directObj
         ? { kind: 'object', id: directObj.id, obj: directObj }
         : targetAtCell(tx, ty);
     if (t && controller.interactive(t)) {
-      const path = pathTo(standCells(t));
-      if (path) {
-        route = { cells: path, goal: t, tries: 0 };
-        if (path.length) showMarker(t, null);
-        rebuildRouteTrail();
+      if (inInteractRange(t)) {
+        finishGoalArrival(t);
+        return;
+      }
+      const pts = buildRouteToGoal(t);
+      if (pts) {
+        route = { points: pts, goal: t, tries: 0 };
+        showMarker(t, null);
+        updateRouteVisuals();
         return;
       }
     }
-    if (tx === cell.x && ty === cell.y) return;
-    const path = pathNear(tx, ty);
-    if (path && path.length) {
-      route = { cells: path, goal: null, tries: 0 };
-      showMarker(null, path[path.length - 1]);
-      rebuildRouteTrail();
+    armed = null;
+    const pts = buildRouteToWorld(wx, wz);
+    if (pts && pts.length) {
+      route = { points: pts, goal: null, tries: 0 };
+      showMarker(null, pts[pts.length - 1]);
+      updateRouteVisuals();
     }
   }
 
-  // ポインター／タッチ操作（タップ移動＆ドラッグスティック）
+  // ポインター／タッチ操作（360°アナログドラッグスティック＆任意座標タップ移動）
   function releasePress() {
     press = null;
     stick = null;
@@ -1285,12 +1499,11 @@ export function createWorld3D({ container, controller }) {
         dom.style.cursor = 'default';
         return;
       }
-      const hit = screenToCell(e.clientX, e.clientY);
+      const hit = screenToWorld(e.clientX, e.clientY);
       const t = hit ? (hit.directNpc ? { kind: 'npc', id: hit.directNpc.id, npc: hit.directNpc } : hit.directObj ? { kind: 'object', id: hit.directObj.id, obj: hit.directObj } : targetAtCell(hit.tx, hit.ty)) : null;
       if (t && controller.interactive(t)) {
-        const cx = t.npc ? t.npc.pos.x : t.obj.x + (t.obj.w || 1) / 2;
-        const cz = t.npc ? t.npc.pos.z : t.obj.y + (t.obj.h || 1) / 2;
-        hoverRing.position.set(cx, 0.04, cz);
+        const c = goalCenter(t);
+        hoverRing.position.set(c.x, 0.04, c.z);
         hoverRing.visible = true;
         dom.style.cursor = 'pointer';
       } else {
@@ -1305,6 +1518,7 @@ export function createWorld3D({ container, controller }) {
       if (Math.hypot(dx, dy) < DRAG_START) return;
       press.drag = true;
       cancelRoute();
+      armed = null;
       hoverRing.visible = false;
       controller.stick.show(press.x, press.y);
     }
@@ -1323,111 +1537,41 @@ export function createWorld3D({ container, controller }) {
   dom.addEventListener('pointerup', e => onPointerUp(e, false));
   dom.addEventListener('pointercancel', e => onPointerUp(e, true));
 
-  function heldDirs() {
-    const out = [];
-    if (controller.touch.dir) out.push({ d: controller.touch.dir, t: Infinity });
-    for (const [code, t] of heldKeyMap.entries()) {
-      if (t >= resumeAt) out.push({ d: KEY_TO_DIR[code], t });
-    }
-    out.sort((a, b) => b.t - a.t);
-    return [...new Set(out.map(o => o.d))];
-  }
-
-  function steer(major, minor, ratio) {
-    let order = [major];
-    if (minor && ratio >= DIAG) {
-      diagAcc += ratio / (1 + ratio);
-      if (diagAcc >= 1) { diagAcc -= 1; order = [minor, major]; } else order = [major, minor];
-    } else {
-      diagAcc = 0;
-      if (minor && ratio >= 0.2) order = [major, minor];
-    }
-    for (const d of order) {
-      const [dx, dy] = DIRS[d];
-      if (!blocked(cell.x + dx, cell.y + dy)) return { move: d, face: major };
-    }
-    return { move: null, face: major };
-  }
-
-  function decide() {
+  // 360°アナログ入力ベクトル計算（仮想スティック・キーボードWASD・画面Dパッド）
+  function computeManualVelocity() {
     if (stick) {
-      const { x, y } = stick;
-      if (Math.hypot(x, y) < STICK_DEAD) return null;
+      const m = Math.hypot(stick.x, stick.y);
+      if (m < STICK_DEAD) return null;
       if (route) cancelRoute();
-      const ax = Math.abs(x), ay = Math.abs(y);
-      const horiz = ax >= ay;
-      const major = horiz ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up');
-      const mv = horiz ? ay : ax;
-      const minor = mv < 1 ? null : horiz ? (y > 0 ? 'down' : 'up') : (x > 0 ? 'right' : 'left');
-      return steer(major, minor, mv / Math.max(ax, ay));
+      armed = null;
+      const throttle = THREE.MathUtils.clamp((m - STICK_DEAD) / (STICK_R - STICK_DEAD), 0.22, 1.0);
+      const speed = throttle > 0.9 ? THREE.MathUtils.lerp(WALK_SPEED, SPRINT_SPEED, (throttle - 0.9) / 0.1) : WALK_SPEED * throttle;
+      return { vx: (stick.x / m) * speed, vz: (stick.y / m) * speed };
     }
-    const held = heldDirs();
-    if (held.length) {
-      if (route) cancelRoute();
-      const major = held[0];
-      const minor = held.find(d => PERP[major].includes(d)) || null;
-      return steer(major, minor, minor ? 1 : 0);
-    }
-    if (route) {
-      if (!route.cells.length) return null;
-      const [nx, ny] = route.cells[0];
-      if (blocked(nx, ny)) {
-        const again = route.tries++ < 4 && (route.goal ? pathTo(standCells(route.goal)) : pathNear(...route.cells[route.cells.length - 1]));
-        if (again && again.length) { route.cells = again; return decide(); }
-        cancelRoute();
-        return null;
+    let ix = 0, iz = 0;
+    if (controller.touch.dir === 'left') ix -= 1;
+    if (controller.touch.dir === 'right') ix += 1;
+    if (controller.touch.dir === 'up') iz -= 1;
+    if (controller.touch.dir === 'down') iz += 1;
+    if (performance.now() >= resumeAt) {
+      for (const code of heldKeys) {
+        const d = KEY_TO_DIR[code];
+        if (d === 'left') ix -= 1;
+        else if (d === 'right') ix += 1;
+        else if (d === 'up') iz -= 1;
+        else if (d === 'down') iz += 1;
       }
-      route.cells.shift();
-      const d = nx > cell.x ? 'right' : nx < cell.x ? 'left' : ny > cell.y ? 'down' : 'up';
-      return { move: d, face: d };
     }
-    diagAcc = 0;
+    if (ix !== 0 || iz !== 0) {
+      if (route) cancelRoute();
+      armed = null;
+      const m = Math.hypot(ix, iz);
+      return { vx: (ix / m) * WALK_SPEED, vz: (iz / m) * WALK_SPEED };
+    }
     return null;
   }
 
-  function arrive() {
-    const r = route;
-    cancelRoute();
-    if (!r || !r.goal) return;
-    const d = adjacentDir(r.goal);
-    if (!d) {
-      const again = r.tries < 4 && pathTo(standCells(r.goal));
-      if (again) { route = { cells: again, goal: r.goal, tries: r.tries + 1 }; }
-      return;
-    }
-    dir = d;
-    playerYaw = DIR_YAW[d];
-    const t = target(true);
-    if (!t || t.id !== r.goal.id) return;
-    if (controller.cost(t) && armed !== t.id) {
-      armed = t.id;
-      walking = false;
-      refreshPrompt();
-      showMarker(t, null);
-      sfx('open');
-      return;
-    }
-    interactWith(t);
-  }
-
-  function startStep(move, face, carry) {
-    armed = null;
-    if (!route) markerGroup.visible = false;
-    if (face) { dir = face; playerYaw = DIR_YAW[face]; }
-    const [dx, dy] = DIRS[move];
-    from = { x: cell.x, y: cell.y };
-    cell = { x: cell.x + dx, y: cell.y + dy };
-    moving = true;
-    walking = true;
-    stepT = carry;
-    stepN++;
-    spawnFootstep(from.x + 0.5, from.y + 0.5, stepN % 2 ? 1 : -1);
-    if (route) rebuildRouteTrail();
-    controller.prompt(null);
-    sfx(HARD_FLOORS.has(floor.style) ? 'stepHard' : 'step');
-  }
-
-  /* ---------- パトロール＆監視カメラ視界判定 ---------- */
+  /* ---------- 連続巡回パトロール＆監視カメラ視界判定 ---------- */
 
   function inSight(ox, oz, rot, px, pz, len = CONE_LEN_TILES, half = CONE_HALF) {
     const dx = px - ox, dz = pz - oz;
@@ -1444,35 +1588,36 @@ export function createWorld3D({ container, controller }) {
 
   function updatePatrols(now, dt) {
     for (const n of npcs) {
-      if (!n.patrol) continue;
-      if (n.moving) {
-        n.moveT += dt / (PATROL_MS / 1000);
-        const t = Math.min(1, n.moveT);
-        n.pos.set(n.fromX + 0.5 + (n.x - n.fromX) * t, 0, n.fromY + 0.5 + (n.y - n.fromY) * t);
-        if (t >= 1) n.moving = false;
-        continue;
-      }
-      if (now < n.wait) continue;
+      if (!n.patrol) { n.speed = 0; continue; }
+      if (now < n.wait) { n.speed = 0; continue; }
       const [tx, ty] = n.patrol[n.pi];
-      if (n.x === tx && n.y === ty) {
+      const gx = tx + 0.5, gz = ty + 0.5;
+      const dx = gx - n.pos.x, dz = gz - n.pos.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 0.08) {
+        n.pos.set(gx, 0, gz);
+        n.x = tx; n.y = ty;
         n.pi = (n.pi + 1) % n.patrol.length;
-        n.wait = now + 1400;
-        const [ax, ay] = n.patrol[n.pi];
-        n.dir = ax > n.x ? 'right' : ax < n.x ? 'left' : ay > n.y ? 'down' : 'up';
-        n.yaw = DIR_YAW[n.dir];
+        n.wait = now + 1350;
+        n.speed = 0;
+        const [nx, ny] = n.patrol[n.pi];
+        n.yaw = Math.atan2(nx + 0.5 - n.pos.x, ny + 0.5 - n.pos.z);
         continue;
       }
-      const dx = Math.sign(tx - n.x), dy = dx ? 0 : Math.sign(ty - n.y);
-      const nx = n.x + dx, ny = n.y + dy;
-      n.dir = dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up';
-      n.yaw = DIR_YAW[n.dir];
-      if ((cell.x === nx && cell.y === ny) || npcs.some(o => o !== n && o.x === nx && o.y === ny)) {
-        n.wait = now + 300;
+      const dirX = dx / dist, dirZ = dz / dist;
+      const step = Math.min(dist, PATROL_SPEED * dt);
+      const nextX = n.pos.x + dirX * step;
+      const nextZ = n.pos.z + dirZ * step;
+      // プレイヤーがすぐ目の前に立っていれば一旦立ち止まる
+      if (Math.hypot(nextX - playerPos.x, nextZ - playerPos.z) < PLAYER_RADIUS + NPC_RADIUS + 0.12) {
+        n.speed = 0;
         continue;
       }
-      n.fromX = n.x; n.fromY = n.y;
-      n.x = nx; n.y = ny;
-      n.moving = true; n.moveT = 0; n.step++;
+      n.pos.set(nextX, 0, nextZ);
+      n.x = nextX - 0.5;
+      n.y = nextZ - 0.5;
+      n.yaw = Math.atan2(dirX, dirZ);
+      n.speed = PATROL_SPEED;
     }
   }
 
@@ -1500,8 +1645,10 @@ export function createWorld3D({ container, controller }) {
 
     for (const n of npcs) {
       if (!n.cone) continue;
-      const sway = n.moving ? 0.08 : (n.eyes.sweep ?? 0.35);
-      const targetRot = (DIR_ANGLE[n.dir] ?? Math.PI / 2) + Math.sin(now / 1100 + n.id.length) * sway;
+      const sway = n.speed > 0.2 ? 0.08 : (n.eyes.sweep ?? 0.35);
+      // yaw (0=+Z, PI/2=+X) を 2D 視界角 (0=+X, PI/2=+Z) へ変換: angle = PI/2 - yaw
+      const faceAng = Math.PI / 2 - n.yaw;
+      const targetRot = faceAng + Math.sin(now / 1100 + n.id.length) * sway;
       n.coneRot = lerpAngle(n.coneRot, targetRot, 0.18);
       n.cone.position.set(n.pos.x, 0.05, n.pos.z);
       n.cone.rotation.y = -n.coneRot;
@@ -1514,12 +1661,12 @@ export function createWorld3D({ container, controller }) {
     if (watch && live) controller.seen(Math.min(dt, 0.1), seen);
   }
 
-  /* ---------- 毎フレーム60fpsアニメーション＆AR投影 ---------- */
+  /* ---------- 毎フレーム60fpsアニメーション＆360°物理更新 ---------- */
 
   let lastFrame = performance.now();
   function animate(now) {
     requestAnimationFrame(animate);
-    const dt = Math.min(0.08, (now - lastFrame) / 1000);
+    const dt = Math.min(0.05, (now - lastFrame) / 1000);
     lastFrame = now;
     const tSec = now * 0.001;
 
@@ -1527,54 +1674,118 @@ export function createWorld3D({ container, controller }) {
       updateCams(now, dt);
       if (!paused && !controller.uiBlocked() && !controller.talking()) updatePatrols(now, dt);
 
-      // プレイヤー移動ロジック
+      // プレイヤー360°連続移動ロジック（マス拘束ゼロ！）
+      let actualSpeed = 0;
       if (!paused && !controller.uiBlocked()) {
-        let carry = 0;
-        let finishedStep = false;
-        if (moving) {
-          stepT += (dt * 1000) / STEP_MS;
-          if (stepT < 1) {
-            playerPos.set(from.x + 0.5 + (cell.x - from.x) * stepT, 0, from.y + 0.5 + (cell.y - from.y) * stepT);
-          } else {
-            carry = Math.min(stepT - 1, 0.6);
-            moving = false;
-            finishedStep = true;
-            playerPos.set(cell.x + 0.5, 0, cell.y + 0.5);
-          }
-        }
-        if (!moving) {
-          const touchAct = controller.touch.action;
-          controller.touch.action = false;
-          const doAct = actionQueued || touchAct;
-          actionQueued = false;
-          if (doAct && tryInteract()) {
-            // handled
-          } else {
-            if (route && !route.cells.length) arrive();
-            if (!paused) {
-              const step = decide();
-              if (step && step.move) {
-                startStep(step.move, step.face, carry);
-              } else {
-                const turned = !!(step && step.face && step.face !== dir);
-                if (turned) { dir = step.face; playerYaw = DIR_YAW[dir]; }
-                if (walking || turned || finishedStep) {
-                  walking = false;
-                  refreshPrompt();
+        const touchAct = controller.touch.action;
+        controller.touch.action = false;
+        const doAct = actionQueued || touchAct;
+        actionQueued = false;
+
+        if (doAct && tryInteract()) {
+          // 会話・調査開始済み
+        } else {
+          let wantVx = 0, wantVz = 0;
+          const manual = computeManualVelocity();
+          if (manual) {
+            wantVx = manual.vx;
+            wantVz = manual.vz;
+          } else if (route) {
+            if (route.goal && inInteractRange(route.goal)) {
+              finishGoalArrival(route.goal);
+            } else if (route.points.length) {
+              const wp = route.points[0];
+              const dx = wp.x - playerPos.x;
+              const dz = wp.z - playerPos.z;
+              const dist = Math.hypot(dx, dz);
+              const isLast = route.points.length === 1;
+              if (dist < (isLast ? 0.12 : 0.28)) {
+                route.points.shift();
+                if (!route.points.length) {
+                  if (route.goal) {
+                    if (inInteractRange(route.goal)) finishGoalArrival(route.goal);
+                    else {
+                      const again = route.tries++ < 3 && buildRouteToGoal(route.goal);
+                      if (again && again.length) route.points = again;
+                      else cancelRoute();
+                    }
+                  } else {
+                    cancelRoute();
+                  }
                 }
+              } else {
+                const spd = isLast && dist < 0.55 ? Math.max(1.2, WALK_SPEED * (dist / 0.55)) : WALK_SPEED;
+                wantVx = (dx / dist) * spd;
+                wantVz = (dz / dist) * spd;
               }
             }
           }
+
+          // スムーズな加減速補間
+          const hasInput = Math.hypot(wantVx, wantVz) > 0.05;
+          const rate = 1 - Math.exp(-dt * (hasInput ? ACCEL : DECEL));
+          playerVel.x += (wantVx - playerVel.x) * rate;
+          playerVel.y += (wantVz - playerVel.y) * rate;
+          if (!hasInput && playerVel.lengthSq() < 0.0025) playerVel.set(0, 0);
+
+          const prevX = playerPos.x, prevZ = playerPos.z;
+          if (playerVel.lengthSq() > 0.0001) {
+            playerPos.x += playerVel.x * dt;
+            playerPos.z += playerVel.y * dt;
+            resolveCollisions(playerPos, PLAYER_RADIUS);
+          }
+
+          const moved = Math.hypot(playerPos.x - prevX, playerPos.z - prevZ);
+          actualSpeed = dt > 0.0001 ? moved / dt : 0;
+
+          // 実進行方向へ360°スムーズに体を向ける
+          if (actualSpeed > 0.18) {
+            const targetYaw = Math.atan2(playerPos.x - prevX, playerPos.z - prevZ);
+            playerYaw = lerpAngle(playerYaw, targetYaw, 1 - Math.exp(-dt * 16));
+          } else if (hasInput) {
+            const targetYaw = Math.atan2(wantVx, wantVz);
+            playerYaw = lerpAngle(playerYaw, targetYaw, 1 - Math.exp(-dt * 14));
+          }
+
+          // 実歩行距離に連動した足音波紋＆サウンド（0.95mごとに左右交互）
+          if (moved > 0.001) {
+            footstepDist += moved;
+            if (footstepDist >= 0.95) {
+              footstepDist -= 0.95;
+              stepN++;
+              spawnFootstep(playerPos.x, playerPos.z, stepN % 2 ? 1 : -1);
+              sfx(HARD_FLOORS.has(floor.style) ? 'stepHard' : 'step');
+            }
+          }
+
+          // ルート進行中に壁・NPCに完全に塞がれたら自動再探索
+          if (route && route.points.length && hasInput && actualSpeed < 0.25) {
+            route.stuckT = (route.stuckT || 0) + dt;
+            if (route.stuckT > 0.35) {
+              route.stuckT = 0;
+              const again = route.tries++ < 3 && (route.goal ? buildRouteToGoal(route.goal) : buildRouteToWorld(route.points[route.points.length - 1].x, route.points[route.points.length - 1].z));
+              if (again && again.length) route.points = again;
+              else cancelRoute();
+            }
+          } else if (route) {
+            route.stuckT = 0;
+          }
+
+          updateRouteVisuals();
+          refreshPrompt();
         }
+      } else {
+        playerVel.set(0, 0);
       }
 
-      // 3D人物アニメーション（2関節の膝・肘バイオメカニクス歩行。prefers-reduced-motionでも歩行は常に再生！）
+      // プレイヤー＆NPC：リグ付きGLBアニメーション更新（実速度連動！）
       if (player) {
         player.position.copy(playerPos);
-        playerLight.position.set(playerPos.x, 2.7, playerPos.z + 1.0);
-        player.rotation.y = lerpAngle(player.rotation.y, playerYaw, 0.28);
-        animateHumanoid(player, moving || walking, dt, tSec, 1.05);
+        playerLight.position.set(playerPos.x, 2.75, playerPos.z + 1.0);
+        player.rotation.y = lerpAngle(player.rotation.y, playerYaw, 1 - Math.exp(-dt * 18));
+        updateAvatar3D(player, actualSpeed, dt, tSec);
       }
+
       // 足音波紋リングの拡散＆フェード
       for (let i = activeFootsteps.length - 1; i >= 0; i--) {
         const fs = activeFootsteps[i];
@@ -1586,14 +1797,15 @@ export function createWorld3D({ container, controller }) {
           fs.mesh.material.dispose();
           activeFootsteps.splice(i, 1);
         } else {
-          const sc = 1 + p * 2.8;
+          const sc = 1 + p * 2.6;
           fs.mesh.scale.set(sc, sc, 1);
-          fs.mesh.material.opacity = (1 - p) * 0.62;
+          fs.mesh.material.opacity = (1 - p) * 0.55;
         }
       }
+
       for (const n of npcs) {
-        n.mesh.rotation.y = lerpAngle(n.mesh.rotation.y, n.yaw, 0.2);
-        animateHumanoid(n.mesh, !!n.moving, dt, tSec, 0.78);
+        n.mesh.rotation.y = lerpAngle(n.mesh.rotation.y, n.yaw, 1 - Math.exp(-dt * 12));
+        updateAvatar3D(n.mesh, n.speed || 0, dt, tSec);
       }
 
       // AIコアホログラム・地下電球フリッカー・天気粒子・水面
@@ -1619,7 +1831,7 @@ export function createWorld3D({ container, controller }) {
       }
       if (weatherParticles && !REDUCE) {
         const attr = weatherParticles.geometry.attributes.position;
-        const { vel, mode, outdoor } = weatherParticles.userData;
+        const { vel, mode } = weatherParticles.userData;
         for (let i = 0; i < vel.length; i++) {
           let y = attr.getY(i) - vel[i] * dt;
           let x = attr.getX(i) + (mode === 'snow' ? Math.sin(tSec + i) * 0.35 * dt : mode === 'dust' ? Math.sin(tSec * 0.6 + i) * 0.08 * dt : -0.35 * dt);
@@ -1645,7 +1857,7 @@ export function createWorld3D({ container, controller }) {
 
       // スムーズな3Dカメラ追従＆会話フォーカス補間
       desiredCamera(wantPos, wantLook);
-      const damp = REDUCE ? 1 : 1 - Math.exp(-dt * (focused ? 6.5 : 5.2));
+      const damp = REDUCE ? 1 : 1 - Math.exp(-dt * (focused ? 6.8 : 6.0));
       camPosCur.lerp(wantPos, damp);
       camLookCur.lerp(wantLook, damp);
       camera.position.copy(camPosCur);
@@ -1694,8 +1906,10 @@ export function createWorld3D({ container, controller }) {
     setScan,
     pause() {
       paused = true;
+      playerVel.set(0, 0);
       releasePress();
       hoverRing.visible = false;
+      lastPromptKey = '__paused__';
       controller.prompt(null);
       controller.mapActive(false);
       if (scanOn) setScan(false, true);
@@ -1703,11 +1917,11 @@ export function createWorld3D({ container, controller }) {
     resume() {
       paused = false;
       resumeAt = performance.now();
-      heldKeyMap.clear();
+      heldKeys.clear();
       actionQueued = false;
       controller.touch.action = false;
       controller.mapActive(true);
-      refreshPrompt();
+      refreshPrompt(true);
     },
   };
 
