@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { COLS, ROWS, SOLID, DECALS } from './maps.js';
 import { LOOKS } from './textures.js';
-import { ROOM_THEMES, floorMaterial, serverFrontTex, monitorScreenTex, whiteboardTex, shadowDiscTex, softGlowTex, wallPanelTex } from './materials3d.js';
+import { ROOM_THEMES, createStudioEnv, floorMaterial, serverFrontTex, monitorScreenTex, whiteboardTex, shadowDiscTex, softGlowTex, wallPanelTex } from './materials3d.js';
 import { sfx } from '../audio/sound.js';
 
 const HARD_FLOORS = new Set(['f22', 'f9', 'f1', 'annex', 'tn', 'tnroof', 'wh', 'whroof', 'bj', 'plaza']);
@@ -42,47 +42,52 @@ function lerpAngle(cur, target, t) {
   return cur + wrapAngle(target - cur) * t;
 }
 
-// スタイリッシュな3Dノワール人物フィギュア（LOOKS配色と髪型を立体構築）
+// スタイリッシュな3Dノワール人物フィギュア（上から見ても歩行・腕振り・姿勢変化がはっきり分かる造形）
 function buildCharacter3D(look, isPlayer = false) {
   const pal = LOOKS[look] || LOOKS.voss;
   const g = new THREE.Group();
 
   // 足元のソフト接地影
-  const shMat = new THREE.MeshBasicMaterial({ map: shadowDiscTex(), transparent: true, opacity: 0.72, depthWrite: false });
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.92), shMat);
+  const shMat = new THREE.MeshBasicMaterial({ map: shadowDiscTex(), transparent: true, opacity: 0.65, depthWrite: false });
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 1.02), shMat);
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.015;
   g.add(shadow);
 
-  // 主人公の足元を繊細に照らすPOVカラー光輪
+  // 主人公の足元を繊細に照らすPOVカラー光輪＋進行方向矢印ドット
   let halo = null;
   if (isPlayer) {
     const col = POV_COLORS[look] || 0xf3ae4e;
-    const hMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false });
-    halo = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.43, 32), hMat);
+    const hMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+    halo = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.46, 32), hMat);
     halo.rotation.x = -Math.PI / 2;
-    halo.position.y = 0.022;
+    halo.position.y = 0.025;
     g.add(halo);
+    const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.22, 3), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9 }));
+    arrow.rotation.x = Math.PI / 2;
+    arrow.position.set(0, 0.04, 0.56);
+    g.add(arrow);
   }
 
   const rig = new THREE.Group();
   g.add(rig);
 
-  const matCoat = new THREE.MeshStandardMaterial({ color: pal.t, roughness: 0.65, metalness: 0.08 });
-  const matPants = new THREE.MeshStandardMaterial({ color: pal.b, roughness: 0.75, metalness: 0.05 });
-  const matShoe = new THREE.MeshStandardMaterial({ color: pal.f, roughness: 0.5, metalness: 0.15 });
-  const matSkin = new THREE.MeshStandardMaterial({ color: pal.s, roughness: 0.62, metalness: 0.02 });
-  const matHair = new THREE.MeshStandardMaterial({ color: pal.h, roughness: 0.72, metalness: 0.06 });
-  const matAccent = new THREE.MeshStandardMaterial({ color: pal.a, roughness: 0.5, metalness: 0.12 });
+  // 暗い床でもシルエットが沈まないよう、わずかに明るい縁取り反射を持たせる
+  const matCoat = new THREE.MeshStandardMaterial({ color: pal.t, roughness: 0.52, metalness: 0.12 });
+  const matPants = new THREE.MeshStandardMaterial({ color: pal.b, roughness: 0.6, metalness: 0.1 });
+  const matShoe = new THREE.MeshStandardMaterial({ color: 0x3b4252, roughness: 0.4, metalness: 0.25 });
+  const matSkin = new THREE.MeshStandardMaterial({ color: pal.s, roughness: 0.55, metalness: 0.02 });
+  const matHair = new THREE.MeshStandardMaterial({ color: pal.h, roughness: 0.65, metalness: 0.08 });
+  const matAccent = new THREE.MeshStandardMaterial({ color: pal.a, roughness: 0.4, metalness: 0.15, emissive: pal.a, emissiveIntensity: isPlayer ? 0.22 : 0.1 });
 
-  // 左右の脚（歩行時にスイング）
+  // 左右の脚（コートより外まで大きく踏み出し、靴先のハイライトが48°見下ろしでもはっきり見える）
   const makeLeg = side => {
     const pivot = new THREE.Group();
-    pivot.position.set(side * 0.11, 0.44, 0);
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.062, 0.42, 10), matPants);
-    leg.position.y = -0.2;
-    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.08, 0.2), matShoe);
-    shoe.position.set(0, -0.4, 0.04);
+    pivot.position.set(side * 0.13, 0.5, 0);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.48, 10), matPants);
+    leg.position.y = -0.23;
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.28), matShoe);
+    shoe.position.set(0, -0.45, 0.07);
     pivot.add(leg, shoe);
     return pivot;
   };
@@ -90,79 +95,83 @@ function buildCharacter3D(look, isPlayer = false) {
   const legR = makeLeg(1);
   rig.add(legL, legR);
 
-  // テーラードジャケット／コート胴体
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.23, 0.56, 12), matCoat);
-  torso.position.y = 0.72;
-  rig.add(torso);
+  // 上半身グループ（歩行時に肩が左右へ自然にひねられる）
+  const torsoGroup = new THREE.Group();
+  torsoGroup.position.y = 0.5;
+  rig.add(torsoGroup);
 
-  // 肩ライン
-  const shoulders = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.26, 6, 10), matCoat);
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.24, 0.58, 12), matCoat);
+  torso.position.y = 0.28;
+  torsoGroup.add(torso);
+
+  const shoulders = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.3, 6, 10), matCoat);
   shoulders.rotation.z = Math.PI / 2;
-  shoulders.position.y = 0.96;
-  rig.add(shoulders);
+  shoulders.position.y = 0.54;
+  torsoGroup.add(shoulders);
 
   // 襟元・ネクタイ／スカーフのアクセント
-  const accent = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 0.06), matAccent);
-  accent.position.set(0, 0.88, 0.18);
-  rig.add(accent);
+  const accent = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.25, 0.08), matAccent);
+  accent.position.set(0, 0.46, 0.2);
+  torsoGroup.add(accent);
 
-  // 左右の腕
+  // 左右の腕（体からわずかに外側へ張り出して大きくスイングさせる）
   const makeArm = side => {
     const pivot = new THREE.Group();
-    pivot.position.set(side * 0.24, 0.95, 0);
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.42, 8), matCoat);
-    arm.position.y = -0.2;
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), matSkin);
-    hand.position.y = -0.42;
-    pivot.add(arm, hand);
+    pivot.position.set(side * 0.29, 0.53, 0);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.054, 0.46, 8), matCoat);
+    arm.position.y = -0.22;
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.05, 8), matAccent);
+    cuff.position.y = -0.41;
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.062, 8, 8), matSkin);
+    hand.position.y = -0.47;
+    pivot.add(arm, cuff, hand);
     return pivot;
   };
   const armL = makeArm(-1);
   const armR = makeArm(1);
-  rig.add(armL, armR);
+  torsoGroup.add(armL, armR);
 
   // 頭部
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.175, 14, 12), matSkin);
-  head.position.y = 1.22;
-  rig.add(head);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 12), matSkin);
+  head.position.y = 0.82;
+  torsoGroup.add(head);
 
   // 髪型シルエット
   if (pal.style === 'puff') {
-    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), matHair);
-    puff.position.set(0, 1.38, -0.02);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.182, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), matHair);
-    cap.position.y = 1.23;
-    rig.add(puff, cap);
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.175, 12, 10), matHair);
+    puff.position.set(0, 0.99, -0.02);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.198, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), matHair);
+    cap.position.y = 0.83;
+    torsoGroup.add(puff, cap);
   } else if (pal.style === 'long') {
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.186, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), matHair);
-    cap.position.y = 1.23;
-    const back = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.16), matHair);
-    back.position.set(0, 1.12, -0.1);
-    rig.add(cap, back);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.202, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), matHair);
+    cap.position.y = 0.83;
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.38, 0.17), matHair);
+    back.position.set(0, 0.72, -0.11);
+    torsoGroup.add(cap, back);
   } else if (pal.style === 'bob') {
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.188, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.68), matHair);
-    cap.position.y = 1.23;
-    const back = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.2, 0.18, 12, 1, false, Math.PI * 0.25, Math.PI * 1.5), matHair);
-    back.position.set(0, 1.16, -0.02);
-    rig.add(cap, back);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.204, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.68), matHair);
+    cap.position.y = 0.83;
+    const back = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.215, 0.2, 12, 1, false, Math.PI * 0.25, Math.PI * 1.5), matHair);
+    back.position.set(0, 0.76, -0.02);
+    torsoGroup.add(cap, back);
   } else if (pal.style === 'bald') {
-    const side = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.035, 6, 14, Math.PI * 1.35), matHair);
+    const side = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.038, 6, 14, Math.PI * 1.35), matHair);
     side.rotation.x = Math.PI / 2;
     side.rotation.z = Math.PI * 0.82;
-    side.position.set(0, 1.23, -0.02);
-    rig.add(side);
+    side.position.set(0, 0.83, -0.02);
+    torsoGroup.add(side);
   } else {
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.184, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), matHair);
-    cap.position.y = 1.235;
-    rig.add(cap);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), matHair);
+    cap.position.y = 0.835;
+    torsoGroup.add(cap);
   }
 
-  // 進行方向が直感的に分かる微細な顔の輪郭（目元のシャドウ）
-  const brow = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.025, 0.03), matHair);
-  brow.position.set(0, 1.24, 0.16);
-  rig.add(brow);
+  const brow = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.028, 0.03), matHair);
+  brow.position.set(0, 0.84, 0.175);
+  torsoGroup.add(brow);
 
-  g.userData = { rig, legL, legR, armL, armR, halo, look, isPlayer, matCoat, baseCoat: pal.t };
+  g.userData = { rig, torsoGroup, legL, legR, armL, armR, halo, look, isPlayer, matCoat, baseCoat: pal.t };
   return g;
 }
 
@@ -190,7 +199,7 @@ export function createWorld3D({ container, controller }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.18;
+  renderer.toneMappingExposure = 1.38;
   renderer.domElement.className = 'w3d-canvas';
   el.append(renderer.domElement);
 
@@ -200,20 +209,32 @@ export function createWorld3D({ container, controller }) {
   el.append(arLayer);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x060a14);
-  scene.fog = new THREE.FogExp2(0x060a14, 0.024);
+  scene.background = new THREE.Color(0x0d1526);
+  scene.fog = new THREE.FogExp2(0x0d1526, 0.008);
+  // スタジオ建築リフレクション環境マップ（金属・ガラス・大理石の黒つぶれを完全解消）
+  scene.environment = createStudioEnv(renderer);
 
   const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.5, 120);
 
-  // 共有ベースライト
-  const hemiLight = new THREE.HemisphereLight(0x88a4d4, 0x101828, 0.82);
+  // 高視認性の3点シネマ建築ライティング＋主人公周囲のパーソナル・キーライト
+  const hemiLight = new THREE.HemisphereLight(0xc2d6f5, 0x2a3650, 1.55);
   scene.add(hemiLight);
-  const dirLight = new THREE.DirectionalLight(0xd4e4ff, 0.95);
-  dirLight.position.set(12, 22, 14);
+  const dirLight = new THREE.DirectionalLight(0xfff1dc, 1.48);
+  dirLight.position.set(14, 24, 16);
   scene.add(dirLight);
-  const rimLight = new THREE.DirectionalLight(0x4cc2ee, 0.35);
-  rimLight.position.set(-14, 10, -12);
+  const rimLight = new THREE.DirectionalLight(0x70d4ff, 0.65);
+  rimLight.position.set(-14, 12, -10);
   scene.add(rimLight);
+  const playerLight = new THREE.PointLight(0xfff2dc, 2.2, 9.5, 1.5);
+  playerLight.position.set(5.5, 2.6, 6.2);
+  scene.add(playerLight);
+
+  // 足音波紋＆タップ経路ドット群
+  const footstepGroup = new THREE.Group();
+  scene.add(footstepGroup);
+  const routeTrailGroup = new THREE.Group();
+  scene.add(routeTrailGroup);
+  const activeFootsteps = [];
 
   // 階ごとのオブジェクトルート
   const floorGroup = new THREE.Group();
@@ -271,6 +292,8 @@ export function createWorld3D({ container, controller }) {
   let dir = 'down';
   let moving = false;
   let walking = false;
+  let walkBlend = 0;
+  let walkPhase = 0;
   let stepT = 0;
   let stepN = 0;
   let paused = true;
@@ -499,6 +522,9 @@ export function createWorld3D({ container, controller }) {
     clearGroup(objHitGroup);
     clearGroup(npcGroup);
     clearGroup(fxGroup);
+    clearGroup(footstepGroup);
+    activeFootsteps.length = 0;
+    walkBlend = 0;
     clearScanVisuals();
     arLayer.innerHTML = '';
     arTags = [];
@@ -521,18 +547,18 @@ export function createWorld3D({ container, controller }) {
     look = controller.playerLook();
 
     const th = ROOM_THEMES[f.style] || ROOM_THEMES.f38;
-    const bgHex = day ? 0x1e2c42 : th.fog;
+    const bgHex = day ? 0x263854 : th.fog;
     scene.background.setHex(bgHex);
     scene.fog.color.setHex(bgHex);
-    scene.fog.density = day ? 0.011 : 0.022;
+    scene.fog.density = day ? 0.004 : 0.008;
 
-    hemiLight.color.setHex(day ? 0xe8f3ff : th.amb);
-    hemiLight.groundColor.setHex(day ? 0x3b495e : 0x0a101d);
-    hemiLight.intensity = day ? 1.15 : th.ambI;
-    dirLight.color.setHex(day ? 0xfff4e0 : th.dir);
-    dirLight.intensity = day ? 1.18 : th.dirI;
+    hemiLight.color.setHex(day ? 0xf2f7ff : th.amb);
+    hemiLight.groundColor.setHex(day ? 0x5c6e8a : 0x2b364d);
+    hemiLight.intensity = day ? 1.95 : th.ambI;
+    dirLight.color.setHex(day ? 0xfff6e5 : th.dir);
+    dirLight.intensity = day ? 1.65 : th.dirI;
     rimLight.color.setHex(th.accent);
-    rimLight.intensity = day ? 0.2 : 0.42;
+    rimLight.intensity = day ? 0.38 : 0.65;
 
     buildSkyline(f.style, day);
 
@@ -578,25 +604,26 @@ export function createWorld3D({ container, controller }) {
       }
     }
 
-    // 建築マテリアル群
-    const wallMat = new THREE.MeshStandardMaterial({ map: wallPanelTex(f.style), roughness: 0.72, metalness: 0.1 });
-    const wallCapMat = new THREE.MeshStandardMaterial({ color: th.cap, roughness: 0.85, metalness: 0.15 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: th.trim, roughness: 0.35, metalness: 0.65 });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x7bc8f6, transparent: true, opacity: 0.24, roughness: 0.1, metalness: 0.85 });
-    const darkMetal = new THREE.MeshStandardMaterial({ color: 0x161f2e, roughness: 0.42, metalness: 0.68 });
-    const woodMat = new THREE.MeshStandardMaterial({ color: f.style === 'bj' || f.style === 'ww' ? 0x4c2f21 : 0x2a3346, roughness: 0.48, metalness: 0.15 });
-    const deskTopMat = new THREE.MeshStandardMaterial({ color: 0x202a3d, roughness: 0.36, metalness: 0.22 });
-    const srvMat = new THREE.MeshStandardMaterial({ map: serverFrontTex(), emissive: 0x1c4a6b, emissiveMap: serverFrontTex(), emissiveIntensity: 0.85, roughness: 0.4, metalness: 0.55 });
-    const monAccentHex = f.style === 'md' || f.style === 'hall' ? '#59db8e' : f.style === 'tn' ? '#ef5d50' : '#4cc2ee';
+    // 建築マテリアル群（一目で家具と用途が分かる明度差・質感コントラスト）
+    const wallMat = new THREE.MeshStandardMaterial({ map: wallPanelTex(f.style), roughness: 0.68, metalness: 0.08 });
+    const wallCapMat = new THREE.MeshStandardMaterial({ color: th.cap, roughness: 0.8, metalness: 0.15 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: th.trim, roughness: 0.28, metalness: 0.72 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x9ce2ff, transparent: true, opacity: 0.28, roughness: 0.08, metalness: 0.6 });
+    const darkMetal = new THREE.MeshStandardMaterial({ color: 0x45546e, roughness: 0.36, metalness: 0.58 });
+    const elevDoorMat = new THREE.MeshStandardMaterial({ color: 0xb89a64, roughness: 0.28, metalness: 0.74 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: f.style === 'bj' || f.style === 'ww' ? 0x7c4e36 : 0x6b4c3b, roughness: 0.42, metalness: 0.14 });
+    const deskTopMat = new THREE.MeshStandardMaterial({ color: 0x87674d, roughness: 0.42, metalness: 0.12 });
+    const srvMat = new THREE.MeshStandardMaterial({ map: serverFrontTex(), emissive: 0x3895cc, emissiveMap: serverFrontTex(), emissiveIntensity: 1.25, roughness: 0.35, metalness: 0.45 });
+    const monAccentHex = f.style === 'md' || f.style === 'hall' ? '#63f09c' : f.style === 'tn' ? '#ff6b5e' : '#5ce1ff';
     const monMat = new THREE.MeshBasicMaterial({ map: monitorScreenTex(monAccentHex) });
-    const wbMat = new THREE.MeshStandardMaterial({ map: whiteboardTex(), roughness: 0.3, metalness: 0.05 });
-    const sofaMat = new THREE.MeshStandardMaterial({ color: 0x26344c, roughness: 0.88, metalness: 0.04 });
-    const plantMat = new THREE.MeshStandardMaterial({ color: 0x2f6b47, roughness: 0.76, metalness: 0.02 });
-    const potMat = new THREE.MeshStandardMaterial({ color: 0x394354, roughness: 0.6, metalness: 0.15 });
-    const rugMat = new THREE.MeshStandardMaterial({ color: f.style === 'bj' || f.style === 'gv' ? 0x5c2630 : 0x2a3958, roughness: 0.92, metalness: 0.02 });
-    const cableMat = new THREE.MeshBasicMaterial({ color: th.accent, transparent: true, opacity: 0.65 });
-    const boxMat = new THREE.MeshStandardMaterial({ color: 0x8f6b47, roughness: 0.85, metalness: 0.02 });
-    const labGlassMat = new THREE.MeshStandardMaterial({ color: 0x8be2ff, transparent: true, opacity: 0.55, roughness: 0.15, metalness: 0.2, emissive: 0x1e6080, emissiveIntensity: 0.45 });
+    const wbMat = new THREE.MeshStandardMaterial({ map: whiteboardTex(), roughness: 0.28, metalness: 0.05 });
+    const sofaMat = new THREE.MeshStandardMaterial({ color: 0x526b91, roughness: 0.82, metalness: 0.04 });
+    const plantMat = new THREE.MeshStandardMaterial({ color: 0x3d945c, roughness: 0.7, metalness: 0.02 });
+    const potMat = new THREE.MeshStandardMaterial({ color: 0x79879e, roughness: 0.55, metalness: 0.12 });
+    const rugMat = new THREE.MeshStandardMaterial({ color: f.style === 'bj' || f.style === 'gv' ? 0x8a3a4a : 0x455f8f, roughness: 0.88, metalness: 0.02 });
+    const cableMat = new THREE.MeshBasicMaterial({ color: th.accent, transparent: true, opacity: 0.82 });
+    const boxMat = new THREE.MeshStandardMaterial({ color: 0xcfa272, roughness: 0.82, metalness: 0.02 });
+    const labGlassMat = new THREE.MeshStandardMaterial({ color: 0x9cecff, transparent: true, opacity: 0.65, roughness: 0.12, metalness: 0.2, emissive: 0x2e82ab, emissiveIntensity: 0.65 });
 
     const rows = f.rows;
     const at = (x, y) => (x < 0 || y < 0 || x >= COLS || y >= ROWS ? '#' : rows[y][x]);
@@ -653,15 +680,15 @@ export function createWorld3D({ container, controller }) {
           continue;
         }
         if (ch === 'E') {
-          // エレベーター：ブラッシュド金属フレーム＋温色ダウンライト
+          // エレベーター：輝くシャンパンゴールド扉＋温色ダウンライト
           const frame = new THREE.Mesh(new THREE.BoxGeometry(1, 1.76, 0.96), wallMat);
           frame.position.set(cx, 0.88, cz);
-          const door = new THREE.Mesh(new THREE.BoxGeometry(0.86, 1.44, 0.08), darkMetal);
-          door.position.set(cx, 0.72, cz + 0.47);
-          const bar = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.05, 0.09), new THREE.MeshBasicMaterial({ color: 0xf3ae4e }));
-          bar.position.set(cx, 1.54, cz + 0.48);
+          const door = new THREE.Mesh(new THREE.BoxGeometry(0.86, 1.46, 0.08), elevDoorMat);
+          door.position.set(cx, 0.73, cz + 0.47);
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.07, 0.09), new THREE.MeshBasicMaterial({ color: 0xffcf7a }));
+          bar.position.set(cx, 1.56, cz + 0.48);
           floorGroup.add(frame, door, bar);
-          if (at(x - 1, y) !== 'E') addPoint(cx + 0.5, 1.6, cz + 1.2, 0xf3ae4e, 2.2, 7);
+          if (at(x - 1, y) !== 'E') addPoint(cx + 0.5, 1.7, cz + 1.2, 0xffcf7a, 2.8, 8);
           continue;
         }
         if (ch === 'H' || ch === 'V' || ch === 'I' || ch === 'N' || ch === 'J' || ch === 'A') {
@@ -945,10 +972,10 @@ export function createWorld3D({ container, controller }) {
     const S = controller.state();
     if (!S || !floor) return;
     const th = ROOM_THEMES[floor.style] || ROOM_THEMES.f38;
-    if (day) { renderer.toneMappingExposure = 1.24; return; }
+    if (day) { renderer.toneMappingExposure = 1.46; return; }
     const t = THREE.MathUtils.clamp((S.clock - 21 * 60) / (5 * 60), 0, 1);
-    renderer.toneMappingExposure = 1.2 - 0.22 * t;
-    hemiLight.intensity = th.ambI * (1 - 0.25 * t);
+    renderer.toneMappingExposure = 1.4 - 0.14 * t;
+    hemiLight.intensity = th.ambI * (1 - 0.16 * t);
   }
 
   function refreshNpcs() {
@@ -1023,10 +1050,27 @@ export function createWorld3D({ container, controller }) {
         : tr === 'trace' ? '<span class="w3d-pill is-cyan">◈ 痕跡反応</span>'
         : cost ? `<span class="w3d-pill is-amber">${cost}分</span>` : '';
       const elTag = makeArEl(`${faceHtml}<span class="w3d-tag-txt"><b>${esc(nm)}</b>${badge}</span>`, 'is-npc' + (tr ? ` is-${tr}` : ''));
-      arTags.push({ kind: 'npc', ref: n, el: elTag, tr, cost, offsetY: 1.72, alwaysNear: true });
+      arTags.push({ kind: 'npc', ref: n, el: elTag, tr, cost, offsetY: 1.78, alwaysNear: true });
     }
 
-    // スキャン時：オブジェクト側の3Dホログラム柱＋ARタグ
+    // 近距離で浮き上がる調べられる3Dオブジェクトの案内ラベル（何が置いてあるか一目で分かる）
+    for (const o of (floor.objects || [])) {
+      if (o.when && !o.when(S)) continue;
+      if (!controller.interactive({ kind: 'object', id: o.id, obj: o })) continue;
+      const tr = controller.traceTag ? controller.traceTag(o.id) : null;
+      const cost = controller.cost({ kind: 'object', id: o.id, obj: o });
+      const nm = (controller.labelOf && controller.labelOf(o.id)) || '';
+      if (!nm && !tr && !cost) continue;
+      const cx = o.x + (o.w || 1) / 2;
+      const cz = o.y + (o.h || 1) / 2;
+      const pill = tr === 'ready' ? '<span class="w3d-pill is-gold">★ 照合</span>'
+        : tr === 'trace' ? '<span class="w3d-pill is-cyan">◈ 痕跡</span>'
+        : cost ? `<span class="w3d-pill is-amber">${cost}分</span>` : '';
+      const elTag = makeArEl(`<span class="w3d-tag-txt"><b>${esc(nm)}</b>${pill}</span>`, 'is-obj' + (tr ? ` is-${tr}` : ''));
+      arTags.push({ kind: 'obj', x: cx, z: cz, el: elTag, offsetY: 1.55, alwaysNear: true, nearDist: cost ? 7.0 : 4.2 });
+    }
+
+    // スキャン時：オブジェクト側の3Dホログラム柱
     clearScanVisuals();
     if (!scanOn) return;
     scanGroup.visible = true;
@@ -1060,11 +1104,6 @@ export function createWorld3D({ container, controller }) {
       const cz = o.y + (o.h || 1) / 2;
       const colHex = tr === 'ready' ? 0xffd37a : tr === 'trace' ? 0x4cc2ee : cost ? 0xf3ae4e : 0x7bc2dd;
       addBeacon(cx, cz, o.w || 1, o.h || 1, colHex);
-      if (tr || cost) {
-        const txt = tr === 'ready' ? '★ 照合反応' : tr === 'trace' ? '◈ 痕跡反応' : `● 重要 ${cost}分`;
-        const elTag = makeArEl(`<span class="w3d-pill ${tr === 'ready' ? 'is-gold' : tr === 'trace' ? 'is-cyan' : 'is-amber'}">${txt}</span>`, 'is-scan');
-        arTags.push({ kind: 'obj', x: cx, z: cz, el: elTag, offsetY: 1.45, scanOnly: true });
-      }
     }
     for (const n of npcs) {
       if (!controller.interactive({ kind: 'npc', id: n.id, npc: n })) continue;
@@ -1253,9 +1292,39 @@ export function createWorld3D({ container, controller }) {
     markerGroup.visible = true;
   }
 
+  function rebuildRouteTrail() {
+    clearGroup(routeTrailGroup);
+    if (!route || !route.cells.length) return;
+    const col = route.goal ? 0xf3ae4e : 0x5ce1ff;
+    const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.72, depthWrite: false });
+    const geo = new THREE.CircleGeometry(0.1, 12);
+    geo.rotateX(-Math.PI / 2);
+    for (let i = 0; i < route.cells.length; i++) {
+      const [rx, ry] = route.cells[i];
+      const dot = new THREE.Mesh(geo, mat);
+      dot.position.set(rx + 0.5, 0.032, ry + 0.5);
+      routeTrailGroup.add(dot);
+    }
+  }
+
+  function spawnFootstep(x, z, side) {
+    if (REDUCE) return;
+    const col = POV_COLORS[look] || 0xf3ae4e;
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.08, 0.14, 18),
+      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false }),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    const off = side * 0.14;
+    ring.position.set(x + Math.cos(playerYaw) * off, 0.022, z - Math.sin(playerYaw) * off);
+    footstepGroup.add(ring);
+    activeFootsteps.push({ mesh: ring, age: 0 });
+  }
+
   function cancelRoute() {
     route = null;
     markerGroup.visible = false;
+    clearGroup(routeTrailGroup);
   }
 
   function screenToCell(clientX, clientY) {
@@ -1299,6 +1368,7 @@ export function createWorld3D({ container, controller }) {
       if (path) {
         route = { cells: path, goal: t, tries: 0 };
         if (path.length) showMarker(t, null);
+        rebuildRouteTrail();
         return;
       }
     }
@@ -1307,6 +1377,7 @@ export function createWorld3D({ container, controller }) {
     if (path && path.length) {
       route = { cells: path, goal: null, tries: 0 };
       showMarker(null, path[path.length - 1]);
+      rebuildRouteTrail();
     }
   }
 
@@ -1469,6 +1540,8 @@ export function createWorld3D({ container, controller }) {
     walking = true;
     stepT = carry;
     stepN++;
+    spawnFootstep(from.x + 0.5, from.y + 0.5, stepN % 2 ? 1 : -1);
+    if (route) rebuildRouteTrail();
     controller.prompt(null);
     sfx(HARD_FLOORS.has(floor.style) ? 'stepHard' : 'step');
   }
@@ -1614,37 +1687,71 @@ export function createWorld3D({ container, controller }) {
         }
       }
 
-      // 3D人物アニメーション（歩行スイング＆呼吸）
+      // 3D人物アニメーション（はっきり視認できる大股ストライド・腕振り・前傾・肩のひねり・着地波紋）
       if (player) {
         player.position.copy(playerPos);
-        player.rotation.y = lerpAngle(player.rotation.y, playerYaw, 0.24);
+        playerLight.position.set(playerPos.x, 2.5, playerPos.z + 0.8);
+        player.rotation.y = lerpAngle(player.rotation.y, playerYaw, 0.28);
         const u = player.userData;
-        if (walking && !REDUCE) {
-          const sw = Math.sin(tSec * 14) * 0.52;
-          u.legL.rotation.x = sw; u.legR.rotation.x = -sw;
-          u.armL.rotation.x = -sw * 0.65; u.armR.rotation.x = sw * 0.65;
-          u.rig.position.y = Math.abs(Math.sin(tSec * 14)) * 0.04;
+        const isMovingNow = moving || walking;
+        walkBlend += ((isMovingNow ? 1 : 0) - walkBlend) * Math.min(1, dt * 14);
+        if (walkBlend > 0.02 && !REDUCE) {
+          walkPhase += dt * 15.5;
+          const sw = Math.sin(walkPhase);
+          const cw = Math.cos(walkPhase);
+          u.legL.rotation.x = sw * 0.88 * walkBlend;
+          u.legR.rotation.x = -sw * 0.88 * walkBlend;
+          u.armL.rotation.x = -sw * 0.78 * walkBlend;
+          u.armR.rotation.x = sw * 0.78 * walkBlend;
+          u.torsoGroup.rotation.y = sw * 0.2 * walkBlend;
+          u.rig.rotation.x = 0.16 * walkBlend;
+          u.rig.rotation.z = cw * 0.075 * walkBlend;
+          u.rig.position.y = Math.abs(sw) * 0.13 * walkBlend;
         } else {
-          u.legL.rotation.x *= 0.8; u.legR.rotation.x *= 0.8;
-          u.armL.rotation.x *= 0.8; u.armR.rotation.x *= 0.8;
-          u.rig.position.y = REDUCE ? 0 : Math.sin(tSec * 2.2) * 0.015;
+          u.legL.rotation.x *= 0.75; u.legR.rotation.x *= 0.75;
+          u.armL.rotation.x *= 0.75; u.armR.rotation.x *= 0.75;
+          u.torsoGroup.rotation.y *= 0.8;
+          u.rig.rotation.x *= 0.8;
+          u.rig.rotation.z *= 0.8;
+          u.rig.position.y = REDUCE ? 0 : Math.sin(tSec * 2.2) * 0.018;
         }
         if (u.halo && !REDUCE) {
-          const s = 1 + Math.sin(tSec * 3.1) * 0.07;
+          const s = 1 + Math.sin(tSec * 3.1) * 0.08;
           u.halo.scale.set(s, s, 1);
         }
       }
+      // 足音波紋リングの拡散＆フェード
+      for (let i = activeFootsteps.length - 1; i >= 0; i--) {
+        const fs = activeFootsteps[i];
+        fs.age += dt;
+        const p = fs.age / 0.42;
+        if (p >= 1) {
+          footstepGroup.remove(fs.mesh);
+          fs.mesh.geometry.dispose();
+          fs.mesh.material.dispose();
+          activeFootsteps.splice(i, 1);
+        } else {
+          const sc = 1 + p * 2.8;
+          fs.mesh.scale.set(sc, sc, 1);
+          fs.mesh.material.opacity = (1 - p) * 0.62;
+        }
+      }
       for (const n of npcs) {
-        n.mesh.rotation.y = lerpAngle(n.mesh.rotation.y, n.yaw, 0.18);
+        n.mesh.rotation.y = lerpAngle(n.mesh.rotation.y, n.yaw, 0.2);
         const u = n.mesh.userData;
         if (n.moving && !REDUCE) {
-          const sw = Math.sin(tSec * 9.5 + n.phase) * 0.44;
-          u.legL.rotation.x = sw; u.legR.rotation.x = -sw;
-          u.armL.rotation.x = -sw * 0.55; u.armR.rotation.x = sw * 0.55;
+          const sw = Math.sin(tSec * 10.5 + n.phase);
+          u.legL.rotation.x = sw * 0.72; u.legR.rotation.x = -sw * 0.72;
+          u.armL.rotation.x = -sw * 0.65; u.armR.rotation.x = sw * 0.65;
+          u.torsoGroup.rotation.y = sw * 0.14;
+          u.rig.rotation.x = 0.1;
+          u.rig.position.y = Math.abs(sw) * 0.08;
         } else {
-          u.legL.rotation.x *= 0.82; u.legR.rotation.x *= 0.82;
-          u.armL.rotation.x *= 0.82; u.armR.rotation.x *= 0.82;
-          u.rig.position.y = REDUCE ? 0 : Math.sin(tSec * 2.0 + n.phase) * 0.014;
+          u.legL.rotation.x *= 0.8; u.legR.rotation.x *= 0.8;
+          u.armL.rotation.x *= 0.8; u.armR.rotation.x *= 0.8;
+          u.torsoGroup.rotation.y *= 0.82;
+          u.rig.rotation.x *= 0.82;
+          u.rig.position.y = REDUCE ? 0 : Math.sin(tSec * 2.0 + n.phase) * 0.016;
         }
       }
 
@@ -1712,7 +1819,7 @@ export function createWorld3D({ container, controller }) {
           const wx = tag.kind === 'npc' ? tag.ref.pos.x : tag.x;
           const wz = tag.kind === 'npc' ? tag.ref.pos.z : tag.z;
           const dist = Math.hypot(wx - playerPos.x, wz - playerPos.z);
-          const vis = scanOn || (tag.alwaysNear && dist < 5.6);
+          const vis = scanOn || (tag.alwaysNear && dist < (tag.nearDist || 6.2));
           tag.el.hidden = !vis;
           if (!vis) continue;
           projVec.set(wx, tag.offsetY, wz).project(camera);
