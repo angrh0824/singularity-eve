@@ -1,6 +1,5 @@
 import './style.css';
-import Phaser from 'phaser';
-import { MapScene } from './game/MapScene.js';
+import { createWorld3D } from './game/World3D.js';
 import { createController } from './game/controller.js';
 import { createDialogue } from './ui/dialogue.js';
 import { createHud } from './ui/hud.js';
@@ -72,20 +71,8 @@ document.querySelector('#btn-scan').addEventListener('click', e => {
 });
 window.addEventListener('phone-read', () => hud.syncBadges(false));
 
-const config = {
-  type: Phaser.AUTO,
-  parent: 'game',
-  width: 960,
-  height: 544,
-  pixelArt: true,
-  backgroundColor: '#0c1220',
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [MapScene],
-  callbacks: { preBoot: g => g.registry.set('controller', controller) },
-};
-// 開発用：?loop=timeout で、ブラウザの画面が隠れていてもゲームの時間を進める（自動の動作確認用）
-if (QS.get('loop') === 'timeout') config.fps = { forceSetTimeOut: true, target: 60 };
-const game = new Phaser.Game(config);
+// リアルタイム3D WebGL建築ジオラマエンジンを起動
+createWorld3D({ container: '#game', controller });
 
 // 音：最初のクリックかキー入力で鳴らせるようになる。タイトルと上の帯で切り替えられる
 window.addEventListener('pointerdown', unlockAudio, { capture: true });

@@ -97,6 +97,11 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
       return main && !S.visited[main.key] && S.clock + main.cost <= ch.deadline ? main.cost : 0;
     },
     floors: () => chapter().floors,
+    labelOf: id => {
+      const ch = chapter();
+      const raw = (ch && ch.labels && ch.labels[id]) || '';
+      return raw.replace(/(と話す|に話す|を調べる|を見る)$/, '').trim();
+    },
     light: () => chapter().light,
     playerLook: () => { const ch = chapter(); return (ch.lookFor ? ch.lookFor(getState()) : ch.look) || 'voss'; },
     weather: () => chapter().weather || 'rain',
