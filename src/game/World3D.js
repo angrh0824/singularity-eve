@@ -1547,7 +1547,7 @@ export function createWorld3D({ container, controller }) {
               const sz = (y + 1.84) - s * 0.23;
               const tr = new THREE.Mesh(treadG, darkMetal); tr.position.set(cx, sy, sz); tr.castShadow = true; tr.receiveShadow = true;
               const nos = new THREE.Mesh(nosG, brassMat); nos.position.set(cx, sy + 0.032, sz + 0.11);
-              const ris = new THREE.Mesh(risG, obsidianMat); ris.position.set(cx, sy - 0.07, sz + 0.105);
+              const ris = new THREE.Mesh(riserG, obsidianMat); ris.position.set(cx, sy - 0.07, sz + 0.105);
               floorGroup.add(tr, nos, ris);
             }
             // 北側上部の踊り場デッキ＆下部スチール支持梁
