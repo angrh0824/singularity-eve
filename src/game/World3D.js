@@ -426,17 +426,17 @@ export function createWorld3D({ container, controller }) {
 
     let seed = 1337;
     const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-    const towerMat = new THREE.MeshStandardMaterial({ color: isDay ? 0x455a75 : 0x0d1526, roughness: 0.72, metalness: 0.22 });
-    const winGold = new THREE.MeshBasicMaterial({ color: isDay ? 0xd8ecff : 0xf3ae4e });
-    const winCyan = new THREE.MeshBasicMaterial({ color: isDay ? 0xc0ddf5 : th.accent });
+    const towerMat = new THREE.MeshStandardMaterial({ color: isDay ? 0x536b8c : 0x0d1526, roughness: 0.7, metalness: 0.22 });
+    const winGold = new THREE.MeshBasicMaterial({ color: isDay ? 0xe6f2ff : 0xf3ae4e });
+    const winCyan = new THREE.MeshBasicMaterial({ color: isDay ? 0xfff0d4 : th.accent });
 
-    // 360°どの角度へカメラを回しても夜景のビル群が取り囲むパノラマ配置
-    const count = th.sky === 'lake' ? 16 : 44;
+    // 360°どの角度へカメラを回しても都市のビル群が取り囲むパノラマ配置
+    const count = th.sky === 'lake' ? 16 : 46;
     const centerX = COLS / 2, centerZ = ROWS / 2;
     for (let i = 0; i < count; i++) {
       const ang = (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.08;
-      const radX = COLS * 0.65 + 10 + rand() * 14;
-      const radZ = ROWS * 0.65 + 10 + rand() * 14;
+      const radX = COLS * 0.56 + 7 + rand() * 11;
+      const radZ = ROWS * 0.56 + 7 + rand() * 11;
       const tx = centerX + Math.cos(ang) * radX;
       const tz = centerZ + Math.sin(ang) * radZ;
       const tw = 1.8 + rand() * 3.0;
@@ -456,6 +456,17 @@ export function createWorld3D({ container, controller }) {
             rand() > 0.35 ? winGold : winCyan,
           );
           strip.position.set((rand() - 0.5) * tw * 0.2, -thg * 0.4 + r * 0.85, td / 2 + 0.04);
+          tower.add(strip);
+        }
+      } else {
+        const rowsN = Math.floor(thg * 0.65);
+        for (let r = 0; r < rowsN; r++) {
+          if (rand() < 0.45) continue;
+          const strip = new THREE.Mesh(
+            new THREE.PlaneGeometry(tw * 0.68, 0.24),
+            rand() > 0.5 ? winGold : winCyan,
+          );
+          strip.position.set(0, -thg * 0.38 + r * 1.1, td / 2 + 0.04);
           tower.add(strip);
         }
       }
@@ -756,12 +767,19 @@ export function createWorld3D({ container, controller }) {
         const cx = x + 0.5;
         const cz = y + 0.5;
         const isFrontRim = y === ROWS - 1;
+        const isSouthOuter = isFrontRim || (
+          y === ROWS - 2 && x > 0 && x < COLS - 1 &&
+          at(x, ROWS - 1) === '#' &&
+          (at(x - 1, y) === '#' || at(x + 1, y) === '#' || at(x - 1, y) === 'X' || at(x + 1, y) === 'X')
+        );
         const isNorthRim = y === 0;
-        const isSideRim = !isNorthRim && !isFrontRim && (x === 0 || x === COLS - 1);
-        const isPerimeter = isFrontRim || isNorthRim || isSideRim;
+        const isNorthFacade = y === 1 && at(x, 0) === '#';
+        const isSideRim = !isFrontRim && (x === 0 || x === COLS - 1);
+        const isPerimeter = isSouthOuter || isNorthRim || isNorthFacade || isSideRim;
 
         if (ch === '#') {
-          if (isFrontRim) {
+          if (isSouthOuter) {
+            // 手前（南側）の外枠：従来通り低い縁壁で奥を見渡しやすくする
             const wall = new THREE.Mesh(wallBoxGeo, wallMat);
             wall.scale.set(1, 0.22, 1);
             wall.position.set(cx, 0.11, cz);
@@ -769,9 +787,18 @@ export function createWorld3D({ container, controller }) {
             const cap = new THREE.Mesh(wallCapGeo, wallCapMat);
             cap.position.set(cx, 0.245, cz);
             floorGroup.add(wall, cap);
-          } else if (isNorthRim) {
-            // 奥（北側）の外壁はしっかり高さを保ち、空間の奥行きを支える
-            const wh = 1.56;
+          } else if (isNorthRim && at(x, 1) === 'W') {
+            // 窓(W)の真後ろにあたる外周タイルは低い窓台に抑え、窓ガラス越しに外のビル街・空が見えるようにする
+            const wall = new THREE.Mesh(wallBoxGeo, wallMat);
+            wall.scale.set(1, 0.24, 1);
+            wall.position.set(cx, 0.12, cz);
+            wall.receiveShadow = true;
+            const cap = new THREE.Mesh(wallCapGeo, wallCapMat);
+            cap.position.set(cx, 0.265, cz);
+            floorGroup.add(wall, cap);
+          } else if (isPerimeter) {
+            // 外枠（北・左・右の外壁）：従来通りしっかりした建築外壁（不自然なガラス外枠にしない）
+            const wh = 1.66;
             const wall = new THREE.Mesh(wallBoxGeo, wallMat);
             wall.scale.set(1, wh, 1);
             wall.position.set(cx, wh / 2, cz);
@@ -781,7 +808,7 @@ export function createWorld3D({ container, controller }) {
             cap.position.set(cx, wh + 0.025, cz);
             floorGroup.add(wall, cap);
           } else {
-            // 室内の仕切り壁＆左右外周壁：常時・腰高ベース＋クリア強化ガラス＆アイアン枠（伸縮ゼロ）
+            // 室内の間仕切り壁のみ：常時クリア強化ガラス＆アイアン枠（壁の伸縮ゼロ・見通し抜群）
             addGlassPartition(x, y, cx, cz);
           }
           continue;
@@ -789,12 +816,12 @@ export function createWorld3D({ container, controller }) {
         if (ch === 'W') {
           const sill = new THREE.Mesh(sharedGeo('win_sill', () => new THREE.BoxGeometry(1, 0.3, 0.24)), frameIron);
           sill.position.set(cx, 0.15, cz);
-          const pane = new THREE.Mesh(sharedGeo('win_pane', () => new THREE.BoxGeometry(0.96, 1.28, 0.045)), glassMat);
-          pane.position.set(cx, 0.94, cz);
+          const pane = new THREE.Mesh(sharedGeo('win_pane', () => new THREE.BoxGeometry(0.96, 1.36, 0.045)), glassMat);
+          pane.position.set(cx, 0.98, cz);
           const topBar = new THREE.Mesh(sharedGeo('win_top', () => new THREE.BoxGeometry(1.0, 0.06, 0.14)), frameIron);
-          topBar.position.set(cx, 1.56, cz);
-          const post = new THREE.Mesh(sharedGeo('win_post', () => new THREE.CylinderGeometry(0.04, 0.04, 1.58, 10)), brushedSteel);
-          post.position.set(cx - 0.48, 0.79, cz);
+          topBar.position.set(cx, 1.66, cz);
+          const post = new THREE.Mesh(sharedGeo('win_post', () => new THREE.CylinderGeometry(0.04, 0.04, 1.68, 10)), brushedSteel);
+          post.position.set(cx - 0.48, 0.84, cz);
           floorGroup.add(sill, pane, topBar, post);
           if (!day && x % 7 === 3 && y <= 2) {
             const glow = new THREE.Mesh(
@@ -823,7 +850,7 @@ export function createWorld3D({ container, controller }) {
           // 室内間仕切り上の掲示・ボード・モニターはガラス間仕切りにすっきりマウント
           const zOff = isPerimeter ? 0.52 : 0.17;
           if (isPerimeter) {
-            const wh = isFrontRim ? 0.34 : 1.66;
+            const wh = isSouthOuter ? 0.34 : 1.66;
             const wall = new THREE.Mesh(wallBoxGeo, wallMat);
             wall.scale.set(1, wh, 1);
             wall.position.set(cx, wh / 2, cz);
