@@ -274,8 +274,9 @@ export function createWorld3D({ container, controller }) {
   let scanBeacons = [];
   let arTags = [];
   let route = null;
-  let orbitPress = null; // 画面の1本指ドラッグ／マウスドラッグによる360°自由視点回転（短タップは移動）
-  let padPress = null;   // 左下フロスト移動パッド専用ポインタ（視点回転と同時マルチタッチ可）
+  let press = null;      // 画面のどこでもドラッグで移動・短タップで移動/調べる（従来の直感移動を完全維持！）
+  let camSlide = null;   // 右下の固定3D視点コントローラー専用ポインタ（移動と同時マルチタッチ可）
+  let rightOrbit = null; // PC右ドラッグ補助
   let stick = null;
   const activeTouches = new Map();
   let twoFingerX = null;
@@ -306,11 +307,11 @@ export function createWorld3D({ container, controller }) {
   };
   let actionQueued = false;
 
+  const camCtlEl = document.getElementById('cam-ctl');
+  const camTrackEl = document.getElementById('cam-track');
+  const camKnobEl = document.getElementById('cam-knob');
   const camDegEl = document.getElementById('cam-deg');
   const camNeedleEl = document.getElementById('cam-needle');
-  const camResetBtn = document.getElementById('btn-cam-reset');
-  const movePadEl = document.getElementById('move-pad');
-  const moveNubEl = document.getElementById('move-nub');
   let lastHudDeg = 999;
   function syncCamHud(yawRad = camYawCur) {
     const deg = Math.round(THREE.MathUtils.radToDeg(wrapAngle(yawRad)));
@@ -318,7 +319,10 @@ export function createWorld3D({ container, controller }) {
     if (deg !== lastHudDeg) {
       lastHudDeg = deg;
       if (camDegEl) camDegEl.textContent = `${deg}°`;
-      if (camResetBtn) camResetBtn.classList.toggle('is-turned', Math.abs(deg) > 1);
+      if (camCtlEl) {
+        camCtlEl.classList.toggle('is-turned', Math.abs(deg) > 1);
+        camCtlEl.setAttribute('aria-valuenow', String(deg));
+      }
     }
   }
 
@@ -2405,65 +2409,95 @@ export function createWorld3D({ container, controller }) {
     }
   }
 
-  function releasePad() {
-    padPress = null;
+  function releasePress() {
+    press = null;
     stick = null;
-    if (movePadEl) movePadEl.classList.remove('is-active');
-    if (moveNubEl) moveNubEl.style.transform = 'translate3d(0, 0, 0)';
     if (controller.stick) controller.stick.hide();
   }
 
+  function releaseCamSlide() {
+    camSlide = null;
+    if (camCtlEl) camCtlEl.classList.remove('is-dragging');
+    if (camKnobEl) camKnobEl.style.transform = 'translate3d(0, 0, 0)';
+  }
+
   function releaseAllPointers() {
-    orbitPress = null;
-    releasePad();
+    releasePress();
+    releaseCamSlide();
+    rightOrbit = null;
     activeTouches.clear();
     twoFingerX = null;
   }
 
-  // 左下フロスト移動スティック（左親指で移動しながら、同時に右指で画面のどこでも360°視点回転可能！）
-  if (movePadEl) {
-    const PAD_R = 26;
-    const updatePad = (clientX, clientY) => {
-      if (!padPress) return;
-      const dx = clientX - padPress.cx;
-      const dy = clientY - padPress.cy;
-      const m = Math.hypot(dx, dy);
-      const k = m > PAD_R ? PAD_R / m : 1;
-      if (moveNubEl) moveNubEl.style.transform = `translate3d(${(dx * k).toFixed(1)}px, ${(dy * k).toFixed(1)}px, 0)`;
-      // STICK_R (46) に正規化して既存の滑らか加減速・スプリントに直結
-      const scale = STICK_R / PAD_R;
-      stick = { x: dx * scale, y: dy * scale };
-    };
-    movePadEl.addEventListener('pointerdown', e => {
+  // 右下・固定3D視点コントローラー（スライド＆長押しで360°連続回転／中央タップで0°リセット／左右端タップで45°回転）
+  const CAM_SLIDE_MAX = 40;
+  if (camTrackEl) {
+    camTrackEl.addEventListener('pointerdown', e => {
       e.stopPropagation();
       if (paused || controller.uiBlocked() || controller.talking()) return;
-      if (padPress) return;
-      const rect = movePadEl.querySelector('.move-pad-ring').getBoundingClientRect();
-      padPress = { id: e.pointerId, cx: rect.left + rect.width / 2, cy: rect.top + rect.height / 2 };
-      movePadEl.classList.add('is-active');
-      cancelRoute();
-      armed = null;
-      hoverRing.visible = false;
-      try { movePadEl.setPointerCapture(e.pointerId); } catch (_) {}
-      updatePad(e.clientX, e.clientY);
+      if (camSlide) return;
+      const rect = camTrackEl.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const relX = THREE.MathUtils.clamp(e.clientX - centerX, -CAM_SLIDE_MAX, CAM_SLIDE_MAX);
+      camYawVel = 0;
+      camSlide = {
+        id: e.pointerId,
+        startX: e.clientX,
+        lastX: e.clientX,
+        downT: performance.now(),
+        lastT: performance.now(),
+        centerX,
+        offsetX: relX,
+        moved: false,
+      };
+      if (camCtlEl) camCtlEl.classList.add('is-dragging');
+      if (camKnobEl) camKnobEl.style.transform = `translate3d(${relX.toFixed(1)}px, 0, 0)`;
+      try { camTrackEl.setPointerCapture(e.pointerId); } catch (_) {}
     });
-    movePadEl.addEventListener('pointermove', e => {
-      if (!padPress || e.pointerId !== padPress.id) return;
+    camTrackEl.addEventListener('pointermove', e => {
+      if (!camSlide || e.pointerId !== camSlide.id) return;
       e.stopPropagation();
-      updatePad(e.clientX, e.clientY);
+      const nowMs = performance.now();
+      const dx = e.clientX - camSlide.lastX;
+      const dtS = Math.max(0.008, (nowMs - camSlide.lastT) / 1000);
+      camSlide.lastX = e.clientX;
+      camSlide.lastT = nowMs;
+      if (Math.abs(e.clientX - camSlide.startX) >= 5) camSlide.moved = true;
+      const off = THREE.MathUtils.clamp(e.clientX - camSlide.centerX, -CAM_SLIDE_MAX, CAM_SLIDE_MAX);
+      camSlide.offsetX = off;
+      if (camKnobEl) camKnobEl.style.transform = `translate3d(${off.toFixed(1)}px, 0, 0)`;
+      // スライド操作に即時1:1追従（右へ倒せば右を見る／左へ倒せば左を見る）
+      const dYaw = -dx * 0.014;
+      camYawGoal = wrapAngle(camYawGoal + dYaw);
+      const instVel = THREE.MathUtils.clamp(dYaw / dtS, -5.5, 5.5);
+      camYawVel = camYawVel * 0.55 + instVel * 0.45;
+      syncCamHud(camYawGoal);
     });
-    const endPad = e => {
-      if (!padPress || e.pointerId !== padPress.id) return;
+    const endCamSlide = (e, cancelled = false) => {
+      if (!camSlide || e.pointerId !== camSlide.id) return;
       e.stopPropagation();
-      releasePad();
+      const cs = camSlide;
+      releaseCamSlide();
+      if (cancelled) { camYawVel = 0; return; }
+      if (!cs.moved) {
+        const tapRel = cs.startX - cs.centerX;
+        if (Math.abs(tapRel) <= 28) {
+          resetCamera();
+        } else {
+          rotateCamera(tapRel > 0 ? -Math.PI / 4 : Math.PI / 4);
+        }
+      } else if (performance.now() - cs.lastT > 85) {
+        camYawVel = 0;
+      }
     };
-    movePadEl.addEventListener('pointerup', endPad);
-    movePadEl.addEventListener('pointercancel', endPad);
+    camTrackEl.addEventListener('pointerup', e => endCamSlide(e, false));
+    camTrackEl.addEventListener('pointercancel', e => endCamSlide(e, true));
   }
 
   const dom = renderer.domElement;
   dom.addEventListener('contextmenu', e => e.preventDefault());
 
+  // 画面全体は従来通り100%移動操作専用（どこでもドラッグでフローティング移動スティック・短タップで自動移動/調べる）
   dom.addEventListener('pointerdown', e => {
     if (controller.uiBlocked()) return;
     if (controller.talking()) {
@@ -2471,13 +2505,21 @@ export function createWorld3D({ container, controller }) {
       return;
     }
     if (paused || performance.now() - resumeAt < 150) return;
-    if (padPress && e.pointerId === padPress.id) return;
+    if (camSlide && e.pointerId === camSlide.id) return;
 
-    // 2本指ドラッグでもシームレスにオービット可能
+    // PC右ドラッグ補助でオービット回転
+    if (e.button === 2) {
+      camYawVel = 0;
+      rightOrbit = { id: e.pointerId, x: e.clientX };
+      try { dom.setPointerCapture(e.pointerId); } catch (_) {}
+      return;
+    }
+
+    // 2本指ドラッグ補助（1本目の指が視点コントローラーを握っていない場合のみ）
     if (e.pointerType === 'touch') {
       activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (activeTouches.size >= 2) {
-        orbitPress = null;
+      if (activeTouches.size >= 2 && !camSlide) {
+        releasePress();
         camYawVel = 0;
         const pts = [...activeTouches.values()];
         twoFingerX = (pts[0].x + pts[1].x) * 0.5;
@@ -2485,25 +2527,22 @@ export function createWorld3D({ container, controller }) {
       }
     }
 
-    if (orbitPress) return;
-    camYawVel = 0;
-    const isRight = e.button === 2;
-    orbitPress = {
-      id: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      lastX: e.clientX,
-      lastT: performance.now(),
-      dragging: isRight,
-      isRight,
-    };
+    if (press) return;
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY, drag: false };
     try { dom.setPointerCapture(e.pointerId); } catch (_) {}
   });
 
   dom.addEventListener('pointermove', e => {
+    if (rightOrbit && e.pointerId === rightOrbit.id) {
+      const dx = e.clientX - rightOrbit.x;
+      rightOrbit.x = e.clientX;
+      rotateCamera(-dx * 0.0085);
+      return;
+    }
+
     if (e.pointerType === 'touch' && activeTouches.has(e.pointerId)) {
       activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (activeTouches.size >= 2) {
+      if (activeTouches.size >= 2 && !camSlide) {
         const pts = [...activeTouches.values()];
         const midX = (pts[0].x + pts[1].x) * 0.5;
         if (twoFingerX != null) {
@@ -2515,7 +2554,7 @@ export function createWorld3D({ container, controller }) {
       }
     }
 
-    if (!orbitPress) {
+    if (!press) {
       if (e.pointerType === 'touch' || paused || controller.uiBlocked() || controller.talking() || !floor) {
         hoverRing.visible = false;
         dom.style.cursor = 'default';
@@ -2530,51 +2569,38 @@ export function createWorld3D({ container, controller }) {
         dom.style.cursor = 'pointer';
       } else {
         hoverRing.visible = false;
-        dom.style.cursor = 'grab';
+        dom.style.cursor = 'default';
       }
       return;
     }
-    if (e.pointerId !== orbitPress.id) return;
-
-    const totalDist = Math.hypot(e.clientX - orbitPress.startX, e.clientY - orbitPress.startY);
-    if (!orbitPress.dragging) {
-      if (totalDist < 8) return;
-      orbitPress.dragging = true;
-      orbitPress.lastX = e.clientX;
-      orbitPress.lastT = performance.now();
+    if (e.pointerId !== press.id) return;
+    const dx = e.clientX - press.x, dy = e.clientY - press.y;
+    if (!press.drag) {
+      if (Math.hypot(dx, dy) < DRAG_START) return;
+      press.drag = true;
+      cancelRoute();
+      armed = null;
       hoverRing.visible = false;
-      dom.style.cursor = 'grabbing';
-      return;
+      controller.stick.show(press.x, press.y);
     }
-
-    const nowMs = performance.now();
-    const dx = e.clientX - orbitPress.lastX;
-    const dtS = Math.max(0.008, (nowMs - orbitPress.lastT) / 1000);
-    orbitPress.lastX = e.clientX;
-    orbitPress.lastT = nowMs;
-
-    // 1本指の画面左右スワイプ／マウスドラッグに1:1追従する滑らかな360°カメラ回転
-    const dYaw = -dx * (e.pointerType === 'touch' ? 0.0095 : 0.0075);
-    camYawGoal = wrapAngle(camYawGoal + dYaw);
-    const instVel = THREE.MathUtils.clamp(dYaw / dtS, -7.5, 7.5);
-    camYawVel = camYawVel * 0.55 + instVel * 0.45;
-    syncCamHud(camYawGoal);
+    const m = Math.hypot(dx, dy), k = m > STICK_R ? STICK_R / m : 1;
+    stick = { x: dx, y: dy };
+    controller.stick.move(dx * k, dy * k);
   });
 
   const onPointerUp = (e, outside = false) => {
+    if (rightOrbit && e.pointerId === rightOrbit.id) {
+      rightOrbit = null;
+      return;
+    }
     if (e.pointerType === 'touch') {
       activeTouches.delete(e.pointerId);
       if (activeTouches.size < 2) twoFingerX = null;
     }
-    if (!orbitPress || e.pointerId !== orbitPress.id) return;
-    const op = orbitPress;
-    orbitPress = null;
-    dom.style.cursor = 'grab';
-    if (op.dragging || op.isRight || outside) {
-      // 指を離す直前に止まっていた場合は慣性を切る
-      if (performance.now() - op.lastT > 85) camYawVel = 0;
-      return;
-    }
+    if (!press || e.pointerId !== press.id) return;
+    const pr = press;
+    releasePress();
+    if (pr.drag || outside) return;
     if (paused || controller.uiBlocked() || controller.talking()) return;
     tapAt(e.clientX, e.clientY);
   };
@@ -2729,13 +2755,20 @@ export function createWorld3D({ container, controller }) {
       updateCams(now, dt);
       if (!paused && !controller.uiBlocked() && !controller.talking()) updatePatrols(now, dt);
 
-      // 360°カメラオービット角の慣性グライド＆滑らかな補間＋ライブコンパス針同期
-      if (!orbitPress && Math.abs(camYawVel) > 0.015) {
+      // 固定3D視点コントローラーのホールド連続回転＋離脱後の滑らか慣性グライド＋コンパス針同期
+      if (camSlide && !paused && !controller.uiBlocked() && !controller.talking()) {
+        const norm = camSlide.offsetX / CAM_SLIDE_MAX;
+        if (Math.abs(norm) > 0.25 && (camSlide.moved || now - camSlide.downT > 140)) {
+          const hold = (Math.abs(norm) - 0.25) / 0.75;
+          camYawGoal = wrapAngle(camYawGoal - Math.sign(norm) * hold * hold * 2.5 * dt);
+          if (Math.abs(norm) > 0.35) camSlide.moved = true;
+        }
+      } else if (Math.abs(camYawVel) > 0.015) {
         camYawGoal = wrapAngle(camYawGoal + camYawVel * dt);
-        camYawVel *= Math.exp(-dt * 6.8);
+        camYawVel *= Math.exp(-dt * 7.2);
         if (Math.abs(camYawVel) < 0.015) camYawVel = 0;
       }
-      const orbitRate = orbitPress && orbitPress.dragging ? 22.0 : 10.5;
+      const orbitRate = camSlide ? 18.0 : 10.5;
       camYawCur = REDUCE ? camYawGoal : lerpAngle(camYawCur, camYawGoal, 1 - Math.exp(-dt * orbitRate));
       syncCamHud(camYawCur);
 

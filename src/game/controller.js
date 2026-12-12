@@ -9,7 +9,7 @@ import { TRACE_MAP, mysteryState } from '../story/mysteries.js';
 import { sfx, ambient } from '../audio/sound.js';
 import { unlockTrophy } from '../ui/achievements.js';
 
-export function createController({ dialogue, hud, screens, promptEl, bannerEl, touch, scanBtn, camCtl, movePad, overlayBlocked = () => false, onChapterStart = () => {} }) {
+export function createController({ dialogue, hud, screens, promptEl, bannerEl, touch, scanBtn, camCtl, overlayBlocked = () => false, onChapterStart = () => {} }) {
   let map = null;
   let readyResolve;
   const ready = new Promise(r => { readyResolve = r; });
@@ -22,7 +22,6 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
     promptEl.classList.toggle('lifted', lifted);   // 方向ボタンがあるときだけ、案内を上に出す
     if (scanBtn) scanBtn.classList.toggle('lifted', lifted);
     if (camCtl) camCtl.classList.toggle('lifted', lifted);
-    if (movePad) movePad.classList.toggle('is-dpad', lifted);
     document.body.classList.toggle('is-touch', !!touch.enabled);
   };
   promptKey();
@@ -129,7 +128,6 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
         }
       }
       if (camCtl) camCtl.hidden = !active;
-      if (movePad) movePad.hidden = !active;
     },
 
     // 見られずに動く：章の設定の watch がある章で、監視カメラがあるときだけ

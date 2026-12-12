@@ -43,7 +43,6 @@ controller = createController({
   bannerEl: document.querySelector('#floor-banner'),
   scanBtn: document.querySelector('#btn-scan'),
   camCtl: document.querySelector('#cam-ctl'),
-  movePad: document.querySelector('#move-pad'),
   overlayBlocked: overlayOpen,
   onChapterStart: () => {
     phone.onNewChapter();
@@ -54,7 +53,7 @@ setNotifier(hud.toast);
 
 // HUD・戦術ボタンをクリックしたあとにフォーカスを残さない（次のSpaceがボタンを再押下する事故を根絶）
 const blurOnClick = el => el && el.addEventListener('click', () => el.blur());
-document.querySelectorAll('#hud .hud-btn, #btn-scan, #btn-cam-reset, .auto-btn').forEach(blurOnClick);
+document.querySelectorAll('#hud .hud-btn, #btn-scan, .auto-btn').forEach(blurOnClick);
 
 // HUDの戦術ボタン（推理ボード・暗号端末・視覚スキャン）
 document.querySelector('#btn-deduce').addEventListener('click', e => {
@@ -70,10 +69,6 @@ document.querySelector('#btn-phone').addEventListener('click', e => {
 document.querySelector('#btn-scan').addEventListener('click', e => {
   e.stopPropagation();
   controller.toggleScan();
-});
-document.querySelector('#btn-cam-reset').addEventListener('click', e => {
-  e.stopPropagation();
-  controller.resetCamera();
 });
 window.addEventListener('phone-read', () => hud.syncBadges(false));
 
