@@ -4,7 +4,7 @@
 // ボタン／2本指ドラッグ対応の360°カメラ視点回転＆カメラ基準360°アナログ移動を備える。
 import * as THREE from 'three';
 import { COLS, ROWS, SOLID } from './maps.js';
-import { ROOM_THEMES, createStudioEnv, floorMaterial, wallMaterial, woodMaterial, serverFrontTex, monitorScreenTex, whiteboardTex, softGlowTex } from './materials3d.js';
+import { ROOM_THEMES, createStudioEnv, floorMaterial, wallMaterial, dadoMaterial, woodMaterial, serverFrontTex, monitorScreenTex, whiteboardTex, emblemTex, cardboardTex, softGlowTex } from './materials3d.js';
 import { createAvatar3D, updateAvatar3D, disposeAvatar3D, preloadCoreAvatars } from './avatars3d.js';
 import { sfx } from '../audio/sound.js';
 
@@ -93,14 +93,36 @@ function planterPotGeo() {
   return sharedGeo('planter_pot', () => {
     const pts = [
       new THREE.Vector2(0.01, 0),
-      new THREE.Vector2(0.16, 0),
-      new THREE.Vector2(0.21, 0.16),
-      new THREE.Vector2(0.24, 0.36),
-      new THREE.Vector2(0.25, 0.42),
-      new THREE.Vector2(0.21, 0.43),
-      new THREE.Vector2(0.20, 0.36),
+      new THREE.Vector2(0.15, 0),
+      new THREE.Vector2(0.20, 0.14),
+      new THREE.Vector2(0.23, 0.32),
+      new THREE.Vector2(0.24, 0.38),
+      new THREE.Vector2(0.20, 0.39),
+      new THREE.Vector2(0.19, 0.32),
     ];
     return new THREE.LatheGeometry(pts, 20);
+  });
+}
+
+// リアルな観葉植物のアーチ葉ブレード（球体のブロッコリー感を完全排除）
+function leafBladeGeo() {
+  return sharedGeo('leaf_blade_v4', () => {
+    const sh = new THREE.Shape();
+    sh.moveTo(0, 0);
+    sh.bezierCurveTo(0.09, 0.06, 0.11, 0.22, 0, 0.36);
+    sh.bezierCurveTo(-0.11, 0.22, -0.09, 0.06, 0, 0);
+    const geo = new THREE.ShapeGeometry(sh, 6);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      const x = pos.getX(i);
+      const t = y / 0.36;
+      const arch = Math.sin(t * Math.PI) * 0.055 - t * t * 0.085;
+      const cup = Math.abs(x) * 0.14;
+      pos.setZ(i, arch + cup);
+    }
+    geo.computeVertexNormals();
+    return geo;
   });
 }
 
@@ -552,26 +574,34 @@ export function createWorld3D({ container, controller }) {
 
     buildSkyline(f.style, day);
 
+    const rows = f.rows;
+    const at = (x, y) => (x < 0 || y < 0 || x >= COLS || y >= ROWS ? '#' : rows[y][x]);
+    // 2D時代の余白外周行(row 0 / row 16)を自動検出し、実建築の外壁(row 1 / row 15)に床・基礎をピッタリ合わせる
+    const northWallY = !/[^#WEHVAINJX]/.test(rows[1]) ? 1 : 0;
+    const southWallY = !/[^#X]/.test(rows[ROWS - 2]) ? ROWS - 2 : ROWS - 1;
+    const floorDepth = southWallY - northWallY + 1;
+    const floorMidZ = (northWallY + southWallY + 1) / 2;
+
     const flMat = floorMaterial(f.style);
-    flMat.map.repeat.set(COLS / 2, ROWS / 2);
-    if (flMat.bumpMap) flMat.bumpMap.repeat.set(COLS / 2, ROWS / 2);
-    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(COLS, ROWS), flMat);
+    flMat.map.repeat.set(COLS / 2, floorDepth / 2);
+    if (flMat.bumpMap) flMat.bumpMap.repeat.set(COLS / 2, floorDepth / 2);
+    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(COLS, floorDepth), flMat);
     floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.position.set(COLS / 2, 0, ROWS / 2);
+    floorMesh.position.set(COLS / 2, 0, floorMidZ);
     floorMesh.receiveShadow = true;
     floorGroup.add(floorMesh);
 
     const plinth = new THREE.Mesh(
-      new THREE.BoxGeometry(COLS + 0.5, 0.9, ROWS + 0.5),
+      new THREE.BoxGeometry(COLS + 0.5, 0.9, floorDepth + 0.5),
       new THREE.MeshStandardMaterial({ color: 0x070b14, roughness: 0.85, metalness: 0.25 }),
     );
-    plinth.position.set(COLS / 2, -0.46, ROWS / 2);
+    plinth.position.set(COLS / 2, -0.46, floorMidZ);
     floorGroup.add(plinth);
     const rimEdge = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.BoxGeometry(COLS + 0.52, 0.04, ROWS + 0.52)),
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(COLS + 0.52, 0.04, floorDepth + 0.52)),
       new THREE.LineBasicMaterial({ color: th.accent, transparent: true, opacity: 0.34 }),
     );
-    rimEdge.position.set(COLS / 2, -0.01, ROWS / 2);
+    rimEdge.position.set(COLS / 2, -0.01, floorMidZ);
     floorGroup.add(rimEdge);
 
     const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
@@ -596,83 +626,135 @@ export function createWorld3D({ container, controller }) {
 
     // 高精細建築マテリアル群
     const wallMat = wallMaterial(f.style);
+    const dadoMat = dadoMaterial(f.style);
     const wallCapMat = new THREE.MeshStandardMaterial({ color: th.cap, roughness: 0.72, metalness: 0.16 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: th.trim, roughness: 0.26, metalness: 0.74 });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x9ce2ff, transparent: true, opacity: 0.24, roughness: 0.05, metalness: 0.5, depthWrite: false });
-    // 室内ガラス間仕切り用（クリアで見通し抜群＋端が光る建築強化ガラス）
-    const partGlassMat = new THREE.MeshStandardMaterial({ color: 0xbcecff, transparent: true, opacity: 0.18, roughness: 0.06, metalness: 0.35, depthWrite: false });
-    const darkMetal = new THREE.MeshStandardMaterial({ color: 0x3b4961, roughness: 0.34, metalness: 0.62 });
-    const frameIron = new THREE.MeshStandardMaterial({ color: f.style === 'wh' ? 0x292d36 : 0x394861, roughness: 0.32, metalness: 0.72 });
-    const brushedSteel = new THREE.MeshStandardMaterial({ color: 0x8e9db3, roughness: 0.28, metalness: 0.78 });
-    const elevDoorMat = new THREE.MeshStandardMaterial({ color: 0xb89a64, roughness: 0.26, metalness: 0.76 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: th.trim, roughness: 0.24, metalness: 0.76 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0xa4e6ff, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.45, depthWrite: false });
+    const partGlassMat = new THREE.MeshStandardMaterial({ color: 0xc2eeff, transparent: true, opacity: 0.17, roughness: 0.05, metalness: 0.32, depthWrite: false });
+    const darkMetal = new THREE.MeshStandardMaterial({ color: 0x354359, roughness: 0.34, metalness: 0.64 });
+    const obsidianMat = new THREE.MeshStandardMaterial({ color: 0x18202e, roughness: 0.42, metalness: 0.55 });
+    const frameIron = new THREE.MeshStandardMaterial({ color: f.style === 'wh' ? 0x242830 : 0x324056, roughness: 0.3, metalness: 0.74 });
+    const brushedSteel = new THREE.MeshStandardMaterial({ color: 0x9aa8bd, roughness: 0.24, metalness: 0.82 });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xd0d9e6, roughness: 0.16, metalness: 0.92 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xc9a462, roughness: 0.28, metalness: 0.8 });
+    const elevDoorMat = new THREE.MeshStandardMaterial({ color: 0xb89a64, roughness: 0.24, metalness: 0.78 });
     const woodMat = woodMaterial(f.style === 'bj' || f.style === 'ww' ? '#7b4d35' : '#6c4d3b');
-    const deskTopMat = woodMaterial('#8c6a4e');
+    const deskTopMat = woodMaterial('#926f52');
+    const darkLeatherMat = new THREE.MeshStandardMaterial({ color: 0x232a36, roughness: 0.62, metalness: 0.08 });
     const srvMat = new THREE.MeshStandardMaterial({ map: serverFrontTex(), emissive: 0x3895cc, emissiveMap: serverFrontTex(), emissiveIntensity: 1.15, roughness: 0.32, metalness: 0.45 });
     const monAccentHex = f.style === 'md' || f.style === 'hall' ? '#63f09c' : f.style === 'tn' ? '#ff6b5e' : '#5ce1ff';
     const monMats = [0, 1, 2, 3].map(v => new THREE.MeshBasicMaterial({ map: monitorScreenTex(monAccentHex, v) }));
-    const wbMat = new THREE.MeshStandardMaterial({ map: whiteboardTex(), roughness: 0.26, metalness: 0.05 });
-    const sofaMat = new THREE.MeshStandardMaterial({ color: 0x4b6387, roughness: 0.76, metalness: 0.05 });
-    const sofaCushionMat = new THREE.MeshStandardMaterial({ color: 0x5c769e, roughness: 0.78, metalness: 0.04 });
-    const plantMat = new THREE.MeshStandardMaterial({ color: 0x3b8f59, roughness: 0.64, metalness: 0.04 });
-    const plantLightMat = new THREE.MeshStandardMaterial({ color: 0x51ad70, roughness: 0.62, metalness: 0.04 });
-    const potMat = new THREE.MeshStandardMaterial({ color: 0xd8dee8, roughness: 0.34, metalness: 0.08 });
-    const soilMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1e, roughness: 0.95 });
-    const rugMat = new THREE.MeshStandardMaterial({ color: f.style === 'bj' || f.style === 'gv' ? 0x8a3a4a : 0x435d8c, roughness: 0.86, metalness: 0.02 });
+    const wbMat = new THREE.MeshStandardMaterial({ map: whiteboardTex(), roughness: 0.22, metalness: 0.04 });
+    const embMat = new THREE.MeshStandardMaterial({ map: emblemTex(f.style), roughness: 0.28, metalness: 0.35 });
+    const sofaMat = new THREE.MeshStandardMaterial({ color: 0x455c7e, roughness: 0.78, metalness: 0.04 });
+    const sofaCushionMat = new THREE.MeshStandardMaterial({ color: 0x567096, roughness: 0.8, metalness: 0.03 });
+    const pillowWarmMat = new THREE.MeshStandardMaterial({ color: 0xb85e47, roughness: 0.85, metalness: 0.02 });
+    const pillowTealMat = new THREE.MeshStandardMaterial({ color: 0x3b7c87, roughness: 0.85, metalness: 0.02 });
+    const plantMat = new THREE.MeshStandardMaterial({ color: 0x2f7d4b, roughness: 0.52, metalness: 0.05, side: THREE.DoubleSide });
+    const plantLightMat = new THREE.MeshStandardMaterial({ color: 0x4aa365, roughness: 0.48, metalness: 0.05, side: THREE.DoubleSide });
+    const potMat = new THREE.MeshStandardMaterial({ color: 0xe3e7ee, roughness: 0.28, metalness: 0.08 });
+    const soilMat = new THREE.MeshStandardMaterial({ color: 0x36261a, roughness: 0.96 });
+    const rugMat = new THREE.MeshStandardMaterial({ color: f.style === 'bj' || f.style === 'gv' ? 0x8a3a4a : 0x3f5885, roughness: 0.88, metalness: 0.02 });
     const cableMat = new THREE.MeshBasicMaterial({ color: th.accent, transparent: true, opacity: 0.82 });
-    const boxMat = new THREE.MeshStandardMaterial({ color: 0xc99c6d, roughness: 0.8, metalness: 0.02 });
-    const labGlassMat = new THREE.MeshStandardMaterial({ color: 0x9cecff, transparent: true, opacity: 0.68, roughness: 0.1, metalness: 0.2, emissive: 0x2e82ab, emissiveIntensity: 0.65 });
-    const whiteTopMat = new THREE.MeshStandardMaterial({ color: 0xd9e2ee, roughness: 0.22, metalness: 0.18 });
-    const keybMat = new THREE.MeshStandardMaterial({ color: 0x1e2636, roughness: 0.45, metalness: 0.3 });
-    const mugMat = new THREE.MeshStandardMaterial({ color: 0xf0ece3, roughness: 0.25, metalness: 0.05 });
-    const paperMat = new THREE.MeshStandardMaterial({ color: 0xede9e0, roughness: 0.88 });
+    const boxMat = new THREE.MeshStandardMaterial({ map: cardboardTex(), roughness: 0.84, metalness: 0.02 });
+    const labGlassMat = new THREE.MeshStandardMaterial({ color: 0x9cecff, transparent: true, opacity: 0.62, roughness: 0.08, metalness: 0.2, emissive: 0x2a7da6, emissiveIntensity: 0.55 });
+    const labGreenMat = new THREE.MeshStandardMaterial({ color: 0x6ef0ad, transparent: true, opacity: 0.72, roughness: 0.1, emissive: 0x1d8a55, emissiveIntensity: 0.65 });
+    const labAmberMat = new THREE.MeshStandardMaterial({ color: 0xffc66e, transparent: true, opacity: 0.72, roughness: 0.1, emissive: 0x995812, emissiveIntensity: 0.6 });
+    const whiteTopMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.22, metalness: 0.14 });
+    const keybMat = new THREE.MeshStandardMaterial({ color: 0x1b2230, roughness: 0.42, metalness: 0.32 });
+    const mugMat = new THREE.MeshStandardMaterial({ color: 0xf4f0e8, roughness: 0.22, metalness: 0.05 });
+    const coffeeMat = new THREE.MeshStandardMaterial({ color: 0x26150b, roughness: 0.12, metalness: 0.1 });
+    const paperMat = new THREE.MeshStandardMaterial({ color: 0xf0ece3, roughness: 0.86 });
+    const pageEdgeMat = new THREE.MeshStandardMaterial({ color: 0xe6dfd1, roughness: 0.9 });
     const lampGlowMat = new THREE.MeshBasicMaterial({ color: 0xffe4ad });
-    const bookMats = [0x3b6fa0, 0xa8433b, 0x3c7d5c, 0xc79545, 0x5c4c7d].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.72 }));
+    const ledCyanMat = new THREE.MeshBasicMaterial({ color: 0x5ce1ff });
+    const ledAmberMat = new THREE.MeshBasicMaterial({ color: 0xf3ae4e });
+    const ledGreenMat = new THREE.MeshBasicMaterial({ color: 0x5ee89c });
+    const ledRedMat = new THREE.MeshBasicMaterial({ color: 0xf05c51 });
+    const bookMats = [0x35628f, 0x9c3d35, 0x326f50, 0xb88639, 0x524270, 0x2f435c, 0x7c4a38].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.68 }));
 
-    // 共有ジオメトリ
-    const deskTopGeo = roundedSlabGeo(0.94, 0.055, 0.74, 0.05, 0.012);
-    const deskLegGeo = sharedGeo('desk_leg', () => new THREE.CylinderGeometry(0.024, 0.024, 0.66, 10));
-    const deskDrawerGeo = roundedSlabGeo(0.32, 0.56, 0.62, 0.03, 0.01);
-    const monBodyGeo = roundedSlabGeo(0.62, 0.35, 0.036, 0.025, 0.008);
-    const monScrGeo = sharedGeo('mon_scr', () => new THREE.PlaneGeometry(0.57, 0.3));
-    const monStandGeo = sharedGeo('mon_stand', () => new THREE.CylinderGeometry(0.022, 0.028, 0.16, 10));
-    const monFootGeo = roundedSlabGeo(0.24, 0.018, 0.16, 0.03, 0.004);
-    const keybGeo = roundedSlabGeo(0.36, 0.016, 0.13, 0.015, 0.004);
-    const mugGeo = sharedGeo('mug', () => new THREE.CylinderGeometry(0.036, 0.032, 0.08, 12));
-    const chairSeatGeo = roundedSlabGeo(0.46, 0.07, 0.44, 0.08, 0.018);
-    const chairBackGeo = roundedSlabGeo(0.44, 0.4, 0.065, 0.08, 0.018);
-    const chairStemGeo = sharedGeo('chair_stem', () => new THREE.CylinderGeometry(0.028, 0.035, 0.38, 10));
-    const chairBaseGeo = sharedGeo('chair_base', () => new THREE.CylinderGeometry(0.22, 0.24, 0.04, 16));
-    const sofaSeatGeo = roundedSlabGeo(0.96, 0.24, 0.74, 0.08, 0.024);
-    const sofaBackGeo = roundedSlabGeo(0.96, 0.44, 0.22, 0.08, 0.024);
-    const sofaArmGeo = roundedSlabGeo(0.14, 0.38, 0.76, 0.05, 0.02);
+    // 共有ジオメトリ（高精細ディテール＋GPUバッファ共有でスマホ60fps維持）
+    const deskTopGeo = roundedSlabGeo(0.96, 0.048, 0.76, 0.04, 0.01);
+    const deskApronGeo = sharedGeo('desk_apron', () => new THREE.BoxGeometry(0.86, 0.045, 0.62));
+    const deskLegGeo = sharedGeo('desk_leg_v4', () => new THREE.CylinderGeometry(0.02, 0.015, 0.66, 10));
+    const deskFootGeo = sharedGeo('desk_foot_v4', () => new THREE.CylinderGeometry(0.026, 0.028, 0.018, 10));
+    const deskDrawerGeo = roundedSlabGeo(0.32, 0.56, 0.62, 0.025, 0.008);
+    const drawerPullGeo = sharedGeo('drawer_pull', () => new THREE.BoxGeometry(0.14, 0.014, 0.022));
+    const deskMatGeo = roundedSlabGeo(0.56, 0.008, 0.30, 0.025, 0.003);
+    const monBodyGeo = roundedSlabGeo(0.64, 0.36, 0.032, 0.02, 0.007);
+    const monScrGeo = sharedGeo('mon_scr_v4', () => new THREE.PlaneGeometry(0.60, 0.32));
+    const monStandGeo = sharedGeo('mon_stand_v4', () => new THREE.BoxGeometry(0.045, 0.16, 0.025));
+    const monFootGeo = roundedSlabGeo(0.24, 0.014, 0.15, 0.025, 0.003);
+    const keybGeo = roundedSlabGeo(0.35, 0.014, 0.125, 0.012, 0.003);
+    const keybKeysGeo = sharedGeo('keyb_keys', () => new THREE.BoxGeometry(0.31, 0.008, 0.095));
+    const mouseGeo = sharedGeo('mouse_v4', () => new THREE.SphereGeometry(0.034, 10, 8));
+    const mugGeo = sharedGeo('mug_v4', () => new THREE.CylinderGeometry(0.036, 0.031, 0.082, 14));
+    const mugHandleGeo = sharedGeo('mug_handle', () => new THREE.TorusGeometry(0.022, 0.006, 8, 12, Math.PI));
+    const mugCoffeeGeo = sharedGeo('mug_coffee', () => new THREE.CircleGeometry(0.031, 12));
+    const coasterGeo = sharedGeo('coaster', () => new THREE.CylinderGeometry(0.048, 0.048, 0.006, 14));
+    const chairSeatGeo = roundedSlabGeo(0.46, 0.068, 0.44, 0.07, 0.016);
+    const chairBackGeo = roundedSlabGeo(0.43, 0.42, 0.055, 0.07, 0.014);
+    const chairHeadGeo = roundedSlabGeo(0.24, 0.11, 0.05, 0.04, 0.012);
+    const chairArmGeo = roundedSlabGeo(0.045, 0.026, 0.24, 0.015, 0.006);
+    const chairArmPostGeo = sharedGeo('ch_arm_p', () => new THREE.BoxGeometry(0.024, 0.17, 0.028));
+    const chairStemGeo = sharedGeo('chair_stem_v4', () => new THREE.CylinderGeometry(0.026, 0.03, 0.34, 10));
+    const chairLegGeo = sharedGeo('chair_leg_v4', () => new THREE.BoxGeometry(0.026, 0.024, 0.24));
+    const chairWheelGeo = sharedGeo('chair_wheel', () => new THREE.CylinderGeometry(0.022, 0.022, 0.024, 10));
+    const sofaSeatGeo = roundedSlabGeo(0.47, 0.18, 0.68, 0.06, 0.02);
+    const sofaPlinthGeo = roundedSlabGeo(0.96, 0.10, 0.74, 0.03, 0.01);
+    const sofaBackGeo = roundedSlabGeo(0.47, 0.42, 0.18, 0.06, 0.02);
+    const sofaArmGeo = roundedSlabGeo(0.14, 0.40, 0.76, 0.05, 0.018);
+    const pillowGeo = roundedSlabGeo(0.24, 0.22, 0.09, 0.06, 0.024);
+    // 外壁キャップはぴったり1.0（旧1.01によるタイル境界のZファイティングを完全根絶！）
     const wallBoxGeo = sharedGeo('wall_box', () => new THREE.BoxGeometry(1, 1, 1));
-    const wallCapGeo = sharedGeo('wall_cap', () => new THREE.BoxGeometry(1.01, 0.05, 1.01));
-    const leafSphereGeo = sharedGeo('leaf_sph', () => new THREE.SphereGeometry(0.22, 14, 10));
+    const wallCapGeo = sharedGeo('wall_cap_v4', () => new THREE.BoxGeometry(1.0, 0.055, 1.0));
+    const leafGeo = leafBladeGeo();
     const benchTopGeo = roundedSlabGeo(0.96, 0.055, 0.8, 0.04, 0.012);
-    const srvRackGeo = roundedSlabGeo(0.86, 1.66, 0.82, 0.04, 0.015);
-    const srvFaceGeo = sharedGeo('srv_face', () => new THREE.PlaneGeometry(0.76, 1.54));
+    const srvRackGeo = roundedSlabGeo(0.88, 1.66, 0.84, 0.035, 0.014);
+    const srvFaceGeo = sharedGeo('srv_face_v4', () => new THREE.PlaneGeometry(0.76, 1.50));
+    const srvBladeGeo = sharedGeo('srv_blade', () => new THREE.BoxGeometry(0.74, 0.16, 0.045));
+    const srvHandleGeo = sharedGeo('srv_handle', () => new THREE.BoxGeometry(0.016, 0.08, 0.025));
 
-    // スチール枠クリアガラス間仕切り用ジオメトリ（方向別ハーフアーム方式で角の飛び出し・隙間ゼロ）
-    const pBaseXH = sharedGeo('p_base_xh', () => new THREE.BoxGeometry(0.50, 0.44, 0.26));
-    const pSillXH = sharedGeo('p_sill_xh', () => new THREE.BoxGeometry(0.50, 0.045, 0.30));
-    const pTopXH = sharedGeo('p_top_xh', () => new THREE.BoxGeometry(0.50, 0.05, 0.11));
-    const pGlassXH = sharedGeo('p_glass_xh', () => new THREE.BoxGeometry(0.50, 1.00, 0.04));
-    const pBaseZH = sharedGeo('p_base_zh', () => new THREE.BoxGeometry(0.26, 0.44, 0.50));
-    const pSillZH = sharedGeo('p_sill_zh', () => new THREE.BoxGeometry(0.30, 0.045, 0.50));
-    const pTopZH = sharedGeo('p_top_zh', () => new THREE.BoxGeometry(0.11, 0.05, 0.50));
-    const pGlassZH = sharedGeo('p_glass_zh', () => new THREE.BoxGeometry(0.04, 1.00, 0.50));
-    const pBaseHub = sharedGeo('p_base_hub', () => new THREE.BoxGeometry(0.27, 0.44, 0.27));
-    const pSillHub = sharedGeo('p_sill_hub', () => new THREE.BoxGeometry(0.31, 0.045, 0.31));
-    const pTopHub = sharedGeo('p_top_hub', () => new THREE.BoxGeometry(0.12, 0.05, 0.12));
-    const pPostGeo = sharedGeo('p_post', () => new THREE.BoxGeometry(0.095, 1.54, 0.095));
-    const pPillarBase = sharedGeo('p_pillar_base', () => new THREE.BoxGeometry(0.54, 1.54, 0.54));
-    const pPillarCap = sharedGeo('p_pillar_cap', () => new THREE.BoxGeometry(0.58, 0.06, 0.58));
+    // スチール枠クリアガラス間仕切り用ジオメトリ（一切の面重複なし＝Zファイティング完全ゼロ設計）
+    // 直線1.0m一体型
+    const pBaseX1 = sharedGeo('pb_x1', () => new THREE.BoxGeometry(1.0, 0.44, 0.24));
+    const pSillX1 = sharedGeo('ps_x1', () => new THREE.BoxGeometry(1.0, 0.044, 0.28));
+    const pTopX1 = sharedGeo('pt_x1', () => new THREE.BoxGeometry(1.0, 0.048, 0.084));
+    const pGlassX1 = sharedGeo('pg_x1', () => new THREE.BoxGeometry(1.0, 0.996, 0.036));
+    const pBaseZ1 = sharedGeo('pb_z1', () => new THREE.BoxGeometry(0.24, 0.44, 1.0));
+    const pSillZ1 = sharedGeo('ps_z1', () => new THREE.BoxGeometry(0.28, 0.044, 1.0));
+    const pTopZ1 = sharedGeo('pt_z1', () => new THREE.BoxGeometry(0.084, 0.048, 1.0));
+    const pGlassZ1 = sharedGeo('pg_z1', () => new THREE.BoxGeometry(0.036, 0.996, 1.0));
+    // 扉口終端0.84m一体型＋端部ドア枠柱（重なりゼロ）
+    const pBaseXE = sharedGeo('pb_xe', () => new THREE.BoxGeometry(0.84, 0.44, 0.24));
+    const pSillXE = sharedGeo('ps_xe', () => new THREE.BoxGeometry(0.84, 0.044, 0.28));
+    const pTopXE = sharedGeo('pt_xe', () => new THREE.BoxGeometry(0.84, 0.048, 0.084));
+    const pGlassXE = sharedGeo('pg_xe', () => new THREE.BoxGeometry(0.84, 0.996, 0.036));
+    const pJambX = sharedGeo('p_jamb_x', () => new THREE.BoxGeometry(0.10, 1.55, 0.28));
+    const pBaseZE = sharedGeo('pb_ze', () => new THREE.BoxGeometry(0.24, 0.44, 0.84));
+    const pSillZE = sharedGeo('ps_ze', () => new THREE.BoxGeometry(0.28, 0.044, 0.84));
+    const pTopZE = sharedGeo('pt_ze', () => new THREE.BoxGeometry(0.084, 0.048, 0.84));
+    const pGlassZE = sharedGeo('pg_ze', () => new THREE.BoxGeometry(0.036, 0.996, 0.84));
+    const pJambZ = sharedGeo('p_jamb_z', () => new THREE.BoxGeometry(0.28, 1.55, 0.10));
+    // L字・T字・十字接合部（中央ハブ＋ハブ外側から伸びるアームで面重なりゼロ）
+    const pBaseHub = sharedGeo('pb_hub', () => new THREE.BoxGeometry(0.24, 0.44, 0.24));
+    const pSillHub = sharedGeo('ps_hub', () => new THREE.BoxGeometry(0.28, 0.044, 0.28));
+    const pBaseXA = sharedGeo('pb_xa', () => new THREE.BoxGeometry(0.38, 0.44, 0.24));
+    const pSillXA = sharedGeo('ps_xa', () => new THREE.BoxGeometry(0.36, 0.044, 0.28));
+    const pTopXA = sharedGeo('pt_xa', () => new THREE.BoxGeometry(0.45, 0.048, 0.084));
+    const pGlassXA = sharedGeo('pg_xa', () => new THREE.BoxGeometry(0.45, 0.996, 0.036));
+    const pBaseZA = sharedGeo('pb_za', () => new THREE.BoxGeometry(0.24, 0.44, 0.38));
+    const pSillZA = sharedGeo('ps_za', () => new THREE.BoxGeometry(0.28, 0.044, 0.36));
+    const pTopZA = sharedGeo('pt_za', () => new THREE.BoxGeometry(0.084, 0.048, 0.45));
+    const pGlassZA = sharedGeo('pg_za', () => new THREE.BoxGeometry(0.036, 0.996, 0.45));
+    // シルの真上に立つ垂直スチール支柱（腰壁と交差しないためZファイティング完全ゼロ）
+    const pPostUpper = sharedGeo('p_post_up', () => new THREE.BoxGeometry(0.10, 1.07, 0.10));
+    const pPillarBase = sharedGeo('p_pillar_base', () => new THREE.BoxGeometry(0.52, 1.55, 0.52));
+    const pPillarCap = sharedGeo('p_pillar_cap', () => new THREE.BoxGeometry(0.56, 0.06, 0.56));
 
-    const rows = f.rows;
-    const at = (x, y) => (x < 0 || y < 0 || x >= COLS || y >= ROWS ? '#' : rows[y][x]);
-    const isWallTile = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS && WALLISH.has(rows[y][x]);
+    const isWallTile = (x, y) => x >= 0 && y >= northWallY && x < COLS && y <= southWallY && WALLISH.has(rows[y][x]);
 
-    // 室内・側面外周のガラス間仕切りを構築（L字・T字・十字・扉端・外周接続すべてシームレス）
+    // 室内のスチール枠クリアガラス間仕切り（直線一体・扉枠・ハブ分離アームでZファイティング＆隙間ゼロ）
     function addGlassPartition(x, y, cx, cz) {
       const nL = isWallTile(x - 1, y), nR = isWallTile(x + 1, y);
       const nU = isWallTile(x, y - 1), nD = isWallTile(x, y + 1);
@@ -680,70 +762,90 @@ export function createWorld3D({ container, controller }) {
       const hasZ = nU || nD;
 
       if (!hasX && !hasZ) {
-        // 独立した柱タイルはスマートな建築角柱として表現
-        const pil = new THREE.Mesh(pPillarBase, wallMat);
-        pil.position.set(cx, 0.77, cz);
-        pil.castShadow = true;
-        pil.receiveShadow = true;
-        const cap = new THREE.Mesh(pPillarCap, frameIron);
-        cap.position.set(cx, 1.56, cz);
+        const pil = new THREE.Mesh(pPillarBase, dadoMat); pil.position.set(cx, 0.775, cz); pil.castShadow = true; pil.receiveShadow = true;
+        const cap = new THREE.Mesh(pPillarCap, frameIron); cap.position.set(cx, 1.58, cz);
         floorGroup.add(pil, cap);
         return;
       }
 
-      const addArmX = (dir, lenScale = 1) => {
-        const ox = cx + dir * 0.25 * lenScale;
-        const b = new THREE.Mesh(pBaseXH, wallMat); b.position.set(ox, 0.22, cz); b.scale.x = lenScale; b.castShadow = true; b.receiveShadow = true;
-        const s = new THREE.Mesh(pSillXH, frameIron); s.position.set(ox, 0.462, cz); s.scale.x = lenScale;
-        const t = new THREE.Mesh(pTopXH, frameIron); t.position.set(ox, 1.505, cz); t.scale.x = lenScale;
-        const g = new THREE.Mesh(pGlassXH, partGlassMat); g.position.set(ox, 0.985, cz); g.scale.x = lenScale;
+      // 1. 純粋な東西直線（1.0m一体パネル・中央継ぎ目ゼロ）
+      if (nL && nR && !hasZ) {
+        const b = new THREE.Mesh(pBaseX1, dadoMat); b.position.set(cx, 0.22, cz); b.castShadow = true; b.receiveShadow = true;
+        const s = new THREE.Mesh(pSillX1, frameIron); s.position.set(cx, 0.462, cz);
+        const t = new THREE.Mesh(pTopX1, frameIron); t.position.set(cx, 1.506, cz);
+        const g = new THREE.Mesh(pGlassX1, partGlassMat); g.position.set(cx, 0.982, cz);
         floorGroup.add(b, s, t, g);
-      };
-      const addArmZ = (dir, lenScale = 1) => {
-        const oz = cz + dir * 0.25 * lenScale;
-        const b = new THREE.Mesh(pBaseZH, wallMat); b.position.set(cx, 0.22, oz); b.scale.z = lenScale; b.castShadow = true; b.receiveShadow = true;
-        const s = new THREE.Mesh(pSillZH, frameIron); s.position.set(cx, 0.462, oz); s.scale.z = lenScale;
-        const t = new THREE.Mesh(pTopZH, frameIron); t.position.set(cx, 1.505, oz); t.scale.z = lenScale;
-        const g = new THREE.Mesh(pGlassZH, partGlassMat); g.position.set(cx, 0.985, oz); g.scale.z = lenScale;
+        if ((x + y) % 2 === 0) {
+          const post = new THREE.Mesh(pPostUpper, frameIron); post.position.set(cx, 1.019, cz); post.castShadow = true;
+          floorGroup.add(post);
+        }
+        return;
+      }
+      // 2. 純粋な南北直線（1.0m一体パネル・中央継ぎ目ゼロ）
+      if (nU && nD && !hasX) {
+        const b = new THREE.Mesh(pBaseZ1, dadoMat); b.position.set(cx, 0.22, cz); b.castShadow = true; b.receiveShadow = true;
+        const s = new THREE.Mesh(pSillZ1, frameIron); s.position.set(cx, 0.462, cz);
+        const t = new THREE.Mesh(pTopZ1, frameIron); t.position.set(cx, 1.506, cz);
+        const g = new THREE.Mesh(pGlassZ1, partGlassMat); g.position.set(cx, 0.982, cz);
         floorGroup.add(b, s, t, g);
-      };
-
-      if (nL) addArmX(-1);
-      if (nR) addArmX(1);
-      if (nU) addArmZ(-1);
-      if (nD) addArmZ(1);
-
-      // 扉口・通路端（片側のみ接続）は当たり判定境界付近まで伸ばして端部にすっきり支柱を立てる
-      let endPostOffset = null;
-      if (hasX && !hasZ && nL !== nR) {
+        if (y === southWallY - 1) {
+          const endP = new THREE.Mesh(pJambZ, frameIron); endP.position.set(cx, 0.775, cz + 0.45); endP.castShadow = true;
+          floorGroup.add(endP);
+        } else if ((x + y) % 2 === 0) {
+          const post = new THREE.Mesh(pPostUpper, frameIron); post.position.set(cx, 1.019, cz); post.castShadow = true;
+          floorGroup.add(post);
+        }
+        return;
+      }
+      // 3. 東西の扉口終端（0.84m一体パネル＋重なりゼロのドア枠柱）
+      if (hasX && !hasZ) {
         const openDir = nL ? 1 : -1;
-        addArmX(openDir, 0.78);
-        endPostOffset = [openDir * 0.39, 0];
-      } else if (hasZ && !hasX && nU !== nD) {
+        const ox = cx - openDir * 0.08;
+        const b = new THREE.Mesh(pBaseXE, dadoMat); b.position.set(ox, 0.22, cz); b.castShadow = true; b.receiveShadow = true;
+        const s = new THREE.Mesh(pSillXE, frameIron); s.position.set(ox, 0.462, cz);
+        const t = new THREE.Mesh(pTopXE, frameIron); t.position.set(ox, 1.506, cz);
+        const g = new THREE.Mesh(pGlassXE, partGlassMat); g.position.set(ox, 0.982, cz);
+        const jamb = new THREE.Mesh(pJambX, frameIron); jamb.position.set(cx + openDir * 0.39, 0.775, cz); jamb.castShadow = true;
+        floorGroup.add(b, s, t, g, jamb);
+        return;
+      }
+      // 4. 南北の扉口終端（0.84m一体パネル＋重なりゼロのドア枠柱）
+      if (hasZ && !hasX) {
         const openDir = nU ? 1 : -1;
-        addArmZ(openDir, 0.78);
-        endPostOffset = [0, openDir * 0.39];
+        const oz = cz - openDir * 0.08;
+        const b = new THREE.Mesh(pBaseZE, dadoMat); b.position.set(cx, 0.22, oz); b.castShadow = true; b.receiveShadow = true;
+        const s = new THREE.Mesh(pSillZE, frameIron); s.position.set(cx, 0.462, oz);
+        const t = new THREE.Mesh(pTopZE, frameIron); t.position.set(cx, 1.506, oz);
+        const g = new THREE.Mesh(pGlassZE, partGlassMat); g.position.set(cx, 0.982, oz);
+        const jamb = new THREE.Mesh(pJambZ, frameIron); jamb.position.set(cx, 0.775, cz + openDir * 0.39); jamb.castShadow = true;
+        floorGroup.add(b, s, t, g, jamb);
+        return;
       }
 
-      // L字・T字・十字の接合部ハブ（隙間・欠けゼロ）
-      if (hasX && hasZ) {
-        const bh = new THREE.Mesh(pBaseHub, wallMat); bh.position.set(cx, 0.22, cz); bh.receiveShadow = true;
-        const sh = new THREE.Mesh(pSillHub, frameIron); sh.position.set(cx, 0.462, cz);
-        const th = new THREE.Mesh(pTopHub, frameIron); th.position.set(cx, 1.505, cz);
-        floorGroup.add(bh, sh, th);
-      }
+      // 5. L字・T字・十字接合部（ハブとアームを数学的に完全分離しZファイティングゼロ）
+      const bh = new THREE.Mesh(pBaseHub, dadoMat); bh.position.set(cx, 0.22, cz); bh.castShadow = true; bh.receiveShadow = true;
+      const sh = new THREE.Mesh(pSillHub, frameIron); sh.position.set(cx, 0.462, cz);
+      const post = new THREE.Mesh(pPostUpper, frameIron); post.position.set(cx, 1.019, cz); post.castShadow = true;
+      floorGroup.add(bh, sh, post);
 
-      if (endPostOffset) {
-        const post = new THREE.Mesh(pPostGeo, frameIron);
-        post.position.set(cx + endPostOffset[0], 0.77, cz + endPostOffset[1]);
-        post.castShadow = true;
-        floorGroup.add(post);
-      } else if ((hasX && hasZ) || (x + y) % 2 === 0) {
-        const post = new THREE.Mesh(pPostGeo, frameIron);
-        post.position.set(cx, 0.77, cz);
-        post.castShadow = true;
-        floorGroup.add(post);
-      }
+      const addHubArmX = dir => {
+        const b = new THREE.Mesh(pBaseXA, dadoMat); b.position.set(cx + dir * 0.31, 0.22, cz); b.castShadow = true; b.receiveShadow = true;
+        const s = new THREE.Mesh(pSillXA, frameIron); s.position.set(cx + dir * 0.32, 0.462, cz);
+        const t = new THREE.Mesh(pTopXA, frameIron); t.position.set(cx + dir * 0.275, 1.506, cz);
+        const g = new THREE.Mesh(pGlassXA, partGlassMat); g.position.set(cx + dir * 0.275, 0.982, cz);
+        floorGroup.add(b, s, t, g);
+      };
+      const addHubArmZ = dir => {
+        const b = new THREE.Mesh(pBaseZA, dadoMat); b.position.set(cx, 0.22, cz + dir * 0.31); b.castShadow = true; b.receiveShadow = true;
+        const s = new THREE.Mesh(pSillZA, frameIron); s.position.set(cx, 0.462, cz + dir * 0.32);
+        const t = new THREE.Mesh(pTopZA, frameIron); t.position.set(cx, 1.506, cz + dir * 0.275);
+        const g = new THREE.Mesh(pGlassZA, partGlassMat); g.position.set(cx, 0.982, cz + dir * 0.275);
+        floorGroup.add(b, s, t, g);
+      };
+      if (nL) addHubArmX(-1);
+      if (nR) addHubArmX(1);
+      if (nU) addHubArmZ(-1);
+      if (nD) addHubArmZ(1);
     }
 
     const maxLights = portraitView || isCoarse ? 4 : 7;
@@ -761,68 +863,71 @@ export function createWorld3D({ container, controller }) {
     let hasWater = false;
     let waterMinZ = ROWS, waterMaxZ = 0;
 
-    for (let y = 0; y < ROWS; y++) {
+    for (let y = northWallY; y <= southWallY; y++) {
       for (let x = 0; x < COLS; x++) {
         const ch = at(x, y);
         const cx = x + 0.5;
         const cz = y + 0.5;
-        const isFrontRim = y === ROWS - 1;
-        const isSouthOuter = isFrontRim || (
-          y === ROWS - 2 && x > 0 && x < COLS - 1 &&
-          at(x, ROWS - 1) === '#' &&
-          (at(x - 1, y) === '#' || at(x + 1, y) === '#' || at(x - 1, y) === 'X' || at(x + 1, y) === 'X')
-        );
-        const isNorthRim = y === 0;
-        const isNorthFacade = y === 1 && at(x, 0) === '#';
+        const isFrontRim = y === southWallY;
+        const isNorthRim = y === northWallY;
         const isSideRim = !isFrontRim && (x === 0 || x === COLS - 1);
-        const isPerimeter = isSouthOuter || isNorthRim || isNorthFacade || isSideRim;
+        const isPerimeter = isFrontRim || isNorthRim || isSideRim;
 
         if (ch === '#') {
-          if (isSouthOuter) {
-            // 手前（南側）の外枠：従来通り低い縁壁で奥を見渡しやすくする
+          if (isFrontRim) {
             const wall = new THREE.Mesh(wallBoxGeo, wallMat);
             wall.scale.set(1, 0.22, 1);
             wall.position.set(cx, 0.11, cz);
             wall.receiveShadow = true;
             const cap = new THREE.Mesh(wallCapGeo, wallCapMat);
-            cap.position.set(cx, 0.245, cz);
-            floorGroup.add(wall, cap);
-          } else if (isNorthRim && at(x, 1) === 'W') {
-            // 窓(W)の真後ろにあたる外周タイルは低い窓台に抑え、窓ガラス越しに外のビル街・空が見えるようにする
-            const wall = new THREE.Mesh(wallBoxGeo, wallMat);
-            wall.scale.set(1, 0.24, 1);
-            wall.position.set(cx, 0.12, cz);
-            wall.receiveShadow = true;
-            const cap = new THREE.Mesh(wallCapGeo, wallCapMat);
-            cap.position.set(cx, 0.265, cz);
+            cap.position.set(cx, 0.2475, cz);
             floorGroup.add(wall, cap);
           } else if (isPerimeter) {
-            // 外枠（北・左・右の外壁）：従来通りしっかりした建築外壁（不自然なガラス外枠にしない）
-            const wh = 1.66;
+            // 外枠（北・左・右の外壁）：重なりゼロのしっかりした建築外壁
+            const wh = th.outdoor ? 1.12 : 1.66;
             const wall = new THREE.Mesh(wallBoxGeo, wallMat);
             wall.scale.set(1, wh, 1);
             wall.position.set(cx, wh / 2, cz);
             wall.castShadow = true;
             wall.receiveShadow = true;
             const cap = new THREE.Mesh(wallCapGeo, wallCapMat);
-            cap.position.set(cx, wh + 0.025, cz);
+            cap.position.set(cx, wh + 0.0275, cz);
             floorGroup.add(wall, cap);
           } else {
-            // 室内の間仕切り壁のみ：常時クリア強化ガラス＆アイアン枠（壁の伸縮ゼロ・見通し抜群）
+            // 室内の間仕切り壁：常時クリア強化ガラス＆スチール枠
             addGlassPartition(x, y, cx, cz);
           }
           continue;
         }
         if (ch === 'W') {
-          const sill = new THREE.Mesh(sharedGeo('win_sill', () => new THREE.BoxGeometry(1, 0.3, 0.24)), frameIron);
-          sill.position.set(cx, 0.15, cz);
-          const pane = new THREE.Mesh(sharedGeo('win_pane', () => new THREE.BoxGeometry(0.96, 1.36, 0.045)), glassMat);
-          pane.position.set(cx, 0.98, cz);
-          const topBar = new THREE.Mesh(sharedGeo('win_top', () => new THREE.BoxGeometry(1.0, 0.06, 0.14)), frameIron);
-          topBar.position.set(cx, 1.66, cz);
-          const post = new THREE.Mesh(sharedGeo('win_post', () => new THREE.CylinderGeometry(0.04, 0.04, 1.68, 10)), brushedSteel);
-          post.position.set(cx - 0.48, 0.84, cz);
-          floorGroup.add(sill, pane, topBar, post);
+          // 隙間ゼロの建築パノラマ窓（外壁と同じ1.66m高さ・外の街並みへダイレクトに開放）
+          const curb = new THREE.Mesh(sharedGeo('win_curb_v4', () => new THREE.BoxGeometry(1.0, 0.30, 0.34)), dadoMat);
+          curb.position.set(cx, 0.15, cz);
+          curb.receiveShadow = true;
+          const sill = new THREE.Mesh(sharedGeo('win_sill_v4', () => new THREE.BoxGeometry(1.0, 0.044, 0.40)), frameIron);
+          sill.position.set(cx, 0.322, cz);
+          const pane = new THREE.Mesh(sharedGeo('win_pane_v4', () => new THREE.BoxGeometry(1.0, 1.24, 0.04)), glassMat);
+          pane.position.set(cx, 0.964, cz);
+          const header = new THREE.Mesh(sharedGeo('win_head_v4', () => new THREE.BoxGeometry(1.0, 0.09, 0.34)), frameIron);
+          header.position.set(cx, 1.615, cz);
+          const cap = new THREE.Mesh(sharedGeo('win_cap_v4', () => new THREE.BoxGeometry(1.0, 0.055, 0.36)), wallCapMat);
+          cap.position.set(cx, 1.6875, cz);
+          floorGroup.add(curb, sill, pane, header, cap);
+          // 隣接窓との境界に細いスチールマリオン（両端は外壁にぴったり接合）
+          if (at(x - 1, y) === 'W') {
+            const mul = new THREE.Mesh(sharedGeo('win_mul_v4', () => new THREE.BoxGeometry(0.055, 1.24, 0.11)), frameIron);
+            mul.position.set(cx - 0.5, 0.964, cz);
+            floorGroup.add(mul);
+          } else {
+            const jambL = new THREE.Mesh(sharedGeo('win_jamb_v4', () => new THREE.BoxGeometry(0.06, 1.24, 0.36)), frameIron);
+            jambL.position.set(cx - 0.47, 0.964, cz);
+            floorGroup.add(jambL);
+          }
+          if (at(x + 1, y) !== 'W') {
+            const jambR = new THREE.Mesh(sharedGeo('win_jamb_v4', () => new THREE.BoxGeometry(0.06, 1.24, 0.36)), frameIron);
+            jambR.position.set(cx + 0.47, 0.964, cz);
+            floorGroup.add(jambR);
+          }
           if (!day && x % 7 === 3 && y <= 2) {
             const glow = new THREE.Mesh(
               new THREE.PlaneGeometry(3.2, 2.4),
@@ -835,63 +940,105 @@ export function createWorld3D({ container, controller }) {
           continue;
         }
         if (ch === 'E') {
+          // 高級エレベーターホール（両開きブラス扉＋中央合わせ目＋LED階数表示＋呼び出しパネル）
           const frame = new THREE.Mesh(wallBoxGeo, wallMat);
-          frame.scale.set(1, 1.68, 0.96);
-          frame.position.set(cx, 0.84, cz);
-          const door = new THREE.Mesh(roundedSlabGeo(0.84, 1.42, 0.06, 0.02, 0.008), elevDoorMat);
-          door.position.set(cx, 0.71, cz + 0.47);
-          const bar = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.06, 0.08), new THREE.MeshBasicMaterial({ color: 0xffcf7a }));
-          bar.position.set(cx, 1.52, cz + 0.48);
-          floorGroup.add(frame, door, bar);
-          if (at(x - 1, y) !== 'E') addPoint(cx + 0.5, 1.7, cz + 1.2, 0xffcf7a, 2.8, 8);
+          frame.scale.set(1, 1.66, 0.96);
+          frame.position.set(cx, 0.83, cz);
+          const cap = new THREE.Mesh(wallCapGeo, wallCapMat);
+          cap.position.set(cx, 1.6875, cz);
+          const jamb = new THREE.Mesh(roundedSlabGeo(0.92, 1.50, 0.08, 0.02, 0.008), frameIron);
+          jamb.position.set(cx, 0.75, cz + 0.46);
+          const doorL = new THREE.Mesh(roundedSlabGeo(0.41, 1.40, 0.04, 0.01, 0.005), elevDoorMat);
+          doorL.position.set(cx - 0.215, 0.70, cz + 0.485);
+          const doorR = new THREE.Mesh(roundedSlabGeo(0.41, 1.40, 0.04, 0.01, 0.005), elevDoorMat);
+          doorR.position.set(cx + 0.215, 0.70, cz + 0.485);
+          const indBox = new THREE.Mesh(sharedGeo('el_ind', () => new THREE.BoxGeometry(0.46, 0.11, 0.04)), obsidianMat);
+          indBox.position.set(cx, 1.55, cz + 0.49);
+          const indLed = new THREE.Mesh(sharedGeo('el_led', () => new THREE.BoxGeometry(0.32, 0.035, 0.02)), ledAmberMat);
+          indLed.position.set(cx, 1.55, cz + 0.51);
+          floorGroup.add(frame, cap, jamb, doorL, doorR, indBox, indLed);
+          if (at(x - 1, y) !== 'E') {
+            const callPlate = new THREE.Mesh(sharedGeo('el_call', () => new THREE.BoxGeometry(0.08, 0.20, 0.03)), chromeMat);
+            callPlate.position.set(cx - 0.44, 0.95, cz + 0.50);
+            const callDot = new THREE.Mesh(sharedGeo('el_dot', () => new THREE.CircleGeometry(0.016, 10)), ledCyanMat);
+            callDot.position.set(cx - 0.44, 0.98, cz + 0.517);
+            floorGroup.add(callPlate, callDot);
+            addPoint(cx + 0.5, 1.7, cz + 1.2, 0xffcf7a, 2.8, 8);
+          }
           continue;
         }
         if (ch === 'H' || ch === 'V' || ch === 'I' || ch === 'N' || ch === 'J' || ch === 'A') {
-          // 室内間仕切り上の掲示・ボード・モニターはガラス間仕切りにすっきりマウント
-          const zOff = isPerimeter ? 0.52 : 0.17;
+          const zOff = isPerimeter ? 0.52 : 0.165;
           if (isPerimeter) {
-            const wh = isSouthOuter ? 0.34 : 1.66;
+            const wh = isFrontRim ? 0.34 : 1.66;
             const wall = new THREE.Mesh(wallBoxGeo, wallMat);
             wall.scale.set(1, wh, 1);
             wall.position.set(cx, wh / 2, cz);
             const cap = new THREE.Mesh(wallCapGeo, wallCapMat);
-            cap.position.set(cx, wh + 0.025, cz);
+            cap.position.set(cx, wh + 0.0275, cz);
             floorGroup.add(wall, cap);
           } else {
             addGlassPartition(x, y, cx, cz);
           }
           if (!isFrontRim) {
             if (ch === 'H') {
-              const board = new THREE.Mesh(roundedSlabGeo(0.9, 0.8, 0.05, 0.03, 0.008), wbMat);
-              board.position.set(cx, 1.0, cz + zOff);
-              floorGroup.add(board);
+              // アルミ枠ホワイトボード＋下部マーカートレイ＋赤青黒マーカー＆イレーザー
+              const frameB = new THREE.Mesh(roundedSlabGeo(0.94, 0.78, 0.036, 0.02, 0.006), brushedSteel);
+              frameB.position.set(cx, 1.06, cz + zOff);
+              const board = new THREE.Mesh(sharedGeo('wb_face', () => new THREE.PlaneGeometry(0.88, 0.72)), wbMat);
+              board.position.set(cx, 1.06, cz + zOff + 0.02);
+              const tray = new THREE.Mesh(sharedGeo('wb_tray', () => new THREE.BoxGeometry(0.82, 0.025, 0.065)), brushedSteel);
+              tray.position.set(cx, 0.67, cz + zOff + 0.035);
+              const mk1 = new THREE.Mesh(sharedGeo('wb_mk', () => new THREE.CylinderGeometry(0.009, 0.009, 0.11, 8)), ledRedMat);
+              mk1.rotation.z = Math.PI / 2; mk1.position.set(cx - 0.18, 0.69, cz + zOff + 0.045);
+              const mk2 = new THREE.Mesh(sharedGeo('wb_mk', () => new THREE.CylinderGeometry(0.009, 0.009, 0.11, 8)), ledCyanMat);
+              mk2.rotation.z = Math.PI / 2; mk2.position.set(cx - 0.02, 0.69, cz + zOff + 0.045);
+              const er = new THREE.Mesh(sharedGeo('wb_er', () => new THREE.BoxGeometry(0.11, 0.032, 0.042)), obsidianMat);
+              er.position.set(cx + 0.22, 0.70, cz + zOff + 0.042);
+              floorGroup.add(frameB, board, tray, mk1, mk2, er);
             } else if (ch === 'V' || ch === 'I') {
-              const bezel = new THREE.Mesh(roundedSlabGeo(0.92, 0.68, 0.06, 0.03, 0.008), darkMetal);
-              bezel.position.set(cx, 1.02, cz + zOff);
-              const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.58), monMats[(x + y) % 4]);
-              scr.position.set(cx, 1.02, cz + zOff + 0.04);
-              floorGroup.add(bezel, scr);
+              const bezel = new THREE.Mesh(roundedSlabGeo(0.94, 0.68, 0.055, 0.025, 0.008), obsidianMat);
+              bezel.position.set(cx, 1.06, cz + zOff);
+              const scr = new THREE.Mesh(sharedGeo('wmon_scr', () => new THREE.PlaneGeometry(0.86, 0.58)), monMats[(x + y) % 4]);
+              scr.position.set(cx, 1.06, cz + zOff + 0.032);
+              const led = new THREE.Mesh(sharedGeo('wmon_led', () => new THREE.BoxGeometry(0.05, 0.012, 0.01)), ledCyanMat);
+              led.position.set(cx + 0.36, 0.74, cz + zOff + 0.032);
+              floorGroup.add(bezel, scr, led);
               if (at(x - 1, y) !== ch) addPoint(cx + 0.5, 1.2, cz + 1.3, 0x4cc2ee, 1.8, 6.5);
             } else if (ch === 'N') {
-              const frame = new THREE.Mesh(roundedSlabGeo(0.7, 0.82, 0.05, 0.03, 0.008), trimMat);
-              frame.position.set(cx, 1.0, cz + zOff);
-              const inner = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.66), new THREE.MeshBasicMaterial({ color: 0x162944 }));
-              inner.position.set(cx, 1.0, cz + zOff + 0.035);
-              floorGroup.add(frame, inner);
+              // ハルシオン高精細エンブレムプレート（真鍮フレーム＋4点クロームスタンドオフ留め）
+              const frameN = new THREE.Mesh(roundedSlabGeo(0.68, 0.72, 0.04, 0.025, 0.007), brassMat);
+              frameN.position.set(cx, 1.05, cz + zOff);
+              const faceN = new THREE.Mesh(sharedGeo('emb_face', () => new THREE.PlaneGeometry(0.60, 0.64)), embMat);
+              faceN.position.set(cx, 1.05, cz + zOff + 0.023);
+              const pinG = sharedGeo('emb_pin', () => new THREE.CylinderGeometry(0.014, 0.014, 0.05, 8));
+              for (const [px, py] of [[-0.25, 0.27], [0.25, 0.27], [-0.25, -0.27], [0.25, -0.27]]) {
+                const pin = new THREE.Mesh(pinG, chromeMat);
+                pin.rotation.x = Math.PI / 2;
+                pin.position.set(cx + px, 1.05 + py, cz + zOff - 0.015);
+                floorGroup.add(pin);
+              }
+              floorGroup.add(frameN, faceN);
             } else if (ch === 'J') {
-              const box = new THREE.Mesh(roundedSlabGeo(0.46, 0.62, 0.18, 0.03, 0.01), darkMetal);
-              box.position.set(cx, 0.94, cz + zOff + 0.04);
-              const lever = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.24, 6, 10), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d, roughness: 0.35 }));
-              lever.position.set(cx + 0.16, 0.9, cz + zOff + 0.16);
+              const box = new THREE.Mesh(roundedSlabGeo(0.48, 0.64, 0.16, 0.03, 0.01), darkMetal);
+              box.position.set(cx, 0.98, cz + zOff + 0.04);
+              const stripe = new THREE.Mesh(sharedGeo('j_str', () => new THREE.BoxGeometry(0.42, 0.05, 0.015)), ledAmberMat);
+              stripe.position.set(cx, 1.22, cz + zOff + 0.125);
+              const gauge = new THREE.Mesh(sharedGeo('j_g', () => new THREE.CylinderGeometry(0.06, 0.06, 0.02, 14)), whiteTopMat);
+              gauge.rotation.x = Math.PI / 2; gauge.position.set(cx - 0.08, 1.04, cz + zOff + 0.125);
+              const lever = new THREE.Mesh(sharedGeo('j_lev', () => new THREE.CapsuleGeometry(0.036, 0.24, 6, 10)), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d, roughness: 0.32 }));
+              lever.position.set(cx + 0.14, 0.94, cz + zOff + 0.15);
               lever.rotation.x = 0.45;
-              floorGroup.add(box, lever);
+              floorGroup.add(box, stripe, gauge, lever);
             } else if (ch === 'A') {
-              const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.45, 18), darkMetal);
-              pod.position.set(cx, 0.9, cz + zOff + 0.04);
-              const ring = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.02, 10, 24), new THREE.MeshBasicMaterial({ color: 0x4cc2ee }));
+              const pod = new THREE.Mesh(sharedGeo('a_pod', () => new THREE.CylinderGeometry(0.14, 0.16, 0.46, 18)), darkMetal);
+              pod.position.set(cx, 0.96, cz + zOff + 0.05);
+              const lens = new THREE.Mesh(sharedGeo('a_lens', () => new THREE.SphereGeometry(0.11, 14, 10)), glassMat);
+              lens.position.set(cx, 1.18, cz + zOff + 0.05);
+              const ring = new THREE.Mesh(sharedGeo('a_ring', () => new THREE.TorusGeometry(0.145, 0.018, 10, 24)), ledCyanMat);
               ring.rotation.x = Math.PI / 2;
-              ring.position.set(cx, 1.13, cz + zOff + 0.04);
-              floorGroup.add(pod, ring);
+              ring.position.set(cx, 1.18, cz + zOff + 0.05);
+              floorGroup.add(pod, lens, ring);
             }
           }
           continue;
@@ -899,22 +1046,23 @@ export function createWorld3D({ container, controller }) {
 
         // 床デカール
         if (ch === 'r') {
-          const rug = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.02, 1.0), rugMat);
-          rug.position.set(cx, 0.01, cz);
+          const rug = new THREE.Mesh(sharedGeo('rug_tile', () => new THREE.BoxGeometry(1.0, 0.018, 1.0)), rugMat);
+          rug.position.set(cx, 0.009, cz);
           rug.receiveShadow = true;
           floorGroup.add(rug);
           continue;
         }
         if (ch === 'k') {
-          const cab = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.0, 8), cableMat);
+          const cab = new THREE.Mesh(sharedGeo('cab_cyl', () => new THREE.CylinderGeometry(0.04, 0.04, 1.0, 8)), cableMat);
           cab.rotation.x = Math.PI / 2;
-          cab.position.set(cx, 0.022, cz);
+          cab.position.set(cx, 0.02, cz);
           floorGroup.add(cab);
           continue;
         }
         if (ch === 'p') {
+          const sheetG = sharedGeo('fl_sheet', () => new THREE.PlaneGeometry(0.24, 0.31));
           for (let k = 0; k < 2; k++) {
-            const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.3), paperMat);
+            const sheet = new THREE.Mesh(sheetG, paperMat);
             sheet.rotation.x = -Math.PI / 2;
             sheet.rotation.z = k * 1.1 + x;
             sheet.position.set(cx + (k ? 0.14 : -0.14), 0.015, cz + (k ? -0.1 : 0.12));
@@ -923,7 +1071,7 @@ export function createWorld3D({ container, controller }) {
           continue;
         }
         if (ch === 'w') {
-          const pud = new THREE.Mesh(new THREE.CircleGeometry(0.36, 20), new THREE.MeshStandardMaterial({ color: 0x264463, roughness: 0.06, metalness: 0.78, transparent: true, opacity: 0.72 }));
+          const pud = new THREE.Mesh(sharedGeo('puddle', () => new THREE.CircleGeometry(0.36, 20)), new THREE.MeshStandardMaterial({ color: 0x264463, roughness: 0.06, metalness: 0.78, transparent: true, opacity: 0.72 }));
           pud.rotation.x = -Math.PI / 2;
           pud.position.set(cx, 0.014, cz);
           floorGroup.add(pud);
@@ -936,181 +1084,471 @@ export function createWorld3D({ container, controller }) {
           continue;
         }
 
-        // 滑らかな面取り・立体ディテール付き3D建築家具群
+        // ========== 超高精細3D建築家具・プロップ群（20種すべて多部品ディテール化） ==========
         const vHash = (x * 7 + y * 13) >>> 0;
         if (ch === 'T') {
-          const base = new THREE.Mesh(roundedSlabGeo(0.92, 0.86, 0.76, 0.06, 0.018), darkMetal);
-          base.position.set(cx, 0.43, cz);
-          base.castShadow = true;
-          const trim = new THREE.Mesh(roundedSlabGeo(0.94, 0.05, 0.78, 0.06, 0.01), new THREE.MeshBasicMaterial({ color: 0x4cc2ee }));
-          trim.position.set(cx, 0.88, cz);
-          floorGroup.add(base, trim);
+          // VESPER ホログラム・コマンドコンソール（傾斜タッチパネル＋投影レンズ＋発光ベースリング）
+          const plinthT = new THREE.Mesh(roundedSlabGeo(0.94, 0.12, 0.78, 0.06, 0.014), obsidianMat);
+          plinthT.position.set(cx, 0.06, cz);
+          const base = new THREE.Mesh(roundedSlabGeo(0.86, 0.76, 0.68, 0.05, 0.016), darkMetal);
+          base.position.set(cx, 0.46, cz); base.castShadow = true;
+          const deck = new THREE.Mesh(roundedSlabGeo(0.94, 0.055, 0.78, 0.05, 0.01), obsidianMat);
+          deck.position.set(cx, 0.87, cz);
+          const trim = new THREE.Mesh(roundedSlabGeo(0.96, 0.022, 0.80, 0.05, 0.005), ledCyanMat);
+          trim.position.set(cx, 0.84, cz);
+          const pad = new THREE.Mesh(sharedGeo('t_pad', () => new THREE.PlaneGeometry(0.76, 0.24)), monMats[0]);
+          pad.rotation.x = -Math.PI / 2 + 0.14; pad.position.set(cx, 0.905, cz + 0.18);
+          floorGroup.add(plinthT, base, deck, trim, pad);
           if (at(x - 1, y) !== 'T') {
             const span = at(x + 1, y) === 'T' ? 0.5 : 0;
+            const emitter = new THREE.Mesh(sharedGeo('t_emit', () => new THREE.CylinderGeometry(0.18, 0.24, 0.06, 20)), chromeMat);
+            emitter.position.set(cx + span, 0.92, cz - 0.04);
+            const lens = new THREE.Mesh(sharedGeo('t_lens', () => new THREE.CircleGeometry(0.15, 20)), ledCyanMat);
+            lens.rotation.x = -Math.PI / 2; lens.position.set(cx + span, 0.952, cz - 0.04);
+            floorGroup.add(emitter, lens);
             const holo = new THREE.Group();
-            holo.position.set(cx + span, 1.48, cz);
-            const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.02, 12, 36), new THREE.MeshBasicMaterial({ color: 0x4cc2ee, transparent: true, opacity: 0.88 }));
-            const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.015, 12, 32), new THREE.MeshBasicMaterial({ color: 0x9ce8ff, transparent: true, opacity: 0.72 }));
+            holo.position.set(cx + span, 1.50, cz - 0.04);
+            const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.018, 12, 36), new THREE.MeshBasicMaterial({ color: 0x4cc2ee, transparent: true, opacity: 0.9 }));
+            const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.014, 12, 32), new THREE.MeshBasicMaterial({ color: 0x9ce8ff, transparent: true, opacity: 0.75 }));
             r2.rotation.x = Math.PI / 3;
-            const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), new THREE.MeshBasicMaterial({ color: 0xc2f5ff, wireframe: true }));
+            const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), new THREE.MeshBasicMaterial({ color: 0xd4f7ff, wireframe: true }));
             holo.add(r1, r2, core);
             floorGroup.add(holo);
-            const pl = addPoint(cx + span, 1.6, cz, 0x4cc2ee, 3.6, 9.5);
+            const pl = addPoint(cx + span, 1.65, cz, 0x4cc2ee, 3.6, 9.5);
             animatedProps.push({ kind: 'holo', holo, r1, r2, core, pl });
           }
         } else if (ch === 'S') {
-          const rack = new THREE.Mesh(srvRackGeo, darkMetal);
-          rack.position.set(cx, 0.83, cz);
-          rack.castShadow = true;
+          // 液冷AI GPUコンピュートラック（6段立体ブレード＋ハンドル＋発光LEDバー＋上部液冷配管）
+          const rack = new THREE.Mesh(srvRackGeo, obsidianMat);
+          rack.position.set(cx, 0.83, cz); rack.castShadow = true; rack.receiveShadow = true;
           const face = new THREE.Mesh(srvFaceGeo, srvMat);
-          face.position.set(cx, 0.84, cz + 0.415);
-          floorGroup.add(rack, face);
+          face.position.set(cx, 0.84, cz + 0.422);
+          const railL = new THREE.Mesh(sharedGeo('srv_rail', () => new THREE.BoxGeometry(0.032, 1.54, 0.04)), brushedSteel);
+          railL.position.set(cx - 0.39, 0.84, cz + 0.425);
+          const railR = new THREE.Mesh(sharedGeo('srv_rail', () => new THREE.BoxGeometry(0.032, 1.54, 0.04)), brushedSteel);
+          railR.position.set(cx + 0.39, 0.84, cz + 0.425);
+          const pipeG = sharedGeo('srv_pipe', () => new THREE.CylinderGeometry(0.028, 0.028, 0.76, 10));
+          const pipe1 = new THREE.Mesh(pipeG, chromeMat); pipe1.rotation.z = Math.PI / 2; pipe1.position.set(cx, 1.69, cz - 0.14);
+          const pipe2 = new THREE.Mesh(pipeG, brassMat); pipe2.rotation.z = Math.PI / 2; pipe2.position.set(cx, 1.69, cz + 0.10);
+          floorGroup.add(rack, face, railL, railR, pipe1, pipe2);
+          for (let b = 0; b < 5; b++) {
+            const by = 0.28 + b * 0.28;
+            const blade = new THREE.Mesh(srvBladeGeo, darkMetal); blade.position.set(cx, by, cz + 0.43);
+            const hL = new THREE.Mesh(srvHandleGeo, brushedSteel); hL.position.set(cx - 0.34, by, cz + 0.455);
+            const hR = new THREE.Mesh(srvHandleGeo, brushedSteel); hR.position.set(cx + 0.34, by, cz + 0.455);
+            const led = new THREE.Mesh(sharedGeo('srv_led', () => new THREE.BoxGeometry(0.07, 0.016, 0.01)), (b + vHash) % 4 === 0 ? ledAmberMat : ledCyanMat);
+            led.position.set(cx + 0.24, by + 0.03, cz + 0.456);
+            floorGroup.add(blade, hL, hR, led);
+          }
         } else if (ch === 'D') {
+          // ワークステーション机（木目天板＋幕板＋4本脚＋3段引き出し取っ手＋デスクマット＋モニター＋キーボード＋マウス＋小物4種）
           const top = new THREE.Mesh(deskTopGeo, deskTopMat);
-          top.position.set(cx, 0.69, cz);
-          top.castShadow = true;
-          top.receiveShadow = true;
-          const leg1 = new THREE.Mesh(deskLegGeo, brushedSteel); leg1.position.set(cx - 0.4, 0.33, cz - 0.29);
-          const leg2 = new THREE.Mesh(deskLegGeo, brushedSteel); leg2.position.set(cx - 0.4, 0.33, cz + 0.29);
-          const drawer = new THREE.Mesh(deskDrawerGeo, darkMetal); drawer.position.set(cx + 0.28, 0.34, cz);
-          const mFoot = new THREE.Mesh(monFootGeo, brushedSteel); mFoot.position.set(cx - 0.04, 0.725, cz - 0.16);
-          const mStand = new THREE.Mesh(monStandGeo, brushedSteel); mStand.position.set(cx - 0.04, 0.81, cz - 0.18);
-          const mBody = new THREE.Mesh(monBodyGeo, darkMetal); mBody.position.set(cx - 0.04, 0.96, cz - 0.15); mBody.rotation.x = 0.06;
-          const mScr = new THREE.Mesh(monScrGeo, monMats[vHash % 4]); mScr.position.set(cx - 0.04, 0.96, cz - 0.13); mScr.rotation.x = 0.06;
-          const kb = new THREE.Mesh(keybGeo, keybMat); kb.position.set(cx - 0.06, 0.725, cz + 0.12);
-          floorGroup.add(top, leg1, leg2, drawer, mFoot, mStand, mBody, mScr, kb);
-          if (vHash % 3 === 0) {
-            const mug = new THREE.Mesh(mugGeo, mugMat);
-            mug.position.set(cx + 0.28, 0.76, cz + 0.16);
-            floorGroup.add(mug);
-          } else if (vHash % 3 === 1) {
-            const st = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.025, 0.24), paperMat);
-            st.position.set(cx + 0.27, 0.73, cz + 0.08);
-            st.rotation.y = 0.18;
-            floorGroup.add(st);
+          top.position.set(cx, 0.69, cz); top.castShadow = true; top.receiveShadow = true;
+          const apron = new THREE.Mesh(deskApronGeo, frameIron);
+          apron.position.set(cx, 0.645, cz);
+          const legL1 = new THREE.Mesh(deskLegGeo, brushedSteel); legL1.position.set(cx - 0.41, 0.33, cz - 0.30);
+          const legL2 = new THREE.Mesh(deskLegGeo, brushedSteel); legL2.position.set(cx - 0.41, 0.33, cz + 0.30);
+          const foot1 = new THREE.Mesh(deskFootGeo, chromeMat); foot1.position.set(cx - 0.41, 0.009, cz - 0.30);
+          const foot2 = new THREE.Mesh(deskFootGeo, chromeMat); foot2.position.set(cx - 0.41, 0.009, cz + 0.30);
+          const drawer = new THREE.Mesh(deskDrawerGeo, obsidianMat); drawer.position.set(cx + 0.28, 0.34, cz); drawer.castShadow = true;
+          floorGroup.add(top, apron, legL1, legL2, foot1, foot2, drawer);
+          for (let dr = 0; dr < 3; dr++) {
+            const pull = new THREE.Mesh(drawerPullGeo, chromeMat);
+            pull.position.set(cx + 0.28, 0.19 + dr * 0.16, cz + 0.318);
+            floorGroup.add(pull);
+          }
+          const dMat = new THREE.Mesh(deskMatGeo, darkLeatherMat); dMat.position.set(cx - 0.06, 0.718, cz + 0.12);
+          const mFoot = new THREE.Mesh(monFootGeo, brushedSteel); mFoot.position.set(cx - 0.06, 0.722, cz - 0.18);
+          const mStand = new THREE.Mesh(monStandGeo, brushedSteel); mStand.position.set(cx - 0.06, 0.805, cz - 0.20); mStand.rotation.x = -0.14;
+          const mBody = new THREE.Mesh(monBodyGeo, obsidianMat); mBody.position.set(cx - 0.06, 0.96, cz - 0.16); mBody.rotation.x = 0.06; mBody.castShadow = true;
+          const mScr = new THREE.Mesh(monScrGeo, monMats[vHash % 4]); mScr.position.set(cx - 0.06, 0.96, cz - 0.140); mScr.rotation.x = 0.06;
+          const mLed = new THREE.Mesh(sharedGeo('m_led', () => new THREE.BoxGeometry(0.024, 0.007, 0.006)), ledCyanMat);
+          mLed.position.set(cx + 0.20, 0.795, cz - 0.135);
+          const kb = new THREE.Mesh(keybGeo, keybMat); kb.position.set(cx - 0.10, 0.728, cz + 0.12);
+          const kbKeys = new THREE.Mesh(keybKeysGeo, darkMetal); kbKeys.position.set(cx - 0.10, 0.737, cz + 0.12);
+          const ms = new THREE.Mesh(mouseGeo, keybMat); ms.scale.set(0.85, 0.45, 1.35); ms.position.set(cx + 0.14, 0.73, cz + 0.13);
+          floorGroup.add(dMat, mFoot, mStand, mBody, mScr, mLed, kb, kbKeys, ms);
+          const varId = vHash % 4;
+          if (varId === 0) {
+            // 取っ手＆中身コーヒー入りマグカップ＋コースター
+            const cst = new THREE.Mesh(coasterGeo, woodMat); cst.position.set(cx + 0.30, 0.718, cz + 0.18);
+            const mug = new THREE.Mesh(mugGeo, mugMat); mug.position.set(cx + 0.30, 0.762, cz + 0.18);
+            const hnd = new THREE.Mesh(mugHandleGeo, mugMat); hnd.rotation.z = -Math.PI / 2; hnd.position.set(cx + 0.336, 0.762, cz + 0.18);
+            const cof = new THREE.Mesh(mugCoffeeGeo, coffeeMat); cof.rotation.x = -Math.PI / 2; cof.position.set(cx + 0.30, 0.798, cz + 0.18);
+            floorGroup.add(cst, mug, hnd, cof);
+          } else if (varId === 1) {
+            // 積まれた資料束＋レザー手帳＋ペン
+            const st1 = new THREE.Mesh(sharedGeo('d_paper', () => new THREE.BoxGeometry(0.18, 0.022, 0.24)), paperMat);
+            st1.position.set(cx + 0.30, 0.726, cz + 0.08); st1.rotation.y = 0.16;
+            const nb = new THREE.Mesh(sharedGeo('d_nb', () => new THREE.BoxGeometry(0.13, 0.016, 0.18)), bookMats[0]);
+            nb.position.set(cx + 0.28, 0.745, cz + 0.09); nb.rotation.y = -0.12;
+            const pen = new THREE.Mesh(sharedGeo('d_pen', () => new THREE.CylinderGeometry(0.005, 0.004, 0.14, 8)), chromeMat);
+            pen.rotation.z = Math.PI / 2; pen.rotation.y = 0.35; pen.position.set(cx + 0.27, 0.758, cz + 0.09);
+            floorGroup.add(st1, nb, pen);
+          } else if (varId === 2) {
+            // 可動アーム付き建築家デスクランプ
+            const lBase = new THREE.Mesh(sharedGeo('dl_base', () => new THREE.CylinderGeometry(0.062, 0.072, 0.02, 14)), obsidianMat);
+            lBase.position.set(cx + 0.33, 0.724, cz - 0.19);
+            const lArm1 = new THREE.Mesh(sharedGeo('dl_a1', () => new THREE.CylinderGeometry(0.01, 0.01, 0.22, 8)), brassMat);
+            lArm1.position.set(cx + 0.35, 0.82, cz - 0.20); lArm1.rotation.z = -0.22;
+            const lJoint = new THREE.Mesh(sharedGeo('dl_j', () => new THREE.SphereGeometry(0.018, 10, 8)), obsidianMat);
+            lJoint.position.set(cx + 0.37, 0.92, cz - 0.20);
+            const lArm2 = new THREE.Mesh(sharedGeo('dl_a2', () => new THREE.CylinderGeometry(0.009, 0.009, 0.20, 8)), brassMat);
+            lArm2.position.set(cx + 0.31, 0.99, cz - 0.17); lArm2.rotation.z = 0.58; lArm2.rotation.x = 0.22;
+            const lShade = new THREE.Mesh(sharedGeo('dl_sh', () => new THREE.ConeGeometry(0.078, 0.095, 16)), obsidianMat);
+            lShade.position.set(cx + 0.24, 1.03, cz - 0.14); lShade.rotation.z = 0.42;
+            const lBulb = new THREE.Mesh(sharedGeo('dl_b', () => new THREE.SphereGeometry(0.036, 10, 8)), lampGlowMat);
+            lBulb.position.set(cx + 0.22, 1.00, cz - 0.14);
+            floorGroup.add(lBase, lArm1, lJoint, lArm2, lShade, lBulb);
           } else {
-            const lBase = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.02, 12), brushedSteel);
-            lBase.position.set(cx + 0.32, 0.73, cz - 0.18);
-            const lStem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.34, 8), brushedSteel);
-            lStem.position.set(cx + 0.32, 0.9, cz - 0.18);
-            const lHead = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.09, 14), lampGlowMat);
-            lHead.position.set(cx + 0.28, 1.05, cz - 0.14);
-            lHead.rotation.z = 0.35;
-            floorGroup.add(lBase, lStem, lHead);
+            // サブノートPC（アルミ筐体＋傾斜ディスプレイ）
+            const lpGrp = new THREE.Group();
+            lpGrp.position.set(cx + 0.31, 0.722, cz + 0.08);
+            lpGrp.rotation.y = -0.35;
+            const lpBase = new THREE.Mesh(sharedGeo('lp_b', () => new THREE.BoxGeometry(0.24, 0.012, 0.17)), chromeMat);
+            const lpLidGrp = new THREE.Group();
+            lpLidGrp.position.set(0, 0.075, -0.085);
+            lpLidGrp.rotation.x = -0.24;
+            const lpLid = new THREE.Mesh(sharedGeo('lp_l', () => new THREE.BoxGeometry(0.24, 0.155, 0.01)), chromeMat);
+            const lpScr = new THREE.Mesh(sharedGeo('lp_s', () => new THREE.PlaneGeometry(0.21, 0.128)), monMats[(vHash + 2) % 4]);
+            lpScr.position.z = 0.007;
+            lpLidGrp.add(lpLid, lpScr);
+            lpGrp.add(lpBase, lpLidGrp);
+            floorGroup.add(lpGrp);
           }
         } else if (ch === 'G') {
-          const tbl = new THREE.Mesh(roundedSlabGeo(1.0, 0.08, 1.0, 0.03, 0.012), woodMat);
-          tbl.position.set(cx, 0.69, cz);
-          tbl.castShadow = true;
-          tbl.receiveShadow = true;
-          const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 0.64, 14), darkMetal);
-          ped.position.set(cx, 0.32, cz);
-          floorGroup.add(tbl, ped);
-          if (at(x - 1, y) === 'G' && at(x + 1, y) === 'G' && at(x, y - 1) === 'G' && at(x, y + 1) === 'G') {
-            const inlay = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshBasicMaterial({ color: th.accent, transparent: true, opacity: 0.28 }));
-            inlay.rotation.x = -Math.PI / 2;
-            inlay.position.set(cx, 0.736, cz);
-            floorGroup.add(inlay);
+          // エグゼクティブ会議テーブル（角脚トレッスル＋中央アルミ電源ポート＋会議用ノートPC・カラフェ）
+          const gL = at(x - 1, y) === 'G', gR = at(x + 1, y) === 'G';
+          const gU = at(x, y - 1) === 'G', gD = at(x, y + 1) === 'G';
+          const tbl = new THREE.Mesh(roundedSlabGeo(1.0, 0.068, 1.0, 0.02, 0.01), woodMat);
+          tbl.position.set(cx, 0.70, cz); tbl.castShadow = true; tbl.receiveShadow = true;
+          floorGroup.add(tbl);
+          // 脚はテーブル外隅にのみスマート配置（全マスに太い円柱が並ぶのを解消！）
+          const isCornerLeg = (!gL && !gU) || (!gR && !gU) || (!gL && !gD) || (!gR && !gD);
+          if (isCornerLeg) {
+            const lx = cx + (!gL ? -0.34 : 0.34);
+            const lz = cz + (!gU ? -0.34 : 0.34);
+            const leg = new THREE.Mesh(sharedGeo('g_leg', () => new THREE.CylinderGeometry(0.036, 0.026, 0.67, 12)), frameIron);
+            leg.position.set(lx, 0.335, lz); leg.castShadow = true;
+            const foot = new THREE.Mesh(sharedGeo('g_foot', () => new THREE.CylinderGeometry(0.045, 0.048, 0.02, 12)), brassMat);
+            foot.position.set(lx, 0.01, lz);
+            floorGroup.add(leg, foot);
+          }
+          // 中央の電源＆会議スピーカーフォン帯
+          if (gL && gR) {
+            const chn = new THREE.Mesh(sharedGeo('g_chn', () => new THREE.BoxGeometry(0.96, 0.014, 0.14)), frameIron);
+            chn.position.set(cx, 0.738, cz + (gD ? 0.43 : gU ? -0.43 : 0));
+            floorGroup.add(chn);
+          }
+          // テーブル上の小物（ノートPC・ガラス水差し・資料ファイル）
+          if ((x + y) % 3 === 0) {
+            const fld = new THREE.Mesh(sharedGeo('g_fld', () => new THREE.BoxGeometry(0.24, 0.014, 0.30)), bookMats[(x + y) % bookMats.length]);
+            fld.position.set(cx + 0.14, 0.742, cz + (gU ? 0.18 : -0.18)); fld.rotation.y = 0.12;
+            floorGroup.add(fld);
+          } else if ((x + y) % 3 === 1) {
+            const car = new THREE.Mesh(sharedGeo('g_car', () => new THREE.CylinderGeometry(0.036, 0.055, 0.19, 14)), labGlassMat);
+            car.position.set(cx, 0.83, cz);
+            const cup = new THREE.Mesh(sharedGeo('g_cup', () => new THREE.CylinderGeometry(0.026, 0.022, 0.075, 12)), labGlassMat);
+            cup.position.set(cx + 0.12, 0.775, cz + 0.08);
+            floorGroup.add(car, cup);
+          } else if (!gL || !gR) {
+            const spk = new THREE.Mesh(sharedGeo('g_spk', () => new THREE.CylinderGeometry(0.11, 0.12, 0.035, 6)), obsidianMat);
+            spk.position.set(cx, 0.752, cz);
+            const sLed = new THREE.Mesh(sharedGeo('g_sled', () => new THREE.RingGeometry(0.04, 0.055, 16)), ledCyanMat);
+            sLed.rotation.x = -Math.PI / 2; sLed.position.set(cx, 0.771, cz);
+            floorGroup.add(spk, sLed);
           }
         } else if (ch === 'B') {
+          // バイオ／ハードウェア実験ベンチ（3D光学顕微鏡＋三角フラスコ＋試験管ラック＋分析機器）
           const top = new THREE.Mesh(benchTopGeo, whiteTopMat);
-          top.position.set(cx, 0.77, cz);
-          top.castShadow = true;
-          const legL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.74, 0.72), darkMetal); legL.position.set(cx - 0.42, 0.37, cz);
-          const legR = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.74, 0.72), darkMetal); legR.position.set(cx + 0.42, 0.37, cz);
-          const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.04, 0.64), darkMetal); shelf.position.set(cx, 0.22, cz);
-          const vial1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.28, 14), labGlassMat); vial1.position.set(cx + 0.16, 0.94, cz);
-          const vial2 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.2, 12), labGlassMat); vial2.position.set(cx - 0.14, 0.9, cz + 0.1);
-          floorGroup.add(top, legL, legR, shelf, vial1, vial2);
+          top.position.set(cx, 0.77, cz); top.castShadow = true; top.receiveShadow = true;
+          const legL = new THREE.Mesh(sharedGeo('b_leg', () => new THREE.BoxGeometry(0.05, 0.74, 0.72)), frameIron); legL.position.set(cx - 0.43, 0.37, cz);
+          const legR = new THREE.Mesh(sharedGeo('b_leg', () => new THREE.BoxGeometry(0.05, 0.74, 0.72)), frameIron); legR.position.set(cx + 0.43, 0.37, cz);
+          const shelf = new THREE.Mesh(sharedGeo('b_sh', () => new THREE.BoxGeometry(0.84, 0.035, 0.64)), darkMetal); shelf.position.set(cx, 0.22, cz);
+          // 顕微鏡
+          const mBase = new THREE.Mesh(sharedGeo('mic_b', () => new THREE.BoxGeometry(0.14, 0.025, 0.18)), obsidianMat); mBase.position.set(cx - 0.22, 0.81, cz - 0.04);
+          const mArm = new THREE.Mesh(sharedGeo('mic_a', () => new THREE.BoxGeometry(0.032, 0.22, 0.04)), chromeMat); mArm.position.set(cx - 0.22, 0.92, cz - 0.10); mArm.rotation.x = 0.18;
+          const mStg = new THREE.Mesh(sharedGeo('mic_s', () => new THREE.BoxGeometry(0.10, 0.012, 0.10)), obsidianMat); mStg.position.set(cx - 0.22, 0.89, cz - 0.03);
+          const mTube = new THREE.Mesh(sharedGeo('mic_t', () => new THREE.CylinderGeometry(0.018, 0.022, 0.16, 10)), whiteTopMat); mTube.position.set(cx - 0.22, 1.03, cz - 0.04); mTube.rotation.x = -0.35;
+          // 試験管ラック＆発光フラスコ
+          const rackB = new THREE.Mesh(sharedGeo('tt_r', () => new THREE.BoxGeometry(0.22, 0.09, 0.08)), brushedSteel); rackB.position.set(cx + 0.16, 0.84, cz - 0.10);
+          const tubeG = sharedGeo('tt_g', () => new THREE.CylinderGeometry(0.013, 0.013, 0.14, 10));
+          const tt1 = new THREE.Mesh(tubeG, labGlassMat); tt1.position.set(cx + 0.10, 0.89, cz - 0.10);
+          const tt2 = new THREE.Mesh(tubeG, labGreenMat); tt2.position.set(cx + 0.16, 0.89, cz - 0.10);
+          const tt3 = new THREE.Mesh(tubeG, labAmberMat); tt3.position.set(cx + 0.22, 0.89, cz - 0.10);
+          const flask = new THREE.Mesh(sharedGeo('fl_k', () => new THREE.ConeGeometry(0.075, 0.17, 14)), labGlassMat); flask.position.set(cx + 0.24, 0.885, cz + 0.14);
+          const neck = new THREE.Mesh(sharedGeo('fl_n', () => new THREE.CylinderGeometry(0.022, 0.026, 0.07, 10)), labGlassMat); neck.position.set(cx + 0.24, 0.99, cz + 0.14);
+          floorGroup.add(top, legL, legR, shelf, mBase, mArm, mStg, mTube, rackB, tt1, tt2, tt3, flask, neck);
         } else if (ch === 'P') {
+          // リアル観葉植物（木製ミッドセンチュリースタンド＋陶器鉢＋3本の枝＋14枚の曲線アーチ葉）
+          const standLegG = sharedGeo('ps_leg', () => new THREE.CylinderGeometry(0.016, 0.013, 0.26, 8));
+          for (let i = 0; i < 4; i++) {
+            const ang = (i * Math.PI) / 2 + Math.PI / 4;
+            const sl = new THREE.Mesh(standLegG, woodMat);
+            sl.position.set(cx + Math.cos(ang) * 0.18, 0.13, cz + Math.sin(ang) * 0.18);
+            floorGroup.add(sl);
+          }
           const pot = new THREE.Mesh(planterPotGeo(), potMat);
-          pot.position.set(cx, 0, cz);
-          pot.castShadow = true;
-          const soil = new THREE.Mesh(new THREE.CircleGeometry(0.2, 16), soilMat);
-          soil.rotation.x = -Math.PI / 2;
-          soil.position.set(cx, 0.38, cz);
-          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.04, 0.34, 10), soilMat);
-          trunk.position.set(cx, 0.54, cz);
-          const b1 = new THREE.Mesh(leafSphereGeo, plantMat); b1.scale.set(1.25, 0.92, 1.2); b1.position.set(cx, 0.74, cz);
-          const b2 = new THREE.Mesh(leafSphereGeo, plantLightMat); b2.scale.set(0.95, 0.85, 0.95); b2.position.set(cx + 0.12, 0.92, cz - 0.06);
-          const b3 = new THREE.Mesh(leafSphereGeo, plantMat); b3.scale.set(0.88, 0.78, 0.88); b3.position.set(cx - 0.12, 0.86, cz + 0.08);
-          floorGroup.add(pot, soil, trunk, b1, b2, b3);
+          pot.position.set(cx, 0.08, cz); pot.castShadow = true;
+          const soil = new THREE.Mesh(sharedGeo('soil_d', () => new THREE.CircleGeometry(0.19, 16)), soilMat);
+          soil.rotation.x = -Math.PI / 2; soil.position.set(cx, 0.42, cz);
+          floorGroup.add(pot, soil);
+          // 3本の自然な枝幹＋14枚のアーチ葉ブレード
+          const stemG = sharedGeo('p_stem', () => new THREE.CylinderGeometry(0.012, 0.02, 0.42, 8));
+          for (let s = 0; s < 3; s++) {
+            const a = (s * Math.PI * 2) / 3 + (vHash % 5) * 0.3;
+            const st = new THREE.Mesh(stemG, soilMat);
+            st.position.set(cx + Math.cos(a) * 0.05, 0.60, cz + Math.sin(a) * 0.05);
+            st.rotation.z = -Math.cos(a) * 0.18;
+            st.rotation.x = Math.sin(a) * 0.18;
+            floorGroup.add(st);
+          }
+          for (let i = 0; i < 14; i++) {
+            const tier = i < 7 ? 0 : 1;
+            const ang = (i * 2.39996) + (vHash % 7) * 0.4; // 黄金角配置で自然な葉の広がり
+            const leaf = new THREE.Mesh(leafGeo, i % 2 === 0 ? plantMat : plantLightMat);
+            const hBase = tier === 0 ? 0.64 : 0.80;
+            const sc = tier === 0 ? 1.05 : 0.82;
+            leaf.scale.set(sc, sc, sc);
+            leaf.position.set(cx + Math.cos(ang) * 0.04, hBase + (i % 3) * 0.03, cz + Math.sin(ang) * 0.04);
+            leaf.rotation.order = 'YXZ';
+            leaf.rotation.y = ang;
+            leaf.rotation.x = tier === 0 ? 0.78 : 0.48;
+            leaf.castShadow = true;
+            floorGroup.add(leaf);
+          }
         } else if (ch === '=') {
-          const seat = new THREE.Mesh(sofaSeatGeo, sofaCushionMat); seat.position.set(cx, 0.28, cz + 0.05); seat.castShadow = true;
-          const back = new THREE.Mesh(sofaBackGeo, sofaMat); back.position.set(cx, 0.56, cz - 0.26); back.rotation.x = -0.1; back.castShadow = true;
-          const l1 = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.018, 0.16, 8), brushedSteel); l1.position.set(cx - 0.38, 0.08, cz + 0.26);
-          const l2 = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.018, 0.16, 8), brushedSteel); l2.position.set(cx + 0.38, 0.08, cz + 0.26);
-          floorGroup.add(seat, back, l1, l2);
+          // ミッドセンチュリー・ラウンジソファ（木製台座＋真鍮先脚＋分割クッション＋アクセントクッション）
+          const plinthS = new THREE.Mesh(sofaPlinthGeo, woodMat); plinthS.position.set(cx, 0.16, cz + 0.02); plinthS.castShadow = true;
+          const sL = new THREE.Mesh(sofaSeatGeo, sofaCushionMat); sL.position.set(cx - 0.24, 0.29, cz + 0.05); sL.castShadow = true;
+          const sR = new THREE.Mesh(sofaSeatGeo, sofaCushionMat); sR.position.set(cx + 0.24, 0.29, cz + 0.05); sR.castShadow = true;
+          const bL = new THREE.Mesh(sofaBackGeo, sofaMat); bL.position.set(cx - 0.24, 0.56, cz - 0.26); bL.rotation.x = -0.12; bL.castShadow = true;
+          const bR = new THREE.Mesh(sofaBackGeo, sofaMat); bR.position.set(cx + 0.24, 0.56, cz - 0.26); bR.rotation.x = -0.12; bR.castShadow = true;
+          const legG = sharedGeo('sf_leg', () => new THREE.CylinderGeometry(0.022, 0.014, 0.13, 8));
+          const l1 = new THREE.Mesh(legG, brassMat); l1.position.set(cx - 0.40, 0.065, cz + 0.28); l1.rotation.z = 0.12;
+          const l2 = new THREE.Mesh(legG, brassMat); l2.position.set(cx + 0.40, 0.065, cz + 0.28); l2.rotation.z = -0.12;
+          const l3 = new THREE.Mesh(legG, brassMat); l3.position.set(cx - 0.40, 0.065, cz - 0.28);
+          const l4 = new THREE.Mesh(legG, brassMat); l4.position.set(cx + 0.40, 0.065, cz - 0.28);
+          floorGroup.add(plinthS, sL, sR, bL, bR, l1, l2, l3, l4);
           if (at(x - 1, y) !== '=') {
-            const armL = new THREE.Mesh(sofaArmGeo, sofaMat); armL.position.set(cx - 0.44, 0.38, cz); floorGroup.add(armL);
+            const armL = new THREE.Mesh(sofaArmGeo, sofaMat); armL.position.set(cx - 0.44, 0.39, cz); armL.castShadow = true;
+            const pil = new THREE.Mesh(pillowGeo, pillowWarmMat); pil.position.set(cx - 0.26, 0.46, cz - 0.08); pil.rotation.set(-0.2, 0.42, 0.18);
+            floorGroup.add(armL, pil);
           }
           if (at(x + 1, y) !== '=') {
-            const armR = new THREE.Mesh(sofaArmGeo, sofaMat); armR.position.set(cx + 0.44, 0.38, cz); floorGroup.add(armR);
+            const armR = new THREE.Mesh(sofaArmGeo, sofaMat); armR.position.set(cx + 0.44, 0.39, cz); armR.castShadow = true;
+            const pil = new THREE.Mesh(pillowGeo, pillowTealMat); pil.position.set(cx + 0.26, 0.46, cz - 0.08); pil.rotation.set(-0.2, -0.42, -0.18);
+            floorGroup.add(armR, pil);
           }
         } else if (ch === 'C') {
-          const base = new THREE.Mesh(chairBaseGeo, brushedSteel); base.position.set(cx, 0.02, cz);
-          const stem = new THREE.Mesh(chairStemGeo, brushedSteel); stem.position.set(cx, 0.22, cz);
-          const seat = new THREE.Mesh(chairSeatGeo, sofaMat); seat.position.set(cx, 0.44, cz); seat.castShadow = true;
-          const back = new THREE.Mesh(chairBackGeo, sofaCushionMat); back.position.set(cx, 0.68, cz - 0.2); back.rotation.x = -0.08;
-          floorGroup.add(base, stem, seat, back);
+          // 5本脚キャスター付きエルゴノミクス・オフィスチェア（肘掛け＆ヘッドレスト付き）
+          const hub = new THREE.Mesh(sharedGeo('ch_hub', () => new THREE.CylinderGeometry(0.042, 0.048, 0.05, 12)), chromeMat);
+          hub.position.set(cx, 0.065, cz);
+          const stem = new THREE.Mesh(chairStemGeo, obsidianMat); stem.position.set(cx, 0.24, cz);
+          const seat = new THREE.Mesh(chairSeatGeo, darkLeatherMat); seat.position.set(cx, 0.44, cz); seat.castShadow = true;
+          const spine = new THREE.Mesh(sharedGeo('ch_sp', () => new THREE.BoxGeometry(0.06, 0.30, 0.035)), brushedSteel);
+          spine.position.set(cx, 0.56, cz - 0.23); spine.rotation.x = -0.12;
+          const back = new THREE.Mesh(chairBackGeo, sofaMat); back.position.set(cx, 0.70, cz - 0.20); back.rotation.x = -0.09; back.castShadow = true;
+          const head = new THREE.Mesh(chairHeadGeo, darkLeatherMat); head.position.set(cx, 0.96, cz - 0.22); head.rotation.x = 0.06;
+          const apL = new THREE.Mesh(chairArmPostGeo, brushedSteel); apL.position.set(cx - 0.235, 0.52, cz - 0.02);
+          const apR = new THREE.Mesh(chairArmPostGeo, brushedSteel); apR.position.set(cx + 0.235, 0.52, cz - 0.02);
+          const aL = new THREE.Mesh(chairArmGeo, darkLeatherMat); aL.position.set(cx - 0.235, 0.615, cz + 0.01);
+          const aR = new THREE.Mesh(chairArmGeo, darkLeatherMat); aR.position.set(cx + 0.235, 0.615, cz + 0.01);
+          floorGroup.add(hub, stem, seat, spine, back, head, apL, apR, aL, aR);
+          for (let i = 0; i < 5; i++) {
+            const ang = (i * Math.PI * 2) / 5 + 0.3;
+            const leg = new THREE.Mesh(chairLegGeo, chromeMat);
+            leg.position.set(cx + Math.sin(ang) * 0.12, 0.055, cz + Math.cos(ang) * 0.12);
+            leg.rotation.y = ang;
+            const wh = new THREE.Mesh(chairWheelGeo, obsidianMat);
+            wh.rotation.z = Math.PI / 2;
+            wh.position.set(cx + Math.sin(ang) * 0.22, 0.022, cz + Math.cos(ang) * 0.22);
+            floorGroup.add(leg, wh);
+          }
         } else if (ch === 'R') {
-          const cnt = new THREE.Mesh(roundedSlabGeo(1.0, 0.94, 0.78, 0.04, 0.014), woodMat);
-          cnt.position.set(cx, 0.47, cz); cnt.castShadow = true;
-          const lip = new THREE.Mesh(roundedSlabGeo(1.0, 0.055, 0.84, 0.04, 0.012), trimMat);
-          lip.position.set(cx, 0.96, cz);
-          floorGroup.add(cnt, lip);
+          // 縦ルーバー木目レセプションカウンター（大理石カウンター天板＋暖色LED間接光＋受付タブレット）
+          const cnt = new THREE.Mesh(roundedSlabGeo(1.0, 0.90, 0.72, 0.03, 0.01), woodMat);
+          cnt.position.set(cx, 0.45, cz); cnt.castShadow = true; cnt.receiveShadow = true;
+          const lip = new THREE.Mesh(roundedSlabGeo(1.0, 0.055, 0.84, 0.03, 0.01), whiteTopMat);
+          lip.position.set(cx, 0.955, cz + 0.02);
+          const cove = new THREE.Mesh(sharedGeo('r_cove', () => new THREE.BoxGeometry(0.98, 0.024, 0.04)), ledAmberMat);
+          cove.position.set(cx, 0.915, cz + 0.37);
+          floorGroup.add(cnt, lip, cove);
+          const slatG = sharedGeo('r_slat', () => new THREE.BoxGeometry(0.045, 0.84, 0.03));
+          for (let s = 0; s < 7; s++) {
+            const sl = new THREE.Mesh(slatG, deskTopMat);
+            sl.position.set(cx - 0.42 + s * 0.14, 0.45, cz + 0.37);
+            floorGroup.add(sl);
+          }
+          if (at(x - 1, y) !== 'R') {
+            const tab = new THREE.Mesh(sharedGeo('r_tab', () => new THREE.BoxGeometry(0.20, 0.14, 0.016)), obsidianMat);
+            tab.position.set(cx + 0.18, 1.04, cz + 0.14); tab.rotation.x = -0.35;
+            const tScr = new THREE.Mesh(sharedGeo('r_tscr', () => new THREE.PlaneGeometry(0.17, 0.11)), monMats[1]);
+            tScr.position.set(cx + 0.18, 1.045, cz + 0.15); tScr.rotation.x = -0.35;
+            floorGroup.add(tab, tScr);
+          }
         } else if (ch === 'K') {
-          const cab = new THREE.Mesh(roundedSlabGeo(0.88, 0.72, 0.74, 0.04, 0.014), darkMetal); cab.position.set(cx, 0.36, cz);
-          const mach = new THREE.Mesh(roundedSlabGeo(0.4, 0.38, 0.36, 0.04, 0.012), brushedSteel); mach.position.set(cx, 0.91, cz);
-          const led = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.035, 0.04), new THREE.MeshBasicMaterial({ color: 0xf3ae4e })); led.position.set(cx, 0.96, cz + 0.18);
-          floorGroup.add(cab, mach, led);
+          // バリスタ・エスプレッソステーション（キャビネット扉＋大理石天板＋クローム本格エスプレッソマシン＋カップ山積み）
+          const cab = new THREE.Mesh(roundedSlabGeo(0.92, 0.74, 0.74, 0.03, 0.01), obsidianMat);
+          cab.position.set(cx, 0.37, cz); cab.castShadow = true;
+          const cTop = new THREE.Mesh(roundedSlabGeo(0.96, 0.045, 0.78, 0.03, 0.008), whiteTopMat);
+          cTop.position.set(cx, 0.76, cz);
+          const h1 = new THREE.Mesh(drawerPullGeo, chromeMat); h1.rotation.z = Math.PI / 2; h1.position.set(cx - 0.05, 0.48, cz + 0.38);
+          const h2 = new THREE.Mesh(drawerPullGeo, chromeMat); h2.rotation.z = Math.PI / 2; h2.position.set(cx + 0.05, 0.48, cz + 0.38);
+          const espBody = new THREE.Mesh(roundedSlabGeo(0.42, 0.36, 0.34, 0.03, 0.01), chromeMat); espBody.position.set(cx - 0.10, 0.96, cz - 0.04); espBody.castShadow = true;
+          const espTray = new THREE.Mesh(sharedGeo('k_tr', () => new THREE.BoxGeometry(0.40, 0.03, 0.16)), obsidianMat); espTray.position.set(cx - 0.10, 0.795, cz + 0.14);
+          const espHead = new THREE.Mesh(sharedGeo('k_hd', () => new THREE.CylinderGeometry(0.042, 0.036, 0.08, 12)), darkMetal); espHead.position.set(cx - 0.10, 0.98, cz + 0.14);
+          const espLed = new THREE.Mesh(sharedGeo('k_led', () => new THREE.BoxGeometry(0.14, 0.025, 0.015)), ledAmberMat); espLed.position.set(cx - 0.10, 1.08, cz + 0.135);
+          const cup1 = new THREE.Mesh(mugGeo, mugMat); cup1.position.set(cx + 0.28, 0.825, cz + 0.08);
+          const cup2 = new THREE.Mesh(mugGeo, mugMat); cup2.position.set(cx + 0.28, 0.905, cz + 0.08);
+          const grnd = new THREE.Mesh(sharedGeo('k_gr', () => new THREE.CylinderGeometry(0.065, 0.08, 0.24, 12)), obsidianMat); grnd.position.set(cx + 0.26, 0.90, cz - 0.14);
+          floorGroup.add(cab, cTop, h1, h2, espBody, espTray, espHead, espLed, cup1, cup2, grnd);
         } else if (ch === 'F') {
-          const body = new THREE.Mesh(roundedSlabGeo(0.44, 0.82, 0.44, 0.05, 0.014), whiteTopMat); body.position.set(cx, 0.41, cz);
-          const jug = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.42, 16), labGlassMat); jug.position.set(cx, 1.04, cz);
-          floorGroup.add(body, jug);
+          // ウォーターサーバー（温冷赤青タップ＋給水ニッチ＋透明ボトル＋紙コップホルダー）
+          const body = new THREE.Mesh(roundedSlabGeo(0.42, 0.86, 0.42, 0.04, 0.012), whiteTopMat);
+          body.position.set(cx, 0.43, cz); body.castShadow = true;
+          const niche = new THREE.Mesh(sharedGeo('f_ni', () => new THREE.BoxGeometry(0.28, 0.22, 0.08)), obsidianMat); niche.position.set(cx, 0.66, cz + 0.18);
+          const tapR = new THREE.Mesh(sharedGeo('f_tap', () => new THREE.BoxGeometry(0.035, 0.045, 0.03)), ledRedMat); tapR.position.set(cx - 0.06, 0.74, cz + 0.21);
+          const tapB = new THREE.Mesh(sharedGeo('f_tap', () => new THREE.BoxGeometry(0.035, 0.045, 0.03)), ledCyanMat); tapB.position.set(cx + 0.06, 0.74, cz + 0.21);
+          const collar = new THREE.Mesh(sharedGeo('f_col', () => new THREE.CylinderGeometry(0.14, 0.16, 0.06, 16)), darkMetal); collar.position.set(cx, 0.88, cz);
+          const jug = new THREE.Mesh(sharedGeo('f_jug', () => new THREE.CylinderGeometry(0.165, 0.165, 0.40, 18)), labGlassMat); jug.position.set(cx, 1.11, cz);
+          const cupTube = new THREE.Mesh(sharedGeo('f_ct', () => new THREE.CylinderGeometry(0.04, 0.04, 0.34, 12)), chromeMat); cupTube.position.set(cx + 0.24, 0.68, cz);
+          floorGroup.add(body, niche, tapR, tapB, collar, jug, cupTube);
         } else if (ch === 'M') {
-          const pr = new THREE.Mesh(roundedSlabGeo(0.76, 0.74, 0.66, 0.05, 0.015), darkMetal); pr.position.set(cx, 0.37, cz);
-          const tray = new THREE.Mesh(roundedSlabGeo(0.48, 0.04, 0.38, 0.02, 0.006), whiteTopMat); tray.position.set(cx, 0.76, cz);
-          const led = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.035, 0.04), new THREE.MeshBasicMaterial({ color: 0x59db8e })); led.position.set(cx + 0.2, 0.64, cz + 0.34);
-          floorGroup.add(pr, tray, led);
+          // 業務用複合コピー機（3段給紙トレイ＋排紙紙束＋スキャナ天板＋傾斜タッチ液晶）
+          const pr = new THREE.Mesh(roundedSlabGeo(0.76, 0.78, 0.66, 0.04, 0.012), whiteTopMat);
+          pr.position.set(cx, 0.39, cz); pr.castShadow = true;
+          const lid = new THREE.Mesh(roundedSlabGeo(0.74, 0.06, 0.62, 0.03, 0.008), obsidianMat); lid.position.set(cx, 0.81, cz - 0.01);
+          const outPaper = new THREE.Mesh(sharedGeo('m_op', () => new THREE.BoxGeometry(0.32, 0.028, 0.24)), paperMat); outPaper.position.set(cx - 0.10, 0.66, cz + 0.18);
+          const panel = new THREE.Mesh(sharedGeo('m_pan', () => new THREE.BoxGeometry(0.24, 0.12, 0.03)), obsidianMat); panel.position.set(cx + 0.22, 0.83, cz + 0.30); panel.rotation.x = -0.55;
+          const pScr = new THREE.Mesh(sharedGeo('m_scr', () => new THREE.PlaneGeometry(0.19, 0.085)), ledCyanMat); pScr.position.set(cx + 0.22, 0.84, cz + 0.314); pScr.rotation.x = -0.55;
+          floorGroup.add(pr, lid, outPaper, panel, pScr);
+          for (let d = 0; d < 3; d++) {
+            const tr = new THREE.Mesh(sharedGeo('m_tr', () => new THREE.BoxGeometry(0.62, 0.016, 0.02)), darkMetal);
+            tr.position.set(cx, 0.14 + d * 0.15, cz + 0.335);
+            floorGroup.add(tr);
+          }
         } else if (ch === 'L') {
-          const back = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.54, 0.05), woodMat); back.position.set(cx, 0.77, cz - 0.24);
-          const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.54, 0.54), woodMat); sideL.position.set(cx - 0.42, 0.77, cz);
-          const sideR = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.54, 0.54), woodMat); sideR.position.set(cx + 0.42, 0.77, cz);
-          const topP = new THREE.Mesh(roundedSlabGeo(0.9, 0.05, 0.56, 0.02, 0.008), woodMat); topP.position.set(cx, 1.54, cz);
-          floorGroup.add(back, sideL, sideR, topP);
+          // 建築造作本棚（クラウン装飾＋3段棚板＋不揃いの本18冊＋斜め立て掛け本＋横積み本＋装飾小物）
+          const back = new THREE.Mesh(sharedGeo('l_bk', () => new THREE.BoxGeometry(0.88, 1.54, 0.045)), woodMat); back.position.set(cx, 0.77, cz - 0.24);
+          const sideL = new THREE.Mesh(sharedGeo('l_sd', () => new THREE.BoxGeometry(0.045, 1.54, 0.52)), woodMat); sideL.position.set(cx - 0.42, 0.77, cz); sideL.castShadow = true;
+          const sideR = new THREE.Mesh(sharedGeo('l_sd', () => new THREE.BoxGeometry(0.045, 1.54, 0.52)), woodMat); sideR.position.set(cx + 0.42, 0.77, cz); sideR.castShadow = true;
+          const kick = new THREE.Mesh(sharedGeo('l_kk', () => new THREE.BoxGeometry(0.86, 0.10, 0.46)), obsidianMat); kick.position.set(cx, 0.05, cz - 0.01);
+          const topP = new THREE.Mesh(roundedSlabGeo(0.94, 0.055, 0.56, 0.02, 0.008), woodMat); topP.position.set(cx, 1.55, cz); topP.castShadow = true;
+          floorGroup.add(back, sideL, sideR, kick, topP);
+          const shelfG = sharedGeo('l_sh', () => new THREE.BoxGeometry(0.82, 0.036, 0.48));
+          const bookUnitG = sharedGeo('l_bk1', () => new THREE.BoxGeometry(1, 1, 1));
           for (let s = 0; s < 3; s++) {
             const sy = 0.22 + s * 0.44;
-            const sh = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.04, 0.5), woodMat);
-            sh.position.set(cx, sy, cz);
+            const sh = new THREE.Mesh(shelfG, woodMat); sh.position.set(cx, sy, cz);
             floorGroup.add(sh);
-            for (let b = 0; b < 4; b++) {
-              const bh = 0.24 + ((vHash + s * 5 + b * 3) % 3) * 0.04;
-              const book = new THREE.Mesh(new THREE.BoxGeometry(0.14, bh, 0.28), bookMats[(vHash + s + b) % bookMats.length]);
-              book.position.set(cx - 0.27 + b * 0.18, sy + 0.02 + bh / 2, cz - 0.04);
-              floorGroup.add(book);
+            if (s === 0) {
+              // 下段：縦本5冊＋横積みファイル3冊
+              let bx = cx - 0.34;
+              for (let b = 0; b < 5; b++) {
+                const bw = 0.048 + ((vHash + b) % 3) * 0.012;
+                const bh = 0.24 + ((vHash + b * 3) % 4) * 0.028;
+                const bk = new THREE.Mesh(bookUnitG, bookMats[(vHash + b) % bookMats.length]);
+                bk.scale.set(bw, bh, 0.26);
+                bk.position.set(bx + bw / 2, sy + 0.018 + bh / 2, cz - 0.03);
+                floorGroup.add(bk);
+                bx += bw + 0.008;
+              }
+              for (let st = 0; st < 3; st++) {
+                const hb = new THREE.Mesh(bookUnitG, bookMats[(vHash + st + 3) % bookMats.length]);
+                hb.scale.set(0.24, 0.042, 0.22);
+                hb.position.set(cx + 0.22, sy + 0.039 + st * 0.044, cz - 0.02);
+                hb.rotation.y = (st - 1) * 0.08;
+                floorGroup.add(hb);
+              }
+            } else if (s === 1) {
+              // 中段：縦本6冊＋斜めに傾いた1冊（生活感・リアルさ）
+              let bx = cx - 0.34;
+              for (let b = 0; b < 6; b++) {
+                const bw = 0.045 + ((vHash + b * 2) % 3) * 0.014;
+                const bh = 0.21 + ((vHash + b * 5) % 4) * 0.032;
+                const bk = new THREE.Mesh(bookUnitG, bookMats[(vHash + b + 2) % bookMats.length]);
+                bk.scale.set(bw, bh, 0.25);
+                bk.position.set(bx + bw / 2, sy + 0.018 + bh / 2, cz - 0.04);
+                floorGroup.add(bk);
+                bx += bw + 0.009;
+              }
+              const lean = new THREE.Mesh(bookUnitG, bookMats[(vHash + 4) % bookMats.length]);
+              lean.scale.set(0.048, 0.28, 0.24);
+              lean.position.set(bx + 0.07, sy + 0.145, cz - 0.04);
+              lean.rotation.z = 0.32;
+              floorGroup.add(lean);
+            } else {
+              // 上段：縦本5冊＋真鍮ブックエンド＆小さな観葉ポット
+              let bx = cx - 0.34;
+              for (let b = 0; b < 5; b++) {
+                const bw = 0.05 + ((vHash + b) % 3) * 0.012;
+                const bh = 0.22 + ((vHash + b * 7) % 4) * 0.028;
+                const bk = new THREE.Mesh(bookUnitG, bookMats[(vHash + b + 5) % bookMats.length]);
+                bk.scale.set(bw, bh, 0.25);
+                bk.position.set(bx + bw / 2, sy + 0.018 + bh / 2, cz - 0.04);
+                floorGroup.add(bk);
+                bx += bw + 0.008;
+              }
+              const miniPot = new THREE.Mesh(sharedGeo('l_mp', () => new THREE.CylinderGeometry(0.06, 0.048, 0.09, 12)), potMat);
+              miniPot.position.set(cx + 0.24, sy + 0.063, cz);
+              const miniLf = new THREE.Mesh(sharedGeo('l_ml', () => new THREE.OctahedronGeometry(0.068, 1)), plantLightMat);
+              miniLf.scale.set(1.1, 0.85, 1.1); miniLf.position.set(cx + 0.24, sy + 0.14, cz);
+              floorGroup.add(miniPot, miniLf);
             }
           }
+          // 本棚天板の上に置かれたファイルボックス
+          const topBox = new THREE.Mesh(sharedGeo('l_tb', () => new THREE.BoxGeometry(0.28, 0.14, 0.22)), pageEdgeMat);
+          topBox.position.set(cx - 0.20, 1.645, cz - 0.04); topBox.rotation.y = 0.08;
+          floorGroup.add(topBox);
         } else if (ch === 'Q') {
-          const b1 = new THREE.Mesh(roundedSlabGeo(0.56, 0.44, 0.56, 0.03, 0.01), boxMat); b1.position.set(cx - 0.1, 0.22, cz + 0.08);
-          const b2 = new THREE.Mesh(roundedSlabGeo(0.44, 0.36, 0.44, 0.03, 0.01), boxMat); b2.position.set(cx + 0.14, 0.62, cz - 0.06); b2.rotation.y = 0.28;
-          floorGroup.add(b1, b2);
+          // バーコード＆ガムテープ付き配送ダンボール箱＋耐衝撃ペリカン機材ケース
+          const b1 = new THREE.Mesh(sharedGeo('q_b1', () => new THREE.BoxGeometry(0.54, 0.42, 0.50)), boxMat);
+          b1.position.set(cx - 0.12, 0.21, cz + 0.08); b1.castShadow = true; b1.receiveShadow = true;
+          const b2 = new THREE.Mesh(sharedGeo('q_b2', () => new THREE.BoxGeometry(0.40, 0.34, 0.38)), boxMat);
+          b2.position.set(cx - 0.08, 0.59, cz + 0.05); b2.rotation.y = 0.22; b2.castShadow = true;
+          const pel = new THREE.Mesh(roundedSlabGeo(0.42, 0.22, 0.56, 0.03, 0.012), obsidianMat);
+          pel.position.set(cx + 0.24, 0.11, cz - 0.12); pel.rotation.y = -0.14; pel.castShadow = true;
+          const latch = new THREE.Mesh(sharedGeo('q_lat', () => new THREE.BoxGeometry(0.06, 0.05, 0.025)), ledAmberMat);
+          latch.position.set(cx + 0.24, 0.13, cz + 0.165);
+          floorGroup.add(b1, b2, pel, latch);
         } else if (ch === 'U') {
-          const st = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.52, 16), darkMetal); st.position.set(cx, 0.26, cz);
-          floorGroup.add(st);
+          // パンチングメタル製オフィスゴミ箱（上部クロームリング＆内側ライナー）
+          const bin = new THREE.Mesh(sharedGeo('u_bin', () => new THREE.CylinderGeometry(0.17, 0.135, 0.44, 16)), darkMetal);
+          bin.position.set(cx, 0.22, cz); bin.castShadow = true;
+          const rim = new THREE.Mesh(sharedGeo('u_rim', () => new THREE.TorusGeometry(0.17, 0.012, 8, 20)), chromeMat);
+          rim.rotation.x = Math.PI / 2; rim.position.set(cx, 0.44, cz);
+          const inner = new THREE.Mesh(sharedGeo('u_in', () => new THREE.CircleGeometry(0.16, 14)), obsidianMat);
+          inner.rotation.x = -Math.PI / 2; inner.position.set(cx, 0.432, cz);
+          floorGroup.add(bin, rim, inner);
         } else if (ch === 'X') {
-          const portal = new THREE.Mesh(roundedSlabGeo(0.9, 0.06, 0.9, 0.08, 0.01), new THREE.MeshBasicMaterial({ color: th.accent, transparent: true, opacity: 0.42 }));
-          portal.position.set(cx, 0.03, cz);
-          floorGroup.add(portal);
+          // 建築的な出入口ゲート（金属敷居プレート＋発光ライン＋左右ゲート柱）
+          const plate = new THREE.Mesh(roundedSlabGeo(0.94, 0.03, 0.86, 0.04, 0.006), frameIron);
+          plate.position.set(cx, 0.015, cz);
+          const glow = new THREE.Mesh(sharedGeo('x_glow', () => new THREE.BoxGeometry(0.84, 0.012, 0.14)), new THREE.MeshBasicMaterial({ color: th.accent, transparent: true, opacity: 0.72 }));
+          glow.position.set(cx, 0.032, cz);
+          floorGroup.add(plate, glow);
         } else if (ch === 'Y') {
+          // 建築階段（踏み板＋スチール手すり＆縦格子）
+          const treadG = sharedGeo('y_tr', () => new THREE.BoxGeometry(0.88, 0.055, 0.23));
           for (let s = 0; s < 4; s++) {
-            const step = new THREE.Mesh(roundedSlabGeo(0.92, 0.18 + s * 0.16, 0.24, 0.02, 0.008), darkMetal);
-            step.position.set(cx, (0.18 + s * 0.16) / 2, cz - 0.36 + s * 0.24);
-            floorGroup.add(step);
+            const sy = 0.16 + s * 0.18;
+            const tr = new THREE.Mesh(treadG, darkMetal); tr.position.set(cx, sy, cz - 0.36 + s * 0.24); tr.castShadow = true;
+            const nos = new THREE.Mesh(sharedGeo('y_nos', () => new THREE.BoxGeometry(0.88, 0.014, 0.025)), brassMat);
+            nos.position.set(cx, sy + 0.03, cz - 0.255 + s * 0.24);
+            floorGroup.add(tr, nos);
+          }
+          const railPostG = sharedGeo('y_rp', () => new THREE.CylinderGeometry(0.014, 0.014, 0.62, 8));
+          const railBarG = sharedGeo('y_rb', () => new THREE.CylinderGeometry(0.018, 0.018, 1.04, 8));
+          for (const side of [-0.43, 0.43]) {
+            const p1 = new THREE.Mesh(railPostG, chromeMat); p1.position.set(cx + side, 0.48, cz - 0.36);
+            const p2 = new THREE.Mesh(railPostG, chromeMat); p2.position.set(cx + side, 0.88, cz + 0.36);
+            const bar = new THREE.Mesh(railBarG, chromeMat); bar.position.set(cx + side, 0.96, cz); bar.rotation.x = Math.PI / 2 - 0.56;
+            floorGroup.add(p1, p2, bar);
           }
         } else if (ch === 'O') {
           const deck = new THREE.Mesh(roundedSlabGeo(1.0, 0.42, 1.0, 0.03, 0.012), darkMetal); deck.position.set(cx, 0.21, cz);
-          const edge = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.05, 0.06), new THREE.MeshBasicMaterial({ color: 0x59db8e })); edge.position.set(cx, 0.43, cz + 0.48);
+          const edge = new THREE.Mesh(sharedGeo('o_ed', () => new THREE.BoxGeometry(1.0, 0.045, 0.06)), ledGreenMat); edge.position.set(cx, 0.43, cz + 0.48);
           floorGroup.add(deck, edge);
         }
       }

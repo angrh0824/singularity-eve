@@ -418,36 +418,161 @@ export function monitorScreenTex(accent = '#56d0ff', variant = 0) {
 }
 
 export function whiteboardTex() {
-  return makeCanvasTex('wb3d_v3', 512, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#f2f6fc';
+  return makeCanvasTex('wb3d_v4', 512, 320, (ctx, w, h) => {
+    const bg = ctx.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, '#f7faff');
+    bg.addColorStop(1, '#e8effa');
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#8b9bb5';
+    // 薄い方眼グリッド
+    ctx.strokeStyle = 'rgba(130, 155, 190, 0.14)';
+    ctx.lineWidth = 1;
+    for (let x = 24; x < w; x += 24) { ctx.beginPath(); ctx.moveTo(x, 12); ctx.lineTo(x, h - 12); ctx.stroke(); }
+    for (let y = 24; y < h; y += 24) { ctx.beginPath(); ctx.moveTo(12, y); ctx.lineTo(w - 12, y); ctx.stroke(); }
+    ctx.strokeStyle = '#7e90ad';
     ctx.lineWidth = 8;
     ctx.strokeRect(4, 4, w - 8, h - 8);
-    ctx.strokeStyle = '#255280';
-    ctx.lineWidth = 4;
+    // グラフ枠＆指数スケーリング曲線
+    ctx.strokeStyle = '#244a75';
+    ctx.lineWidth = 3.5;
     ctx.beginPath();
-    ctx.moveTo(46, 194); ctx.lineTo(46, 46);
-    ctx.moveTo(46, 194); ctx.lineTo(256, 194);
+    ctx.moveTo(42, 240); ctx.lineTo(42, 54);
+    ctx.moveTo(42, 240); ctx.lineTo(252, 240);
     ctx.stroke();
-    ctx.strokeStyle = '#1d8ec4';
+    ctx.strokeStyle = '#1584bd';
     ctx.lineWidth = 4.5;
     ctx.beginPath();
-    ctx.moveTo(54, 182); ctx.quadraticCurveTo(168, 168, 240, 56);
+    ctx.moveTo(50, 226); ctx.bezierCurveTo(130, 218, 192, 178, 240, 62);
     ctx.stroke();
     ctx.strokeStyle = '#d93d36';
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 3.5;
+    ctx.setLineDash([7, 5]);
     ctx.beginPath();
-    ctx.moveTo(54, 114); ctx.lineTo(148, 118); ctx.lineTo(182, 180); ctx.lineTo(240, 180);
+    ctx.moveTo(50, 136); ctx.lineTo(156, 140); ctx.lineTo(190, 222); ctx.lineTo(240, 222);
     ctx.stroke();
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 3;
-    for (const [x, y] of [[338, 76], [438, 84], [386, 174]]) ctx.strokeRect(x - 32, y - 20, 64, 40);
+    ctx.setLineDash([]);
+    // システム構成ボックス
+    ctx.strokeStyle = '#2d3b50';
+    ctx.lineWidth = 2.8;
+    for (const [bx, by, col] of [[336, 86, '#dceeff'], [438, 94, '#fde8d8'], [386, 198, '#dff5ea']]) {
+      ctx.fillStyle = col;
+      ctx.fillRect(bx - 36, by - 22, 72, 44);
+      ctx.strokeRect(bx - 36, by - 22, 72, 44);
+    }
     ctx.beginPath();
-    ctx.moveTo(370, 76); ctx.lineTo(406, 84);
-    ctx.moveTo(352, 96); ctx.lineTo(376, 154);
-    ctx.moveTo(424, 104); ctx.lineTo(398, 154);
+    ctx.moveTo(372, 86); ctx.lineTo(402, 94);
+    ctx.moveTo(350, 108); ctx.lineTo(374, 176);
+    ctx.moveTo(424, 116); ctx.lineTo(398, 176);
     ctx.stroke();
+    // 付箋（イエロー・シアン・コーラル）
+    for (const [sx, sy, col, rot] of [[282, 242, '#ffe580', -0.05], [332, 246, '#9ae5ff', 0.04], [446, 238, '#ffb3a7', -0.04]]) {
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(rot);
+      ctx.fillStyle = 'rgba(0,0,0,0.12)';
+      ctx.fillRect(3, 4, 38, 36);
+      ctx.fillStyle = col;
+      ctx.fillRect(0, 0, 38, 36);
+      ctx.fillStyle = 'rgba(40,55,75,0.45)';
+      ctx.fillRect(6, 10, 24, 2.5);
+      ctx.fillRect(6, 18, 18, 2.5);
+      ctx.restore();
+    }
+  });
+}
+
+// 512px高精細のハルシオン本社エンブレム／壁面プレート用テクスチャ
+export function emblemTex(style = 'wh') {
+  return makeCanvasTex(`emb3d_v4_${style}`, 512, 512, (ctx, w, h) => {
+    const bg = ctx.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, '#13223b');
+    bg.addColorStop(0.5, '#0b1526');
+    bg.addColorStop(1, '#162846');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+    // 繊細なヘアライン金属光沢
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+    ctx.lineWidth = 1;
+    for (let y = 0; y < h; y += 4) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    // 外枠ダブルゴールドライン
+    ctx.strokeStyle = 'rgba(243, 174, 78, 0.72)';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(24, 24, w - 48, h - 48);
+    ctx.strokeStyle = 'rgba(76, 194, 238, 0.42)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(38, 38, w - 76, h - 76);
+    // 中央カワセミ／軌道リング紋章
+    const cx = w / 2, cy = h * 0.44;
+    ctx.strokeStyle = '#4cc2ee';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 106, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#f3ae4e';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 134, 48, -0.38, 0, Math.PI * 2);
+    ctx.stroke();
+    // 幾何学ウイング（ハルシオン・クレスト）
+    ctx.fillStyle = '#f3ae4e';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 72);
+    ctx.lineTo(cx + 58, cy + 12);
+    ctx.lineTo(cx + 14, cy + 4);
+    ctx.lineTo(cx, cy + 68);
+    ctx.lineTo(cx - 14, cy + 4);
+    ctx.lineTo(cx - 58, cy + 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#8ce8ff';
+    ctx.beginPath();
+    ctx.arc(cx, cy - 6, 16, 0, Math.PI * 2);
+    ctx.fill();
+    // 社名タイポグラフィ
+    ctx.fillStyle = '#f0ece3';
+    ctx.font = '700 42px "IBM Plex Mono", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('HALCYON', cx, h * 0.80);
+    ctx.fillStyle = '#7bd5f5';
+    ctx.font = '500 18px "IBM Plex Mono", monospace';
+    ctx.fillText('FRONTIER RESEARCH LABS', cx, h * 0.87);
+    // 4隅のスタッド留め具
+    for (const [px, py] of [[44, 44], [w - 44, 44], [44, h - 44], [w - 44, h - 44]]) {
+      ctx.fillStyle = '#c8d4e6';
+      ctx.beginPath();
+      ctx.arc(px, py, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+}
+
+// 配送ダンボール箱テクスチャ（テープ・折り目・バーコードラベル付き）
+export function cardboardTex() {
+  return makeCanvasTex('cardboard3d_v4', 256, 256, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#c89b6e');
+    g.addColorStop(1, '#ae8156');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    // 段ボール波目の微細テクスチャ
+    ctx.strokeStyle = 'rgba(90, 56, 28, 0.14)';
+    ctx.lineWidth = 1;
+    for (let y = 0; y < h; y += 5) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    // 中央合わせ目＆ガムテープ
+    ctx.fillStyle = 'rgba(222, 185, 134, 0.72)';
+    ctx.fillRect(0, h * 0.44, w, h * 0.12);
+    ctx.strokeStyle = 'rgba(72, 46, 24, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, h * 0.5); ctx.lineTo(w, h * 0.5); ctx.stroke();
+    // 白い配送バーコードラベル
+    ctx.fillStyle = '#f2f0ea';
+    ctx.fillRect(22, 24, 92, 58);
+    ctx.fillStyle = '#1e2430';
+    for (let i = 0; i < 18; i++) {
+      ctx.fillRect(30 + i * 4.2, 48, (i % 3 === 0) ? 2.6 : 1.3, 24);
+    }
+    ctx.fillRect(30, 32, 48, 5);
+    ctx.fillRect(30, 40, 32, 3);
   });
 }
 
@@ -563,6 +688,36 @@ export function wallMaterial(style) {
     roughness: isBrick ? 0.78 : 0.62,
     metalness: isBrick ? 0.04 : 0.1,
     envMapIntensity: isBrick ? 0.55 : 0.85,
+  });
+}
+
+// 室内ガラス間仕切りの腰壁専用マテリアル（レンガ引き伸ばしを防ぎ、モダンな建築腰パネル＆巾木を表現）
+export function dadoMaterial(style) {
+  const th = ROOM_THEMES[style] || ROOM_THEMES.f38;
+  const map = makeCanvasTex(`dado3d_v4_${style}`, 256, 256, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, style === 'wh' ? '#3d3330' : th.cap);
+    g.addColorStop(0.76, style === 'wh' ? '#2c2523' : '#1b2436');
+    g.addColorStop(1, '#121722');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    // モダン腰パネルの水平モールディング＆巾木ライン
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(0, 14, w, 4);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillRect(0, 20, w, 3);
+    ctx.fillStyle = th.trim;
+    ctx.globalAlpha = 0.55;
+    ctx.fillRect(0, h - 42, w, 6);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(8, 11, 18, 0.72)';
+    ctx.fillRect(0, h - 36, w, 36);
+  });
+  return new THREE.MeshStandardMaterial({
+    map,
+    roughness: 0.56,
+    metalness: 0.16,
+    envMapIntensity: 0.85,
   });
 }
 
