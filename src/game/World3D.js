@@ -1,7 +1,7 @@
-// SINGULARITY EVE — リアルタイム3D建築ジオラマ＆360°フリー移動探索エンジン（Three.js WebGL）。
+// SINGULARITY EVE — リアルタイム3D建築ジオラマ＆360°フリー移動・視点回転探索エンジン（Three.js WebGL）。
 // リアル7頭身リグ付き3D人物（.glb + スムース法線 + AnimationMixer）・512px PBR床壁・
-// 面取りラウンド建築家具・カメラ手前壁の自動カットアウェイ透過・ARタグ画面内クランプ・
-// 60fpsモバイル最適化を備える。
+// 常時視認性の高いスチール枠クリアガラス間仕切り（壁の不自然な伸縮ゼロ）・
+// ボタン／2本指ドラッグ対応の360°カメラ視点回転＆カメラ基準360°アナログ移動を備える。
 import * as THREE from 'three';
 import { COLS, ROWS, SOLID } from './maps.js';
 import { ROOM_THEMES, createStudioEnv, floorMaterial, wallMaterial, woodMaterial, serverFrontTex, monitorScreenTex, whiteboardTex, softGlowTex } from './materials3d.js';
@@ -44,7 +44,7 @@ function lerpAngle(cur, target, t) {
   return cur + wrapAngle(target - cur) * t;
 }
 
-// 共有プロシージャル幾何キャッシュ（フロア内の家具ジオメトリを再利用しモバイルGPUの負荷とカクツキを激減）
+// 共有プロシージャル幾何キャッシュ
 const sharedGeoCache = new Map();
 function sharedGeo(key, build) {
   if (!sharedGeoCache.has(key)) {
@@ -89,7 +89,6 @@ function roundedSlabGeo(w, h, d, r = 0.06, bevel = 0.014) {
   });
 }
 
-// 滑らかな陶器プランター（旋盤形状）
 function planterPotGeo() {
   return sharedGeo('planter_pot', () => {
     const pts = [
@@ -105,7 +104,6 @@ function planterPotGeo() {
   });
 }
 
-// 視界コーン（3D床投影の半透明レーザー扇形）
 function buildVisionCone(lenTiles, halfAngle, colorHex) {
   const geo = new THREE.CircleGeometry(lenTiles, 28, -halfAngle, halfAngle * 2);
   geo.rotateX(-Math.PI / 2);
@@ -147,7 +145,7 @@ export function createWorld3D({ container, controller }) {
   scene.fog = new THREE.FogExp2(0x0d1526, 0.007);
   scene.environment = createStudioEnv(renderer);
 
-  const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.5, 120);
+  const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.5, 130);
 
   // 高視認性の3点シネマ建築ライティング＋リアルタイムソフト影＋主人公パーソナル照明
   const hemiLight = new THREE.HemisphereLight(0xc8dcf8, 0x33415c, 1.65);
@@ -172,7 +170,7 @@ export function createWorld3D({ container, controller }) {
   playerLight.position.set(5.5, 2.8, 6.2);
   scene.add(playerLight);
 
-  // 足音波紋＆スムーズ移動リボン経路（GCゼロの事前確保バッファ）
+  // 足音波紋＆スムーズ移動リボン経路
   const footstepGroup = new THREE.Group();
   scene.add(footstepGroup);
   const activeFootsteps = [];
@@ -197,7 +195,6 @@ export function createWorld3D({ container, controller }) {
   const fxGroup = new THREE.Group();
   scene.add(fxGroup);
 
-  // 移動先・ホバーの3Dリングインジケーター
   const markerGroup = new THREE.Group();
   markerGroup.visible = false;
   const markerRing = new THREE.Mesh(
@@ -218,7 +215,6 @@ export function createWorld3D({ container, controller }) {
   hoverRing.visible = false;
   scene.add(hoverRing);
 
-  // コナー式3D視覚スキャン
   const scanGroup = new THREE.Group();
   scanGroup.visible = false;
   scene.add(scanGroup);
@@ -230,7 +226,7 @@ export function createWorld3D({ container, controller }) {
   pulseRing.position.y = 0.06;
   scanGroup.add(pulseRing);
 
-  // 内部ステート（完全連続浮動小数点ベース）
+  // 内部ステート（360°連続移動＋360°カメラオービット）
   let floor = null;
   let day = false;
   let look = 'voss';
@@ -238,13 +234,14 @@ export function createWorld3D({ container, controller }) {
   const playerPos = new THREE.Vector3(5.5, 0, 5.5);
   const playerVel = new THREE.Vector2(0, 0);
   let playerYaw = 0;
+  let camYawGoal = 0;  // ユーザー任意の3Dカメラ水平回転角（ラジアン、0=正面南側から北を望む）
+  let camYawCur = 0;
   let footstepDist = 0;
   let stepN = 0;
   let paused = true;
   let resumeAt = 0;
   let npcs = [];
   let cams = [];
-  let cutawayWalls = []; // カメラとプレイヤーの間に来た内壁を自動でカットアウェイ低下させるリスト
   let animatedProps = [];
   let flickerLights = [];
   let weatherParticles = null;
@@ -256,6 +253,9 @@ export function createWorld3D({ container, controller }) {
   let route = null;
   let press = null;
   let stick = null;
+  let rightOrbit = null;
+  const activeTouches = new Map();
+  let twoFingerX = null;
   let armed = null;
   let lastPromptKey = '__init__';
   let focused = false;
@@ -283,6 +283,24 @@ export function createWorld3D({ container, controller }) {
   };
   let actionQueued = false;
 
+  const camDegEl = document.getElementById('cam-deg');
+  const camResetBtn = document.getElementById('btn-cam-reset');
+  function syncCamHud() {
+    const deg = Math.round(THREE.MathUtils.radToDeg(wrapAngle(camYawGoal)));
+    if (camDegEl) camDegEl.textContent = `${deg}°`;
+    if (camResetBtn) camResetBtn.classList.toggle('is-turned', Math.abs(deg) > 1);
+  }
+
+  function rotateCamera(deltaRad) {
+    camYawGoal = wrapAngle(camYawGoal + deltaRad);
+    syncCamHud();
+  }
+
+  function resetCamera() {
+    camYawGoal = 0;
+    syncCamHud();
+  }
+
   window.addEventListener('keydown', e => {
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
@@ -299,6 +317,9 @@ export function createWorld3D({ container, controller }) {
   window.addEventListener('blur', () => {
     heldKeys.clear();
     releasePress();
+    rightOrbit = null;
+    activeTouches.clear();
+    twoFingerX = null;
   });
 
   function clearGroup(grp) {
@@ -329,7 +350,7 @@ export function createWorld3D({ container, controller }) {
     npcs = [];
   }
 
-  /* ---------- 3Dカメラとリサイズ ---------- */
+  /* ---------- 3Dカメラ（360°回転対応）とリサイズ ---------- */
 
   function setupView() {
     const vw = el.clientWidth || window.innerWidth;
@@ -340,7 +361,6 @@ export function createWorld3D({ container, controller }) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, (portraitView || isCoarse) ? 1.75 : 2));
     renderer.setSize(vw, vh, false);
     camera.aspect = vw / Math.max(1, vh);
-    // スマホ縦長でも横の視野を十分に確保（狭い路地感・左右見切れを大幅緩和）
     camera.fov = portraitView ? 48 : 33;
     camera.updateProjectionMatrix();
     if (!focused) snapCameraToPlayer();
@@ -351,25 +371,30 @@ export function createWorld3D({ container, controller }) {
     const leadZ = focused ? 0 : playerVel.y * 0.14;
     const px = focused && focusTarget ? focusTarget.x : playerPos.x + leadX;
     const pz = focused && focusTarget ? focusTarget.z : playerPos.z + leadZ;
+    const sinY = Math.sin(camYawCur);
+    const cosY = Math.cos(camYawCur);
+
     if (focused) {
       const distY = portraitView ? 3.8 : 4.0;
-      const distZ = portraitView ? 5.0 : 5.2;
-      const side = px > COLS * 0.5 ? -1.35 : 1.35;
-      outLook.set(px, 1.0, pz + (portraitView ? 0.5 : 0.4));
-      outPos.set(px + side, distY, pz + distZ);
+      const distR = portraitView ? 5.1 : 5.3;
+      const side = px > COLS * 0.5 ? -1.2 : 1.2;
+      // 現在の視点角度を保ったまま映画的に斜めクローズアップ
+      outLook.set(px, 1.0, pz);
+      outPos.set(px + sinY * distR + cosY * side, distY, pz + cosY * distR - sinY * side);
       return;
     }
     if (portraitView) {
-      // スマホ縦画面：約5.5〜6mの横幅を見渡せる広角シネマ三人称カメラ（端まで行っても見切れにくい）
       const cx = THREE.MathUtils.clamp(px, 1.6, COLS - 1.6);
       const cz = THREE.MathUtils.clamp(pz, 1.8, ROWS - 1.4);
-      outLook.set(cx, 0.75, cz + 0.12);
-      outPos.set(cx, 7.55, cz + 9.15);
+      const distR = 9.15;
+      outLook.set(cx, 0.76, cz);
+      outPos.set(cx + sinY * distR, 7.55, cz + cosY * distR);
     } else {
-      const cx = THREE.MathUtils.clamp(px * 0.78 + (COLS / 2) * 0.22, 5.2, COLS - 5.2);
-      const cz = THREE.MathUtils.clamp(pz * 0.76 + (ROWS / 2) * 0.24, 3.8, ROWS - 3.0);
-      outLook.set(cx, 0.85, cz + 0.1);
-      outPos.set(cx + (px - COLS / 2) * 0.1, 8.2, cz + 11.2);
+      const cx = THREE.MathUtils.clamp(px * 0.78 + (COLS / 2) * 0.22, 4.5, COLS - 4.5);
+      const cz = THREE.MathUtils.clamp(pz * 0.76 + (ROWS / 2) * 0.24, 3.2, ROWS - 2.8);
+      const distR = 11.2;
+      outLook.set(cx, 0.85, cz);
+      outPos.set(cx + sinY * distR, 8.2, cz + cosY * distR);
     }
   }
 
@@ -392,48 +417,46 @@ export function createWorld3D({ container, controller }) {
     if (instant) snapCameraToPlayer();
   }
 
-  /* ---------- 3D建築・外景・滑らかなラウンド建築家具の立体構築 ---------- */
+  /* ---------- 360°夜景スカイライン＆常時クリアガラス間仕切り建築 ---------- */
 
   function buildSkyline(style, isDay) {
     const th = ROOM_THEMES[style] || ROOM_THEMES.f38;
     if (th.sky === 'none') return;
     const skyGrp = new THREE.Group();
 
-    const bgCol = isDay ? 0x6b8eb5 : th.sky === 'zone' ? 0x161216 : th.sky === 'lake' ? 0x0f1e34 : 0x091326;
-    const backdrop = new THREE.Mesh(
-      new THREE.PlaneGeometry(76, 26),
-      new THREE.MeshBasicMaterial({ color: bgCol, fog: false }),
-    );
-    backdrop.position.set(COLS / 2, 6, -24);
-    skyGrp.add(backdrop);
-
     let seed = 1337;
     const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-    const towerMat = new THREE.MeshStandardMaterial({ color: isDay ? 0x455a75 : 0x0d1526, roughness: 0.7, metalness: 0.25 });
+    const towerMat = new THREE.MeshStandardMaterial({ color: isDay ? 0x455a75 : 0x0d1526, roughness: 0.72, metalness: 0.22 });
     const winGold = new THREE.MeshBasicMaterial({ color: isDay ? 0xd8ecff : 0xf3ae4e });
     const winCyan = new THREE.MeshBasicMaterial({ color: isDay ? 0xc0ddf5 : th.accent });
 
-    const count = th.sky === 'lake' ? 10 : 28;
+    // 360°どの角度へカメラを回しても夜景のビル群が取り囲むパノラマ配置
+    const count = th.sky === 'lake' ? 16 : 44;
+    const centerX = COLS / 2, centerZ = ROWS / 2;
     for (let i = 0; i < count; i++) {
-      const tw = 1.6 + rand() * 3.2;
-      const thg = th.sky === 'lake' ? (1.5 + rand() * 3.5) : (4.5 + rand() * 14);
-      const td = 1.8 + rand() * 2.5;
-      const tx = -12 + (i / count) * (COLS + 24) + (rand() - 0.5) * 1.4;
-      const tz = -5.5 - rand() * 14;
+      const ang = (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.08;
+      const radX = COLS * 0.65 + 10 + rand() * 14;
+      const radZ = ROWS * 0.65 + 10 + rand() * 14;
+      const tx = centerX + Math.cos(ang) * radX;
+      const tz = centerZ + Math.sin(ang) * radZ;
+      const tw = 1.8 + rand() * 3.0;
+      const thg = th.sky === 'lake' ? (1.8 + rand() * 3.8) : (5.0 + rand() * 14.0);
+      const td = 1.8 + rand() * 2.6;
       const tower = new THREE.Mesh(new THREE.BoxGeometry(tw, thg, td), towerMat);
-      tower.position.set(tx, thg / 2 - 4, tz);
+      tower.position.set(tx, thg / 2 - 4.5, tz);
+      tower.lookAt(centerX, thg / 2 - 4.5, centerZ);
       skyGrp.add(tower);
 
       if (!isDay) {
-        const rows = Math.floor(thg * 1.1);
-        for (let r = 0; r < rows; r++) {
-          if (rand() < 0.58) continue;
+        const rowsN = Math.floor(thg * 0.9);
+        for (let r = 0; r < rowsN; r++) {
+          if (rand() < 0.62) continue;
           const strip = new THREE.Mesh(
             new THREE.PlaneGeometry(tw * (0.35 + rand() * 0.45), 0.14),
             rand() > 0.35 ? winGold : winCyan,
           );
-          strip.position.set(tx + (rand() - 0.5) * tw * 0.2, -2 + r * 0.72, tz + td / 2 + 0.03);
-          skyGrp.add(strip);
+          strip.position.set((rand() - 0.5) * tw * 0.2, -thg * 0.4 + r * 0.85, td / 2 + 0.04);
+          tower.add(strip);
         }
       }
     }
@@ -483,12 +506,14 @@ export function createWorld3D({ container, controller }) {
     arLayer.innerHTML = '';
     arTags = [];
     cams = [];
-    cutawayWalls = [];
     animatedProps = [];
     flickerLights = [];
     weatherParticles = null;
     waterMesh = null;
     playerVel.set(0, 0);
+    camYawGoal = 0;
+    camYawCur = 0;
+    syncCamHud();
     footstepDist = 0;
     armed = null;
     lastPromptKey = '__init__';
@@ -504,7 +529,7 @@ export function createWorld3D({ container, controller }) {
     const bgHex = day ? 0x263854 : th.fog;
     scene.background.setHex(bgHex);
     scene.fog.color.setHex(bgHex);
-    scene.fog.density = day ? 0.004 : 0.008;
+    scene.fog.density = day ? 0.0035 : 0.007;
 
     hemiLight.color.setHex(day ? 0xf2f7ff : th.amb);
     hemiLight.groundColor.setHex(day ? 0x5c6e8a : 0x2b364d);
@@ -516,7 +541,6 @@ export function createWorld3D({ container, controller }) {
 
     buildSkyline(f.style, day);
 
-    // ベース床（512px高精細PBR＋バンプマップ）＋建築ジオラマ台座＆金属トリム
     const flMat = floorMaterial(f.style);
     flMat.map.repeat.set(COLS / 2, ROWS / 2);
     if (flMat.bumpMap) flMat.bumpMap.repeat.set(COLS / 2, ROWS / 2);
@@ -539,7 +563,6 @@ export function createWorld3D({ container, controller }) {
     rimEdge.position.set(COLS / 2, -0.01, ROWS / 2);
     floorGroup.add(rimEdge);
 
-    // 調べられる3Dオブジェクトの精密レイキャスト当たり判定＆重要目標ダイヤマーカー
     const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
     const S0 = controller.state();
     for (const o of (f.objects || [])) {
@@ -564,15 +587,17 @@ export function createWorld3D({ container, controller }) {
     const wallMat = wallMaterial(f.style);
     const wallCapMat = new THREE.MeshStandardMaterial({ color: th.cap, roughness: 0.72, metalness: 0.16 });
     const trimMat = new THREE.MeshStandardMaterial({ color: th.trim, roughness: 0.26, metalness: 0.74 });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x9ce2ff, transparent: true, opacity: 0.26, roughness: 0.06, metalness: 0.65 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x9ce2ff, transparent: true, opacity: 0.24, roughness: 0.05, metalness: 0.5, depthWrite: false });
+    // 室内ガラス間仕切り用（クリアで見通し抜群＋端が光る建築強化ガラス）
+    const partGlassMat = new THREE.MeshStandardMaterial({ color: 0xbcecff, transparent: true, opacity: 0.18, roughness: 0.06, metalness: 0.35, depthWrite: false });
     const darkMetal = new THREE.MeshStandardMaterial({ color: 0x3b4961, roughness: 0.34, metalness: 0.62 });
+    const frameIron = new THREE.MeshStandardMaterial({ color: f.style === 'wh' ? 0x292d36 : 0x394861, roughness: 0.32, metalness: 0.72 });
     const brushedSteel = new THREE.MeshStandardMaterial({ color: 0x8e9db3, roughness: 0.28, metalness: 0.78 });
     const elevDoorMat = new THREE.MeshStandardMaterial({ color: 0xb89a64, roughness: 0.26, metalness: 0.76 });
     const woodMat = woodMaterial(f.style === 'bj' || f.style === 'ww' ? '#7b4d35' : '#6c4d3b');
     const deskTopMat = woodMaterial('#8c6a4e');
     const srvMat = new THREE.MeshStandardMaterial({ map: serverFrontTex(), emissive: 0x3895cc, emissiveMap: serverFrontTex(), emissiveIntensity: 1.15, roughness: 0.32, metalness: 0.45 });
     const monAccentHex = f.style === 'md' || f.style === 'hall' ? '#63f09c' : f.style === 'tn' ? '#ff6b5e' : '#5ce1ff';
-    // 机ごとに異なる4種のモニター画面
     const monMats = [0, 1, 2, 3].map(v => new THREE.MeshBasicMaterial({ map: monitorScreenTex(monAccentHex, v) }));
     const wbMat = new THREE.MeshStandardMaterial({ map: whiteboardTex(), roughness: 0.26, metalness: 0.05 });
     const sofaMat = new THREE.MeshStandardMaterial({ color: 0x4b6387, roughness: 0.76, metalness: 0.05 });
@@ -592,7 +617,7 @@ export function createWorld3D({ container, controller }) {
     const lampGlowMat = new THREE.MeshBasicMaterial({ color: 0xffe4ad });
     const bookMats = [0x3b6fa0, 0xa8433b, 0x3c7d5c, 0xc79545, 0x5c4c7d].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.72 }));
 
-    // 共有ジオメトリ参照（フロア内で何回置いてもGPUジオメトリは1個だけ）
+    // 共有ジオメトリ
     const deskTopGeo = roundedSlabGeo(0.94, 0.055, 0.74, 0.05, 0.012);
     const deskLegGeo = sharedGeo('desk_leg', () => new THREE.CylinderGeometry(0.024, 0.024, 0.66, 10));
     const deskDrawerGeo = roundedSlabGeo(0.32, 0.56, 0.62, 0.03, 0.01);
@@ -616,8 +641,100 @@ export function createWorld3D({ container, controller }) {
     const srvRackGeo = roundedSlabGeo(0.86, 1.66, 0.82, 0.04, 0.015);
     const srvFaceGeo = sharedGeo('srv_face', () => new THREE.PlaneGeometry(0.76, 1.54));
 
+    // スチール枠クリアガラス間仕切り用ジオメトリ（方向別ハーフアーム方式で角の飛び出し・隙間ゼロ）
+    const pBaseXH = sharedGeo('p_base_xh', () => new THREE.BoxGeometry(0.50, 0.44, 0.26));
+    const pSillXH = sharedGeo('p_sill_xh', () => new THREE.BoxGeometry(0.50, 0.045, 0.30));
+    const pTopXH = sharedGeo('p_top_xh', () => new THREE.BoxGeometry(0.50, 0.05, 0.11));
+    const pGlassXH = sharedGeo('p_glass_xh', () => new THREE.BoxGeometry(0.50, 1.00, 0.04));
+    const pBaseZH = sharedGeo('p_base_zh', () => new THREE.BoxGeometry(0.26, 0.44, 0.50));
+    const pSillZH = sharedGeo('p_sill_zh', () => new THREE.BoxGeometry(0.30, 0.045, 0.50));
+    const pTopZH = sharedGeo('p_top_zh', () => new THREE.BoxGeometry(0.11, 0.05, 0.50));
+    const pGlassZH = sharedGeo('p_glass_zh', () => new THREE.BoxGeometry(0.04, 1.00, 0.50));
+    const pBaseHub = sharedGeo('p_base_hub', () => new THREE.BoxGeometry(0.27, 0.44, 0.27));
+    const pSillHub = sharedGeo('p_sill_hub', () => new THREE.BoxGeometry(0.31, 0.045, 0.31));
+    const pTopHub = sharedGeo('p_top_hub', () => new THREE.BoxGeometry(0.12, 0.05, 0.12));
+    const pPostGeo = sharedGeo('p_post', () => new THREE.BoxGeometry(0.095, 1.54, 0.095));
+    const pPillarBase = sharedGeo('p_pillar_base', () => new THREE.BoxGeometry(0.54, 1.54, 0.54));
+    const pPillarCap = sharedGeo('p_pillar_cap', () => new THREE.BoxGeometry(0.58, 0.06, 0.58));
+
     const rows = f.rows;
     const at = (x, y) => (x < 0 || y < 0 || x >= COLS || y >= ROWS ? '#' : rows[y][x]);
+    const isWallTile = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS && WALLISH.has(rows[y][x]);
+
+    // 室内・側面外周のガラス間仕切りを構築（L字・T字・十字・扉端・外周接続すべてシームレス）
+    function addGlassPartition(x, y, cx, cz) {
+      const nL = isWallTile(x - 1, y), nR = isWallTile(x + 1, y);
+      const nU = isWallTile(x, y - 1), nD = isWallTile(x, y + 1);
+      const hasX = nL || nR;
+      const hasZ = nU || nD;
+
+      if (!hasX && !hasZ) {
+        // 独立した柱タイルはスマートな建築角柱として表現
+        const pil = new THREE.Mesh(pPillarBase, wallMat);
+        pil.position.set(cx, 0.77, cz);
+        pil.castShadow = true;
+        pil.receiveShadow = true;
+        const cap = new THREE.Mesh(pPillarCap, frameIron);
+        cap.position.set(cx, 1.56, cz);
+        floorGroup.add(pil, cap);
+        return;
+      }
+
+      const addArmX = (dir, lenScale = 1) => {
+        const ox = cx + dir * 0.25 * lenScale;
+        const b = new THREE.Mesh(pBaseXH, wallMat); b.position.set(ox, 0.22, cz); b.scale.x = lenScale; b.castShadow = true; b.receiveShadow = true;
+        const s = new THREE.Mesh(pSillXH, frameIron); s.position.set(ox, 0.462, cz); s.scale.x = lenScale;
+        const t = new THREE.Mesh(pTopXH, frameIron); t.position.set(ox, 1.505, cz); t.scale.x = lenScale;
+        const g = new THREE.Mesh(pGlassXH, partGlassMat); g.position.set(ox, 0.985, cz); g.scale.x = lenScale;
+        floorGroup.add(b, s, t, g);
+      };
+      const addArmZ = (dir, lenScale = 1) => {
+        const oz = cz + dir * 0.25 * lenScale;
+        const b = new THREE.Mesh(pBaseZH, wallMat); b.position.set(cx, 0.22, oz); b.scale.z = lenScale; b.castShadow = true; b.receiveShadow = true;
+        const s = new THREE.Mesh(pSillZH, frameIron); s.position.set(cx, 0.462, oz); s.scale.z = lenScale;
+        const t = new THREE.Mesh(pTopZH, frameIron); t.position.set(cx, 1.505, oz); t.scale.z = lenScale;
+        const g = new THREE.Mesh(pGlassZH, partGlassMat); g.position.set(cx, 0.985, oz); g.scale.z = lenScale;
+        floorGroup.add(b, s, t, g);
+      };
+
+      if (nL) addArmX(-1);
+      if (nR) addArmX(1);
+      if (nU) addArmZ(-1);
+      if (nD) addArmZ(1);
+
+      // 扉口・通路端（片側のみ接続）は当たり判定境界付近まで伸ばして端部にすっきり支柱を立てる
+      let endPostOffset = null;
+      if (hasX && !hasZ && nL !== nR) {
+        const openDir = nL ? 1 : -1;
+        addArmX(openDir, 0.78);
+        endPostOffset = [openDir * 0.39, 0];
+      } else if (hasZ && !hasX && nU !== nD) {
+        const openDir = nU ? 1 : -1;
+        addArmZ(openDir, 0.78);
+        endPostOffset = [0, openDir * 0.39];
+      }
+
+      // L字・T字・十字の接合部ハブ（隙間・欠けゼロ）
+      if (hasX && hasZ) {
+        const bh = new THREE.Mesh(pBaseHub, wallMat); bh.position.set(cx, 0.22, cz); bh.receiveShadow = true;
+        const sh = new THREE.Mesh(pSillHub, frameIron); sh.position.set(cx, 0.462, cz);
+        const th = new THREE.Mesh(pTopHub, frameIron); th.position.set(cx, 1.505, cz);
+        floorGroup.add(bh, sh, th);
+      }
+
+      if (endPostOffset) {
+        const post = new THREE.Mesh(pPostGeo, frameIron);
+        post.position.set(cx + endPostOffset[0], 0.77, cz + endPostOffset[1]);
+        post.castShadow = true;
+        floorGroup.add(post);
+      } else if ((hasX && hasZ) || (x + y) % 2 === 0) {
+        const post = new THREE.Mesh(pPostGeo, frameIron);
+        post.position.set(cx, 0.77, cz);
+        post.castShadow = true;
+        floorGroup.add(post);
+      }
+    }
+
     const maxLights = portraitView || isCoarse ? 4 : 7;
     let pointLightCount = 0;
     const addPoint = (x, y, z, color, intensity, dist, flicker = false) => {
@@ -639,7 +756,9 @@ export function createWorld3D({ container, controller }) {
         const cx = x + 0.5;
         const cz = y + 0.5;
         const isFrontRim = y === ROWS - 1;
-        const isPerimeter = y === 0 || y === ROWS - 1 || x === 0 || x === COLS - 1;
+        const isNorthRim = y === 0;
+        const isSideRim = !isNorthRim && !isFrontRim && (x === 0 || x === COLS - 1);
+        const isPerimeter = isFrontRim || isNorthRim || isSideRim;
 
         if (ch === '#') {
           if (isFrontRim) {
@@ -650,8 +769,9 @@ export function createWorld3D({ container, controller }) {
             const cap = new THREE.Mesh(wallCapGeo, wallCapMat);
             cap.position.set(cx, 0.245, cz);
             floorGroup.add(wall, cap);
-          } else if (isPerimeter) {
-            const wh = 1.72;
+          } else if (isNorthRim) {
+            // 奥（北側）の外壁はしっかり高さを保ち、空間の奥行きを支える
+            const wh = 1.56;
             const wall = new THREE.Mesh(wallBoxGeo, wallMat);
             wall.scale.set(1, wh, 1);
             wall.position.set(cx, wh / 2, cz);
@@ -661,31 +781,21 @@ export function createWorld3D({ container, controller }) {
             cap.position.set(cx, wh + 0.025, cz);
             floorGroup.add(wall, cap);
           } else {
-            // 室内の仕切り壁：プレイヤーとカメラの間に来たら自動で低くカットアウェイして視界を完全確保！
-            const wh = 1.56;
-            const piv = new THREE.Group();
-            piv.position.set(cx, 0, cz);
-            const wall = new THREE.Mesh(wallBoxGeo, wallMat);
-            wall.scale.set(1, wh, 1);
-            wall.position.y = wh / 2;
-            wall.castShadow = true;
-            wall.receiveShadow = true;
-            const cap = new THREE.Mesh(wallCapGeo, wallCapMat);
-            cap.position.y = wh + 0.025;
-            piv.add(wall, cap);
-            floorGroup.add(piv);
-            cutawayWalls.push({ group: piv, cx, cz, curScale: 1 });
+            // 室内の仕切り壁＆左右外周壁：常時・腰高ベース＋クリア強化ガラス＆アイアン枠（伸縮ゼロ）
+            addGlassPartition(x, y, cx, cz);
           }
           continue;
         }
         if (ch === 'W') {
-          const sill = new THREE.Mesh(new THREE.BoxGeometry(1, 0.28, 0.22), darkMetal);
-          sill.position.set(cx, 0.14, cz);
-          const pane = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.48, 0.05), glassMat);
-          pane.position.set(cx, 1.02, cz);
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.78, 10), brushedSteel);
-          post.position.set(cx - 0.48, 0.89, cz);
-          floorGroup.add(sill, pane, post);
+          const sill = new THREE.Mesh(sharedGeo('win_sill', () => new THREE.BoxGeometry(1, 0.3, 0.24)), frameIron);
+          sill.position.set(cx, 0.15, cz);
+          const pane = new THREE.Mesh(sharedGeo('win_pane', () => new THREE.BoxGeometry(0.96, 1.28, 0.045)), glassMat);
+          pane.position.set(cx, 0.94, cz);
+          const topBar = new THREE.Mesh(sharedGeo('win_top', () => new THREE.BoxGeometry(1.0, 0.06, 0.14)), frameIron);
+          topBar.position.set(cx, 1.56, cz);
+          const post = new THREE.Mesh(sharedGeo('win_post', () => new THREE.CylinderGeometry(0.04, 0.04, 1.58, 10)), brushedSteel);
+          post.position.set(cx - 0.48, 0.79, cz);
+          floorGroup.add(sill, pane, topBar, post);
           if (!day && x % 7 === 3 && y <= 2) {
             const glow = new THREE.Mesh(
               new THREE.PlaneGeometry(3.2, 2.4),
@@ -699,63 +809,64 @@ export function createWorld3D({ container, controller }) {
         }
         if (ch === 'E') {
           const frame = new THREE.Mesh(wallBoxGeo, wallMat);
-          frame.scale.set(1, 1.76, 0.96);
-          frame.position.set(cx, 0.88, cz);
-          const door = new THREE.Mesh(roundedSlabGeo(0.84, 1.44, 0.06, 0.02, 0.008), elevDoorMat);
-          door.position.set(cx, 0.72, cz + 0.47);
+          frame.scale.set(1, 1.68, 0.96);
+          frame.position.set(cx, 0.84, cz);
+          const door = new THREE.Mesh(roundedSlabGeo(0.84, 1.42, 0.06, 0.02, 0.008), elevDoorMat);
+          door.position.set(cx, 0.71, cz + 0.47);
           const bar = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.06, 0.08), new THREE.MeshBasicMaterial({ color: 0xffcf7a }));
-          bar.position.set(cx, 1.56, cz + 0.48);
+          bar.position.set(cx, 1.52, cz + 0.48);
           floorGroup.add(frame, door, bar);
           if (at(x - 1, y) !== 'E') addPoint(cx + 0.5, 1.7, cz + 1.2, 0xffcf7a, 2.8, 8);
           continue;
         }
         if (ch === 'H' || ch === 'V' || ch === 'I' || ch === 'N' || ch === 'J' || ch === 'A') {
-          const wh = isFrontRim ? 0.34 : isPerimeter ? 1.72 : 1.56;
-          const piv = new THREE.Group();
-          piv.position.set(cx, 0, cz);
-          const wall = new THREE.Mesh(wallBoxGeo, wallMat);
-          wall.scale.set(1, wh, 1);
-          wall.position.y = wh / 2;
-          piv.add(wall);
-          const cap = new THREE.Mesh(wallCapGeo, wallCapMat);
-          cap.position.y = wh + 0.025;
-          piv.add(cap);
+          // 室内間仕切り上の掲示・ボード・モニターはガラス間仕切りにすっきりマウント
+          const zOff = isPerimeter ? 0.52 : 0.17;
+          if (isPerimeter) {
+            const wh = isFrontRim ? 0.34 : 1.66;
+            const wall = new THREE.Mesh(wallBoxGeo, wallMat);
+            wall.scale.set(1, wh, 1);
+            wall.position.set(cx, wh / 2, cz);
+            const cap = new THREE.Mesh(wallCapGeo, wallCapMat);
+            cap.position.set(cx, wh + 0.025, cz);
+            floorGroup.add(wall, cap);
+          } else {
+            addGlassPartition(x, y, cx, cz);
+          }
           if (!isFrontRim) {
             if (ch === 'H') {
-              const board = new THREE.Mesh(roundedSlabGeo(0.92, 0.84, 0.05, 0.03, 0.008), wbMat);
-              board.position.set(0, 1.0, 0.52);
-              piv.add(board);
+              const board = new THREE.Mesh(roundedSlabGeo(0.9, 0.8, 0.05, 0.03, 0.008), wbMat);
+              board.position.set(cx, 1.0, cz + zOff);
+              floorGroup.add(board);
             } else if (ch === 'V' || ch === 'I') {
-              const bezel = new THREE.Mesh(roundedSlabGeo(0.94, 0.7, 0.06, 0.03, 0.008), darkMetal);
-              bezel.position.set(0, 1.02, 0.52);
-              const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.6), monMats[(x + y) % 4]);
-              scr.position.set(0, 1.02, 0.56);
-              piv.add(bezel, scr);
+              const bezel = new THREE.Mesh(roundedSlabGeo(0.92, 0.68, 0.06, 0.03, 0.008), darkMetal);
+              bezel.position.set(cx, 1.02, cz + zOff);
+              const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.58), monMats[(x + y) % 4]);
+              scr.position.set(cx, 1.02, cz + zOff + 0.04);
+              floorGroup.add(bezel, scr);
               if (at(x - 1, y) !== ch) addPoint(cx + 0.5, 1.2, cz + 1.3, 0x4cc2ee, 1.8, 6.5);
             } else if (ch === 'N') {
-              const frame = new THREE.Mesh(roundedSlabGeo(0.74, 0.86, 0.05, 0.03, 0.008), trimMat);
-              frame.position.set(0, 1.0, 0.52);
-              const inner = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.7), new THREE.MeshBasicMaterial({ color: 0x162944 }));
-              inner.position.set(0, 1.0, 0.555);
-              piv.add(frame, inner);
+              const frame = new THREE.Mesh(roundedSlabGeo(0.7, 0.82, 0.05, 0.03, 0.008), trimMat);
+              frame.position.set(cx, 1.0, cz + zOff);
+              const inner = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.66), new THREE.MeshBasicMaterial({ color: 0x162944 }));
+              inner.position.set(cx, 1.0, cz + zOff + 0.035);
+              floorGroup.add(frame, inner);
             } else if (ch === 'J') {
               const box = new THREE.Mesh(roundedSlabGeo(0.46, 0.62, 0.18, 0.03, 0.01), darkMetal);
-              box.position.set(0, 0.94, 0.56);
+              box.position.set(cx, 0.94, cz + zOff + 0.04);
               const lever = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.24, 6, 10), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d, roughness: 0.35 }));
-              lever.position.set(0.16, 0.9, 0.68);
+              lever.position.set(cx + 0.16, 0.9, cz + zOff + 0.16);
               lever.rotation.x = 0.45;
-              piv.add(box, lever);
+              floorGroup.add(box, lever);
             } else if (ch === 'A') {
               const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.45, 18), darkMetal);
-              pod.position.set(0, 0.9, 0.56);
+              pod.position.set(cx, 0.9, cz + zOff + 0.04);
               const ring = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.02, 10, 24), new THREE.MeshBasicMaterial({ color: 0x4cc2ee }));
               ring.rotation.x = Math.PI / 2;
-              ring.position.set(0, 1.13, 0.56);
-              piv.add(pod, ring);
+              ring.position.set(cx, 1.13, cz + zOff + 0.04);
+              floorGroup.add(pod, ring);
             }
           }
-          floorGroup.add(piv);
-          if (!isPerimeter) cutawayWalls.push({ group: piv, cx, cz, curScale: 1 });
           continue;
         }
 
@@ -828,7 +939,6 @@ export function createWorld3D({ container, controller }) {
           face.position.set(cx, 0.84, cz + 0.415);
           floorGroup.add(rack, face);
         } else if (ch === 'D') {
-          // ワークデスク：角丸木目天板＋スチール脚4本＋サイド引き出し＋4種モニター＋キーボード＋小物バリエーション
           const top = new THREE.Mesh(deskTopGeo, deskTopMat);
           top.position.set(cx, 0.69, cz);
           top.castShadow = true;
@@ -842,7 +952,6 @@ export function createWorld3D({ container, controller }) {
           const mScr = new THREE.Mesh(monScrGeo, monMats[vHash % 4]); mScr.position.set(cx - 0.04, 0.96, cz - 0.13); mScr.rotation.x = 0.06;
           const kb = new THREE.Mesh(keybGeo, keybMat); kb.position.set(cx - 0.06, 0.725, cz + 0.12);
           floorGroup.add(top, leg1, leg2, drawer, mFoot, mStand, mBody, mScr, kb);
-          // 机上の個性小物（マグカップ・書類束・デスクライト）
           if (vHash % 3 === 0) {
             const mug = new THREE.Mesh(mugGeo, mugMat);
             mug.position.set(cx + 0.28, 0.76, cz + 0.16);
@@ -938,7 +1047,6 @@ export function createWorld3D({ container, controller }) {
           const led = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.035, 0.04), new THREE.MeshBasicMaterial({ color: 0x59db8e })); led.position.set(cx + 0.2, 0.64, cz + 0.34);
           floorGroup.add(pr, tray, led);
         } else if (ch === 'L') {
-          // オープン書棚：ウォルナット外枠＋3段の棚板＋カラフルな蔵書・バインダー列
           const back = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.54, 0.05), woodMat); back.position.set(cx, 0.77, cz - 0.24);
           const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.54, 0.54), woodMat); sideL.position.set(cx - 0.42, 0.77, cz);
           const sideR = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.54, 0.54), woodMat); sideR.position.set(cx + 0.42, 0.77, cz);
@@ -949,7 +1057,6 @@ export function createWorld3D({ container, controller }) {
             const sh = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.04, 0.5), woodMat);
             sh.position.set(cx, sy, cz);
             floorGroup.add(sh);
-            // 棚ごとの本・資料ファイル群
             for (let b = 0; b < 4; b++) {
               const bh = 0.24 + ((vHash + s * 5 + b * 3) % 3) * 0.04;
               const book = new THREE.Mesh(new THREE.BoxGeometry(0.14, bh, 0.28), bookMats[(vHash + s + b) % bookMats.length]);
@@ -1036,7 +1143,6 @@ export function createWorld3D({ container, controller }) {
     updateNight();
     snapCameraToPlayer();
     refreshPrompt(true);
-    // フロア切替時の初回シェーダーコンパイルによる一瞬のカクツキを防止
     try { renderer.compile(scene, camera); } catch (_) {}
   }
 
@@ -1542,7 +1648,6 @@ export function createWorld3D({ container, controller }) {
     markerGroup.visible = true;
   }
 
-  // GC・バッファ再生成ゼロの連続移動リボン更新
   function updateRouteVisuals() {
     if (!route || !route.points.length) {
       routeLine.visible = false;
@@ -1661,15 +1766,58 @@ export function createWorld3D({ container, controller }) {
   }
 
   const dom = renderer.domElement;
+  dom.addEventListener('contextmenu', e => e.preventDefault());
+
   dom.addEventListener('pointerdown', e => {
-    if (press || e.button === 2) return;
     if (controller.uiBlocked()) return;
-    if (controller.talking()) { controller.tapDialogue(); return; }
+    if (controller.talking()) {
+      if (e.button === 0) controller.tapDialogue();
+      return;
+    }
     if (paused || performance.now() - resumeAt < 150) return;
+
+    // PC右ドラッグで自由オービット視点回転
+    if (e.button === 2) {
+      rightOrbit = { id: e.pointerId, x: e.clientX };
+      try { dom.setPointerCapture(e.pointerId); } catch (_) {}
+      return;
+    }
+
+    // スマホ2本指ドラッグで自由オービット視点回転
+    if (e.pointerType === 'touch') {
+      activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activeTouches.size >= 2) {
+        releasePress();
+        const pts = [...activeTouches.values()];
+        twoFingerX = (pts[0].x + pts[1].x) * 0.5;
+        return;
+      }
+    }
+
+    if (press) return;
     press = { id: e.pointerId, x: e.clientX, y: e.clientY, drag: false };
     try { dom.setPointerCapture(e.pointerId); } catch (_) {}
   });
+
   dom.addEventListener('pointermove', e => {
+    if (rightOrbit && e.pointerId === rightOrbit.id) {
+      const dx = e.clientX - rightOrbit.x;
+      rightOrbit.x = e.clientX;
+      rotateCamera(-dx * 0.0085);
+      return;
+    }
+
+    if (e.pointerType === 'touch' && activeTouches.has(e.pointerId)) {
+      activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activeTouches.size >= 2) {
+        const pts = [...activeTouches.values()];
+        const midX = (pts[0].x + pts[1].x) * 0.5;
+        if (twoFingerX != null) rotateCamera(-(midX - twoFingerX) * 0.009);
+        twoFingerX = midX;
+        return;
+      }
+    }
+
     if (!press) {
       if (e.pointerType === 'touch' || paused || controller.uiBlocked() || controller.talking() || !floor) {
         hoverRing.visible = false;
@@ -1703,7 +1851,16 @@ export function createWorld3D({ container, controller }) {
     stick = { x: dx, y: dy };
     controller.stick.move(dx * k, dy * k);
   });
+
   const onPointerUp = (e, outside = false) => {
+    if (rightOrbit && e.pointerId === rightOrbit.id) {
+      rightOrbit = null;
+      return;
+    }
+    if (e.pointerType === 'touch') {
+      activeTouches.delete(e.pointerId);
+      if (activeTouches.size < 2) twoFingerX = null;
+    }
     if (!press || e.pointerId !== press.id) return;
     const pr = press;
     releasePress();
@@ -1714,6 +1871,16 @@ export function createWorld3D({ container, controller }) {
   dom.addEventListener('pointerup', e => onPointerUp(e, false));
   dom.addEventListener('pointercancel', e => onPointerUp(e, true));
 
+  // カメラの現在角度に自動連動する360°直感移動ベクトル変換
+  function screenDirToWorld(sx, sy, speed) {
+    const c = Math.cos(camYawCur);
+    const s = Math.sin(camYawCur);
+    return {
+      vx: (sx * c + sy * s) * speed,
+      vz: (-sx * s + sy * c) * speed,
+    };
+  }
+
   function computeManualVelocity() {
     if (stick) {
       const m = Math.hypot(stick.x, stick.y);
@@ -1722,7 +1889,7 @@ export function createWorld3D({ container, controller }) {
       armed = null;
       const throttle = THREE.MathUtils.clamp((m - STICK_DEAD) / (STICK_R - STICK_DEAD), 0.22, 1.0);
       const speed = throttle > 0.9 ? THREE.MathUtils.lerp(WALK_SPEED, SPRINT_SPEED, (throttle - 0.9) / 0.1) : WALK_SPEED * throttle;
-      return { vx: (stick.x / m) * speed, vz: (stick.y / m) * speed };
+      return screenDirToWorld(stick.x / m, stick.y / m, speed);
     }
     let ix = 0, iz = 0;
     if (controller.touch.dir === 'left') ix -= 1;
@@ -1742,7 +1909,7 @@ export function createWorld3D({ container, controller }) {
       if (route) cancelRoute();
       armed = null;
       const m = Math.hypot(ix, iz);
-      return { vx: (ix / m) * WALK_SPEED, vz: (iz / m) * WALK_SPEED };
+      return screenDirToWorld(ix / m, iz / m, WALK_SPEED);
     }
     return null;
   }
@@ -1835,7 +2002,7 @@ export function createWorld3D({ container, controller }) {
     if (watch && live) controller.seen(Math.min(dt, 0.1), seen);
   }
 
-  /* ---------- 毎フレーム60fpsアニメーション・自動壁カットアウェイ・ARクランプ ---------- */
+  /* ---------- 毎フレーム60fpsアニメーション・360°カメラ補間・ARクランプ ---------- */
 
   const hudEl = document.getElementById('hud');
   let lastFrame = performance.now();
@@ -1844,7 +2011,6 @@ export function createWorld3D({ container, controller }) {
     requestAnimationFrame(animate);
     const rawDt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
     lastFrame = now;
-    // 軽微なフレーム揺らぎを吸収してヌルヌル感を最大化
     smoothDt += (rawDt - smoothDt) * 0.35;
     const dt = smoothDt;
     const tSec = now * 0.001;
@@ -1852,6 +2018,9 @@ export function createWorld3D({ container, controller }) {
     if (floor) {
       updateCams(now, dt);
       if (!paused && !controller.uiBlocked() && !controller.talking()) updatePatrols(now, dt);
+
+      // 360°カメラオービット角の滑らかな補間
+      camYawCur = REDUCE ? camYawGoal : lerpAngle(camYawCur, camYawGoal, 1 - Math.exp(-dt * 9.5));
 
       let actualSpeed = 0;
       if (!paused && !controller.uiBlocked()) {
@@ -1952,26 +2121,9 @@ export function createWorld3D({ container, controller }) {
         playerVel.set(0, 0);
       }
 
-      // カメラ手前の室内仕切り壁を自動で低くカットアウェイ（主人公・家具が壁に隠れる問題を完全解決！）
-      if (cutawayWalls.length) {
-        const refX = focused && focusTarget ? focusTarget.x : playerPos.x;
-        const refZ = focused && focusTarget ? focusTarget.z : playerPos.z;
-        const cutDamp = 1 - Math.exp(-dt * 11);
-        for (const w of cutawayWalls) {
-          const dz = w.cz - refZ;
-          const dx = Math.abs(w.cx - refX);
-          const blocksView = dz > -0.25 && dz < 6.2 && dx < (portraitView ? 3.2 : 3.8);
-          const targetS = blocksView ? 0.22 : 1.0;
-          if (Math.abs(w.curScale - targetS) > 0.002) {
-            w.curScale += (targetS - w.curScale) * cutDamp;
-            w.group.scale.y = w.curScale;
-          }
-        }
-      }
-
       if (player) {
         player.position.copy(playerPos);
-        playerLight.position.set(playerPos.x, 2.75, playerPos.z + 1.0);
+        playerLight.position.set(playerPos.x + Math.sin(camYawCur) * 0.9, 2.75, playerPos.z + Math.cos(camYawCur) * 0.9);
         player.rotation.y = lerpAngle(player.rotation.y, playerYaw, 1 - Math.exp(-dt * 18));
         updateAvatar3D(player, actualSpeed, dt, tSec);
       }
@@ -2042,13 +2194,12 @@ export function createWorld3D({ container, controller }) {
       }
 
       desiredCamera(wantPos, wantLook);
-      const damp = REDUCE ? 1 : 1 - Math.exp(-dt * (focused ? 6.8 : 6.2));
+      const damp = REDUCE ? 1 : 1 - Math.exp(-dt * (focused ? 6.8 : 7.0));
       camPosCur.lerp(wantPos, damp);
       camLookCur.lerp(wantLook, damp);
       camera.position.copy(camPosCur);
       camera.lookAt(camLookCur);
 
-      // フローティングARポートレートタグの3D→2D投影＋スマホ画面内セーフエリア・クランプ（左右見切れ＆HUD裏潜り込みゼロ！）
       const vw = el.clientWidth || 1, vh = el.clientHeight || 1;
       const showAr = !paused && !controller.uiBlocked() && !controller.talking();
       arLayer.style.opacity = showAr ? '1' : '0';
@@ -2066,7 +2217,6 @@ export function createWorld3D({ container, controller }) {
           if (projVec.z > 1) { tag.el.hidden = true; continue; }
           const rawX = (projVec.x * 0.5 + 0.5) * vw;
           const rawY = (-projVec.y * 0.5 + 0.5) * vh;
-          // 画面外に大きく出た対象のタグは非表示にして端切れを防ぐ
           if (rawX < -24 || rawX > vw + 24 || rawY < safeTop - 44 || rawY > safeBottom + 36) {
             tag.el.hidden = true;
             continue;
@@ -2100,10 +2250,15 @@ export function createWorld3D({ container, controller }) {
     focus,
     unfocus,
     setScan,
+    rotateCamera,
+    resetCamera,
     pause() {
       paused = true;
       playerVel.set(0, 0);
       releasePress();
+      rightOrbit = null;
+      activeTouches.clear();
+      twoFingerX = null;
       hoverRing.visible = false;
       lastPromptKey = '__paused__';
       controller.prompt(null);

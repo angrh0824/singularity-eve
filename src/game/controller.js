@@ -9,7 +9,7 @@ import { TRACE_MAP, mysteryState } from '../story/mysteries.js';
 import { sfx, ambient } from '../audio/sound.js';
 import { unlockTrophy } from '../ui/achievements.js';
 
-export function createController({ dialogue, hud, screens, promptEl, bannerEl, touch, scanBtn, overlayBlocked = () => false, onChapterStart = () => {} }) {
+export function createController({ dialogue, hud, screens, promptEl, bannerEl, touch, scanBtn, camCtl, overlayBlocked = () => false, onChapterStart = () => {} }) {
   let map = null;
   let readyResolve;
   const ready = new Promise(r => { readyResolve = r; });
@@ -21,6 +21,7 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
     const lifted = touch.dpadOn();
     promptEl.classList.toggle('lifted', lifted);   // 方向ボタンがあるときだけ、案内を上に出す
     if (scanBtn) scanBtn.classList.toggle('lifted', lifted);
+    if (camCtl) camCtl.classList.toggle('lifted', lifted);
     document.body.classList.toggle('is-touch', !!touch.enabled);
   };
   promptKey();
@@ -72,6 +73,16 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
       }
       return true;
     },
+    rotateCamera(deltaRad) {
+      if (!ctl.canScan() || !map || !map.rotateCamera) return false;
+      map.rotateCamera(deltaRad);
+      return true;
+    },
+    resetCamera() {
+      if (!ctl.canScan() || !map || !map.resetCamera) return false;
+      map.resetCamera();
+      return true;
+    },
     abortToTitle() {
       ctl.scanOff();
       if (map) map.pause();
@@ -106,7 +117,7 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
     playerLook: () => { const ch = chapter(); return (ch.lookFor ? ch.lookFor(getState()) : ch.look) || 'voss'; },
     weather: () => chapter().weather || 'rain',
 
-    // マップが操作できる間だけ、スマホの操作ボタンと視覚スキャンボタンを出す
+    // マップが操作できる間だけ、スマホの操作ボタン・視覚スキャン・視点回転ボタンを出す
     mapActive(active) {
       touch.show(active);
       if (scanBtn) {
@@ -116,6 +127,7 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
           scanBtn.setAttribute('aria-pressed', 'false');
         }
       }
+      if (camCtl) camCtl.hidden = !active;
     },
 
     // 見られずに動く：章の設定の watch がある章で、監視カメラがあるときだけ

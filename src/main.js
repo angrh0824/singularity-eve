@@ -42,6 +42,7 @@ controller = createController({
   promptEl: document.querySelector('#prompt'),
   bannerEl: document.querySelector('#floor-banner'),
   scanBtn: document.querySelector('#btn-scan'),
+  camCtl: document.querySelector('#cam-ctl'),
   overlayBlocked: overlayOpen,
   onChapterStart: () => {
     phone.onNewChapter();
@@ -52,7 +53,7 @@ setNotifier(hud.toast);
 
 // HUD・戦術ボタンをクリックしたあとにフォーカスを残さない（次のSpaceがボタンを再押下する事故を根絶）
 const blurOnClick = el => el && el.addEventListener('click', () => el.blur());
-document.querySelectorAll('#hud .hud-btn, #btn-scan, .auto-btn').forEach(blurOnClick);
+document.querySelectorAll('#hud .hud-btn, #btn-scan, #cam-ctl .cam-btn, .auto-btn').forEach(blurOnClick);
 
 // HUDの戦術ボタン（推理ボード・暗号端末・視覚スキャン）
 document.querySelector('#btn-deduce').addEventListener('click', e => {
@@ -68,6 +69,18 @@ document.querySelector('#btn-phone').addEventListener('click', e => {
 document.querySelector('#btn-scan').addEventListener('click', e => {
   e.stopPropagation();
   controller.toggleScan();
+});
+document.querySelector('#btn-cam-l').addEventListener('click', e => {
+  e.stopPropagation();
+  controller.rotateCamera(-Math.PI / 4);
+});
+document.querySelector('#btn-cam-r').addEventListener('click', e => {
+  e.stopPropagation();
+  controller.rotateCamera(Math.PI / 4);
+});
+document.querySelector('#btn-cam-reset').addEventListener('click', e => {
+  e.stopPropagation();
+  controller.resetCamera();
 });
 window.addEventListener('phone-read', () => hud.syncBadges(false));
 
@@ -134,6 +147,12 @@ window.addEventListener('keydown', e => {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     controller.toggleScan();
     return;
+  }
+  // [ / ] / R：3Dカメラ視点回転・正面リセット
+  if (!e.ctrlKey && !e.metaKey && !e.altKey && controller.canScan()) {
+    if (e.key === '[' || e.key === ',') { e.preventDefault(); controller.rotateCamera(-Math.PI / 4); return; }
+    if (e.key === ']' || e.key === '.') { e.preventDefault(); controller.rotateCamera(Math.PI / 4); return; }
+    if (e.key === 'r' || e.key === 'R') { e.preventDefault(); controller.resetCamera(); return; }
   }
   // E / P / L / G：章プレイ中の戦術ショートカット
   if (!e.ctrlKey && !e.metaKey && !e.altKey && inChapterHud()) {
