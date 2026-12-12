@@ -1054,18 +1054,36 @@ body[data-act="5"] #hud { border-bottom-color: rgba(235, 206, 134, 0.36); }
 .scan-btn:active { transform: scale(0.95); }
 .scan-btn.is-on { background: linear-gradient(135deg, rgba(24, 72, 108, 0.94), rgba(11, 36, 58, 0.96)); border-color: #8ce8ff; color: #e2f9ff; box-shadow: 0 0 26px rgba(76, 194, 238, 0.48); }
 .scan-btn .p-key { font-size: 10px; padding: 1px 6px; border-radius: 5px; background: rgba(76, 194, 238, 0.16); border: 1px solid rgba(76, 194, 238, 0.35); color: #b8eeff; }
-/* 3Dカメラ視点回転コントロール（右下フローティング・フロストグラスピル） */
-.cam-ctl { position: fixed; right: max(14px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 16; box-sizing: border-box; display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(8, 16, 30, 0.84); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); border: 1px solid rgba(255, 255, 255, 0.15); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.1); transition: bottom 0.2s; }
+/* 3Dカメラ・ライブコンパスピル（画面ドラッグで360°回転・タップで正面リセット） */
+.cam-ctl { position: fixed; right: max(14px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 16; box-sizing: border-box; transition: bottom 0.2s; }
 .cam-ctl.lifted { bottom: 186px; }
-.cam-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--paper); transition: background 0.16s, border-color 0.16s, color 0.16s, transform 0.1s; }
-.cam-btn:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.18); color: #fff; }
-.cam-btn:active { transform: scale(0.92); }
-.cam-btn .ico { width: 15px; height: 15px; }
-.cam-reset { width: auto; min-width: 38px; padding: 0 7px; font-family: var(--f-mono); font-size: 10.5px; color: var(--dim); letter-spacing: 0.02em; }
-.cam-reset.is-turned { color: var(--halcyon); background: rgba(76, 194, 238, 0.14); border-color: rgba(76, 194, 238, 0.42); }
+.cam-compass { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px 7px 9px; border-radius: 999px; background: rgba(8, 16, 30, 0.84); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); border: 1px solid rgba(255, 255, 255, 0.16); color: var(--paper); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.1); transition: background 0.18s, border-color 0.18s, box-shadow 0.18s, transform 0.12s; touch-action: none; }
+.cam-compass:hover { background: rgba(14, 28, 48, 0.92); border-color: rgba(255, 255, 255, 0.28); }
+.cam-compass:active { transform: scale(0.95); }
+.cam-compass.is-turned { border-color: rgba(76, 194, 238, 0.62); background: rgba(10, 28, 48, 0.9); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), 0 0 18px rgba(76, 194, 238, 0.25); }
+.cam-needle { width: 22px; height: 22px; flex: none; will-change: transform; }
+.cam-deg { font-family: var(--f-mono); font-size: 11.5px; font-weight: 500; min-width: 28px; text-align: right; color: var(--dim); letter-spacing: 0.03em; }
+.cam-compass.is-turned .cam-deg { color: #9ce8ff; }
+
+/* スマホ用・左下フロスト移動スティック（他エリアはすべて1本指360°視点回転！） */
+.move-pad { position: fixed; left: max(14px, env(safe-area-inset-left, 0px)); bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 15; display: flex; flex-direction: column; align-items: center; gap: 3px; touch-action: none; pointer-events: auto; opacity: 0.82; transition: opacity 0.2s, transform 0.15s; }
+.move-pad.is-active { opacity: 1; }
+.move-pad.is-dpad { display: none !important; }
+.move-pad-ring { position: relative; width: 76px; height: 76px; border-radius: 50%; background: rgba(8, 16, 30, 0.48); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1.5px solid rgba(255, 255, 255, 0.22); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.14); display: grid; place-items: center; }
+.move-pad.is-active .move-pad-ring { border-color: rgba(243, 174, 78, 0.72); background: rgba(12, 22, 38, 0.68); box-shadow: 0 0 20px rgba(243, 174, 78, 0.24); }
+.move-nub { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255, 240, 210, 0.92), rgba(243, 174, 78, 0.78)); border: 1.5px solid rgba(255, 255, 255, 0.55); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); will-change: transform; transition: transform 0.08s ease-out; }
+.move-pad.is-active .move-nub { transition: none; }
+.mp-arr { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: rgba(255, 255, 255, 0.32); }
+.mp-arr.u { top: 7px; } .mp-arr.d { bottom: 7px; } .mp-arr.l { left: 7px; } .mp-arr.r { right: 7px; }
+.mp-lbl { font-family: var(--f-mono); font-size: 9px; letter-spacing: 0.14em; color: rgba(240, 236, 227, 0.65); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85); pointer-events: none; }
+.move-pad.is-active .mp-lbl { opacity: 0; }
+@media (pointer: fine) and (min-width: 721px) {
+  .move-pad { display: none !important; }
+}
 @media (max-width: 720px) {
   .cam-ctl { right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
   .cam-ctl.lifted { bottom: calc(186px + env(safe-area-inset-bottom, 0px)); }
+  .cam-compass { padding: 7px 12px 7px 8px; }
 }
 body.is-touch .scan-btn .p-key, body.is-touch .probe-btn kbd, body.is-touch .prompt .p-key { display: none; }
 /* 視覚スキャン起動中インジケーター：HUD直下の中央へ配置して下部UI（スキャンボタン／案内ピル）と絶対に重ならないようにする */
