@@ -1217,13 +1217,17 @@ export function createWorld3D({ container, controller }) {
             floorGroup.add(lpGrp);
           }
         } else if (ch === 'G') {
-          // エグゼクティブ会議テーブル（角脚トレッスル＋中央アルミ電源ポート＋会議用ノートPC・カラフェ）
+          // エグゼクティブ会議テーブル（継ぎ目ゼロの一枚板天板＋外縁真鍮トリム＋外隅脚＋中央アルミ電源ポート）
           const gL = at(x - 1, y) === 'G', gR = at(x + 1, y) === 'G';
           const gU = at(x, y - 1) === 'G', gD = at(x, y + 1) === 'G';
-          const tbl = new THREE.Mesh(roundedSlabGeo(1.0, 0.068, 1.0, 0.02, 0.01), woodMat);
+          const tbl = new THREE.Mesh(sharedGeo('g_top_v5', () => new THREE.BoxGeometry(1.0, 0.064, 1.0)), woodMat);
           tbl.position.set(cx, 0.70, cz); tbl.castShadow = true; tbl.receiveShadow = true;
           floorGroup.add(tbl);
-          // 脚はテーブル外隅にのみスマート配置（全マスに太い円柱が並ぶのを解消！）
+          if (!gU) { const e = new THREE.Mesh(sharedGeo('g_ex', () => new THREE.BoxGeometry(1.0, 0.068, 0.024)), frameIron); e.position.set(cx, 0.70, cz - 0.50); floorGroup.add(e); }
+          if (!gD) { const e = new THREE.Mesh(sharedGeo('g_ex', () => new THREE.BoxGeometry(1.0, 0.068, 0.024)), frameIron); e.position.set(cx, 0.70, cz + 0.50); floorGroup.add(e); }
+          if (!gL) { const e = new THREE.Mesh(sharedGeo('g_ez', () => new THREE.BoxGeometry(0.024, 0.068, 1.0)), frameIron); e.position.set(cx - 0.50, 0.70, cz); floorGroup.add(e); }
+          if (!gR) { const e = new THREE.Mesh(sharedGeo('g_ez', () => new THREE.BoxGeometry(0.024, 0.068, 1.0)), frameIron); e.position.set(cx + 0.50, 0.70, cz); floorGroup.add(e); }
+          // 脚はテーブル外隅にのみスマート配置
           const isCornerLeg = (!gL && !gU) || (!gR && !gU) || (!gL && !gD) || (!gR && !gD);
           if (isCornerLeg) {
             const lx = cx + (!gL ? -0.34 : 0.34);
@@ -1366,12 +1370,12 @@ export function createWorld3D({ container, controller }) {
             floorGroup.add(leg, wh);
           }
         } else if (ch === 'R') {
-          // 縦ルーバー木目レセプションカウンター（大理石カウンター天板＋暖色LED間接光＋受付タブレット）
-          const cnt = new THREE.Mesh(roundedSlabGeo(1.0, 0.90, 0.72, 0.03, 0.01), woodMat);
+          // 縦ルーバー木目レセプションカウンター（継ぎ目ゼロの大理石一枚天板＋暖色LED間接光＋受付タブレット）
+          const cnt = new THREE.Mesh(sharedGeo('r_cnt_v5', () => new THREE.BoxGeometry(1.0, 0.90, 0.72)), woodMat);
           cnt.position.set(cx, 0.45, cz); cnt.castShadow = true; cnt.receiveShadow = true;
-          const lip = new THREE.Mesh(roundedSlabGeo(1.0, 0.055, 0.84, 0.03, 0.01), whiteTopMat);
-          lip.position.set(cx, 0.955, cz + 0.02);
-          const cove = new THREE.Mesh(sharedGeo('r_cove', () => new THREE.BoxGeometry(0.98, 0.024, 0.04)), ledAmberMat);
+          const lip = new THREE.Mesh(sharedGeo('r_lip_v5', () => new THREE.BoxGeometry(1.0, 0.055, 0.84)), whiteTopMat);
+          lip.position.set(cx, 0.955, cz + 0.02); lip.castShadow = true;
+          const cove = new THREE.Mesh(sharedGeo('r_cove', () => new THREE.BoxGeometry(1.0, 0.024, 0.04)), ledAmberMat);
           cove.position.set(cx, 0.915, cz + 0.37);
           floorGroup.add(cnt, lip, cove);
           const slatG = sharedGeo('r_slat', () => new THREE.BoxGeometry(0.045, 0.84, 0.03));
@@ -1529,22 +1533,61 @@ export function createWorld3D({ container, controller }) {
           glow.position.set(cx, 0.032, cz);
           floorGroup.add(plate, glow);
         } else if (ch === 'Y') {
-          // 建築階段（踏み板＋スチール手すり＆縦格子）
-          const treadG = sharedGeo('y_tr', () => new THREE.BoxGeometry(0.88, 0.055, 0.23));
-          for (let s = 0; s < 4; s++) {
-            const sy = 0.16 + s * 0.18;
-            const tr = new THREE.Mesh(treadG, darkMetal); tr.position.set(cx, sy, cz - 0.36 + s * 0.24); tr.castShadow = true;
-            const nos = new THREE.Mesh(sharedGeo('y_nos', () => new THREE.BoxGeometry(0.88, 0.014, 0.025)), brassMat);
-            nos.position.set(cx, sy + 0.03, cz - 0.255 + s * 0.24);
-            floorGroup.add(tr, nos);
-          }
-          const railPostG = sharedGeo('y_rp', () => new THREE.CylinderGeometry(0.014, 0.014, 0.62, 8));
-          const railBarG = sharedGeo('y_rb', () => new THREE.CylinderGeometry(0.018, 0.018, 1.04, 8));
-          for (const side of [-0.43, 0.43]) {
-            const p1 = new THREE.Mesh(railPostG, chromeMat); p1.position.set(cx + side, 0.48, cz - 0.36);
-            const p2 = new THREE.Mesh(railPostG, chromeMat); p2.position.set(cx + side, 0.88, cz + 0.36);
-            const bar = new THREE.Mesh(railBarG, chromeMat); bar.position.set(cx + side, 0.96, cz); bar.rotation.x = Math.PI / 2 - 0.56;
-            floorGroup.add(p1, p2, bar);
+          // 連続2マス一体型・建築階段（段切れ・重複手すりを完全解消し、昇降ステップ＋踊り場＋連続手すりを一体構築）
+          if (at(x, y - 1) === 'Y') continue;
+          const isDouble = at(x, y + 1) === 'Y';
+          const treadG = sharedGeo('y_tr_v5', () => new THREE.BoxGeometry(0.86, 0.055, 0.24));
+          const nosG = sharedGeo('y_nos_v5', () => new THREE.BoxGeometry(0.86, 0.014, 0.024));
+          const riserG = sharedGeo('y_ris_v5', () => new THREE.BoxGeometry(0.84, 0.14, 0.03));
+          if (isDouble) {
+            // 南側(z = y+1.9)から北側(z = y+0.1)へ滑らかに昇る7段一体階段＋上部踊り場＋連続斜め手すり
+            const steps = 7;
+            for (let s = 0; s < steps; s++) {
+              const sy = 0.14 + s * 0.16;
+              const sz = (y + 1.84) - s * 0.23;
+              const tr = new THREE.Mesh(treadG, darkMetal); tr.position.set(cx, sy, sz); tr.castShadow = true; tr.receiveShadow = true;
+              const nos = new THREE.Mesh(nosG, brassMat); nos.position.set(cx, sy + 0.032, sz + 0.11);
+              const ris = new THREE.Mesh(risG, obsidianMat); ris.position.set(cx, sy - 0.07, sz + 0.105);
+              floorGroup.add(tr, nos, ris);
+            }
+            // 北側上部の踊り場デッキ＆下部スチール支持梁
+            const land = new THREE.Mesh(sharedGeo('y_land', () => new THREE.BoxGeometry(0.88, 0.07, 0.42)), darkMetal);
+            land.position.set(cx, 1.24, y + 0.21); land.castShadow = true;
+            const lPost = new THREE.Mesh(sharedGeo('y_lp', () => new THREE.BoxGeometry(0.06, 1.22, 0.06)), frameIron);
+            const lp1 = lPost; lp1.position.set(cx - 0.39, 0.61, y + 0.06);
+            const lp2 = new THREE.Mesh(sharedGeo('y_lp', () => new THREE.BoxGeometry(0.06, 1.22, 0.06)), frameIron); lp2.position.set(cx + 0.39, 0.61, y + 0.06);
+            // 両サイドの連続斜め桁（ストリンガー）＆連続クローム手すり（支柱天端にミリ単位で一致）
+            const strG = sharedGeo('y_str', () => new THREE.BoxGeometry(0.045, 0.14, 1.94));
+            const railBarG = sharedGeo('y_rb2', () => new THREE.CylinderGeometry(0.018, 0.018, 1.98, 10));
+            const postG = sharedGeo('y_rp2', () => new THREE.CylinderGeometry(0.014, 0.014, 0.68, 8));
+            for (const side of [-0.42, 0.42]) {
+              const str = new THREE.Mesh(strG, obsidianMat);
+              str.position.set(cx + side, 0.66, y + 1.03); str.rotation.x = 0.597;
+              const bar = new THREE.Mesh(railBarG, chromeMat);
+              bar.position.set(cx + side, 1.37, y + 1.03); bar.rotation.x = Math.PI / 2 + 0.597;
+              const pBot = new THREE.Mesh(postG, chromeMat); pBot.position.set(cx + side, 0.48, y + 1.84);
+              const pMid = new THREE.Mesh(postG, chromeMat); pMid.position.set(cx + side, 1.02, y + 1.05);
+              const pTop = new THREE.Mesh(postG, chromeMat); pTop.position.set(cx + side, 1.58, y + 0.22);
+              floorGroup.add(str, bar, pBot, pMid, pTop);
+            }
+            floorGroup.add(land, lp1, lp2);
+          } else {
+            // 屋上などの単一マス出入口階段（コンパクト4段＋連続手すり）
+            for (let s = 0; s < 4; s++) {
+              const sy = 0.14 + s * 0.16;
+              const sz = cz + 0.34 - s * 0.22;
+              const tr = new THREE.Mesh(treadG, darkMetal); tr.position.set(cx, sy, sz); tr.castShadow = true;
+              const nos = new THREE.Mesh(nosG, brassMat); nos.position.set(cx, sy + 0.032, sz + 0.11);
+              floorGroup.add(tr, nos);
+            }
+            const railPostG = sharedGeo('y_rp', () => new THREE.CylinderGeometry(0.014, 0.014, 0.58, 8));
+            const railBarG = sharedGeo('y_rb', () => new THREE.CylinderGeometry(0.018, 0.018, 1.02, 8));
+            for (const side of [-0.42, 0.42]) {
+              const p1 = new THREE.Mesh(railPostG, chromeMat); p1.position.set(cx + side, 0.44, cz + 0.34);
+              const p2 = new THREE.Mesh(railPostG, chromeMat); p2.position.set(cx + side, 0.88, cz - 0.34);
+              const bar = new THREE.Mesh(railBarG, chromeMat); bar.position.set(cx + side, 0.96, cz); bar.rotation.x = Math.PI / 2 + 0.56;
+              floorGroup.add(p1, p2, bar);
+            }
           }
         } else if (ch === 'O') {
           const deck = new THREE.Mesh(roundedSlabGeo(1.0, 0.42, 1.0, 0.03, 0.012), darkMetal); deck.position.set(cx, 0.21, cz);
