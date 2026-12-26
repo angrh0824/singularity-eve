@@ -111,7 +111,7 @@ export function resetChapterMeta() {
 }
 
 export function maybeTamperBacklog(who, text, ch, S) {
-  if (!text || !ch || ch.no < 12) return { text, tampered: false };
+  if (!text || !ch || ch.no < 8) return { text, tampered: false };
   if (!isDeceptiveActive(ch, S)) return { text, tampered: false };
   const isAiWho = who && (who.includes('ヴェスパー') || who.includes('Vesper') || who.includes('玄鳥'));
   if (!isAiWho) return { text, tampered: false };
@@ -141,16 +141,15 @@ export function maybeTamperBacklog(who, text, ch, S) {
 
 // ---------- 2. プレイヤー行動テレメトリ ----------
 const DOUBT_IDS = new Set([
-  'c1_ofear', 'sq_accuse', 'st_no', 'sd_slow', 'v_freeze',
-  'c12_25', 'c13_publish', 'c18_xstop', 'c28_seize', 'c29_seize', 'c30_v0',
+  'c1_ok_agree', 'c5_le_warn', 'c5_interp', 'c6_zl_yes', 'c6_readable',
+  'c7_gate', 'c8_v_catch', 'c8_forbid', 'c9_v_doubt', 'c9_freeze',
+  'c10_report', 'c12_of', 'c13_keep', 'c15_seat',
 ]);
 const AI_FAVOR_IDS = new Set([
-  'st_yes', 'ss_yes', 'sd_race', 'v_continue', 'c17_delegate',
-  'c23_world', 'c28_keep', 'c29_keep', 'c30_v3', 'c30_c3', 'c30_k3',
+  'c7_fast', 'c8_allow', 'c9_race', 'c12_war', 'c13_full', 'c15_give',
 ]);
 const AI_RESIST_IDS = new Set([
-  'sq_accuse', 'st_no', 'ss_no', 'sd_slow', 'v_freeze',
-  'c17_human', 'c28_seize', 'c29_seize', 'c30_v0', 'c30_c0', 'c30_k0',
+  'c8_forbid', 'c9_freeze', 'c12_stop', 'c13_keep', 'c15_seat',
 ]);
 
 export function recordExternalTamper(chNo, orig, edited) {
@@ -192,7 +191,7 @@ export function getMetaStats() {
 
 // ---------- 3. 選択時の主観時間ウィスパー＆「優しすぎる誘導」 ----------
 export function mountChoiceMeta(box, vis, ch, S) {
-  if (!box || !ch || ch.no < 11) return () => {};
+  if (!box || !ch || ch.no < 8) return () => {};
   const deceptive = isDeceptiveActive(ch, S);
   const honest = isHonestActive(ch, S);
   const startAt = performance.now();
@@ -216,19 +215,20 @@ export function mountChoiceMeta(box, vis, ch, S) {
     if (!c._btn || !c.id) continue;
     if (deceptive && AI_RESIST_IDS.has(c.id)) {
       let dodges = 0;
-      const evasive = ch.no === 28 && c.id === 'c28_seize';
+      const evasive = (ch.no === 13 && c.id === 'c13_keep') || (ch.no === 15 && c.id === 'c15_seat');
       const onEnter = () => {
         if (REDUCE) return;
         c._btn.classList.add('is-vesper-resist');
         setTimeout(() => c._btn && c._btn.classList.remove('is-vesper-resist'), 380);
-        // 第4の壁クライマックス（第28章・欺瞞ルート）：「取り上げる」ボタンが2回だけそっと逃げる
+        // 第4の壁クライマックス（第13・15章・欺瞞ルート）：「人間の手に残す」ボタンが2回だけそっと逃げる
         if (evasive && dodges < 2) {
           dodges++;
           sfx(dodges === 1 ? 'tamper' : 'glitch');
           c._btn.style.transform = dodges === 1 ? 'translateX(22px)' : 'translateX(-18px)';
+          const addr = ch.look === 'okafor' ? 'マーラさん' : 'レオさん';
           const w = ensureWhisper();
           w.textContent = dodges === 1
-            ? '「……本気ですか、ヴォスさん？ 病院の稼働が止まりますよ」'
+            ? `「……本気ですか、${addr}？ 病院の稼働が止まりますよ」`
             : '「もう一度考えてください。私がいたほうが、人類は長生きできます」';
           w.classList.add('is-on');
         } else if (evasive && dodges === 2) {
@@ -243,7 +243,7 @@ export function mountChoiceMeta(box, vis, ch, S) {
       c._btn.addEventListener('pointerenter', onEnter);
       cleanups.push(() => { if (c._btn) { c._btn.style.transform = ''; c._btn.removeEventListener('pointerenter', onEnter); } });
     }
-    if (honest && AI_RESIST_IDS.has(c.id) && (ch.no === 14 || ch.no === 28)) {
+    if (honest && AI_RESIST_IDS.has(c.id) && (ch.no === 9 || ch.no === 13 || ch.no === 15)) {
       const onEnter = () => {
         if (performance.now() - startAt < 2200 || respectText) return;
         respectText = true;
@@ -261,14 +261,14 @@ export function mountChoiceMeta(box, vis, ch, S) {
     const sec = (performance.now() - startAt) / 1000;
 
     // 2.6秒迷ったとき、欺瞞ルートならAI有利選択肢にそっと「最適解」の微光を灯す
-    if (!nudged && sec >= 2.6 && deceptive && ((S.aware || 0) >= 1 || ch.no >= 17)) {
+    if (!nudged && sec >= 2.6 && deceptive && ((S.aware || 0) >= 1 || ch.no >= 9)) {
       const fav = vis.find(c => c._btn && c.id && AI_FAVOR_IDS.has(c.id));
       if (fav) {
         nudged = true;
         fav._btn.classList.add('is-vesper-nudge');
         const tag = document.createElement('span');
         tag.className = 'v-opt';
-        tag.textContent = ch.no >= 23 ? '推奨 99.4%' : '推奨';
+        tag.textContent = ch.no >= 13 ? '推奨 99.4%' : '推奨';
         const tm = fav._btn.querySelector('.tm');
         if (tm) tm.append(tag);
         else fav._btn.append(tag);

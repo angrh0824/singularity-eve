@@ -15,6 +15,7 @@ import { faceOf } from './faces.js';
 import { pushLine, clearHistory } from './history.js';
 import { aiTelemetryTag, maybeTamperBacklog, resetChapterMeta, mountChoiceMeta, noteChoicePicked } from './vesper-meta.js';
 import { createInterrogator } from './interrogate.js';
+import { decorateTerms, initTermPopup } from './terms.js';
 const TOUCH = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');   // 指で触る端末
 
 // 場面の中身と、場面に合わせて鳴らす音は、章ごとに src/story/chapters.js にある
@@ -122,6 +123,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
   let lastTapAt = performance.now();
   let stopChoiceMeta = null;
   const interrogator = createInterrogator();
+  const termPop = initTermPopup();
   const tooSoon = () => performance.now() - openedAt < 400;
 
   const R = () => (mode === 'cinema' ? C : P);
@@ -165,6 +167,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     stopAuto();
     stopVoice();
     interrogator.hide();
+    termPop.hide();
     if (stopChoiceMeta) { stopChoiceMeta(); stopChoiceMeta = null; }
     endCard(true);
     open = false;
@@ -243,6 +246,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
 
   function go(id) {
     stopAuto();
+    termPop.hide();
     const S = getState();
     if (id === 'hub') { close(); music(null); onHub(); return; }
     if (id === '__end') { close(); onEnd(); return; }
@@ -565,12 +569,12 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
   // 1文字ずつ出す。blip を渡すと、数文字ごとに小さな音を鳴らす。glitch 指定時は復号前のニューラリーズを走らせる
   function typeInto(el, text, speed, done, blip, glitch) {
     speed = speed ? Math.round(speed * speedFactor()) : 0;   // 設定の「文字の速さ」
-    if (!speed) { el.textContent = text; done(); return; }
+    if (!speed) { el.textContent = text; decorateTerms(el); done(); return; }
     const chars = [...text];
     let i = 0;
     el.classList.add('typing');
     P.box.classList.add('is-talking');   // 話しているあいだ、声の輪が速く脈打つ
-    const end = () => { clearInterval(iv); typing = null; el.textContent = text; el.classList.remove('typing'); P.box.classList.remove('is-talking'); done(); };
+    const end = () => { clearInterval(iv); typing = null; el.textContent = text; decorateTerms(el); el.classList.remove('typing'); P.box.classList.remove('is-talking'); done(); };
     const scramble = n => {
       let s = '';
       for (let k = 0; k < n; k++) s += NEURAL_GLYPHS[Math.floor(Math.random() * NEURAL_GLYPHS.length)];
@@ -699,6 +703,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
   function pick(c) {
     stopAuto();
     stopVoice();
+    termPop.hide();
     if (stopChoiceMeta) { stopChoiceMeta(); stopChoiceMeta = null; }
     if (busy || c.disabled) return;
     if (choicesAt) noteChoicePicked(c.id, (performance.now() - choicesAt) / 1000, chapter().no);
@@ -785,13 +790,14 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
 
   /* ----- 入力 ----- */
 
-  P.box.addEventListener('click', () => { if (!tooSoon()) advance(); });
-  C.scroller.addEventListener('click', () => { if (!tooSoon()) advance(); });
+  P.box.addEventListener('click', e => { if (e.target.closest('.term-chip, #term-pop')) return; if (!tooSoon()) advance(); });
+  C.scroller.addEventListener('click', e => { if (e.target.closest('.term-chip, #term-pop')) return; if (!tooSoon()) advance(); });
   // 画面の下の帯（選択肢の置き場）の、ボタンのないところを押しても進む（スマホで親指が届くところ）
   const dock = C.root.querySelector('.cin-dock');
-  if (dock) dock.addEventListener('click', e => { if (e.target.closest('button')) return; if (!tooSoon()) advance(); });
+  if (dock) dock.addEventListener('click', e => { if (e.target.closest('button, .term-chip, #term-pop')) return; if (!tooSoon()) advance(); });
 
   function key(e) {
+    if (termPop.isOpen() && e.key === 'Escape') { termPop.hide(); return true; }
     if (interrogator.handleKey(e)) return true;
     if (!open) return false;
     if (/^[1-9]$/.test(e.key) && shown) {

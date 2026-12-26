@@ -30,7 +30,7 @@ export function fresh(carry) {
     chenLi: 0, zhou: 1, scarf: true,
     openScore: c.openScore || 0, closedScore: c.closedScore || 0, stateScore: c.stateScore || 0,
     interpScore: c.interpScore || 0, bridge: c.bridge || 0,
-    chinaPath: null,
+    crs4Ok: 0, chinaPath: null,
   };
 }
 
@@ -99,7 +99,7 @@ SC.zl1 = {
   cam: 'zhoulan',
   lines: () => [
     T('周蘭', 'もし密輸ルートや出所の分からない外部重みを混ぜたら、後から安全テストしても何が起きたか追えなくなります。'),
-    T('周蘭', 'Sparse MoEで必要な回路だけ動かせば、計算資源が少なくても清潔に戦えるはずです。'),
+    T('周蘭', 'Sparse MoE――つまり毎回脳全体をフル稼働させず、質問ごとに必要な「専門係」だけを起こす省エネ設計なら、少ないGPUでも清潔に戦えます。'),
   ],
   choices: () => [
     { id: 'c4_zl_yes', label: '清潔な効率設計で行きたい', say: 'わかった。無理に力技で追うより、構造で勝つ。', fx: S => { adj('zhou', 1); S.interpScore++; }, next: 'hub' },
@@ -142,13 +142,86 @@ SC.lm1 = {
 SC.after_liming = { lines: () => [T('李明', '23時に計画を提出しろ。')], next: 'hub' };
 SC.late_liming = SC.after_liming;
 
+function crisis4Def() {
+  return {
+    kicker: 'THERMAL CRISIS　22:35　規制当夜・旧式クラスター緊急処置',
+    work: 1.8,
+    doneLabel: '最終戦略の提出へ進む',
+    events: [
+      {
+        id: 'fan',
+        at: 0.2,
+        limit: 14,
+        x: 34,
+        y: 38,
+        title: '旧式GPUラックの温度が92℃に上昇',
+        desc: '停止すれば今夜の実験がやり直し。だが無理に回せばチップが焼き切れる。',
+        options: [
+          { id: 'moe_split', label: 'Sparse MoEで必要な係だけ起こし負荷を逃がす', sub: '省エネ・安全', result: '発熱が急低下！　少ない計算機でも学習曲線が保たれた。', esc: false },
+          { id: 'overvolt', label: '電圧を上げて力技で押し切る', sub: '破損リスク大', result: '焦げ臭い煙が上がり、2枚の旧式カードが停止した。', esc: true },
+        ],
+        expire: { result: '時間切れ。保護回路が作動し学習ジョブが中断した。', esc: true },
+      },
+      {
+        id: 'port',
+        at: 2.0,
+        limit: 15,
+        x: 68,
+        y: 30,
+        title: '港の通関停止で通信モジュールが欠品',
+        desc: '木箱 #312 が届かず、サーバー間の連絡が詰まり始めている。',
+        options: [
+          { id: 'compress', label: '通信データを圧縮して旧型ケーブルで回す', sub: '設計の知恵で突破', result: '転送遅延が半分以下に縮小。王浩から歓声が上がった。', esc: false },
+          { id: 'grey_buy', label: '仲介業者から出所不明の基板を即手配', sub: '混入リスク大', result: '基板は確保したが、後から中身を検証できない影が残った。', esc: true },
+        ],
+        expire: { result: '時間切れ。ノード間同期がタイムアウトした。', esc: true },
+      },
+      {
+        id: 'clean',
+        at: 3.6,
+        limit: 15,
+        x: 50,
+        y: 52,
+        title: '学習データに未検証の外部ログが混入',
+        desc: '今すぐ隔離すれば少し遅れるが、安全テストの信頼度は守れる。',
+        options: [
+          { id: 'quarantine', label: '未検証ログを隔離して清潔なデータだけ使う', sub: '透明性維持', result: '汚染データを遮断完了。周蘭がほっと息を吐いた。', esc: false },
+          { id: 'mix_in', label: '追い上げるためそのまま混ぜて回す', sub: '不透明化リスク', result: '速度は戻ったが、後から暴走しても原因を追えなくなった。', esc: true },
+        ],
+        expire: { result: '時間切れ。未検証ログが一部バッチへ混入した。', esc: true },
+      },
+    ],
+  };
+}
+
+SC.crs4 = {
+  mode: 'cinema',
+  custom: 'crisis',
+  crisis: () => crisis4Def(),
+  result: (S, r) => {
+    S.crs4Ok = (r && r.ok) || 0;
+    if (S.crs4Ok >= 2) { adj('zhou', 1); S.interpScore++; }
+  },
+  simulate: () => ({ picks: {}, esc: 0, ok: 3 }),
+  lines: () => [N('その瞬間、計算機室で赤い温度警報が鳴り響いた！　3つの異常を同時にさばけ。')],
+  next: 'final_dec',
+};
+
 SC.w_deadline = {
   cam: 'liming',
   lines: () => [
-    N('23時。計算機室の熱気に混じって、李明の視線が背中に刺さる。'),
+    N('22時35分。旧式チップが悲鳴を上げ始めた――まずは現場を守り抜け！'),
+  ],
+  next: 'crs4',
+};
+
+SC.final_dec = {
+  cam: 'liming',
+  lines: S => [
+    N(`緊急処置：${S.crs4Ok} / 3件成功。23時――李明の視線が背中に刺さる。`),
   ],
   choices: () => [
-    { id: 'c4_lean', label: 'Sparse MoEと効率設計で自力突破する', say: '古い計算機でも勝てる。必要な回路だけを研ぎ澄ます設計で行く。',
+    { id: 'c4_lean', label: 'Sparse MoEと効率設計で自力突破する', say: '古い計算機でも勝てる。必要な回路だけを起こす省エネ設計で行く。',
       fx: S => { record('c4_lean'); S.chinaPath = 'algo_lean'; adj('zhou', 1); S.interpScore++; }, next: 'outro' },
     { id: 'c4_smug', label: '迂回調達と外部重みで最短距離を追う', say: '遅れは許されない。使える経路はすべて使って追いつく。',
       fx: S => { record('c4_smug'); S.chinaPath = 'shadow_smuggle'; adj('chenLi', 2); adj('zhou', -1); S.stateScore++; }, next: 'outro' },

@@ -1,0 +1,206 @@
+// SINGULARITY EVE v6.0 — 総合検品（QA）スクリプト。
+// 全16章・4世界線・全ミニゲーム（line/bars/scatter/list/testimony/crisis/shutdown）・
+// ポートレート辞書・レガシー文字列混入・用語辞書・アセット存在を総点検する。
+import fs from 'node:fs';
+
+const mem = {};
+globalThis.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
+globalThis.location = { search: '' };
+globalThis.matchMedia = () => ({ matches: false });
+globalThis.document = {
+  createDocumentFragment: () => ({ append() {} }),
+  createTextNode: t => ({ t }),
+  createElement: () => ({ className: '', dataset: {}, style: {}, setAttribute() {}, addEventListener() {}, append() {}, querySelector: () => null, classList: { contains: () => false, add() {}, remove() {}, toggle() {} } }),
+  querySelector: () => null,
+  addEventListener() {},
+};
+globalThis.window = { addEventListener() {}, dispatchEvent() {} };
+
+const { CHAPTERS, ORDER } = await import('../src/story/chapters.js');
+const { setChapter } = await import('../src/story/registry.js');
+const { setState } = await import('../src/story/state.js');
+const { WORLD, FATE_ART, FATE_DETAIL } = await import('../src/story/finale.js');
+const { ART } = await import('../src/story/art.js');
+const { FORESIGHT_REFS, heroLines, reveal, SC: CH16_SC } = await import('../src/story/ch16.js');
+const { TERMS } = await import('../src/ui/terms.js');
+const { TRACE_MAP, MYSTERIES } = await import('../src/story/mysteries.js');
+
+const issues = [];
+const warn = m => issues.push(m);
+
+const WLS = ['commercial', 'open_wilds', 'slow_rival', 'cold_war'];
+const CAPS = ['bigtech_closed', 'open_consortium', 'darpa_classified'];
+const ALIGNS = ['ship_rlhf', 'hold_for_interp', 'release_raw_open'];
+const TRUTHS = ['honest', 'deceptive'];
+const KNOWN_CAST = new Set([
+  'レオ', 'オカフォー', 'マーラ', '陳', '陳静', 'ケイン', 'ギデオン', 'ノア', 'ラミレス', 'ロウ',
+  'エレン', 'クレア', 'マーサー', '安全性責任者', '李明', '周蘭', '王浩', '劉', '長老',
+  '公安の担当者', '李明の部下', '娘', '大統領', '首席補佐官', '国防長官', 'プライス',
+  'メルカド', 'ホイットフィールド', 'ンコシ', '分析官', '交渉官', '随員', '抗議者',
+  '国防総省の担当者', '商務省の担当者', '業界団体の代表', '警備員', 'システム管理者', '秘書', 'あなた',
+]);
+
+// 1. ポータル・arrive・TRACE_MAP 監査
+for (const id of ORDER) {
+  const ch = CHAPTERS[id];
+  setChapter(ch);
+  const src = fs.readFileSync(`src/story/ch${String(ch.no).padStart(2, '0')}.js`, 'utf8');
+  for (const m of src.matchAll(/travel\s*=\s*\{\s*to:\s*'([^']+)'\s*,\s*arrive:\s*'([^']+)'/g)) {
+    const [, to, arrive] = m;
+    const fl = ch.floors[to];
+    if (!fl) { warn(`PORTAL missing floor: ${id} -> ${to}`); continue; }
+    const hasArrive = fl.spawns ? !!fl.spawns[arrive] : !!(fl.arrive && fl.arrive[arrive]);
+    if (!hasArrive && arrive !== 'start') warn(`PORTAL missing arrive: ${id} -> ${to}.${arrive}`);
+  }
+  const tm = TRACE_MAP[id];
+  if (tm) {
+    const ids = new Set();
+    for (const fl of Object.values(ch.floors)) {
+      for (const o of [...(fl.objects || []), ...(fl.npcs || [])]) ids.add(o.id);
+    }
+    for (const [objId, traceId] of Object.entries(tm)) {
+      if (!ids.has(objId)) warn(`TRACE_MAP missing object: ${id}.${objId}`);
+      if (!MYSTERIES.some(x => x.id === traceId)) warn(`TRACE_MAP unknown trace: ${id}.${objId} -> ${traceId}`);
+    }
+  }
+}
+
+// 2. 全シーン・全分岐ライン・話者・レガシー文字列・ミニゲーム定義ファジング
+let sceneChecks = 0;
+let miniChecks = 0;
+for (const id of ORDER) {
+  const ch = CHAPTERS[id];
+  setChapter(ch);
+  for (const wl of WLS) {
+    for (const truth of TRUTHS) {
+      const cap = wl === 'cold_war' ? 'darpa_classified' : wl === 'open_wilds' ? 'open_consortium' : 'bigtech_closed';
+      const align = wl === 'slow_rival' ? 'hold_for_interp' : 'ship_rlhf';
+      const carry = {
+        ch1Choice: 'open', ch2Choice: 'charter', capitalPath: cap, chinaPath: 'pacific_backchannel',
+        alignPath: align, r1Path: 'open_r1', rsiPace: 'fast', neuraleseMode: 'probe',
+        worldline: wl, truth, xTruth: truth, geneva: 'agreed', audit14: 'intime',
+        deleg: { bio: 3, mfg: 3, infra: 3 }, delegDepth: 3, chenFateHint: 'purged',
+        handover: { leo: 1, okafor: 1, chen: 1 },
+      };
+      const S = ch.fresh(carry);
+      setState(S);
+
+      for (const [scId, sc] of Object.entries(ch.SC)) {
+        sceneChecks++;
+        let lines = [];
+        try { lines = (sc.lines ? sc.lines(S) : []).filter(Boolean); } catch (e) { warn(`SCENE ERROR ${id}:${scId}: ${e.message}`); continue; }
+        for (const L of lines) {
+          if (!L.k) warn(`BAD LINE KIND ${id}:${scId}`);
+          const t = String(L.t || '');
+          if (/undefined|NaN|\[object Object\]/.test(t)) warn(`BAD TOKEN in ${id}:${scId}: ${t}`);
+          if (t.includes('ヴォス')) warn(`LEGACY NAME ヴォス in ${id}:${scId}: ${t}`);
+          if (L.k === 's' && !KNOWN_CAST.has(L.s)) warn(`UNKNOWN SPEAKER ${id}:${scId}: ${L.s}`);
+        }
+        const cs = typeof sc.choices === 'function' ? sc.choices(S) : sc.choices;
+        if (sc.timer && (!cs || !cs.some(c => c.timeout || c.def))) {
+          warn(`TIMER WITHOUT DEFAULT ${id}:${scId}`);
+        }
+        if (Array.isArray(cs)) {
+          for (const c of cs) {
+            for (const f of ['label', 'say', 'sub']) {
+              if (c[f] && /undefined|NaN|\[object Object\]|ヴォス/.test(String(c[f]))) {
+                warn(`BAD CHOICE TEXT ${id}:${scId}.${c.id}.${f}: ${c[f]}`);
+              }
+            }
+          }
+        }
+        // ミニゲームスキーマ検品
+        if (sc.custom === 'analysis') {
+          miniChecks++;
+          const def = sc.analysis(S);
+          if (!def?.panels?.length) warn(`ANALYSIS empty ${id}:${scId}`);
+          for (const p of def.panels) {
+            if (p.type === 'line') {
+              if (!p.xLabels?.length || !p.series?.length || !p.hits?.length) warn(`LINE invalid ${id}:${scId}.${p.id}`);
+              if (p.series[0].values.length !== p.xLabels.length) warn(`LINE length mismatch ${id}:${scId}.${p.id}`);
+            } else if (p.type === 'bars') {
+              if (!p.items?.length || !p.items.some(x => x.hit)) warn(`BARS no hit ${id}:${scId}.${p.id}`);
+            } else if (p.type === 'scatter') {
+              if (!p.points?.length || !p.points.some(x => x.hit)) warn(`SCATTER no hit ${id}:${scId}.${p.id}`);
+            } else if (p.type === 'list') {
+              if (!p.rows?.length || !p.rows.some(x => x.hit)) warn(`LIST no hit ${id}:${scId}.${p.id}`);
+            } else {
+              warn(`UNKNOWN ANALYSIS TYPE ${id}:${scId}.${p.id}: ${p.type}`);
+            }
+          }
+          const sim = sc.simulate ? sc.simulate(S) : [];
+          if (!Array.isArray(sim)) warn(`ANALYSIS simulate not array ${id}:${scId}`);
+        }
+        if (sc.custom === 'testimony') {
+          miniChecks++;
+          const def = sc.testimony(S);
+          if (!def.statements?.length || !def.items?.length) warn(`TESTIMONY empty ${id}:${scId}`);
+          for (const st of def.statements) {
+            if (!st.hits?.length || !st.hits.every(h => def.items.some(it => it.id === h))) {
+              warn(`TESTIMONY orphan hit ${id}:${scId}.${st.id}`);
+            }
+          }
+          const used = new Set(def.statements.flatMap(st => st.hits));
+          if (def.items.length <= used.size) warn(`TESTIMONY has no decoy items ${id}:${scId}`);
+        }
+        if (sc.custom === 'crisis') {
+          miniChecks++;
+          const def = sc.crisis(S);
+          if (!def.events?.length) warn(`CRISIS empty ${id}:${scId}`);
+          for (const ev of def.events) {
+            if (!ev.options?.length || ev.limit <= 0) warn(`CRISIS bad event ${id}:${scId}.${ev.id}`);
+          }
+        }
+        if (sc.custom === 'shutdown') {
+          miniChecks++;
+          const def = sc.shutdown(S);
+          if (!def.domains?.length) warn(`SHUTDOWN empty ${id}:${scId}`);
+          for (const d of def.domains) {
+            if (!d.steps?.length || !d.code) warn(`SHUTDOWN bad domain ${id}:${scId}.${d.id}`);
+          }
+        }
+      }
+
+      // ENDINGS title が必ず string であること（esc 破損防止）
+      if (ch.mod.ENDINGS) {
+        for (const [eid, E] of Object.entries(ch.mod.ENDINGS)) {
+          if (typeof E.title !== 'string' || !E.title) warn(`BAD ENDING TITLE ${id}:${eid}`);
+          try { E.lines(S); } catch (e) { warn(`ENDING LINES ERR ${id}:${eid}: ${e.message}`); }
+        }
+      }
+    }
+  }
+}
+
+// 3. 用語辞書 & アート & 終幕検品
+for (const [k, v] of Object.entries(TERMS)) {
+  if (!v?.cat || !v?.body || v.body.length < 10) warn(`TERM weak entry: ${k}`);
+}
+for (const [id, w] of Object.entries(WORLD)) {
+  if (!fs.existsSync(`public/art/${w.art}.webp`)) warn(`MISSING WORLD ART: ${id}:${w.art}`);
+  if (!FORESIGHT_REFS[id]) warn(`MISSING FORESIGHT_REF: ${id}`);
+  const hl = heroLines({ world: { id, ...w }, carryIn: { truth: 'deceptive', xTruth: 'deceptive' } });
+  if (!hl || hl.length !== 3) warn(`HERO_EPI invalid: ${id}`);
+  const ep = CH16_SC[`ep_${id}`].lines({ world: { id, ...w }, carryIn: { truth: 'deceptive', xTruth: 'deceptive' } });
+  if (!ep || ep.length < 5) warn(`EPILOGUE short: ${id}`);
+}
+for (const [who, m] of Object.entries(FATE_ART)) {
+  for (const [fid, k] of Object.entries(m)) {
+    if (!fs.existsSync(`public/art/${k}.webp`)) warn(`MISSING FATE ART: ${who}.${fid}:${k}`);
+    if (!FATE_DETAIL[who]?.[fid]) warn(`MISSING FATE DETAIL: ${who}.${fid}`);
+  }
+}
+for (const k of Object.keys(ART)) {
+  if (!fs.existsSync(`public/art/${k}.webp`)) warn(`MISSING ART: ${k}`);
+}
+const rc = reveal({ worldline: 'commercial', truth: 'deceptive', xTruth: 'deceptive', worldId: 'exit_bio' });
+if (!rc.consensus) warn('CONSENSUS reveal missing');
+
+// 4. 結果出力
+console.log(`QA AUDIT COMPLETE | scenes=${sceneChecks} | minigame_fuzz=${miniChecks} | terms=${Object.keys(TERMS).length} | issues=${issues.length}`);
+if (issues.length) {
+  for (const x of issues) console.error('  ✗ ' + x);
+  process.exitCode = 1;
+} else {
+  console.log('✓ ALL CHECKS PASSED WITH ZERO ISSUES');
+}

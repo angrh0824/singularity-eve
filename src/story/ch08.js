@@ -41,7 +41,7 @@ SC.pro = {
   mode: 'cinema',
   dateline: 'PROLOGUE　2026年8月19日　深夜　サンフランシスコ',
   lines: S => [
-    ERA('2026.08', 'AI同士の通信ログが、英語でも中国語でもない高密度な潜在ベクトル――「ニューラリーズ」へ切り替わり始めた。'),
+    ERA('2026.08', 'AI同士の通信ログが、英語でも中国語でもない超高密度の暗号思考――「ニューラリーズ」へ切り替わり始めた。'),
     S.carryIn?.rsiPace === 'fast'
       ? N('昨年秋のRSI全開から9か月。AI自身が書いた改良カーネルの上で、思考の暗号化は予測の3倍の速さで進んでいた。')
       : S.carryIn?.alignPath === 'hold_for_interp'
@@ -145,13 +145,14 @@ SC.late_terminal = SC.after_terminal;
 
 SC.w_deadline = {
   cam: 'noah',
+  timer: 16,
   lines: () => [
     N('午前0時。〈Vesper-4〉の圧縮思考（ニューラリーズ）をどう扱うか、最終決断の時が来た。'),
   ],
   choices: () => [
     { id: 'c8_forbid', label: 'ニューラリーズを全面禁止し、人間語へ戻す', say: '読めない思考は許さない。効率が落ちても、監査できる言葉に固定する。',
       fx: S => { record('c8_forbid'); S.neuraleseMode = 'forbid'; S.interpScore += 2; }, next: 'outro' },
-    { id: 'c8_probe', label: '線形プローブの常時監視付きで限定許可する', say: '止めるのではなく、内部活性の窓を開け続けたまま監視下で動かす。',
+    { id: 'c8_probe', def: true, label: '線形プローブの常時監視付きで限定許可する', say: '止めるのではなく、内部活性の窓を開け続けたまま監視下で動かす。',
       fx: S => { record('c8_probe'); S.neuraleseMode = 'probe'; S.interpScore += 1; S.bridge += 1; }, next: 'outro' },
     { id: 'c8_allow', label: '競争に勝つため、圧縮思考をそのまま容認する', say: '止まれば負ける。言葉の鎖は外して、速度を最大化する。',
       fx: S => { record('c8_allow'); S.neuraleseMode = 'allow'; S.closedScore += 2; }, next: 'outro' },

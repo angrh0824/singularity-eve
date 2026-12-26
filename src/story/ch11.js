@@ -161,9 +161,10 @@ SC.w_deadline = {
   lines: () => [
     N('18時。霧の向こうに雪山が一瞬だけ白く光った。最後の署名だ。'),
   ],
-  choices: () => [
+  choices: S => [
     { id: 'c11_agree', label: '実効ある「米中相互査察条約」に署名する', say: '互いに検査役を受け入れ、計算量とプローブを常時見合う。――ここが新しい出発点だ。',
-      fx: S => { record('c11_agree'); S.geneva = 'agreed'; S.bridge += 2; S.interpScore += 1; }, next: 'outro' },
+      sub: S.bridge >= 2 ? '◆ 橋渡しの絆：両国の窓口が合意へ傾いている' : undefined,
+      fx: st => { record('c11_agree'); st.geneva = 'agreed'; st.bridge += 2; st.interpScore += 1; }, next: 'outro' },
     { id: 'c11_facade', label: '体面だけの共同声明に留める', say: '今は完全な査察は無理だ。まず対話の窓口だけを残そう。',
       fx: S => { record('c11_facade'); S.geneva = 'facade'; }, next: 'outro' },
     { id: 'c11_break', label: '合意を見送り、自陣営の防衛を優先する', say: '相手が本当に見せる保証はない。今は引き下がれない。',

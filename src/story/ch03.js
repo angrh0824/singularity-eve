@@ -29,7 +29,7 @@ export function fresh(carry) {
     okafor: c.okafor ?? 1, chen: c.chen ?? 1, gideon: c.gideon ?? 0, board: c.board ?? 0, kane: 0,
     openScore: c.openScore || 0, closedScore: c.closedScore || 0, stateScore: c.stateScore || 0,
     interpScore: c.interpScore || 0, bridge: c.bridge || 0,
-    capitalPath: null,
+    neg3Broken: [], capitalPath: null,
   };
 }
 
@@ -41,7 +41,7 @@ SC.pro = {
   lines: S => {
     const ch2 = S.carryIn?.ch2Choice || 'arxiv';
     return [
-      ERA('2020.02', '「次の単語を予測する」だけのGPTに、計算量・データ・規模を注ぐと、性能はべき乗則の直線で伸び続けた。'),
+      ERA('2020.02', '賢いルールを人間が教え込むのをやめ、ただ「次の単語を当てる」練習に電気とデータだけを10倍、100倍と注ぎ込むと、AIの賢さがきれいな直線（スケーリング則）で伸び続けた。'),
       ch2 === 'proprietary'
         ? N('2017年に高速カーネルを非公開にしたハルシオンは、ライバルに18か月の先行リードを築いていた。その独占を守るための100億ドルの小切手が、いま机に置かれている。')
         : ch2 === 'charter'
@@ -160,19 +160,89 @@ SC.lw1 = {
 SC.after_lowe = { lines: () => [T('ロウ', '賢明な決断を待っている。')], next: 'hub' };
 SC.late_lowe = SC.after_lowe;
 
+function neg3Def() {
+  return {
+    kicker: 'NEGOTIATION　15:45　100億ドルの条件交渉',
+    who: 'ロウ（投資家）',
+    me: 'レオ',
+    lives: 3,
+    max: 2,
+    words: {
+      claim: '主張',
+      lives: '交渉力',
+      end: '交渉を終えて決断へ',
+      go: '矛盾を突く',
+      missNote: '投資家たちが冷ややかに笑った。（交渉力 −1）',
+      lostNote: 'ロウは時計を見て書類を閉じた。',
+      lostHead: '主導権を握られた',
+      none: '反論せずに聞いた',
+    },
+    statements: [
+      {
+        id: 'money_only',
+        text: '「安全拒否権など残せば速度が落ちて誰も投資しない。まずは金と計算機がすべてだ」',
+        hits: ['scaling'],
+        broken: [{ who: 'ロウ', text: '……つまり、規模が増えるたびに予測不能な能力が急に現れるからこそ、止める仕組みが保険になると？' }],
+      },
+      {
+        id: 'monopoly_only',
+        text: '「民間の一社で独占しなければ、結局ライバルや他国に全部奪われて終わるだけだ」',
+        hits: ['kane_note'],
+        broken: [{ text: '会議室が静まり返る。「民間独占か無防備かの二択ではない」という前提が崩れた。' }],
+      },
+    ],
+    items: [
+      { id: 'scaling', name: '対数グラフの創発予測メモ', desc: '規模を100倍にすると未知の能力が突然現れる実測データ',
+        line: '規模を増やせば計算外の能力が勝手に出ます。ブレーキのない車に100億ドルを積むほうが投資として危険です！' },
+      { id: 'kane_note', name: '国家安全保障会議の極秘メモ', desc: '軍・国際協調・オープン連合という第三の選択肢の存在',
+        line: 'もう民間一社だけの話ではありません。国家や大学連合という枠組みを無視した独占は長続きしません！' },
+      { id: 'old_bill', name: '旧倉庫時代のサーバー請求書', desc: '2017年当時の電気代とラックの賃料記録',
+        line: '僕たちは昔からずっと電気代をやりくりしてきたんです！',
+        miss: { who: 'ロウ', text: '苦労話は結構だ。今は100億ドルの話をしている。' } },
+      { id: 'pr_draft', name: '広報プレスリリース下書き', desc: '「人類のために安全に開発します」と書かれた定型文',
+        line: '広報文で社会に約束すれば安心してもらえます！',
+        miss: { who: 'ロウ', text: 'そんな紙切れ、投資家も競合も読みやしないよ。' } },
+    ],
+    miss: { who: 'ロウ', text: '論点がずれているぞ、レオ。' },
+    doneLabel: '最終選択へ進む',
+  };
+}
+
+SC.neg3 = {
+  mode: 'cinema',
+  custom: 'testimony',
+  testimony: () => neg3Def(),
+  result: (S, r) => {
+    S.neg3Broken = r.broken || [];
+    if (S.neg3Broken.length >= 2) { adj('board', 1); S.bridge += 1; }
+  },
+  simulate: () => ({ broken: ['money_only', 'monopoly_only'], misses: 0, lost: false }),
+  lines: () => [N('署名する前に、投資家ロウの論理の弱点を突いて交渉の主導権を握ろう。')],
+  next: 'final_dec',
+};
+
 SC.w_deadline = {
   cam: 'gideon',
   lines: () => [
-    N('午後4時。役員室と研究フロアの電話が同時に鳴っている。'),
+    N('午後3時45分。100億ドルの契約書を前に、投資家ロウとの最後の交渉が始まった。'),
+  ],
+  next: 'neg3',
+};
+
+SC.final_dec = {
+  cam: 'gideon',
+  lines: S => [
+    N(`交渉で崩した主張：${S.neg3Broken.length} / 2件。午後4時――電話が一斉に鳴る。`),
     T('ギデオン', 'レオ、決めろ。どの金で、この直線の上を走る？'),
   ],
-  choices: () => [
-    { id: 'c3_closed', label: '巨大資本を受け入れ、閉鎖モデルで走る（史実の道）', say: '100億ドルの契約に署名しよう。重みはハルシオンで厳重に管理する。',
-      fx: S => { record('c3_closed'); S.capitalPath = 'bigtech_closed'; S.closedScore += 3; adj('board', 2); adj('gideon', 1); adj('okafor', -1); }, next: 'outro' },
+  choices: S => [
+    { id: 'c3_closed', label: '巨大資本を受け入れ、閉鎖モデルで走る（史実の道）', say: '100億ドルの契約に署名しよう。重み（脳データ）はハルシオンで厳重に管理する。',
+      sub: S.neg3Broken.length >= 2 ? '◆ 主導権確保：安全性への発言力を残せる' : undefined,
+      fx: st => { record('c3_closed'); st.capitalPath = 'bigtech_closed'; st.closedScore += 3; adj('board', 2); adj('gideon', 1); adj('okafor', -1); }, next: 'outro' },
     { id: 'c3_open', label: '資本を断り、世界の大学とオープン連合を組む（IF世界線B）', say: '独占は拒む。計算機を持ち寄り、最先端の重みも世界へ開放する。',
-      fx: S => { record('c3_open'); S.capitalPath = 'open_consortium'; S.openScore += 5; adj('okafor', 1); adj('chen', 1); adj('board', -2); }, next: 'outro' },
+      fx: st => { record('c3_open'); st.capitalPath = 'open_consortium'; st.openScore += 5; adj('okafor', 1); adj('chen', 1); adj('board', -2); }, next: 'outro' },
     { id: 'c3_state', label: '国防総省・NSCの極秘計画へ合流する（IF世界線D）', say: '民間競争は危なすぎる。すべてを極秘指定にし、国家の鍵の下に置く。',
-      fx: S => { record('c3_state'); S.capitalPath = 'darpa_classified'; S.stateScore += 4; adj('kane', 2); adj('okafor', -1); adj('chen', -1); }, next: 'outro' },
+      fx: st => { record('c3_state'); st.capitalPath = 'darpa_classified'; st.stateScore += 4; adj('kane', 2); adj('okafor', -1); adj('chen', -1); }, next: 'outro' },
   ],
 };
 

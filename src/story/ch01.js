@@ -28,7 +28,7 @@ export function fresh() {
     clock: START, pend: 0, visited: {}, f: {}, path: [],
     okafor: 1, chen: 1, gideon: 0, board: 0,
     openScore: 0, closedScore: 0, stateScore: 0, interpScore: 0, bridge: 0,
-    ch1Choice: null,
+    found1: [], ch1Choice: null,
   };
 }
 
@@ -52,9 +52,9 @@ SC.pro = {
   chapterCard: true,
   dateline: 'PROLOGUE　2012年9月30日　午前2時　トロント',
   lines: () => [
-    ERA('2012.09', 'ImageNet 画像認識コンテスト。世界の権威は「手作業の特徴設計」を信じていた。'),
+    ERA('2012.09', '昨日のコンピュータは、猫とトラックの写真すら満足に見分けられなかった。世界最大の画像認識大会「ImageNet」の常識を、今夜ひっくり返す。'),
     N('焦げたプラスチックの匂いが、狭い地下室に充満している。'),
-    N('ゲーム用のGTXグラフィックボードが2枚、結束バンドと扇風機で無理やり回っている。'),
+    N('本来は3Dゲームを動かす部品――GPUが2枚、結束バンドと扇風機で無理やり回っている。'),
   ],
   next: 'intro',
 };
@@ -62,11 +62,11 @@ SC.pro = {
 SC.intro = {
   cam: 'okafor',
   lines: () => [
-    T('オカフォー', 'レオ、誤差率が……15.4%を切った。去年までの王者が26%よ。'),
-    T('陳', '一晩で10ポイント以上縮んだの？　Dropoutで過学習を抑えただけで？'),
-    T('レオ', 'ああ。僕らが組んだCUDAの並列コードが、初めて「画像を見る力」に火をつけたんだ。'),
-    T('ギデオン', '朝4時が論文提出の締め切りだ。……いいか、これはただの学会賞じゃないぞ。'),
-    TH('あと2時間。この地下室を歩いて、3人の本音を聞いてから決めよう。'),
+    T('オカフォー', 'レオ、間違い率が……15.4%まで下がったわ！　去年までの王者が26%よ。'),
+    T('陳', '丸暗記を防ぐために、わざと神経をランダムに眠らせる「Dropout」を入れただけで？'),
+    T('レオ', 'ああ。ゲーム用の並列計算（CUDA）のおかげで、何千もの計算を同時に回せたんだ。初めて機械が「自分の目で写真を見る」のに成功したぞ。'),
+    T('ギデオン', '朝4時が論文提出の締め切りだ。……いいか、これはただの学会賞じゃない。'),
+    TH('あと2時間。地下室を歩いて3人の話を聞き、最後に学習グラフの異常を確かめてから決めよう。'),
   ],
   next: 'hub',
 };
@@ -106,8 +106,8 @@ SC.w_bookshelf = {
 SC.w_whiteboard = {
   cam: 'whiteboard',
   lines: () => [
-    N('白い板を埋める畳み込み層とDropoutの数式。ランダムに神経を間引くことで、暗記ではなく「汎用的な見方」を学ぶ。'),
-    T('オカフォー', '不思議な方法よね。忘れることを教えたら、かえって賢くなるなんて。'),
+    N('白い板を埋める図解。練習問題だけ丸暗記する「過学習」を防ぐため、わざと脳の一部をランダムに休ませて鍛える（Dropout）。'),
+    T('オカフォー', '不思議な方法よね。少し忘れさせながら教えたら、初めて見る写真にも強くなるなんて。'),
   ],
   next: 'hub',
 };
@@ -175,20 +175,91 @@ SC.gd1 = {
 SC.after_gideon = { lines: () => [T('ギデオン', '4時だぞ。歴史が動く音を聞き逃すな。')], next: 'hub' };
 SC.late_gideon = SC.after_gideon;
 
+export const AUDIT1 = {
+  kicker: 'EXPERIMENT LOG　2012年9月30日　03:45　最終学習チェック',
+  seconds: 75,
+  countLabel: '発見',
+  stepLabel: 'グラフ',
+  nextLabel: '次のグラフへ',
+  resultLabel: '検証結果',
+  doneLabel: '提出決断へ進む',
+  panels: [
+    {
+      id: 'dropout',
+      type: 'line',
+      title: 'ImageNet 画像認識の誤答率カーブ（低いほど賢い）',
+      q: 'Dropoutなしの従来方式が「丸暗記（過学習）」で急に悪化し始めた地点を指せ',
+      short: 'Dropoutが丸暗記を防ぎ、未知の写真でも15.4%まで下がることを証明した',
+      explain: '練習問題を覚えすぎた脳は、初見の写真で急に弱くなる。50〜60周で跳ね上がる青い線が「過学習」の証拠だ。',
+      xLabel: '学習の周回数（エポック）',
+      yLabel: '間違い率 (%)',
+      xLabels: ['10周', '20周', '30周', '40周', '50周', '60周'],
+      series: [
+        { name: 'Dropoutなし（丸暗記）', values: [34, 29, 26, 28, 33, 37], kind: 'other' },
+        { name: 'Dropoutあり（今夜）', values: [35, 28, 22, 18, 16, 15], kind: 'safety' },
+      ],
+      bands: [4, 5],
+      bandName: '丸暗記の悪化区間',
+      hits: [4, 5],
+    },
+    {
+      id: 'power12',
+      type: 'bars',
+      title: '地下室ブレーカーとGPU2枚の消費電力',
+      q: '予定の定格を超えて、ハンダが焦げかけている危険箇所を指せ',
+      short: '2枚目GPUの電源線が定格を超過――あと1枚足せば地下室が停電していた',
+      explain: '家庭用電源の限界だった。この「計算機と電気の足りなさ」が、やがて1兆ドル競争の火種になる。',
+      yLabel: '負荷 (%)',
+      legend: ['定格上限', '実測値'],
+      items: [
+        { label: 'CPU処理', plan: 65, real: 62, kind: 'other', hit: false },
+        { label: 'GTX #1', plan: 85, real: 88, kind: 'other', hit: false },
+        { label: 'GTX #2・電源線', plan: 85, real: 112, kind: 'safety', hit: true },
+        { label: '冷却ファン', plan: 70, real: 74, kind: 'other', hit: false },
+      ],
+    },
+  ],
+};
+
+SC.gpu_anal = {
+  mode: 'cinema',
+  custom: 'analysis',
+  analysis: () => AUDIT1,
+  result: (S, r) => {
+    S.found1 = r.found || [];
+    if (S.found1.length >= 2) { S.interpScore++; S.f.checked1 = true; }
+  },
+  simulate: () => ['dropout', 'power12'],
+  lines: () => [N('提出ボタンを押す前に、今夜の学習グラフと電源負荷を自分の目で確かめよう。')],
+  next: 'final_dec',
+};
+
 SC.w_deadline = {
   cam: 'okafor',
   lines: () => [
-    N('時計の針が午前4時を回った。外はまだ真っ暗だ。'),
-    T('オカフォー', '提出ボタンを押す時間よ、レオ。'),
-    T('ギデオン', 'どうする。世界中に配るのか、俺たちの砦にするのか。'),
+    N('時計の針が午前3時45分を回った。論文提出の締め切りまで、あと15分。'),
+    T('オカフォー', '最後に、今夜の学習データとブレーカーの状態を確認して！'),
   ],
-  choices: () => [
-    { id: 'c1_open', label: 'コードと重みを全面公開する', say: '全部、公開しよう。この火種はみんなのものだ。',
-      fx: S => { record('c1_open'); S.ch1Choice = 'open'; S.openScore += 2; adj('okafor', 1); adj('chen', 1); adj('gideon', -1); }, next: 'outro' },
+  next: 'gpu_anal',
+};
+
+SC.final_dec = {
+  cam: 'okafor',
+  lines: S => [
+    N(`検証結果：${S.found1.length} / 2件クリア。`),
+    T('オカフォー', '提出ボタンを押す時間よ、レオ。'),
+    T('ギデオン', 'どうする。学習済みの「重み（脳みそデータ）」まで世界中に配るのか、俺たちの砦にするのか。'),
+  ],
+  choices: S => [
+    { id: 'c1_open', label: 'コードと重み（AIの脳データ）を全面公開する', say: '全部、公開しよう。この火種はみんなのものだ。',
+      sub: S.found1.length >= 2 ? '◆ 検証済：未知の写真でも15.4%を実証' : undefined,
+      fx: st => { record('c1_open'); st.ch1Choice = 'open'; st.openScore += 2; adj('okafor', 1); adj('chen', 1); adj('gideon', -1); }, next: 'outro' },
     { id: 'c1_lab', label: '論文だけ公開し、3人で独立ラボを興す', say: '論文は出す。でも重みは自分たちの手で守りながら育てよう。',
-      fx: S => { record('c1_lab'); S.ch1Choice = 'lab'; S.interpScore += 1; S.bridge += 1; adj('okafor', 1); adj('chen', 1); }, next: 'outro' },
-    { id: 'c1_vc', label: 'ギデオンの紹介でシード資金を受け入れる', say: '計算機が足りない。資金を受けて、最速で次へ進もう。',
-      fx: S => { record('c1_vc'); S.ch1Choice = 'vc'; S.closedScore += 2; adj('gideon', 1); adj('board', 1); adj('okafor', -1); }, next: 'outro' },
+      sub: S.f.wrack ? '◆ 痕跡あり：ハンダ付けの2枚で再挑戦' : undefined,
+      fx: st => { record('c1_lab'); st.ch1Choice = 'lab'; st.interpScore += 1; st.bridge += 1; adj('okafor', 1); adj('chen', 1); }, next: 'outro' },
+    { id: 'c1_vc', label: 'ギデオンの紹介でシード資金を受け入れる', say: '計算機も電気も足りない。資金を受けて、最速で次へ進もう。',
+      sub: S.found1.includes('power12') ? '◆ 過負荷を確認：電源拡張が急務' : undefined,
+      fx: st => { record('c1_vc'); st.ch1Choice = 'vc'; st.closedScore += 2; adj('gideon', 1); adj('board', 1); adj('okafor', -1); }, next: 'outro' },
   ],
 };
 

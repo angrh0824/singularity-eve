@@ -39,7 +39,7 @@ SC.pro = {
   mode: 'cinema',
   dateline: 'PROLOGUE　2017年5月　サンフランシスコ旧倉庫',
   lines: S => [
-    ERA('2017.05', '言葉を左から順に読むRNNは遅く、長い文章の最初を忘れてしまう壁にぶつかっていた。'),
+    ERA('2017.05', '昔のAI（RNN）は1文字ずつ左から順に読むため遅く、長い文章の最初を忘れてしまう壁にぶつかっていた。'),
     S.ch1Choice === 'open'
       ? N('2012年にレオがコードを全開放してから5年。世界中の研究室が驚く速さで追いつき、ハルシオンの優位はもう薄皮一枚だった。')
       : S.ch1Choice === 'vc'
@@ -55,7 +55,7 @@ SC.intro = {
   lines: () => [
     T('オカフォー', 'ねえ、もう一文字ずつ順番に読むのはやめよう。'),
     T('レオ', '全部の単語を、同時に互いに見合わせる？　……それって、並列計算できるってことか。'),
-    T('陳', 'Self-Attention……。これならGPUを1万枚並べた分だけ、そのまま賢くなる。'),
+    T('陳', 'Self-Attention……ページ全体の単語を一瞬で見比べる設計図ね。これならGPUを1万枚並べた分だけ、そのまま賢くなる。'),
     TH('arXivへの投稿まであと2時間。レオと陳と、屋上の風を浴びながら決めたい。'),
   ],
   next: 'hub',
@@ -157,16 +157,19 @@ SC.late_gideon = SC.after_gideon;
 
 SC.w_deadline = {
   cam: 'leo',
+  timer: 18,
   lines: () => [
-    N('午前0時。arXivの投稿フォームが開かれている。論文タイトルは――「Attention Is All You Need」。'),
+    N('午前0時。世界中の研究者が無料で読める論文サイト「arXiv」の投稿画面が開いている。論文タイトルは――「Attention Is All You Need」。'),
   ],
-  choices: () => [
-    { id: 'c2_arxiv', label: 'Transformer論文と実装を完全公開する', say: '全部、公開しよう。これが次の10年の共通語になる。',
-      fx: S => { record('c2_arxiv'); S.ch2Choice = 'arxiv'; S.openScore += 2; adj('chen', 1); adj('gideon', -1); }, next: 'outro' },
-    { id: 'c2_prop', label: '論文の概要だけ出し、高速カーネルは非公開にする', say: '肝心のカーネルはハルシオンの中に閉じよう。先に走るために。',
-      fx: S => { record('c2_prop'); S.ch2Choice = 'proprietary'; S.closedScore += 2; adj('gideon', 1); adj('board', 1); adj('chen', -1); }, next: 'outro' },
+  choices: S => [
+    { id: 'c2_arxiv', def: true, label: 'Transformer論文と実装を完全公開する', say: '全部、公開しよう。これが次の10年の共通語になる。',
+      sub: S.f.logo ? '◆ カワセミの印も共有コードへ残る' : undefined,
+      fx: st => { record('c2_arxiv'); st.ch2Choice = 'arxiv'; st.openScore += 2; adj('chen', 1); adj('gideon', -1); }, next: 'outro' },
+    { id: 'c2_prop', label: '論文の概要だけ出し、高速カーネルは非公開にする', say: 'GPUを最速で回す心臓部だけはハルシオンの中に閉じよう。先に走るために。',
+      fx: st => { record('c2_prop'); st.ch2Choice = 'proprietary'; st.closedScore += 2; adj('gideon', 1); adj('board', 1); adj('chen', -1); }, next: 'outro' },
     { id: 'c2_charter', label: '完全公開＋安全性拒否権の設立憲章を署名する', say: '公開する。そして「危なければ誰でも止められる」一文を必ず刻む。',
-      fx: S => { record('c2_charter'); S.ch2Choice = 'charter'; S.interpScore += 2; S.bridge += 1; adj('okafor', 1); adj('chen', 1); }, next: 'outro' },
+      sub: S.interpScore >= 1 ? '◆ 解釈性の土台あり：憲章が実効性を持つ' : undefined,
+      fx: st => { record('c2_charter'); st.ch2Choice = 'charter'; st.interpScore += 2; st.bridge += 1; adj('okafor', 1); adj('chen', 1); }, next: 'outro' },
   ],
 };
 

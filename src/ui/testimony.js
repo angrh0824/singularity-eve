@@ -15,7 +15,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const lineHtml = l => (l.who ? `<p class="tsm-l"><span class="who">${esc(l.who)}</span>${esc(l.text)}</p>` : `<p class="tsm-l tsm-n">${esc(l.text)}</p>`);
 
 export function runTestimony(def, onDone) {
-  const W = { claim: '主張', lives: '信用', end: '反論を終える', go: 'つきつける', missNote: '委員たちが、顔を見合わせた。（信用 −1）', lostNote: '委員たちは、もうヴォスの言葉を聞いていなかった。', lostHead: '信用を失った', none: '反論しなかった', ...(def.words || {}) };
+  const W = { claim: '主張', lives: '信用', end: '反論を終える', go: 'つきつける', missNote: '委員たちが、顔を見合わせた。（信用 −1）', lostNote: `委員たちは、もう${def.me || 'こちら'}の言葉を聞いていなかった。`, lostHead: '信用を失った', none: '反論しなかった', ...(def.words || {}) };
   const root = document.createElement('div');
   root.className = 'aud tsm';
   root.setAttribute('role', 'dialog');

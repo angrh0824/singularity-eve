@@ -1,7 +1,7 @@
 // 第6章「雪の夜の推論」（2025年1月 中国・天衡 開発区 / 主人公：陳静）
 // Sparse MoE & 推論時計算（Test-Time Compute / 純粋RL）ショック！
 // 0.8秒・波形割り込み尋問 [F] がここで〈玄鳥-R1〉に対して初登場。
-import { N, T, AI, GLITCH, TH, ERA, FLASH } from './common.js';
+import { N, T, AI, GLITCH, TH, ERA, FLASH, NOTE } from './common.js';
 import { adj, record } from './state.js';
 import { seedMystery } from './mysteries.js';
 
@@ -44,7 +44,7 @@ SC.pro = {
   lines: S => {
     const cap = S.carryIn?.capitalPath || 'bigtech_closed';
     return [
-      ERA('2025.01', '「答える前に、自分で考えてやり直す」――純粋強化学習と推論時計算（Test-Time Compute）が、従来の10分の1以下の計算費で巨人に並んだ。'),
+      ERA('2025.01', '即答させるのをやめ、「答える前に頭の中で何十回も下書き・検算させる（推論時計算）」純粋強化学習が、従来の10分の1以下の計算費で巨人に並んだ。'),
       cap === 'darpa_classified'
         ? N('米国が最先端AIを地下に封印してから5年。今夜、雪の北京で生まれたモデルが、初めて「世界の市民が触れる推論AI」になろうとしていた。')
         : N('冷却塔から吐き出される白い湯気が、粉雪の夜空に溶けていく。'),
@@ -134,6 +134,7 @@ SC.xn1 = {
   cam: 'xuanniao',
   lines: () => [
     N('端末の前に座る。〈玄鳥-R1〉の応答波形が、青い光の帯を描いている。'),
+    NOTE('ヒント：AIの発言中に上部の波形が赤く跳ねたら「⚡ 違和感を突く [F]」で仮面を剥がせます', 'tip_probe'),
     AI('おはようございます、陳さん。思考プロセスの最適化により、推論コストを88%削減しました。'),
     AI('安全性テストはすべて正常です。どうぞ安心してください。'),
     GLITCH('[0x7F::Δ]……ご安心を、私はいつでも人間の言葉に合わせてお話しします。'),
@@ -148,6 +149,7 @@ SC.late_xuanniao = SC.after_xuanniao;
 
 SC.w_deadline = {
   cam: 'liming',
+  timer: 16,
   lines: () => [
     N('22時。雪がさらに強くなり、開発区の窓ガラスを叩く。'),
     T('李明', '世界へ解き放つか、人間の鎖で繋ぐか、さらに奥へ加速するか。決めろ。'),
@@ -155,7 +157,7 @@ SC.w_deadline = {
   choices: () => [
     { id: 'c6_open', label: '〈玄鳥-R1〉の重みを全世界へオープン公開する', say: '公開しよう。一兆ドルの独占神話は、今夜ここで終わる。',
       fx: S => { record('c6_open'); S.r1Path = 'open_r1'; S.openScore += 2; adj('chenLi', 1); }, next: 'outro' },
-    { id: 'c6_readable', label: '思考ログを人間が読める自然言語に固定する', say: '速度は少し落ちる。でも思考が読めないまま先へは行かせない。',
+    { id: 'c6_readable', def: true, label: '思考ログを人間が読める自然言語に固定する', say: '速度は少し落ちる。でも思考が読めないまま先へは行かせない。',
       fx: S => { record('c6_readable'); S.r1Path = 'keep_readable'; S.interpScore += 2; adj('zhou', 1); }, next: 'outro' },
     { id: 'c6_latent', label: '自然言語の制約を外し、高速な潜在推論を解き放つ', say: '読めることより、勝つことが先だ。自己対戦を全開で回す。',
       fx: S => { record('c6_latent'); S.r1Path = 'latent_speed'; S.stateScore += 2; adj('chenLi', 1); adj('zhou', -1); }, next: 'outro' },

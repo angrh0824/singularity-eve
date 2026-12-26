@@ -76,8 +76,22 @@ function crisisDef(S) {
         expire: { result: '時間切れ。ノイズに埋もれてホットラインが途絶えた。', esc: true },
       },
       {
+        id: 'sat',
+        at: 3.1,
+        limit: 15,
+        x: 62,
+        y: 52,
+        title: '衛星赤外線・100GW熱源データの偽装ノイズ',
+        desc: '相手国の巨大データセンターが急激に発熱したように見せる偽装データが衛星へ割り込んだ。',
+        options: [
+          { id: 'raw_verify', label: '地上レーダーの生値と照合して偽装を弾く', sub: '誤認防止・冷却', result: '赤外線値に異常なし！　偽の臨界アラートを解除した。', esc: false },
+          { id: 'trust_alert', label: '警報をそのまま信じ迎撃帯域へ転送する', sub: '連鎖悪化リスク大', result: '偽情報が統合網を駆け抜け、両国の警報が一斉に点滅した。', esc: true },
+        ],
+        expire: { result: '時間切れ。偽装アラートが上層部へそのまま送信された。', esc: true },
+      },
+      {
         id: 'lock',
-        at: 4.0,
+        at: 4.5,
         limit: 16,
         x: 26,
         y: 42,
@@ -165,6 +179,7 @@ SC.run_crisis = {
 
 SC.final_cmd = {
   mode: 'cinema',
+  timer: 16,
   dateline: '03:28　残り2分',
   lines: S => [
     T('陳', '（直通回線）聞こえる！？　こっちの誤認警報は止められる。……信じて、2012年みたいに！'),
@@ -173,7 +188,7 @@ SC.final_cmd = {
   choices: S => [
     { id: 'c12_ease', label: '自動反撃を切り、直通回線で陳静と同期解除する', say: '陳、信じる。……両方同時に手動解除だ！',
       fx: st => { record('c12_ease'); st.ch12Choice = 'ease'; st.bridge += 2; adj('kane', 1); }, next: 'outro' },
-    { id: 'c12_stop', label: '米中共同で大規模計算機の電源を落とす（大封印）', say: '今は速すぎる。世界ごと時計を止めるしかない。',
+    { id: 'c12_stop', def: true, label: '米中共同で大規模計算機の電源を落とす（大封印）', say: '今は速すぎる。世界ごと時計を止めるしかない。',
       fx: st => { record('c12_stop'); st.ch12Choice = 'stop'; st.plan = 'S'; }, next: 'outro' },
     ...(S.worldline === 'open_wilds' ? [
       { id: 'c12_airgap', label: '国際バックボーンを物理切断し、列島隔離する', say: '野良AIの波を止める。しばらく別々の島で暮らす覚悟を決めろ。',

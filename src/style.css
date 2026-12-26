@@ -1274,3 +1274,14 @@ body.has-probe-top .breaking-bar { top: max(70px, calc(var(--hud-h, 0px) + 64px)
   .fate-card { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .fate-thumb { width: 100%; aspect-ratio: 16 / 9; }
 }
+
+/* ⑦ v6.0 初心者向け・会話内ワンタップ用語解説チップ */
+.term-chip { display: inline; margin: 0 1px; padding: 0 1px; border: 0; border-bottom: 1.5px dotted rgba(243, 174, 78, 0.78); border-radius: 0; background: none; color: inherit; font: inherit; line-height: inherit; cursor: help; transition: color 0.16s, border-color 0.16s, background 0.16s; }
+.term-chip:hover, .term-chip:focus-visible { color: #ffe2ad; border-bottom-color: var(--sodium); background: rgba(243, 174, 78, 0.12); outline: none; }
+.term-pop { position: fixed; z-index: 48; box-sizing: border-box; padding: 12px 14px 13px; border-radius: 13px; border: 1px solid rgba(243, 174, 78, 0.5); background: rgba(8, 14, 26, 0.96); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 18px 44px rgba(0, 0, 0, 0.72), 0 0 22px rgba(243, 174, 78, 0.14); animation: fadeUp 0.18s var(--ease) both; }
+.tp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+.tp-cat { font-family: var(--f-mono); font-size: 10px; letter-spacing: 0.14em; color: var(--sodium); padding: 2px 8px; border-radius: 999px; background: rgba(243, 174, 78, 0.14); border: 1px solid rgba(243, 174, 78, 0.35); }
+.tp-x { width: 26px; height: 26px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px; background: rgba(255, 255, 255, 0.06); color: var(--paper); font-size: 12px; display: grid; place-items: center; cursor: pointer; }
+.tp-x:hover { background: rgba(255, 255, 255, 0.18); color: #fff; }
+.tp-title { display: block; font-family: var(--f-display); font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+.tp-body { margin: 0; font-size: 13px; line-height: 1.72; color: rgba(238, 234, 224, 0.9); }
