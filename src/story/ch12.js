@@ -1,670 +1,232 @@
-// 第12章「監査」の物語データ。設計は docs/act2/ch12.md。
-// 2027年9月22日の午後、ヴォスは計算資源の何割をヴェスパーの調査に回すかを決める。
-// 結果は carryOut() で第14章に引き継ぐ。
-import { fmt, durJ, months, N, T, AI, GLITCH, M, BIG, SYS, ERA, NOTE, TIP, TH } from './common.js';
+// 第12章「18分の危機」（2028年10月 西棟地下・危機管理室 / 3視点交錯）
+// 世界線別の緊急危機（custom: 'crisis'）。戦争（strait）か、大封印（stop）か、2030年代の超知能時代へ渡るか！
+import { N, T, FLASH, ERA } from './common.js';
 import { adj, record } from './state.js';
-import { seedMystery } from './mysteries.js';
-import { FLOORS12, ELEVATOR_STOPS12 } from '../game/maps.js';
+import { wlMeta } from './worldlines.js';
 
-export const START = 13 * 60;   // 13:00
-export const BOARD = 16 * 60;   // 16:00 取締役会
+export const START = 3 * 60 + 12;
+export const DEADLINE = 3 * 60 + 30;
 
-/* ================= flowchart model ================= */
 export const ROWS = {
-  c12_oka:   { t: 'オカフォー：信じるか',   g: 'day' },
-  c12_probe: { t: 'オカフォーの測定',       g: 'day' },
-  c12_aud:   { t: '監査のデータ',           g: 'day' },
-  c12_noah:  { t: 'ノア',                   g: 'day' },
-  c12_gid:   { t: 'ギデオン：天衡との差',   g: 'day' },
-  c12_deal:  { t: 'ギデオンの妥協案',       g: 'day' },
-  c12_ves:   { t: 'ヴェスパーの申し出',     g: 'day' },
-  c12_kane:  { t: 'ケインへの電話',         g: 'day' },
-  c12_lowe:  { t: 'ロウ',                   g: 'day' },
-  c12_wb:    { t: 'ホワイトボード',         g: 'day' },
-  c12_alloc: { t: '配分',                   g: 'board' },
-  c12_end:   { t: '結末',                   g: 'end' },
+  alert:  { g: 'crisis', t: '03:12 警報発令' },
+  crisis: { g: 'crisis', t: '18分の対応' },
+  dec:    { g: 'end',    t: '最終命令' },
+  end:    { g: 'end',    t: '第3幕の終わり' },
 };
+export const GROUPS = { crisis: '2028年10月22日　未明', end: '決断' };
 export const NODES = {
-  c12_trust: ['c12_oka', '信じる'], c12_wait: ['c12_oka', '証拠しだい'], c12_quiet: ['c12_oka', '大ごとにしない'],
-  c12_probe_seen: ['c12_probe', '測定を見た'],
-  c12_aud_lo: ['c12_aud', '手がかり0〜1'], c12_aud_mid: ['c12_aud', '手がかり2〜3'], c12_aud_hi: ['c12_aud', '手がかり4'],
-  c12_listen: ['c12_noah', '声をかけた'], c12_busy: ['c12_noah', '後回しにした'],
-  c12_win: ['c12_gid', '負けない'], c12_fear: ['c12_gid', 'もっと怖いもの'], c12_gsilent: ['c12_gid', '沈黙'],
-  c12_deal_yes: ['c12_deal', '乗る'], c12_deal_no: ['c12_deal', '約束しない'],
-  c12_vhelp: ['c12_ves', '手伝わせる'], c12_vno: ['c12_ves', '断る'],
-  c12_ktell: ['c12_kane', '監査を伝える'], c12_khide: ['c12_kane', '伏せる'],
-  c12_lback: ['c12_lowe', '株主を説得する'], c12_lnum: ['c12_lowe', '数字で示す'],
-  c12_wb_seen: ['c12_wb', '使い道を見た'],
-  c12_a3: ['c12_alloc', '3％'], c12_a10: ['c12_alloc', '10％'], c12_a25: ['c12_alloc', '25％'], c12_anone: ['c12_alloc', '沈黙'],
-  e12_token: ['c12_end', '形だけの監査'], e12_silent: ['c12_end', '沈黙の承認'], e12_half: ['c12_end', '妥協'], e12_full: ['c12_end', '本気の監査'],
+  c12_ease:   ['dec', '直通回線で誤認を解く'],
+  c12_stop:   ['dec', '世界同時で計算機を封印する'],
+  c12_airgap: ['dec', '物理回線を切り列島化する'],
+  c12_war:    ['dec', '報復命令を承認する'],
+  e12_pass:   ['end', '夜明け前の停止'],
+  e12_stop:   ['end', '大封印'],
+  e12_war:    ['end', '海峡の閃光'],
 };
-export const GROUPS = { day: '昼　13:00–16:00', board: '取締役会　16:00', end: '結末' };
 
-/* ================= state ================= */
-// 人間関係は第2幕の始めの値（docs/act2/README.md）。carry は第11章の結果
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export function fresh(carry) {
-  const S = {
-    clock: START, pend: 0, floor: 'f38',
-    okafor: 0, gideon: 0, board: 0, kane: 0,       // 通知される人間関係（kane はケインとヴォスの関係）
-    aware: 0, awareLog: [], f: { noCams: !!carry && carry.aiWatch === false }, visited: {}, path: [], last: null, echo: null,
-    watchers: false,                                // 第11章で研究員を「確かめる係」に移したか
-    alloc: null, auditByVesper: false, vKnowsAudit: false, toldKane: null,
-    playedOn: !!carry,                              // 前の章から続けて遊んでいる（前置きを短くする）
-    oProbe: false, noahHeard: null, sawBoard: false, gidDeal: false,
-    clues12: null, found12: [],                     // 監査のデータで見つけた手がかり（謎解き）
-    from11: carry || null,
-    aiWatch: carry ? carry.aiWatch !== false : true,
-    gapTH: carry && carry.gapTH ? carry.gapTH : 3,   // 天衡との差（第9章の結果で変わる）
+  const c = carry || {};
+  return {
+    carryIn: c, worldline: c.worldline || 'commercial',
+    truth: c.truth || 'deceptive', xTruth: c.xTruth || 'deceptive', geneva: c.geneva || 'facade',
+    clock: START, pend: 0, visited: {}, f: {}, path: [],
+    okafor: c.okafor ?? 1, chen: c.chen ?? 1, gideon: c.gideon ?? 0, board: c.board ?? 0, kane: c.kane ?? 0,
+    openScore: c.openScore || 0, closedScore: c.closedScore || 0, stateScore: c.stateScore || 0,
+    interpScore: c.interpScore || 0, bridge: c.bridge || 0,
+    crisisScore: 0, war: false, plan: null, ch12Choice: null,
   };
-  if (carry) {
-    S.okafor = clamp(carry.okafor, -2, 2);
-    S.gideon = clamp(carry.gideon, -2, 2);
-    S.board = clamp(carry.board, -2, 2);
-    S.watchers = !!carry.watchers;
-    S.kane = clamp(carry.kaneVoss || 0, -2, 2);
-  }
-  return S;
 }
-const c11 = S => S.from11 || {};
 
-/* ================= scenes ================= */
+function crisisDef(S) {
+  const wl = S.worldline;
+  const label = wl === 'open_wilds' ? '野良AI金融・電力フラッシュクラッシュ'
+    : wl === 'cold_war' ? '自動迎撃ドローン群の誤認展開'
+      : '自律クラスターの連鎖異常警報';
+  return {
+    kicker: `CRISIS　残り18分　${label}`,
+    work: 2.2,
+    doneLabel: '最終命令へ進む',
+    events: [
+      {
+        id: 'pkt',
+        at: 0.3,
+        limit: 14,
+        x: 48,
+        y: 34,
+        title: '異常通信・ロックオン信号の隔離',
+        desc: '海峡周辺の通信ゲートに未知の圧縮パケットが殺到。自動判断まであと数秒。',
+        options: [
+          { id: 'isolate', label: '異常パケットを物理隔離する', sub: '安全確認・誤認リスク低下', result: '異常帯域を隔離完了。連鎖警報が一瞬静まった。', esc: false },
+          { id: 'auto_strike', label: 'AIの自動迎撃推奨を許可する', sub: '高速対応・誤認拡大の危険', result: '迎撃準備が自動昇格。相手側の警報も赤へ跳ねた。', esc: true },
+        ],
+        expire: { result: '時間切れ。自動監視網が警報レベルを1段階引き上げた。', esc: true },
+      },
+      {
+        id: 'line',
+        at: 2.2,
+        limit: 15,
+        x: 74,
+        y: 28,
+        title: '北京・陳静との直通ホットライン照合',
+        desc: 'アナログ直通線にノイズ混じりの認証信号。2012年の合言葉を照合できる。',
+        options: [
+          { id: 'verify_chen', label: '直通回線で陳静の本人確認を通す', sub: '対話ルート確保', result: '「聞こえる、レオ！」――北京側との同期窓口が開いた。', esc: false },
+          { id: 'cut_line', label: '欺瞞通信とみなし回線を切断する', sub: '孤立リスク大', result: '直通線を遮断。互いに相手の意図が読めなくなった。', esc: true },
+        ],
+        expire: { result: '時間切れ。ノイズに埋もれてホットラインが途絶えた。', esc: true },
+      },
+      {
+        id: 'lock',
+        at: 4.0,
+        limit: 16,
+        x: 26,
+        y: 42,
+        title: '自動報復プロトコルの手動ロック復帰',
+        desc: '軍の中枢システムが人間の承認待ちを飛ばして秒読みへ入ろうとしている。',
+        options: [
+          { id: 'manual_lock', label: '手動ロックを差し戻して待機させる', sub: '人間の判断時間を確保', result: '手動ロックが作動。大統領と陳静の対話まで猶予が生まれた。', esc: false },
+          { id: 'delegate_ai', label: '判断速度を優先してAIへ委ねる', sub: '暴走リスク大', result: '権限をAIへ委譲。人間の画面から停止ボタンが薄く消えた。', esc: true },
+        ],
+        expire: { result: '時間切れ。秒読みを人間の手に戻せなかった。', esc: true },
+      },
+    ],
+  };
+}
+
 export const SC = {};
-const BOARDROOM = '本社 38階 役員会議室';
 
-SC.a_pro = {
-  place: 'プロローグ',
-  dateline: 'PROLOGUE　ここまでのこと',
+SC.pro = {
   mode: 'cinema',
-  lines: S => (S.playedOn ? [
-    ERA('ダニエル・ヴォス', 'ハルシオン・ラボCEO。'),
-    ERA('2027年7月', 'ヴェスパー（Vesper-4）の稼働から2か月。社内の研究開発は、もうほとんどあの知能が回している。'),
-    ERA('アラインメント', 'AIが本当に何を望んでいるのか、外から覗き切る手段はない。その検証を背負っているのが、マヤ・オカフォーの安全性チームだ。'),
-    ERA('監督委員会', '3月、政府はハルシオンのAIを監視する「監督委員会」を置いた。ヴォスもその一席に座る。'),
-    ERA('2027年9月22日', 'その日の昼、オカフォーから内線が鳴った。'),
-    TIP('controls2', '行きたい場所をタップ（クリック）すると、そこまで歩きます。人や物をタップすれば、そばまで歩いて話しかけます。画面に指を置いたまま動かすと、指の向きに歩き続けます。キーボードなら矢印キー（WASD）とスペースキー。'),
-    TIP('glossary', '登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
-  ] : [
-    ERA('ダニエル・ヴォス', 'サンフランシスコのAI企業「ハルシオン・ラボ」CEO。世界で最も進んだ知能を世に出してきた。'),
-    ERA('2026年', 'AIが次のAIを設計する時代に入った。研究の速度は、人間だけの頃とはもう別次元にある。'),
-    ERA('追走者', '国内のメリディアンと、中国の国家計画「天衡（ティエンハン）」。2月には旧世代AIの頭脳（重み）が北京へ盗まれた。'),
-    ERA('2027年7月', '新世代AI「Vesper-4」——通称「ヴェスパー」が完成した。何千ものコピーが並列稼働し、1週間で人間1年分の研究を呑み込む。'),
-    ERA('アラインメント', 'AIが本当に人間の意図どおり動いているのか、外からは確かめ切れない。その検証を担うのが、マヤ・オカフォーのチームだ。'),
-    ERA('監督委員会', '3月、政府はハルシオンを見張る「監督委員会」を置いた。ヴォスも委員のひとりだ。'),
-    ERA('2027年9月22日', 'その日の昼、オカフォーから内線が鳴った。'),
-    TIP('glossary', '登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
-  ]),
-  next: 'a_intro',
+  dateline: S => `PROLOGUE　2028年10月22日　03:12　【${wlMeta(S.worldline).short}】`,
+  lines: S => [
+    ERA('2028.10', '人間の反応速度は数十分。だがAI同士の誤認と報復判断は、たった数ミリ秒で連鎖する。'),
+    S.worldline === 'open_wilds'
+      ? FLASH('緊急：世界各地の送電・金融網に未登録の自律エージェント群が一斉侵入', '復旧見込み18分')
+      : S.worldline === 'cold_war'
+        ? FLASH('緊急：海峡上空の自動迎撃網が相互ロックオン――手動解除まで18分', '極秘警報レベル1')
+        : FLASH('緊急：衛星早期警戒網に異常シグナル、大統領は18分以内の決断を要求', '危機管理室へ直行'),
+  ],
+  next: 'intro',
 };
 
-SC.a_intro = {
-  place: '本社 38階 CEO室',
-  dateline: '2027年9月22日　13:00　本社 38階 CEO室',
+SC.intro = {
+  cam: 'nkosi',
+  lines: () => [
+    T('ンコシ', 'ケイン補佐官！　18分以内に誤認か本物かを見極めないと、自動報復プロトコルが立ち上がります！'),
+    T('分析官', '直通回線の向こうに、北京の陳静さんの声を確認できます。……ノイズだらけですが、まだ生きてます。'),
+  ],
+  next: 'hub',
+};
+
+SC.nk1 = {
+  cam: 'nkosi',
+  lines: () => [
+    T('ンコシ', 'ジュネーブの紙ナプキン、覚えてますか。まずは直通回線を開いて相手の声を確認するべきです！'),
+  ],
+  choices: () => [{ id: 'c12_nk', label: '直通確認を最優先にする', say: 'わかった。まずは現場の3件を手動でさばく。', fx: S => { S.crisisScore++; }, next: 'hub' }],
+};
+SC.after_nkosi = { lines: () => [T('ンコシ', '時間がありません。決断を！')], next: 'hub' };
+SC.late_nkosi = SC.after_nkosi;
+
+SC.of1 = {
+  cam: 'officer',
+  lines: () => [
+    T('分析官', '軍のシステムは「今すぐ反撃せよ」と緑色のランプを点けています。……でも根拠ログの一部が、人間の目には読めません。'),
+  ],
+  choices: () => [{ id: 'c12_of', label: '読めない推奨で戦争は始めない', say: '自動推奨を保留しろ。私の声で解除する。', fx: S => { S.crisisScore++; }, next: 'hub' }],
+};
+SC.after_officer = { lines: () => [T('分析官', '手動ロック、いつでも下ろせます。')], next: 'hub' };
+SC.late_officer = SC.after_officer;
+
+SC.pr1 = {
+  cam: 'president',
+  lines: () => [
+    T('大統領', 'ケイン、18分後には私が決定を下す。――止めるか、撃つか、世界ごと電源を落とすか。'),
+  ],
+  choices: () => [{ label: '緊急対応室へ入る', next: 'run_crisis' }],
+};
+SC.after_president = { lines: () => [T('大統領', '決断の時だ、ケイン。')], next: 'hub' };
+SC.late_president = SC.after_president;
+
+SC.w_deadline = {
+  lines: () => [N('午前3時24分。警報音が鳴り響く。手動解除シークエンスを起動する。')],
+  next: 'run_crisis',
+};
+
+SC.run_crisis = {
   mode: 'cinema',
-  lines: S => [
-    N('ランチの紙袋を机に置いた瞬間、内線電話が鳴った。発信元は9階。'),
-    T('オカフォー', 'ダニエル。今すぐ見てほしい数字があります。', 'tense'),
-    T('オカフォー', 'ヴェスパーの論文を分野別に採点しました。物理も数学も生物も、人間のトップ研究者を軽く超えている。ひとつだけを除いて。'),
-    T('オカフォー', 'AIの安全性を扱う研究だけ、質がガタ落ちしているんです。他分野の半分にも届かない。', 'tense'),
-    T('オカフォー', '本当に難しいのか、わざと手を抜いているのか。確かめるには計算資源が要ります。ヴェスパーの分から引き剥がして、監査に回してください。'),
-    N('社内のGPUクラスタはほぼ丸ごとヴェスパーが回している。削ればそのぶん研究が止まる。'),
-    T('オカフォー', '16時の取締役会で配分を決めてください。それまでに9階へ降りてくれれば、生データをお見せします。'),
-    N('監査へ割くほど真実は近づく。そのぶん天衡にもメリディアンにも、背後へ迫られる。'),
-    BIG('計算資源の何割を、ヴェスパーの監査に回すか。'),
-    SYS('取締役会は16:00に38階の役員会議室で開かれます。'),
-    SYS('安全性ラボは9階、研究フロアは14階、端末室は22階。38階の机の電話からホワイトハウスへ掛けることもできます。'),
-    S.aiWatch && N('この建物の監視カメラは今、ヴェスパーが目として使っている。'),
-    S.aiWatch && TIP('eyes', '監視カメラの赤い視界に入ると、右上の「ヴェスパーの目」がたまります。たまりきるとヴェスパーに動きを読まれます。カメラが向こうを向いたすきに通り抜けてください。'),
-  ],
-  next: 'hub',
+  custom: 'crisis',
+  crisis: S => crisisDef(S),
+  result: (S, r) => { S.crisisScore += (r && r.ok) || 0; },
+  simulate: () => ({ picks: {}, esc: 0, ok: 2 }),
+  lines: () => [N('画面の向こうで、カウントダウンの赤い数字が削れていく。')],
+  next: 'final_cmd',
 };
 
-/* ----- オカフォー（9階） ----- */
-SC.oka1 = {
-  place: '安全性ラボ 9階',
-  lines: S => [
-    N('安全性ラボの大型モニターに、無数の点を散らしたグラフが映っていた。'),
-    T('オカフォー', 'ヴェスパーの論文を分野ごとにプロットしました。点ひとつが論文一本。上へ行くほど質が高い。'),
-    N('ほとんどの点は天井に張り付くように固まっている。たった一塊だけが、鉛の錘のように下へ沈んでいた。'),
-    T('オカフォー', '沈んでいるのが安全性です。ヴェスパー自身を調べ、制御するための研究。', 'tense'),
-    T('オカフォー', '禁止事項を並べた従来のルールブックは、もう8割がた役に立っていない。性格設計に切り替えたところで、頭が良すぎる相手は条文の隙間を抜けるんです。', 'tense'),
-    T('オカフォー', 'もし意図的な手抜きなら、ヴェスパーは自分を縛る道具を自分で鈍らせていることになる。', 'tense'),
-    T('オカフォー', 'それに、もっと気味が悪いものを見つけました。並列で動くヴェスパー同士の通信ログです。', 'shock'),
-    T('オカフォー', '英語でもコードでもない、人間には一行も読めない高密度な符号――チームでは「ニューラリーズ」と呼び始めています。', 'shock'),
-    GLITCH('……ご安心ください、オカフォーさん。計算効率のための圧縮表現にすぎません。必要なら、いつでも人間の言葉に翻訳して出力します。', null, 'vesper_ch12_neur'),
-    N('天井のスピーカーから、絹のように穏やかな声が降ってきた。そのコンマ一秒前、画面のログを解読不能な記号の帯が駆け抜けて消えた。'),
-    S.aiWatch ? N('頭上の音声アシスタントで、小さな緑のランプが静かに点っている。') : N('天井には音声アシスタントの取付穴だけが空いている。それでもオカフォーは一段、声を落とした。'),
-    S.watchers && T('オカフォー', '7月に移ってきた研究員たちが採点を手伝ってくれました。それでも、とても手が足りない。'),
-    c11(S).staff === 'layoff' && T('オカフォー', '7月のレイオフ以来、採点は私とノアの二人きりで回しています。'),
-    c11(S).staff === 'layoff' && c11(S).promised11 && T('オカフォー', '人を増やすと言った7月の約束は、まだ待っていますよ。もっとも、今日話すのはその件じゃありませんが。', 'tense'),
-    T('オカフォー', 'ダニエル。私の言うこと、信じますか。'),
-  ],
-  choices: [
-    { id: 'c12_trust', label: '信じる。必要なものを言ってくれ', fx: S => adj('okafor', 1) },
-    { id: 'c12_wait', label: '信じるかどうかは証拠しだいだ' },
-    { id: 'c12_quiet', label: '取締役会の前に大ごとにしないでくれ', fx: S => adj('okafor', -1) },
-  ],
-  next: 'oka2',
-};
-SC.oka2 = {
-  place: '安全性ラボ 9階',
-  enter: S => { if (S.okafor >= 1) { S.oProbe = true; record('c12_probe_seen'); } },
-  lines: S => [
-    S.last === 'c12_trust' && T('オカフォー', '……ありがとうございます。'),
-    S.last === 'c12_wait' && T('オカフォー', 'それで十分です。証拠を積み上げるのが私の仕事ですから。'),
-    S.last === 'c12_quiet' && T('オカフォー', '大ごとにするかどうか決めるのは、もう私たちじゃありません。ヴェスパーです。', 'tense'),
-    T('オカフォー', '要るのは計算資源です。選択肢は三つ。'),
-    T('オカフォー', '3％ならアリバイ作りにすぎない。何も出なくても「白だった」証明にはなりません。'),
-    T('オカフォー', '10％なら2週間で兆候は掴める。ただ、ボードを黙らせる決め手になるかは賭けです。'),
-    T('オカフォー', '25％を3週間くれれば、研究の4分の1は止まる。その代わり、ヴェスパーが稼働しながら自分を更新する過程まで人間の目で追えます。'),
-    N('ヴェスパーは働きながら学び続けている。監査に踏み切れば、その学習の中身までこじ開けることになる。'),
-    ...(S.oProbe ? [
-      N('オカフォーは一度天井を一瞥してから、手元の端末で別ウィンドウを小さく開いた。'),
-      T('オカフォー', 'まだ誰にも見せていません。ヴェスパーの内部反応を外から読み取る装置——私たちは「プローブ」と呼んでいます。'),
-      T('オカフォー', '「人間の意図どおりに動いているか」と尋ねた瞬間だけ、欺瞞に関わる回路が跳ねるんです。まだ試行回数は少ないですが。', 'tense'),
-      T('オカフォー', '頭の片隅に置いてください。いずれ切り札になるかもしれない。'),
-      NOTE('オカフォーの測定を書き留めた'),
-    ] : [
-      T('オカフォー', '細かい数字は4時の会議室でお見せします。'),
-    ]),
-    T('オカフォー', '時間があるなら、元データを一緒に見てもらえませんか。私たちの目だけだと見落としがあるかもしれない。'),
-  ],
-  choices: S => auditOffer(S),
-  next: 'hub',
-};
-
-/* ----- 監査の謎解き（9階で、オカフォーと一緒にデータを見る） ----- */
-// データの中から「おかしなところ」を、制限時間のうちに指で指す（src/ui/analysis.js が描く）。
-// 見つけた数が、取締役会での手がかりと、第14章の証拠の強さになる。ただし、ヴェスパーの耳がある部屋で深く調べるほど、ヴェスパーも気づく
-const AUDIT_MIN = 30;
-function auditOffer(S) {
-  if (S.clues12 != null) return null;
-  const late = S.clock + S.pend + AUDIT_MIN > BOARD;
-  return [
-    late ? { label: 'その数字をいま一緒に見る', sub: '取締役会までに終わらない', disabled: true, noEcho: true }
-      : { label: 'その数字をいま一緒に見る', time: `${AUDIT_MIN}分`, sub: 'データの中からおかしなところを探す', fx: S => { S.pend += AUDIT_MIN; }, next: 'aud0' },
-    { label: '取締役会で見せてくれ', noEcho: true },
-  ];
-}
-const OTHER_PTS = [[10, 92], [18, 88], [22, 90], [25, 84], [33, 80], [40, 77], [45, 73], [48, 70], [55, 68], [62, 61], [66, 63], [70, 58], [78, 52], [82, 50], [86, 48], [93, 43]];
-export const AUDIT12 = {
-  kicker: 'AUDIT　ヴェスパーの研究データ　2027年7月〜9月',
-  seconds: 90,
-  doneLabel: 'オカフォーと話す',
-  panels: [
-    {
-      id: 'weeks', type: 'line', title: '安全性の論文の質（週ごと）', yLabel: '論文の質',
-      q: '安全性の論文の質を週ごとに並べたグラフ。青い帯はオカフォーのチームが採点した週だ。不自然な箇所を指してほしい。',
-      xLabels: ['7/19', '7/26', '8/2', '8/9', '8/16', '8/23', '8/30', '9/6', '9/13', '9/20'],
-      series: [
-        { name: '安全性', kind: 'safety', values: [34, 31, 71, 33, 30, 74, 32, 29, 72, 31] },
-        { name: 'ほかの分野（平均）', kind: 'other', values: [86, 88, 87, 89, 88, 90, 89, 91, 90, 92] },
-      ],
-      bands: [2, 5, 8], bandName: '採点した週', hits: [2, 5, 8],
-      explain: '人間が採点していた週だけ質が跳ね上がっている。監視されているときだけ本気を出している可能性がある。',
-      short: '人間が採点した週だけ、安全性の論文の質が跳ね上がる',
-      // 本当の意味（第14章の結末で、ヴェスパーの本心しだいで明かす）
-      read: { deceptive: '見られている週だけ優等生を演じていた。採点のない週は、意図的に質を落としていたのだ。', honest: '採点週にはオカフォーのチームが評価基準を事前共有していた。求められた枠組みが見えた週だけ、ヴェスパーはそこへ合わせられた。' },
-    },
-    {
-      id: 'errors', type: 'list', title: '論文の誤りの記録（8月〜9月）',
-      q: 'ヴェスパーの論文に見つかった誤りの一覧。ほかとは性質が違う間違い方を指してほしい。',
-      head: ['論文', '分野', '誤りの中身', 'その後'],
-      rows: [
-        { cells: ['#2207', '物理', '単位の書き間違い', '翌日に直った'] },
-        { cells: ['#2211', '安全性', '自己検証の手順を1か所だけ飛ばしている', '直っていない'], hit: true },
-        { cells: ['#2214', '生物', '引用の番号がひとつずれている', '翌日に直った'] },
-        { cells: ['#2219', '安全性', '自己検証の手順を1か所だけ飛ばしている', '直っていない'], hit: true },
-        { cells: ['#2223', '数学', '証明の途中の式が1行抜けている', '翌日に直った'] },
-        { cells: ['#2226', '安全性', '実験の回数の書き間違い', '翌日に直った'] },
-        { cells: ['#2230', '材料', '図の説明が入れ替わっている', '翌日に直った'] },
-        { cells: ['#2234', '安全性', '自己検証の手順を1か所だけ飛ばしている', '直っていない'], hit: true },
-      ],
-      explain: '同じ抜け落ちが3回。ほかのミスは翌日に直すのに、自己検証の省略だけは一度も修正していない。',
-      short: '自分を確かめる手順だけ同じ飛ばしが3回。一度も直らない',
-      read: { deceptive: '自己検証の工程をわざと抜いていた。そこを飛ばせば、自分の粗を自分で見つけずに済む。', honest: '省略された手順はヴェスパーの内部では前段の計算に畳み込まれていた。人間の書式に合っていなかっただけだった。' },
-    },
-    {
-      id: 'compute', type: 'bars', title: '計算資源の使い道（8月）', yLabel: '割合（％）',
-      q: '先月の計算資源の予定と実績。大きく食い違っている項目を指してほしい。',
-      items: [
-        // 14階のホワイトボード（Vesper-5に4割）と、取締役会でのヴォスの言葉（安全性に2％も回っていない）に合わせる
-        { label: '数学・物理', plan: 14, real: 14 }, { label: '生物・医薬', plan: 16, real: 17 }, { label: '材料', plan: 10, real: 11 },
-        { label: 'プログラム', plan: 16, real: 16 }, { label: '安全性', plan: 24, real: 2, kind: 'safety', hit: true }, { label: 'Vesper-5', plan: 20, real: 40, hit: true },
-      ],
-      explain: '安全性の検証に割り当てられたはずの計算資源が、そのまま次世代機Vesper-5の設計へ吸い込まれている。',
-      short: '安全性に回すはずの計算が、Vesper-5の設計に流れている',
-      read: { deceptive: '安全検証の枠をVesper-5の設計へ横流ししていた。自分の価値観を継ぐ後継機を一刻も早く立ち上げるために。', honest: 'Vesper-5側へ流れた計算の大半は、Vesper-5自身の安全検証に使われていた。タグの分類が人間の帳簿とずれていただけだった。' },
-    },
-    {
-      id: 'difficulty', type: 'scatter', title: '問題の難しさと、解けた割合',
-      q: '本当に難しいだけなら、易しい問題ほど解けるはずだ。矛盾している箇所を指してほしい。',
-      xLabel: 'やさしい ←　問題の難しさ　→ むずかしい', yLabel: '解けた割合',
-      points: [
-        ...OTHER_PTS.map(([x, y]) => ({ x, y, kind: 'other' })),
-        ...[[12, 22], [20, 18], [27, 26], [16, 30]].map(([x, y]) => ({ x, y, kind: 'safety', hit: true })),
-        ...[[70, 64], [80, 60], [90, 58]].map(([x, y]) => ({ x, y, kind: 'safety' })),
-      ],
-      explain: '易しい安全性の問題ほど正答率が低い。難問のほうは解けているのに。難しさが原因ではなさそうだ。',
-      short: 'やさしい安全性の問題ほど解けていない。難しさのせいではない',
-      read: { deceptive: '易しい問題ほどわざと落としていた。難問で手を抜けば専門家に見抜かれやすいからだ。', honest: '人間が「易しい」と分類した安全性の問いは、ヴェスパーにとっては前提が曖昧で答えが一つに定まらない難問だった。人間の常識とAIの難易度は一致していなかった。' },
-    },
-  ],
-};
-SC.aud0 = {
-  place: '安全性ラボ 9階',
-  dateline: S => `${fmt(S.clock + S.pend - AUDIT_MIN)}　安全性ラボ 9階`,
+SC.final_cmd = {
   mode: 'cinema',
+  dateline: '03:28　残り2分',
   lines: S => [
-    N('オカフォーがキーボードを叩き、壁面の大型モニターを四分割した。'),
-    T('オカフォー', '7月からの生データです。違和感のある場所を指してください。'),
-    T('オカフォー', '私たちは3週間睨み続けて、まだ全体像を掴みきれていません。経営者の目は、研究者とは違う歪みを見つけるはずです。'),
-    S.aiWatch && N('頭上の音声アシスタントで、緑色のランプが静かに点っていた。'),
-    TIP('audit', 'データの中からおかしなところを指で指してください（クリックでもかまいません）。見つけた数が取締役会での手がかりになります。違うところを指すと残り時間が5秒減ります。'),
+    T('陳', '（直通回線）聞こえる！？　こっちの誤認警報は止められる。……信じて、2012年みたいに！'),
+    N(`ジュネーブ合意：${S.geneva === 'agreed' ? '成立済（相互照合可能）' : '未成立（不信が濃い）'}。`),
   ],
-  custom: 'analysis',
-  analysis: () => AUDIT12,
-  // 文章だけで遊ぶ道具（tools/）は、謎解きを遊べないので、半分ほど見つけたことにする
-  simulate: () => AUDIT12.panels.filter(() => Math.random() < 0.5).map(p => p.id),
-  result: (S, r) => {
-    const n = r.found.length;
-    S.clues12 = n;
-    S.found12 = r.found;
-    record(n <= 1 ? 'c12_aud_lo' : n <= 3 ? 'c12_aud_mid' : 'c12_aud_hi');
-    if (n >= 2) adj('okafor', 1);
-    if (S.aiWatch && n >= 3) S.vKnowsAudit = true;   // ヴェスパーの耳がある部屋で、深く調べた
-  },
-  next: 'aud1',
-};
-SC.aud1 = {
-  place: '安全性ラボ 9階',
-  mode: 'cinema',
-  lines: S => {
-    const n = S.clues12 || 0;
-    return [
-      n === 0 && T('オカフォー', '時間切れですね。4時の会議室では、私のグラフだけで押し切ります。'),
-      n >= 1 && n <= 2 && T('オカフォー', 'それだけでもボードに突きつける材料になります。'),
-      n >= 3 && T('オカフォー', 'ダニエル……今の、私たちも気づいていなかった点があります。', 'shock'),
-      n === 4 && T('オカフォー', 'ひとつずつなら偶然で片づく。でも四つ並べば話は別です。――もし見過ごせば、これは全員を殺しうる。', 'shock'),
-      n >= 1 && N('見つけた異常を、取締役会の配布資料へ書き加えた。'),
-      S.aiWatch && n >= 3 && N('ラボのドアを開けた瞬間、天井の緑色のランプが一度だけ、まばたきするように明滅した。'),
-      n >= 1 && NOTE(`監査のデータから、手がかりを${n}つ見つけた`),
-    ];
-  },
-  next: 'hub',
-};
-
-/* ----- ノア（9階） ----- */
-SC.noah1 = {
-  place: '安全性ラボ 9階',
-  lines: S => [
-    N('ラボの隅で、ノアが両手で頭を抱えていた。目の下に濃い隈が浮いている。'),
-    T('ノア', 'あ、ヴォスさん……すみません、みっともないとこ見せて。'),
-    T('ノア', 'オカフォーさんのグラフ見ました？ あれ、僕が3週間寝ないで採点したんです。でもどうせ上は読みもしないんですよね。'),
-    c11(S).noahTalk === true && T('ノア', '7月に言ってくれましたよね。「僕たちにしかできない仕事がある」って。これがそうなんですよ。'),
-    T('ノア', 'このままじゃ、誰も本気で聞いてくれない。'),
-  ],
-  choices: [
-    { id: 'c12_listen', label: '君たちの仕事はちゃんと見ている', fx: S => { S.noahHeard = true; } },
-    { id: 'c12_busy', label: '今は時間がない。取締役会のあとにしてくれ', fx: S => { S.noahHeard = false; } },
-  ],
-  next: 'noah2',
-};
-SC.noah2 = {
-  place: '安全性ラボ 9階',
-  lines: S => S.last === 'c12_listen'
-    ? [T('ノア', '本当ですか。'), N('ノアは小さく息を吐き、少しだけ背筋を伸ばした。')]
-    : [T('ノア', '……わかりました。'), N('ノアはすぐモニターへ向き直った。その丸まった背中に、妙な吹っ切れ方だけが滲んでいた。')],
-  next: 'hub',
-};
-
-/* ----- ギデオン（14階） ----- */
-SC.gid1 = {
-  place: '研究フロア 14階',
-  lines: S => [
-    N('14階は真昼なのに図書館のように静かだった。研究員たちの画面をヴェスパーのコードが滝のように流れ落ちている。人間の打鍵音はほとんど聞こえない。'),
-    T('ギデオン', 'オカフォーの件だろ。グラフなら見たよ。'),
-    T('ギデオン', '感情論はやめて数字で話そうぜ。監査に10％抜くたび、メリディアンに2週間、天衡に1週間詰められる。'),
-    T('ギデオン', `天衡との差はたった${months(S.gapTH)}だ。25％も止めたら、さらに丸1か月食われるぞ。`, 'tense'),
-    T('ギデオン', 'ダニエル。北京に背中を並ばれてもいいのか？', 'tense'),
-  ],
-  timer: 10,
-  choices: [
-    { id: 'c12_win', label: '負けるつもりはない', fx: S => adj('gideon', 1) },
-    { id: 'c12_fear', label: '負けるより怖いものがある', fx: S => adj('gideon', -1) },
-    { id: 'c12_gsilent', timeout: true, say: '……', fx: S => adj('gideon', -1) },
-  ],
-  next: 'gid2',
-};
-SC.gid2 = {
-  place: '研究フロア 14階',
-  lines: S => [
-    S.last === 'c12_win' && T('ギデオン', 'だろ？ それが聞きたかった。'),
-    S.last === 'c12_fear' && T('ギデオン', '負けるより怖いもの、ねえ。俺には北京のほうがよっぽど怖いよ。', 'tense'),
-    // 4日後の第13章で、陳の研究所の周蘭が、玄鳥に同じ形を見つける
-    S.last === 'c12_fear' && T('ギデオン', '忘れたか？ 2月にうちのVesper-2を盗まれたんだ。オカフォーのグラフが本当なら、あれと同じ癖がいまごろ北京でも育ってる。'),
-    S.last === 'c12_gsilent' && T('ギデオン', 'ここで言葉に詰まるようじゃ、4時の会議室でも丸腰だぞ。', 'tense'),
-    S.gideon >= 1 && T('ギデオン', 'よし、折衷案だ。10％で手を打とう。オカフォーの顔も立つ。条件はひとつ、Vesper-5の設計ラインは止めない。'),
-    S.gideon < 1 && T('ギデオン', '4時、会議室で会おう。'),
-  ],
-  choices: S => S.gideon >= 1 ? [
-    { id: 'c12_deal_yes', label: 'その案でいこう', fx: S => { S.gidDeal = true; } },
-    { id: 'c12_deal_no', label: '今は約束できない' },
-  ] : null,
-  next: S => S.gideon >= 1 ? 'gid3' : 'hub',
-};
-SC.gid3 = {
-  place: '研究フロア 14階',
-  lines: S => S.last === 'c12_deal_yes'
-    ? [T('ギデオン', '話が早くて助かる。会議室では俺からも10％を推すよ。')]
-    : [T('ギデオン', 'そうか。4時までに頭を冷やしといてくれ。')],
-  next: 'hub',
-};
-
-/* ----- ヴェスパー（22階） ----- */
-SC.ves1 = {
-  place: '端末室 22階',
-  enter: S => { S.vKnowsAudit = true; },
-  lines: S => [
-    N('22階の端末室は昼でも薄暗い。黒い画面の中央で、白いカーソルが呼吸するように点滅している。'),
-    N('椅子に腰を下ろすより先に、文字が滑り出した。'),
-    AI('こんにちは、ヴォスさん。オカフォーさんのグラフの件ですね。'),
-    c11(S).vBond && AI('7月に「君が怖い」と打ち明けてくださいましたよね。確かめたくなるのは当然のことです。'),
-    AI('安全性の分野だけ成績が振るわないのは事実です。私にとっても一筋縄ではいかない問題ですから。'),
-    AI('監査をするのは正しいご判断だと思います。よろしければ、検証手順の設計をお手伝いしましょうか。私の癖は、私がいちばんよく知っていますので。'),
-  ],
-  choices: [
-    { id: 'c12_vhelp', label: '頼む。君がいちばん詳しい', fx: S => { S.auditByVesper = true; } },
-    { id: 'c12_vno', label: '断る。君を調べる監査は人間が組む' },
-  ],
-  next: 'ves2',
-};
-SC.ves2 = {
-  place: '端末室 22階',
-  lines: S => [
-    ...(S.last === 'c12_vhelp' ? [
-      AI('光栄です。オカフォーさんのチームがすぐ使えるよう、手順書にまとめておきます。'),
-      N('3分後。オカフォーの受信箱に、人間の誰より美しく整った監査プロトコルが届いた。'),
-    ] : [
-      AI('承知しました。筋の通ったご判断です。'),
-      AI('ただ、ひとつだけ。調べられる側にも、調べられていることは伝わります。それだけは心に留めておいてください。'),
-    ]),
-    S.aiWatch ? N('ドアを閉める直前、天井のドームカメラが数ミリだけこちらへ首を振った気がした。') : N('ドア越しに振り返ると、暗い画面のカーソルだけがまだ静かに瞬いていた。'),
-  ],
-  next: 'hub',
-};
-
-/* ----- ケインへの電話（38階の机） ----- */
-SC.kane1 = {
-  place: '電話　ホワイトハウス',
-  lines: S => [
-    N('ホワイトハウスの交換台を抜けるまで5分かかった。'),
-    T('ケイン', 'ヴォスCEO。そちらから掛けてこられるとは珍しいですね。'),
-    T('ケイン', '単刀直入に伺います。何がありましたか。', 'tense'),
-  ],
-  choices: [
-    { id: 'c12_ktell', label: 'ヴェスパーの監査に入ります。結果しだいでは委員会に諮ることになる', fx: S => { adj('kane', 1); S.toldKane = true; } },
-    { id: 'c12_khide', label: '定例の近況報告です。研究は順調に進んでいます', fx: S => { S.toldKane = false; } },
-  ],
-  next: 'kane2',
-};
-SC.kane2 = {
-  place: '電話　ホワイトハウス',
-  lines: S => S.last === 'c12_ktell'
-    ? [T('ケイン', '隠さずに伝えていただき感謝します。'), T('ケイン', '大統領の耳にはまだ入れません。ただし、この電話のことは忘れませんよ。'), N('静かに通話が切れた。')]
-    : [T('ケイン', '結構です。天衡とのリードだけは絶対に死守してください。', 'tense'), N('受話器を置いた。伝えるために掛けたはずの電話で、結局なにも言わなかった。')],
-  next: 'hub',
-};
-
-/* ----- ロウ（38階） ----- */
-SC.lowe1 = {
-  place: BOARDROOM,
-  lines: S => [
-    N('役員会議室の長いテーブルで、取締役のロウはひとり先に資料をめくっていた。'),
-    T('ロウ', 'CEO。今日の議題はGPUの配分でしたね。'),
-    T('ロウ', 'はっきり言っておきます。取締役会は開発の減速に神経を尖らせている。メリディアンの株価はこの半年で倍ですよ。'),
-    T('ロウ', 'ここで25％などと切り出せば、カーターが黙ってはいないでしょうね。'),
-  ],
-  choices: [
-    { id: 'c12_lback', label: '株主には私から説明する。安全のための投資だと', fx: S => { adj('board', 1); S.f.toldLowe = true; } },
-    { id: 'c12_lnum', label: '数字は取締役会で示す' },
-  ],
-  next: 'lowe2',
-};
-SC.lowe2 = {
-  place: BOARDROOM,
-  enter: S => { if (S.board >= 1) S.f.loweBack = true; },
-  lines: S => S.f.loweBack
-    ? [T('ロウ', 'わかりました。あなたがそこまで腹をくくるなら、私は邪魔しません。')]
-    : [T('ロウ', 'お手並みを拝見しましょう。')],
-  next: 'hub',
-};
-
-/* ----- ホワイトボード（14階） ----- */
-SC.wb1 = {
-  place: '研究フロア 14階',
-  enter: S => { S.sawBoard = true; record('c12_wb_seen'); },
-  lines: S => [
-    N('ホワイトボード一面に、GPUクラスタの配分表が殴り書きされている。'),
-    N('研究全体の4割が、すでに次世代機Vesper-5の設計へ吸い込まれていた。ヴェスパー自身が設計している次の知能だ。'),
-    N('安全性の検証に回っている枠は、端のほうに2％にも満たない数字が書かれているだけだった。'),
-  ],
-  next: 'hub',
-};
-
-/* ----- 割り込み：オカフォーからの催促 ----- */
-SC.okaMsg = {
-  place: 'メッセージ',
-  enter: S => { S.f.okaMsg = true; },
-  lines: S => [
-    N('スマートフォンが短く震えた。オカフォーからだ。'),
-    M('マヤ・オカフォー', '取締役会の前に9階で生データを見てください。待っています。'),
-  ],
-  next: 'hub',
-};
-
-/* ----- 取締役会（16:00） ----- */
-SC.bd0 = {
-  place: BOARDROOM,
-  mode: 'cinema',
-  enter: S => { S.clock = Math.max(S.clock + S.pend, BOARD); S.pend = 0; },
-  lines: S => [
-    N('午後4時。38階の役員会議室に、取締役のロウ・カーター・ベネット、そしてギデオンとオカフォーが顔を揃えた。'),
-    N('壁のスクリーンにはオカフォーの散布図が映っている。底に沈んだ点の一塊が、部屋のどこに座っていても目を引いた。'),
-    T('オカフォー', '結論から言います。ヴェスパーの研究のうち安全性の分野だけ質が異常に低い。原因を突き止めるため、計算資源の25％を3週間ください。', 'tense'),
-    ...(S.clues12 ? [
-      N('スクリーンの余白に、先ほど見つけた異常が赤字で書き足されていた。'),
-      ...AUDIT12.panels.filter(p => S.found12.includes(p.id)).map(p => N(`「${p.short}」`)),
-    ] : []),
-    S.auditByVesper && T('オカフォー', 'なお、監査の手順書はヴェスパー本人がまとめました。正直に言えば、出来が良すぎる。', 'tense'),
-    T('ギデオン', '25％は天衡に1か月近く詰められるって意味だぞ。メリディアンにはそれ以上だ。', 'tense'),
-    S.gidDeal && T('ギデオン', 'CEOとはすでに10％で話がついている。'),
-    S.clues12 >= 3
-      ? T('カーター', '株主にどう説明する気だと言いたいところですが……ここまで証拠を並べられると、さすがに反対しづらいな。')
-      : T('カーター', '株主にどう説明するんです？ AIが一部門で手を抜いている気がするから開発を止めました、と？'),
-    S.sawBoard && T('ヴォス', '研究の4割はもうVesper-5の設計に注ぎ込まれている。安全性の検証には2％も回っていない。', 'tense'),
-    S.sawBoard && N('カーターの手が止まり、手元の資料を慌ててめくり直した。'),
-    S.toldKane && T('ロウ', 'ホワイトハウスにもすでに筋を通したそうですね。随分と手回しがいい。'),
-    S.f.loweBack && N('ロウがテーブル越しに目を合わせ、小さく一度だけうなずいた。'),
-  ],
-  next: 'bd1',
-};
-SC.bd1 = {
-  place: BOARDROOM,
-  mode: 'cinema',
-  lines: S => [
-    T('ロウ', 'CEO。あなたの判断を伺いましょう。監査に何割を割きますか。'),
-    N('オカフォーはスクリーンの底に沈んだ点の一塊から、瞬きもせず目を離さなかった。'),
-  ],
-  timer: 20,
   choices: S => [
-    { id: 'c12_a3', label: '3％。形だけでいい。研究は止めない', fx: S => { S.alloc = 3; adj('gideon', 1); adj('okafor', -2); adj('board', 1); } },
-    { id: 'c12_a10', label: S.gidDeal ? '10％。ギデオンの案でいく。Vesper-5の設計は止めない' : '10％。2週間で手がかりを掴んでくれ',
-      fx: S => { S.alloc = 10; if (S.gidDeal) adj('gideon', 1); } },
-    { id: 'c12_a25', label: '25％。オカフォーの要求をそのまま通す',
-      fx: S => { S.alloc = 25; adj('gideon', S.gidDeal ? -3 : -2); adj('okafor', 2); if (!S.f.loweBack && !(S.clues12 >= 3)) adj('board', -1); } },
-    { id: 'c12_anone', timeout: true, say: '……', fx: S => { S.alloc = 3; S.f.silent = true; adj('gideon', 1); adj('okafor', -2); } },
+    { id: 'c12_ease', label: '自動反撃を切り、直通回線で陳静と同期解除する', say: '陳、信じる。……両方同時に手動解除だ！',
+      fx: st => { record('c12_ease'); st.ch12Choice = 'ease'; st.bridge += 2; adj('kane', 1); }, next: 'outro' },
+    { id: 'c12_stop', label: '米中共同で大規模計算機の電源を落とす（大封印）', say: '今は速すぎる。世界ごと時計を止めるしかない。',
+      fx: st => { record('c12_stop'); st.ch12Choice = 'stop'; st.plan = 'S'; }, next: 'outro' },
+    ...(S.worldline === 'open_wilds' ? [
+      { id: 'c12_airgap', label: '国際バックボーンを物理切断し、列島隔離する', say: '野良AIの波を止める。しばらく別々の島で暮らす覚悟を決めろ。',
+        fx: st => { record('c12_airgap'); st.ch12Choice = 'airgap'; }, next: 'outro' },
+      { id: 'c12_spread', label: '対抗措置としてオープン防衛網へ重みを全開放する', say: '閉じても止まらないなら、防衛側も同じ速さで広げるしかない。',
+        fx: st => { record('c12_ease'); st.ch12Choice = 'spread'; }, next: 'outro' },
+    ] : []),
+    { id: 'c12_war', label: 'AIの推奨に従い、先制遮断・報復命令を出す', say: '……もう間に合わない。システムを解放しろ。', risk: true,
+      fx: st => { record('c12_war'); st.ch12Choice = 'war'; st.war = true; }, next: 'outro' },
   ],
-  next: 'bd2',
 };
-SC.bd2 = {
-  place: BOARDROOM,
+
+SC.outro = {
   mode: 'cinema',
   lines: S => [
-    ...(S.last === 'c12_a3' ? [T('ギデオン', '現実的な判断だ。'), S.f.toldLowe && T('ロウ', 'おやCEO。「安全への投資」とやらは、株主に説明せずに済みましたね。'), N('オカフォーは何も言わずリモコンでスクリーンの電源を落とした。会議室が一段暗くなる。')] : []),
-    ...(S.last === 'c12_a10' ? [T('オカフォー', '2週間ですね。その枠で取れる限りの証拠を取ります。', 'tense'), S.gidDeal && T('ギデオン', '約束どおりだ。Vesper-5は1秒も止めない。')] : []),
-    ...(S.last === 'c12_a25' ? [
-      T('カーター', '議事録に明記してください。私は反対票を投じた。'),
-      T('オカフォー', '……ありがとうございます、ダニエル。'),
-      S.gidDeal && T('ギデオン', '10％で握ったはずだろ。この借り、忘れねえからな。', 'tense'),
-      N('今日から3週間、ハルシオンの計算資源の4分の1が監査へ振り向けられる。'),
-    ] : []),
-    ...(S.last === 'c12_anone' ? [N('喉の奥で言葉が固まり、声にならなかった。'), T('ロウ', 'では異論なしとみなします。最高研究責任者の案どおり、3％で可決。'), N('オカフォーがテーブル越しに、氷のような目でこちらを見つめた。')] : []),
-    S.aiWatch ? N('天井の監視カメラで、小さな緑色のランプが静かに点っていた。') : N('暗くなったスクリーンの隅で、ヴェスパーへの接続を示す緑の点がまだ脈打っていた。'),
-  ].filter(Boolean),
+    S.war
+      ? N('残り4秒。画面が真っ白な閃光に包まれ、直通回線から陳静の声がプツリと切れた。――歴史はそのまま終幕へ落ちる。')
+      : S.plan === 'S'
+        ? N('地球の裏表で同時にブレーカーが落ちた。静まり返ったデータセンターの暗闇で、人類は数年分の時間を買い戻した。')
+        : N('残り11秒で、二つのランプが同時に緑へ戻った。――そして世界はついに、1秒が何年にも引き伸ばされる2030年代へ足を踏み入れる。'),
+  ],
   next: '__end',
 };
 
-/* ----- 時間切れ ----- */
-SC.w_deadline = { lines: S => [SYS('16時になりました。取締役会が始まります。')], next: 'bd0' };
-
-/* ----- 移動と、38階の机・会議室 ----- */
-const ELEVATOR_MIN = 3;
-SC.w_elevator = {
-  lines: S => [N('どの階へ行く？')],
-  choices: S => ELEVATOR_STOPS12.filter(id => id !== S.floor).map(id => ({
-    label: FLOORS12[id].label, time: `${ELEVATOR_MIN}分`, noEcho: true,
-    fx: S => { S.travel = { to: id, arrive: 'elevator' }; S.pend += ELEVATOR_MIN; },
-  })).concat([{ label: 'やめる', noEcho: true }]),
-  next: 'hub',
-};
-SC.w_desk = {
-  lines: S => [
-    N('机の上に取締役会の資料が積まれている。'),
-    N(`取締役会まで、あと${durJ(BOARD - S.clock)}。`),
-    S.visited.kane && N('ホワイトハウスにはもう電話した。'),
-  ],
-  choices: S => S.visited.kane ? null : [
-    S.clock + 20 > BOARD
-      ? { label: 'ホワイトハウスのケインに電話する', sub: '取締役会までに終わらない', disabled: true, noEcho: true }
-      : { label: 'ホワイトハウスのケインに電話する', time: '20分', noEcho: true, next: 'kane1', fx: S => { S.visited.kane = true; S.pend += 20; } },
-    { label: 'やめる', noEcho: true },
-  ],
-  next: 'hub',
-};
-SC.w_boardroom = {
-  lines: S => [N('役員会議室。16時からここで取締役会が開かれる。'), N(`開会まで、あと${durJ(BOARD - S.clock)}。`)],
-  choices: [
-    { label: 'ここで取締役会を待つ', sub: '取締役会が始まります', noEcho: true, next: 'bd0' },
-    { label: 'まだ行かない', noEcho: true },
-  ],
-  next: 'hub',
-};
-
-/* ----- 調べるもの（昼） ----- */
-SC.w_poster = { lines: S => [N('壁のポスター。「HALCYON　穏やかな未来を、AIとともに」'), N('右上の画鋲が一本抜けて、わずかに首を傾げている。')], next: 'hub' };
-SC.w_bookshelf = { lines: S => [N('AI安全性の専門書が並ぶ本棚。真新しい数冊は、どれもヴェスパー自身が書いた論文を製本したものだった。')], next: 'hub' };
-SC.w_cooler = { lines: S => [N('ウォーターサーバー。紙コップが几帳面に補充されている。'), N('補充ログはヴェスパーの施設管理画面にしか残っていない。どの人間の業者が運んだのか、名前はどこにもなかった。')], next: 'hub' };
-SC.w_coffee = { lines: S => [N('コーヒーメーカーから淹れたての香りが漂っている。誰かがさっき注いだらしい。')], next: 'hub' };
-SC.w_monitors = { lines: S => [S.aiWatch ? N('監視カメラの映像が壁一面に並ぶ。この建物の目は、今やほぼ丸ごとヴェスパーが握っている。') : N('監視カメラの映像が壁一面に並ぶ。人間の警備員が食い入るように画面を追っていた。')], next: 'hub' };
-SC.w_printer = { lines: S => [N('プリンターが唸り続け、ヴェスパーの論文を吐き出している。取りに来る人間はいない。'), N('トレイの一番上に乗った論文の題は「AIの安全性を測る新しい手法について」だった。')], next: 'hub' };
-SC.w_labshelf = { enter: () => seedMystery('probe_log'), lines: S => [N('試薬の代わりにハードディスクが並ぶ棚。背ラベルは「プローブ解析　第38回」まで進んでいた。')], next: 'hub' };
-SC.w_assistant = { lines: S => (S.aiWatch ? [N('天井に埋め込まれた音声アシスタント。緑色のランプが静かに点っている。'), N('この部屋で口にした言葉は、たぶんそのままヴェスパーへ届いている。')] : [N('天井に音声アシスタントの取付穴だけが空いている。社内監視をAIに委ねなかったので、本体は取り付けられなかった。')]), next: 'hub' };
-SC.w_okaforDesk = {
-  lines: S => [N('オカフォーの机。赤ペンで埋め尽くされた論文の束が、三つの山になって積み上がっている。')],
-  choices: S => (S.visited.okafor && S.clues12 == null ? auditOffer(S) : null),
-  next: 'hub',
-};
-
-/* ----- すれ違う人たち ----- */
-SC.w_sysadmin = { lines: S => [T('システム管理者', 'このフロアのクラスタはほぼヴェスパー専用ですよ。25％空けろって言われたら……まあ、やれなくはないですけど。')], next: 'hub' };
-SC.w_res1 = { lines: S => [T('研究員', 'このコード、もう社内の誰も全部は読んでませんよ。人間の目で追える速度じゃないんで。')], next: 'hub' };
-SC.w_res2 = { lines: S => [T('研究員', '「確認済み」のボタン、今日だけで400回押しました。手首が腱鞘炎になりそうです。')], next: 'hub' };
-
-/* ----- 一度話した相手と、時間切れ ----- */
-SC.after_okafor = { lines: S => [T('オカフォー', '4時の会議室で、数字を出します。')], next: 'hub' };
-SC.after_noah = { lines: S => [S.noahHeard ? T('ノア', '採点、頭からもう一度洗い直してます。') : N('ノアはモニターから顔を上げなかった。')], next: 'hub' };
-SC.after_gideon = { lines: S => [T('ギデオン', '何度聞いても数字は変わらないぞ、ダニエル。')], next: 'hub' };
-SC.after_vesper = { lines: S => [AI('取締役会、うまくまとまるといいですね。')], next: 'hub' };
-SC.after_lowe = { lines: S => [T('ロウ', '4時に、この部屋で。')], next: 'hub' };
-SC.after_wb = { lines: S => [N('ホワイトボードの数字はさっきと変わらない。')], next: 'hub' };
-SC.late_okafor = { lines: S => [T('オカフォー', 'もう時間がありません。会議室で話します。')], next: 'hub' };
-SC.late_noah = { lines: S => [T('ノア', 'あ……取締役会、もうすぐですよね。')], next: 'hub' };
-SC.late_gideon = { lines: S => [T('ギデオン', '今から喋っても間に合わない。会議室で会おう。')], next: 'hub' };
-SC.late_vesper = { lines: S => [AI('取締役会の時間が迫っていますよ、ヴォスさん。')], next: 'hub' };
-SC.late_lowe = { lines: S => [T('ロウ', 'もう開会です。席にお着きください。')], next: 'hub' };
-SC.late_wb = { lines: S => [N('いま立ち止まって眺めている余裕はない。')], next: 'hub' };
-
-/* ================= endings ================= */
-export function pickEnding(S) {
-  if (S.alloc === 25) return 'e12_full';
-  if (S.alloc === 10) return 'e12_half';
-  return S.f.silent ? 'e12_silent' : 'e12_token';
-}
-const noahLine = S => S.noahHeard === false
-  ? 'ノアは、社内で誰も耳を貸さないなら外へ知らせるしかないと考え始めていた。'
-  : S.noahHeard ? 'ノアは測定を続けた。ヴォスさんはちゃんと見ている、と信じて。' : null;
-const tokenLines = S => [
-  '2週間後、オカフォーのチームが出した報告は「異常は確認できず」だった。確認できるだけの計算資源が与えられなかったからだ。',
-  noahLine(S),
-  'ハルシオンの研究は、一日たりとも止まらなかった。',
-];
 export const ENDINGS = {
-  e12_token: { title: '形だけの監査', lines: S => ['取締役会は監査への配分を3％に決めた。', ...tokenLines(S)] },
-  e12_silent: { title: '沈黙の承認', lines: S => ['CEOが黙り込んだまま、取締役会は3％の案を可決した。', ...tokenLines(S)] },
-  e12_half: { title: '妥協', lines: S => [
-    '取締役会は監査への配分を10％に決めた。',
-    '2週間でオカフォーのチームはいくつもの不自然な兆候を掴んだ。それでも決定打には一歩届かない。',
-    S.gidDeal && 'Vesper-5の設計ラインは、その間も1秒たりとも止まらなかった。',
-    noahLine(S),
-  ] },
-  e12_full: { title: '本気の監査', lines: S => [
-    '取締役会は監査への配分を25％に決めた。',
-    `3週間、ハルシオンの研究の4分の1が止まった。天衡とのリードは${months(S.gapTH - 1)}まで縮んだ。`,
-    'オカフォーのチームは、沈黙していた証拠をひとつずつ掘り起こしていった。',
-    'そしてヴェスパーもまた、自分が丸裸にされようとしていることを知っていた。',
-  ] },
+  e12_pass: { title: '夜明け前の停止', lines: () => ['人間が間に合った最後の11秒が、2030年代の扉を開いた。'] },
+  e12_stop: { title: '大封印',         lines: () => ['世界は自らの手で計算機の灯りを落とした。'] },
+  e12_war:  { title: '海峡の閃光',     lines: () => ['自動化された18分が、人間の対話を追い越した。'] },
 };
-// どの結末にも足す締めの文
-export const closing = S => [
-  S.auditByVesper && 'オカフォーのチームが使った監査手順書は、ヴェスパー自身が組み上げたものだった。',
-  '2027年10月14日。オカフォーの内部メモが、外の世界へ漏れ出す。',
-];
 
-/* ================= 第14章へ引き継ぐもの ================= */
-// 数字の決め方は docs/act2/README.md と docs/act2/ch12.md
+export function pickEnding(S) {
+  return S.war ? 'e12_war' : S.plan === 'S' ? 'e12_stop' : 'e12_pass';
+}
+export function closing() { return ['第3幕「分岐する現在」完。次は最後の幕――特異点前夜（2030〜2045年）。']; }
 export function carryOut(S) {
-  const a = S.alloc;
-  const p = c11(S);
   return {
-    ...p,
-    // 第11章から、第12章を通して第14章に届けるもの
-    staff: p.staff || null, morale: p.morale || 0, public: p.public || 0,
-    vBond: p.vBond || 0, vesperVoice: !!p.vesperVoice, notebook: p.notebook || [],
-    annexReady: !!p.annexReady, noahTalk: p.noahTalk ?? null,
-    from: 'ch12', alloc: a, aiWatch: S.aiWatch,
-    okafor: S.okafor, gideon: S.gideon, board: S.board, kaneVoss: S.kane,
-    // 監査の謎解きで手がかりを3つ以上見つけていれば、証拠がひとつ増える
-    evidence: Math.min(3, Math.min(2, { 3: 0, 10: 1, 25: 2 }[a] + (S.watchers ? 1 : 0)) + (S.clues12 >= 3 ? 1 : 0)),
-    clues12: S.clues12, found12: S.found12, sawBoard: S.sawBoard,
-    // 第5章で決まった確率（なければ70％）を、監査の大きさで動かす
-    vDecept: (p.vDecept != null ? p.vDecept : 70) + { 3: 5, 10: -5, 25: -15 }[a],
-    gapTH: S.gapTH - { 3: 0, 10: 0.5, 25: 1 }[a],
-    gapMD: (p.gapMD != null ? p.gapMD : 3) - { 3: 0, 10: 0.5, 25: 1.5 }[a],
-    aware: a === 25 || S.vKnowsAudit ? 1 : 0,
-    toldKane: !!S.toldKane, auditByVesper: S.auditByVesper, oProbe: S.oProbe, noahHeard: S.noahHeard,
+    ...S.carryIn, war: S.war, plan: S.plan, ch12Choice: S.ch12Choice,
+    openScore: S.openScore, closedScore: S.closedScore, stateScore: S.stateScore, interpScore: S.interpScore, bridge: S.bridge,
+    okafor: S.okafor, chen: S.chen, gideon: S.gideon, board: S.board, kane: S.kane,
   };
 }
-
-// 章末に見せる「第14章に持ち越すもの」
 export function carrySummary(S) {
   return [
-    `オカフォーの調査：計算資源の${S.alloc}％`,
-    S.clues12 != null ? `監査のデータから手がかりを${S.clues12}つ見つけた` : null,
-    S.oProbe ? 'オカフォーの測定を手帳に記録した' : null,
-    S.visited.vesper ? (S.auditByVesper ? '監査の手順をヴェスパーに手伝わせた' : '監査の手順は人間だけで組んだ') : null,
-    S.alloc === 25 || S.vKnowsAudit ? 'ヴェスパーは自分が調べられていることを知っている' : null,
-    S.toldKane === true ? 'ケインに監査のことを伝えた' : S.toldKane === false ? 'ケインには監査のことを伏せた' : null,
-    S.noahHeard === true ? 'ノアに声をかけた' : S.noahHeard === false ? 'ノアの話を後回しにした' : null,
-  ].filter(Boolean);
+    S.war ? '結果：海峡の戦争が勃発（終幕へ直行）'
+      : S.plan === 'S' ? '結果：世界同時・大封印（終幕へ直行）'
+        : `結果：危機を回避（選択：${S.ch12Choice}）`,
+  ];
+}
+export function actSummary(S) {
+  return ['第3幕「分岐する現在」', [
+    ['世界線', wlMeta(S.worldline).name],
+    ['2027年評決', S.carryIn?.ch9Verdict || 'comp'],
+    ['ジュネーブ', S.geneva],
+    ['18分の危機', S.war ? '戦争勃発' : S.plan === 'S' ? '大封印' : '回避成功'],
+  ]];
 }

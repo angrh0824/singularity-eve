@@ -8,6 +8,7 @@ import { sfx } from '../audio/sound.js';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // 断片Bの並び順を固定シャッフル（横に真っ直ぐ押すだけの作業にせず、頭で繋ぐ快感を出す）
 const hashOrd = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+const msTotal = () => MYSTERIES.length;
 
 export function createDeductionBoard({ onChange } = {}) {
   const modal = document.createElement('div');
@@ -104,7 +105,7 @@ export function createDeductionBoard({ onChange } = {}) {
       const nextMax = tierForCount(mysteryStats().resolved).cur.maxEndings;
       lastSolvedId = id;
       const def = MYSTERIES.find(m => m.id === id);
-      const tierMsg = nextMax > prevMax ? `　▶ 新たな歴史分岐が解放（到達可能結末 ${nextMax}/19）` : '';
+      const tierMsg = nextMax > prevMax ? `　▶ 新たな歴史分岐が解放（到達可能結末 ${nextMax}/${msTotal()}）` : '';
       setFeedback(`★ 照合完了：「${def.title}」——点と点が繋がった。${tierMsg}`, 'ok');
       pickA = null;
       pickB = null;
@@ -135,13 +136,13 @@ export function createDeductionBoard({ onChange } = {}) {
     leadEl.innerHTML = ms.linkable > 0
       ? `左列と右列から関係する2つの記録を選び、赤い糸で繋いでください（<b>照合可能：${ms.linkable}件</b>）。`
       : ms.resolved >= ms.total
-        ? '全18件の痕跡がすべて照合済みです。歴史のすべての扉が開かれています。'
-        : `照合済み <b>${ms.resolved} / ${ms.total}</b>　｜　到達可能結末 <b>${tr.cur.maxEndings} / 19</b>（探索で対になる断片を見つけるとここに並びます）`;
+        ? `全${ms.total}件の痕跡がすべて照合済みです。歴史のすべての扉が開かれています。`
+        : `照合済み <b>${ms.resolved} / ${ms.total}</b>　｜　到達可能結末 <b>${tr.cur.maxEndings} / 16</b>（探索で対になる断片を見つけるとここに並びます）`;
 
     meterEl.innerHTML = ENDING_TIERS.map(t => {
       const open = ms.resolved >= t.min;
       const cur = tr.cur.tier === t.tier;
-      return `<span class="tier-step${open ? ' is-open' : ''}${cur ? ' is-cur' : ''}"><b>${t.min === 0 ? '0+' : t.min === 18 ? '全18' : `${t.min}+`}</b><i>${t.maxEndings}結末</i></span>`;
+      return `<span class="tier-step${open ? ' is-open' : ''}${cur ? ' is-cur' : ''}"><b>${t.min === 0 ? '0+' : t.min === ms.total ? `全${ms.total}` : `${t.min}+`}</b><i>${t.maxEndings}結末</i></span>`;
     }).join('');
 
     const openA = MYSTERIES.filter(m => { const s = mysteryState(m.id); return s.seeded && !s.resolved; });

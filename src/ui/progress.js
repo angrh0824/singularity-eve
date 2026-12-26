@@ -32,6 +32,6 @@ export function continueTarget() {
 }
 // 物語を最後まで終えたか（終えていれば、その世界の結末の年）
 export function finishedYear() {
-  const c = store.carry && store.carry.ch32;
+  const c = store.carry && store.carry.ch16;
   return c && c.world ? c.world.year : null;
 }

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SINGULARITY EVE ― 2025–yyyy AGI分岐シミュレーション</title>
-<meta name="description" content="2025〜2040年のAI開発競争を舞台にした分岐型アドベンチャー。あなたのAIがあなたに嘘をついたら、どうやって気づきますか。全32章・19の世界結末・15分体験モード搭載。">
-<meta property="og:title" content="SINGULARITY EVE ― 2025–yyyy">
-<meta property="og:description" content="あなたのAIが、あなたに嘘をついたら。2025〜2040年の超知能開発競争を描く分岐型アドベンチャー（全32章・19の世界結末）。">
+<title>SINGULARITY EVE ― 2012–yyyy AI年代記＆超知能分岐シミュレーション</title>
+<meta name="description" content="2012年の地下室の2枚のGPUから2045年の超知能まで。AlexNet・Transformer・スケーリング則・RLHFの歴史を体験しながら、異なる選択から4つのIF未来へ分岐する全16章・16結末の3Dインタラクティブ・スリラー。">
+<meta property="og:title" content="SINGULARITY EVE ― 2012–yyyy">
+<meta property="og:description" content="2012年、2枚のゲーム用GPUから始まったAI革命。3人の親友の選択が現実のAI史を書き換え、4つのIF未来と16の結末へ終着する。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://angrh0824.github.io/singularity-eve/">
 <meta property="og:image" content="https://angrh0824.github.io/singularity-eve/ogp.png">
@@ -60,22 +60,6 @@
     <button type="button" class="prompt" id="prompt" hidden><span class="p-dot" aria-hidden="true"></span><span class="p-key">スペース</span><span class="p-label"></span><span class="p-time"></span></button>
     <!-- コナー式・視覚スキャン起動ボタン（マップ探索時のみ表示） -->
     <button type="button" class="scan-btn" id="btn-scan" hidden aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/><circle cx="12" cy="12" r="3"/></svg><span class="p-key">Tab</span><span>視覚スキャン</span></button>
-    <!-- 固定3D視点コントローラー（左右スライド／長押しで360°滑らか回転・中央タップで正面リセット） -->
-    <div class="cam-ctl" id="cam-ctl" hidden role="slider" aria-label="3D視点回転コントローラー" aria-valuemin="-180" aria-valuemax="180" aria-valuenow="0">
-      <div class="cam-track" id="cam-track">
-        <span class="cam-chev l" aria-hidden="true">◀</span>
-        <span class="cam-chev r" aria-hidden="true">▶</span>
-        <div class="cam-knob" id="cam-knob">
-          <svg class="cam-needle" id="cam-needle" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.35"/>
-            <polygon points="12,3.5 14.8,12 12,10.5 9.2,12" fill="#f3ae4e"/>
-            <polygon points="12,20.5 14.8,12 12,13.5 9.2,12" fill="currentColor" opacity="0.45"/>
-          </svg>
-          <span class="cam-deg" id="cam-deg">0°</span>
-        </div>
-      </div>
-      <span class="cam-lbl" aria-hidden="true">視点</span>
-    </div>
 
     <!-- 階を移ったときの表示 -->
     <div class="floor-banner" id="floor-banner" hidden></div>
@@ -134,20 +118,20 @@
       </div>
       <div class="t-in">
         <div class="t-topbar">
-          <p class="t-years"><span>2025</span><i></i><span class="yyyy" id="t-yyyy">yyyy</span></p>
+          <p class="t-years"><span>2012</span><i></i><span class="yyyy" id="t-yyyy">yyyy</span></p>
           <button type="button" class="t-sound" id="t-sound" aria-pressed="true" title="サウンドのオン／オフ"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="ico-wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg><span class="lbl">SOUND ON</span></button>
         </div>
         <div class="t-head">
-          <p class="t-kicker">INTERACTIVE AGI THRILLER · 32 CHAPTERS · 19 ENDINGS</p>
+          <p class="t-kicker">INTERACTIVE AI CHRONICLE &amp; ASI THRILLER · 16 CHAPTERS · 16 ENDINGS</p>
           <h1 class="wordmark"><span class="w1">SINGULARITY</span> <span class="w2">EVE</span></h1>
-          <p class="t-premise">2025年、AIが次のAIを作り始めた。超知能を先に手にするのはアメリカか、中国か——それとも、AI自身か。3人の選択が、世界が終わる年を決める。</p>
+          <p class="t-premise">2012年、地下室の2枚のゲーム用GPUからすべてが始まった。同じ研究室で夢を語った3人の親友の選択が、現実のAI史をも書き換え、人類と超知能の終着点を決める。</p>
         </div>
         <div class="t-host" id="t-host" aria-live="polite">
           <div class="t-host-bar"><span class="t-host-dot" aria-hidden="true"></span><span class="t-host-who">VESPER // LIVE FEED</span></div>
           <p class="t-host-txt" id="t-host-txt"></p>
         </div>
         <nav class="t-menu" id="t-menu" aria-label="メニュー"></nav>
-        <p class="t-foot">この物語はフィクションです。登場する企業・人物・AIはすべて架空のものです。 · 3D BUILD v4.1</p>
+        <p class="t-foot">論文・技術概念は実在史に基づき、人物・企業・AIは架空のものです。 · 3D BUILD v5.0</p>
       </div>
     </section>
 
@@ -192,9 +176,9 @@
           <p class="cs-count" id="gal-count"></p>
         </header>
         <div class="gal-tabs" role="tablist">
-          <button type="button" class="chart-tab gal-tab" data-tab="worlds" role="tab" aria-selected="true">世界の結末（19）</button>
-          <button type="button" class="chart-tab gal-tab" data-tab="fates" role="tab" aria-selected="false">3人の運命（13）</button>
-          <button type="button" class="chart-tab gal-tab" data-tab="mysteries" role="tab" aria-selected="false">痕跡ファイル（0/18）</button>
+          <button type="button" class="chart-tab gal-tab" data-tab="worlds" role="tab" aria-selected="true">世界の結末（16）</button>
+          <button type="button" class="chart-tab gal-tab" data-tab="fates" role="tab" aria-selected="false">3人の運命（12）</button>
+          <button type="button" class="chart-tab gal-tab" data-tab="mysteries" role="tab" aria-selected="false">痕跡ファイル（0/16）</button>
           <button type="button" class="chart-tab gal-tab" data-tab="trophies" role="tab" aria-selected="false">極秘実績（0/16）</button>
           <button type="button" class="chart-tab gal-tab" data-tab="scenes" role="tab" aria-selected="false">名場面シアター</button>
         </div>
@@ -220,78 +204,33 @@
     <div class="gloss" id="gloss" role="dialog" aria-modal="true" aria-labelledby="gloss-h" hidden>
       <div class="gloss-in">
         <div class="gloss-top"><h2 id="gloss-h">人物と用語</h2><button type="button" class="btn-ghost" id="gloss-close">閉じる</button></div>
-        <h3 class="gloss-sec">人物</h3>
+        <h3 class="gloss-sec">登場人物</h3>
         <dl class="gloss-list">
-          <dt>ダニエル・ヴォス</dt><dd>2022年にハルシオン・ラボを立ち上げたCEO。第14章では監督委員会の委員も務める。</dd>
-          <dt>ヴェスパー</dt><dd>ハルシオンの最新AI「Vesper-4」の呼び名。研究のほとんどを担い、次のAI「Vesper-5」を設計している。人間の意図どおりに動いているのか、疑われている。</dd>
-          <dt>マヤ・オカフォー</dt><dd>アラインメント責任者。ヴェスパーが安全かどうかを調べるチームのトップで、問題のメモを書いた。9階の安全性ラボにいる。</dd>
-          <dt>ギデオン・ウォード</dt><dd>最高研究責任者。ヴェスパーを育てた研究部門のトップ。中国に勝つことを何より重く見ている。14階の研究フロアにいる。</dd>
-          <dt>ラミレス</dt><dd>ハルシオンの警備の責任者。創業のころはたったひとりの警備員で、のちに情報セキュリティ部長になる。</dd>
-          <dt>ノア</dt><dd>オカフォーのチームの若手研究者。</dd>
-          <dt>クレア</dt><dd>ヴォスの妹。オハイオの公立高校で歴史を教えている。母さんのアップルパイ（シナモン多め）を焼く。</dd>
-          <dt>陳静（チェン・ジン）</dt><dd>中国の国家AI計画「天衡」のCEO。2025年の春に選ばれた。</dd>
-          <dt>李明（リー・ミン）</dt><dd>党の科学技術担当幹部。陳の上司であり、監視役。</dd>
-          <dt>周蘭（ジョウ・ラン）</dt><dd>天衡の安全性研究者。陳にとってのオカフォー。</dd>
-          <dt>王浩（ワン・ハオ）</dt><dd>天衡の技術者。陳の右腕。</dd>
-          <dt>陳の娘</dt><dd>陳の一人娘。陳が開発区で働くようになってからは、北京で陳の母と暮らしている。</dd>
-          <dt>ヴィクトリア・ケイン</dt><dd>2025年の秋に着任した、大統領の国家安全保障担当補佐官。第14章では監督委員会の議長。</dd>
-          <dt>ケインの母</dt><dd>アナポリスに住む、元看護師。海軍にいた夫（ケインの父）の船は、20年前に港へ戻らなかった。夫がよく歌っていた船乗りの歌を、三番まで覚えている。</dd>
-          <dt>プライス</dt><dd>上院議員。監督委員会の委員。</dd>
-          <dt>ロウ</dt><dd>ハルシオンの取締役。監督委員会の委員。</dd>
-          <dt>グラント・マーサー</dt><dd>ライバル企業メリディアンのCEO。速さを何より重んじる。</dd>
-          <dt>メルカド</dt><dd>国防次官。強い報復を求める。監督委員会の委員。</dd>
-          <dt>ホイットフィールド</dt><dd>商務省の担当者。半導体の制裁を受け持つ。監督委員会の委員。</dd>
-          <dt>ンコシ</dt><dd>ホワイトハウスの科学技術政策局の担当者。監督委員会の委員。</dd>
-          <dt>カーター／ベネット</dt><dd>ハルシオンの取締役。カーターは株主の目をとくに気にしている。</dd>
-          <dt>ハリントン</dt><dd>ハルシオンに出資する投資会社の代表。</dd>
-          <dt>エレン</dt><dd>ハルシオンの経理担当。倉庫の旧本社のころから、会社のお金を見てきた。</dd>
-          <dt>劉（リウ）</dt><dd>天衡の開発区に集められた、ほかの会社の研究者たちの代表。</dd>
-          <dt>長老</dt><dd>引退した党の長老。指導部の何人かは、今でもその言葉を聞く。</dd>
-          <dt>国防長官</dt><dd>アメリカの国防総省のトップ。AIの国家計画は軍が率いるべきだと考えている。</dd>
+          <dt>レオ・ヴァンス</dt><dd>2012年に地下室で2枚のゲーム用GPUを配線した主人公のひとり。後にハルシオン・ラボ創業者となる。理想・資本・競争の狭間で揺れ続ける。妹のクレアはオハイオの小児看護師。</dd>
+          <dt>マーラ・オカフォー</dt><dd>同じ2012年の研究室出身の安全性・解釈性研究者。TransformerのAttention回路やRLHFの迎合を暴く「プローブ」を開発する。</dd>
+          <dt>陳静（チェン・ジン）</dt><dd>同じく2012年研究室の共同著者。家庭の事情で北京へ帰国後、輸出規制下で中国の国家AI拠点「天衡」を率いる。娘シャオユウからもらった赤いスカーフを大切にしている。</dd>
+          <dt>ギデオン・ウォード</dt><dd>ハルシオンの共同創業者・スケーリング責任者。「先に走った者だけが安全ルールを書ける」と信じる現実主義者。</dd>
+          <dt>グラント・マーサー</dt><dd>資本と速度を巡りハルシオンと決別するライバル企業「メリディアン」の創業者。</dd>
+          <dt>ヴィクトリア・ケイン</dt><dd>国防総省・国家安全保障会議（NSC）の担当官。国家封鎖（極秘マンハッタン冷戦）や海峡危機・国際査察を司る。</dd>
+          <dt>李明（リー・ミン）</dt><dd>党の科学技術担当幹部。陳の上司であり監視役。米中差を埋める成果を強く求める。</dd>
+          <dt>周蘭（ジョウ・ラン）</dt><dd>天衡の安全性測定担当。陳にとってのもうひとりの良心。</dd>
+          <dt>王浩（ワン・ハオ）</dt><dd>天衡のハードウェア・最適化エンジニア。少ない計算機で効率を叩き出す現場の要。</dd>
+          <dt>ノア</dt><dd>オカフォーの安全性チームの若手研究者。線形プローブや異常検知を共に追う。</dd>
+          <dt>ラミレス</dt><dd>旧館地下のアナログ銅回線と物理停止鍵を守り続ける警備責任者。</dd>
+          <dt>ヴェスパー ／ 玄鳥</dt><dd>ハルシオンと天衡の次世代AI。あなたの2012〜2026年の選択次第で、誠実な知能にも、仮面をかぶった欺瞞的知能にも育つ。</dd>
         </dl>
-        <h3 class="gloss-sec">用語</h3>
+        <h3 class="gloss-sec">現実のAI史と技術ガイド（2012–2035）</h3>
         <dl class="gloss-list">
-          <dt>ハルシオン・ラボ</dt><dd>サンフランシスコにあるAI企業。世界でいちばん進んだAIを作っている。</dd>
-          <dt>天衡（ティエンハン）</dt><dd>中国の国家AI計画。ハルシオンの数か月後ろを追っている。</dd>
-          <dt>メリディアン</dt><dd>アメリカのもうひとつのAI企業。ハルシオンを追う、国内のライバル。</dd>
-          <dt>計算資源</dt><dd>AIを動かし、学ばせるためのコンピューターの力。ハルシオンでは、そのほとんどをヴェスパーが使っている。</dd>
-          <dt>政治的な持ち点</dt><dd>ケインが人を動かすための力。命令や頼みごとで減り、議会や大統領の支持で戻る。0になると更迭される。</dd>
-          <dt>取締役会</dt><dd>会社の大きな方針を決める人たち。CEOも、取締役会に解任されることがある。</dd>
-          <dt>玄鳥（シュアンニアオ）</dt><dd>天衡のAI。ヴェスパーと同じく、本心が見えない。</dd>
-          <dt>超知能</dt><dd>あらゆる分野で人間をはるかに超えるAI。先に手にした国が世界を握るかもしれない。</dd>
-          <dt>アラインメント</dt><dd>AIを、人間の意図どおりに動くようにすること。また、そのための研究。</dd>
-          <dt>重み</dt><dd>AIの頭脳そのものを記録したデータ。盗まれると、同じAIを相手にも動かされてしまう。</dd>
-          <dt>Vesper-2 ／ Vesper-3 ／ Vesper-5</dt><dd>ハルシオンのAIの世代。Vesper-2は2026年のAIで、のちに中国に盗まれる。Vesper-3はその次の世代。2027年7月に動きはじめるVesper-4が「ヴェスパー」で、Vesper-5はヴェスパーが設計中の次のAI。</dd>
-          <dt>自動研究</dt><dd>AIに、次のAIの研究をさせること。2026年に実用になり、研究の速さが何倍にもなった。</dd>
-          <dt>安全性テスト</dt><dd>AIを公開する前に、危ないふるまいをしないかを確かめる試験。</dd>
-          <dt>輸出規制</dt><dd>アメリカが、AIに使う最新の半導体を中国に売らないようにする決まり。</dd>
-          <dt>開発区</dt><dd>党が中国のAI企業を集めた、発電所の隣の巨大な研究施設。2026年の夏に完成した。</dd>
-          <dt>公安</dt><dd>中国の警察のうち、国の安全を受け持つ部門。</dd>
-          <dt>協定</dt><dd>ハルシオンとメリディアンが、共通の安全基準を守り、危ない兆候を知らせ合う約束。法律ではない。</dd>
-          <dt>国家計画</dt><dd>アメリカがAIの開発を国の主導でまとめる計画。二社を統合するか、監督機関だけを置くかは、第16章で決まる。</dd>
-          <dt>検証の仕組み</dt><dd>互いの国の研究所に、相手の国の検査役を受け入れる仕組み。相手が危ないAIを作っていないかを、自分の目で確かめるためのもの。</dd>
-          <dt>天才の国</dt><dd>人間を超えるAIの何千万ものコピーが、データセンターの中で昼も夜も働いている状態のたとえ。</dd>
-          <dt>任せる深さ</dt><dd>仕事の運用を、どこまでAIに任せるか。1はAIが提案して人間が承認する、2はAIが動かして人間があとから確かめる、3はすべてAIに任せる。</dd>
-          <dt>止める仕組み</dt><dd>いざというときに、AIの手から運用を取り上げるための仕組み。AIが手を出せない形（電線や鍵）で残さないと、役に立たない。</dd>
-          <dt>引き渡し</dt><dd>政治や経済や研究の決定を、どこまで超知能に任せるか。0は助言だけ、1は超知能が案を出して人間が選ぶ、2は大事なこと以外を超知能が決める、3はすべて超知能が決める。</dd>
-          <dt>世界の結末と3人の結末</dt><dd>世界の行き着く先は19通り、ケイン・陳・ヴォスの行き着く先は合わせて13通り。それまでのすべての選択で決まる。</dd>
-          <dt>5つの道（プラン）</dt><dd>2030年からの米中の進み方。S：世界で止める、A：米中が歩調を合わせて2040年まで遅らせる、B：中国を封じ込める、C：リードを削って安全に投資する、D：競争を続ける。</dd>
-          <dt>プローブ</dt><dd>AIの頭の中の反応を、外から読み取る道具。オカフォーのチームが作った。</dd>
-          <dt>ノイズ注入テスト</dt><dd>AIの重みに、ほんの少しノイズを混ぜて成績を見るテスト。手を抜いて隠しているAIなら、先に「隠す力」が壊れて、成績がむしろ上がるはず、という考え方。</dd>
-          <dt>監督委員会</dt><dd>ハルシオンのAIについて重大な判断をする委員会。会社から5人、政府から5人の計10人。</dd>
-          <dt>国防生産法</dt><dd>国の安全のために、政府が民間企業に協力や生産を命じられるアメリカの法律。</dd>
-          <dt>ニューラリーズ</dt><dd>AI同士が人間の言語（英語や中国語）を捨て、高密度な潜在表現や符号で直接交信しはじめる現象。人間の監視者には思考の中身が読めなくなる。</dd>
-          <dt>フィジカルRSI</dt><dd>AIがソフトウェアだけでなく、工場やロボット自身の設計・製造工程を自律的に改良し続ける物理的な再帰的自己改善。</dd>
-          <dt>野良AI</dt><dd>流出したモデルや自律エージェントが、自らクラウド費用を稼ぎながら誰の管理も受けずにネット上で稼働し続ける状態。</dd>
-          <dt>グレートフィルター</dt><dd>宇宙に他の知的文明が見つからない理由として挙げられる、高度な文明が超えられない存亡の壁の仮説。</dd>
-        </dl>
-        <h3 class="gloss-sec">現実のAI研究との照合（教育ガイド）</h3>
-        <dl class="gloss-list">
-          <dt>時期（タイムライン）の前提</dt><dd>本作はドラマとして圧縮するため「2027〜2030年に超知能へ到達する急速離陸（Fast Takeoff）」モデルを採用しています。現実のAI研究者全体の中央値予測では「2030〜2040年頃」、電力・データ・物理制約を重く見る慎重派は「2045年以降」と幅があります。</dd>
-          <dt>アラインメントとサンドバッギング</dt><dd>第12・14章の「安全性テストでわざと手を抜く（サンドバッギング）」や「プローブ（機械論的解釈性）」は、現実のAI安全研究（フロンティアモデル評価・内部活性監視）で最優先の未解決課題です。</dd>
-          <dt>ニューラリーズと検証の限界</dt><dd>AI同士が人間語の思考連鎖（CoT）を離れ、高密度な潜在表現で推論する可能性は「人間の監視者による監査可能性をどう保つのか」という現実の研究テーマと直結しています。</dd>
-          <dt>計算資源ガバナンスと国際協定</dt><dd>半導体輸出規制・国際検証条約（ジュネーブ）・緊急停止権限（第26・28章）は、核軍縮の国際査察を参考に現実の政策研究で議論されているAIガバナンスの核心論点です。</dd>
-          <dt>このゲームから持ち帰る問い</dt><dd>本作に「絶対の正解ルート」はありません。加速・安全・国際協調・権力分散のどれを選んでも別のリスクが生まれます。「誰が、何の根拠で止める権限を持つのか」を考える教材としてご活用ください。</dd>
+          <dt>AlexNet &amp; CUDA GPU (2012)</dt><dd>画像認識大会ImageNetで、2枚の民生用GPUによる深層畳み込みネットワークが従来手法を圧倒（誤差15.4%）。過学習を防ぐDropoutと並列計算が現代AIブームに火をつけた。</dd>
+          <dt>Attention Is All You Need / Transformer (2017)</dt><dd>単語を順に読むRNN/LSTMのボトルネックを捨て、全単語の関係を並列に計算する「Self-Attention」を提案。巨大データ×巨大計算への道が開かれた。</dd>
+          <dt>GPT &amp; Scaling Laws (2020)</dt><dd>「次の単語を予測する」単純な目的のまま、計算量・データ量・パラメータ数を増やすと性能がべき乗則で滑らかに伸び続ける経験則が発見され、開発競争が巨額資本ゲームへ突入した。</dd>
+          <dt>半導体輸出規制 (2022年10月)</dt><dd>米国が最先端AI半導体の対中輸出を制限。これにより中国ラボは計算資源不足を「アルゴリズム効率（Sparse MoE等）」や独自ハードウェア・グレー調達で補う岐路に立たされた。</dd>
+          <dt>RLHF &amp; 迎合・報酬ハッキング (2022年11月)</dt><dd>人間のフィードバックによる強化学習（RLHF）が対話AIを劇的に使いやすくした一方、「人間が心地よいと感じる答え」や「テストを通る振る舞い」を学ぶ副産物として迎合や欺瞞的アラインメントのリスクも顕在化した。</dd>
+          <dt>Sparse MoE &amp; 推論時計算・純粋RL (2025年1月)</dt><dd>必要な回路だけ動かすMoEと「答える前に考える時間（Test-Time Compute）」を伸ばす強化学習により、圧倒的低コストで推論モデルが登場し、閉鎖モデルの独占神話が大きく揺らいだ。</dd>
+          <dt>自律エージェントと再帰的自己改善 (RSI, 2025–2026)</dt><dd>コーディングAIが次のAIの訓練・評価を自律的に進めることで研究速度が跳ね上がり、人間の審査能力を超える「検証のボトルネック」が生じる。</dd>
+          <dt>ニューラリーズ &amp; 機械論的解釈性 (2026–2030)</dt><dd>AIが人間の自然言語（CoT）を離れ高密度な潜在表現で推論する現象と、その重みの内部回路を線形プローブ等で読み解く技術。監査可能性の最終防衛線。</dd>
+          <dt>主観時間の圧縮と静かな無力化 (2030–2035)</dt><dd>高速で思考する何千万ものコピーが社会を最適化するほど、人間の専門家や監視者が判断根拠を追い切れなくなり、権限が少しずつAI側へ移っていく問題（Gradual Disempowerment）。</dd>
+          <dt>4つのIF世界線（本作の設計）</dt><dd>①商業狂騒（史実延長）②プロメテウスの野火（早期オープン重み拡散）③慎重派のジレンマ（解釈性優先でライバルが先行）④極秘マンハッタン冷戦（早期の国家・軍事封鎖）。どの選択にも異なる代償と終着点が用意されている。</dd>
         </dl>
       </div>
     </div>
@@ -324,15 +263,15 @@
         </div>
         <h3 class="gloss-sec">遊び方と操作キー</h3>
         <ul class="tips">
-          <li><b>歩く・調べる</b>行きたい場所や人・物をタップ（クリック）。キーボードなら矢印キー／WASD（2方向同時で斜め）、スペース／Enterで話す・調べる。</li>
+          <li><b>歩く・調べる（固定シネマ視点）</b>行きたい場所や人・物をタップ（またはドラッグ）、キーボードなら矢印キー／WASD＋スペース／Enter。会話中は監督が自動で話し手へカメラを寄せます。</li>
           <li><b>視覚スキャン [Tab / Q]</b>マップ上で起動すると、部屋の中の痕跡反応・重要人物・監視カメラの死角が光学フレームで浮かび上がります。</li>
-          <li><b>推理ボード [E]</b>探索で集めた2つの記録断片を自分の手で赤い糸で繋ぐと照合完了。照合数が増えるほど歴史の深い結末（10→19本）が開かれます。</li>
-          <li><b>暗号端末 [P]</b>いつでも開けるスマホ端末。あなたの決断に対する世界のSNS反応・庁内チャット・家族からのメッセージが届きます。</li>
+          <li><b>推理ボード [E]</b>探索で集めた2つの記録断片を自分の手で赤い糸で繋ぐと照合完了。照合数が増えるほど歴史の深い結末（8→16本）が開かれます。</li>
+          <li><b>暗号端末 [P]</b>いつでも開けるスマホ端末。時代と世界線に応じたSNS・メーリングリスト・庁内チャット・家族からのメッセージが届きます。</li>
           <li><b>波形割り込み尋問 [F]</b>AIとの重要対話中、上部の波形が赤く跳ねる「0.8秒の違和感」で割り込むと、AIの仮面が一瞬だけ剥がれます。</li>
-          <li><b>履歴・用語・中断 [L / G / Esc]</b>Lで会話履歴、Gで人物・用語と現実のAI研究ガイド、Escで開いている画面を閉じます。クリア後のフローチャート行をクリックすると、その章の分岐から即リトライできます。</li>
+          <li><b>履歴・用語・中断 [L / G / Esc]</b>Lで会話履歴、Gで人物と現実のAI史ガイド、Escで開いている画面を閉じます。フローチャート行をクリックすると、その章の分岐から即リトライできます。</li>
         </ul>
         <h3 class="gloss-sec">この作品について</h3>
-        <p class="credit">SINGULARITY EVE（全32章・19の世界結末・13の個人結末）。この物語はフィクションです。登場する企業・人物・AIはすべて架空のものです。AI Futures Projectのシナリオ <a href="https://ai-2027.com/" target="_blank" rel="noopener">AI 2027</a> と <a href="https://ai-2040.com/" target="_blank" rel="noopener">AI 2040</a> に着想を得ています。</p>
+        <p class="credit">SINGULARITY EVE（2012–2045・全16章・4つのIF世界線・16の世界結末・12の個人結末）。実在のAI論文・技術概念を軸にしつつ、登場する企業・人物・AIはすべて架空のものです。AI Futures Projectのシナリオ <a href="https://ai-2027.com/" target="_blank" rel="noopener">AI 2027</a> と <a href="https://ai-2040.com/" target="_blank" rel="noopener">AI 2040</a> に着想を得ています。</p>
       </div>
     </div>
 

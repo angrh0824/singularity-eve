@@ -96,7 +96,7 @@ const WHO = {
   th: () => povName(),
 };
 
-export function createDialogue({ hud, onHub, onEnd, paused, playCard }) {
+export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCard }) {
   const P = {
     root: $('#dlg'), box: $('#dlg-box'), face: $('#dlg-face'), who: $('#dlg-who'), text: $('#dlg-text'), next: $('#dlg-next'),
     choices: $('#dlg-choices'), timer: $('#dlg-timer'), bar: $('#dlg-timer-bar'), n: $('#dlg-timer-n'),
@@ -207,48 +207,33 @@ export function createDialogue({ hud, onHub, onEnd, paused, playCard }) {
     then();
   }
 
-  // 全26曲のスタジオオーケストラBGMから、章・主人公・AI対話・危機・結末に最も合う曲を選ぶ。
-  // マップに戻ると止める（歩いているあいだは環境音だけ）。章ごとに決めたいときは、章の設定の musicFor(場面, 状態) で
+  // 全26曲のスタジオオーケストラBGMから、2012〜2045の各章・世界線・AI対話・危機に最も合う曲を選ぶ。
   function musicFor(ch, id, sc, S) {
     if (ch.musicFor) { const m = ch.musicFor(id, S); if (m !== undefined) return m; }
-    // 家族の場面（coda / 電話 / 娘の訪問など）
-    if (id === 'coda' || id === 'coda2' || id === 'cl1' || id === 'cl2' || id === 'cl3' || id === 'home1' || id === 'mom1' || id === 'dv1' || id === 'dau1' || id === 'c_dau' || id === 'v_claire' || ((ch.id === 'ch2' || ch.id === 'ch29') && id === 'call1')) return 'family';
-    // AIとの直接対話（ヴェスパー／玄鳥の端末室）
+    if (id === 'coda' || id === 'claire1' || id === 'dau1' || id === 'scarf1' || id === 'home1') return 'family';
     const look = povLook();
-    if (look === 'chen' && (/^xn\d/.test(id) || id === 'c_xn')) return 'xuanniao_talk';
-    if (look !== 'chen' && (/^(v|ves|sion)\d/.test(id) || id === 'v_ves')) return 'vesper_talk';
-    // 監査・ニューラリーズ・データ解析の場面
-    if (/^(aud|rc|ts)\d/.test(id) || (ch.id === 'ch29' && id === 'fc1') || (ch.id === 'ch13' && id === 'zl1')) return 'audit';
-    // 制限時間つきの決断（張りつめた時間）
+    if (look === 'chen' && (/^(xn|r1_)/.test(id) || id === 'xuan1')) return 'xuanniao_talk';
+    if (look !== 'chen' && (/^(ves|v_talk|asi|probe)/.test(id))) return 'vesper_talk';
+    if (/^(aud|rlhf|nl|sc_anal)/.test(id)) return 'audit';
     const timed = typeof sc.timer === 'function' ? sc.timer(S) : sc.timer;
     if (sc.mode === 'cinema' && timed) {
-      if (ch.id === 'ch21') return 'strait_crisis';
-      if (ch.id === 'ch14' || ch.id === 'ch18') return 'committee_night';
+      if (ch.id === 'ch12') return 'strait_crisis';
+      if (ch.id === 'ch9' || ch.id === 'ch14') return 'committee_night';
       return 'tension';
     }
-    // 章ごとの特徴的なライトモチーフ
-    if (ch.id === 'ch14') {
-      if (id === 'prologue' || id === 'intro1') return 'cold_open';
-      if (sc.mode === 'cinema' && (/^(com|vote|tally|w_deadline)/.test(id) || sc.custom === 'tally')) return 'committee_night';
-    }
-    if (ch.id === 'ch18' && sc.mode === 'cinema' && /^(mt|c\d|w_deadline)/.test(id)) return 'committee_night';
-    if (ch.id === 'ch4' && (id === 'sp0' || id === 'tv0' || id === 'mc1' || /^dec/.test(id))) return 'mercer_stage';
-    if (ch.id === 'ch21' && sc.mode === 'cinema') return 'strait_crisis';
-    if (ch.id === 'ch20' && (sc.mode === 'cinema' || /^lk\d/.test(id))) return 'geneva';
-    if (ch.id === 'ch19' && (sc.mode === 'cinema' || id === 'pt1')) return 'stray_ai';
-    if (ch.id === 'ch23' && sc.mode === 'cinema') return 'genius_nation';
-    if ((ch.id === 'ch24' || ch.id === 'ch25') && sc.mode === 'cinema') return 'physical_rsi';
-    if ((ch.id === 'ch28' || ch.id === 'ch29') && (id === 'pro' || id === 'intro')) return 'cold_open';
-    if ((ch.id === 'ch7' || ch.id === 'ch15' || ch.id === 'ch22' || ch.id === 'ch30') && sc.mode === 'cinema') {
-      if (id === 'seg_chen') return 'beijing';
-      if (id === 'seg_kane') return 'kane_dc';
-      if (id === 'seg_voss') return 'voss_sf';
-      return 'negotiation';
-    }
-    // プロローグや通常の全画面場面：舞台・主人公別のライトモチーフ
+    if (ch.id === 'ch1') return id === 'cold' ? 'cold_open' : 'warehouse';
+    if (ch.id === 'ch2') return 'warehouse';
+    if (ch.id === 'ch3') return id === 'mercer_split' ? 'mercer_stage' : 'voss_sf';
+    if (ch.id === 'ch4' || ch.id === 'ch6' || ch.id === 'ch10') return 'beijing';
+    if (ch.id === 'ch5') return 'audit';
+    if (ch.id === 'ch7') return S && S.worldline === 'open_wilds' ? 'stray_ai' : 'voss_sf';
+    if (ch.id === 'ch8') return 'audit';
+    if (ch.id === 'ch9') return sc.mode === 'cinema' ? 'committee_night' : 'voss_sf';
+    if (ch.id === 'ch11' || ch.id === 'ch15') return 'geneva';
+    if (ch.id === 'ch12') return 'strait_crisis';
+    if (ch.id === 'ch13') return 'genius_nation';
+    if (ch.id === 'ch14') return 'physical_rsi';
     if (sc.mode === 'cinema') {
-      if (ch.id === 'ch1') return id === 'cold' ? 'cold_open' : 'warehouse';
-      if (ch.id === 'ch4' && (id === 'pro' || id === 'intro')) return 'warehouse';
       if (look === 'chen') return 'beijing';
       if (look === 'kane') return 'kane_dc';
       return 'voss_sf';
@@ -284,6 +269,9 @@ export function createDialogue({ hud, onHub, onEnd, paused, playCard }) {
     setMode(sc.mode || 'panel');
     setPov();
     open = true;
+    if (mode === 'panel' && onStageFocus && sc.cam) {
+      onStageFocus(typeof sc.cam === 'function' ? sc.cam(S) : sc.cam);
+    }
     stopTimer();
     const ch = chapter();
     if (ch.sounds[id]) sfx(ch.sounds[id]);
@@ -488,6 +476,15 @@ export function createDialogue({ hud, onHub, onEnd, paused, playCard }) {
     interrogator.onLine(L, chapter(), getState(), cur, mode);
     const aiTel = L.k === 'ai' ? aiTelemetryTag(chapter(), waitSec) : '';
     if (mode === 'cinema') return renderCinema(L, done, voiced, aiTel);
+    if (onStageFocus) {
+      if (L.cam) onStageFocus(L.cam);
+      else if (L.k === 's' && L.s && L.s !== 'あなた') {
+        const hit = faceOf(L.s, povLook());
+        if (hit && hit.look && hit.look !== povLook()) onStageFocus(hit.look);
+      } else if (L.k === 'ai') {
+        onStageFocus('terminal');
+      }
+    }
     P.box.className = 'dlg-box k-' + L.k + (L.glitch ? ' is-glitch-line' : '');
     const f = setFace(L);
     const who = WHO[L.k] ? WHO[L.k](L) : '';

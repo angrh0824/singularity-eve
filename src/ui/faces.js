@@ -5,29 +5,30 @@
 import { bustUrl } from '../game/textures.js';
 import { chapter } from '../story/registry.js';
 import { getState } from '../story/state.js';
-import { tieOf } from '../story/personal.js';
 
 // 話し手の名前 → [マップの人物の見た目, 肩書き]
 const CAST = {
-  'ヴォス': ['voss', ''],
-  'ケイン': ['kane', ''],
-  '陳': ['chen', ''],
-  'オカフォー': ['okafor', 'アラインメントの研究者'],
-  'ギデオン': ['gideon', 'ハルシオン　研究部門の長'],
-  'ノア': ['noah', 'オカフォーのチームの研究者'],
-  'ラミレス': ['ramirez', 'ハルシオンの警備'],
-  'ロウ': ['lowe', 'ハルシオンの取締役'],
-  'エレン': ['acct', 'ハルシオンの経理'],
-  'マーサー': ['mercer', 'メリディアンのCEO'],
+  'レオ': ['voss', 'ハルシオン創業者'],
+  'ヴォス': ['voss', 'ハルシオン創業者'],
+  'オカフォー': ['okafor', '解釈性・安全性研究者'],
+  '陳': ['chen', '天衡・主任科学者'],
+  'ケイン': ['kane', 'NSC・国家安全保障担当'],
+  'ギデオン': ['gideon', 'ハルシオン共同創業者'],
+  'ノア': ['noah', '安全性チームの研究者'],
+  'ラミレス': ['ramirez', '警備責任者'],
+  'ロウ': ['lowe', '投資家・理事会'],
+  'エレン': ['acct', '経理担当'],
+  'クレア': ['acct', 'レオの妹・看護師'],
+  'マーサー': ['mercer', 'メリディアン創業者'],
   '安全性責任者': ['mdsafety', 'メリディアン'],
   '李明': ['liming', '党の科学技術担当'],
-  '周蘭': ['zhoulan', '天衡の安全性研究者'],
-  '王浩': ['wanghao', '天衡の技術者'],
-  '劉': ['cnrep', '開発区の研究者の代表'],
-  '長老': ['elder', '引退した党の長老'],
-  '公安の担当者': ['gongan', ''],
+  '周蘭': ['zhoulan', '天衡・安全性研究者'],
+  '王浩': ['wanghao', '天衡・技術者'],
+  '劉': ['cnrep', '開発区の研究者代表'],
+  '長老': ['elder', '党の長老'],
+  '公安の担当者': ['gongan', '公安'],
   '李明の部下': ['aide', '党の職員'],
-  '娘': ['daughter', '陳の娘'],
+  '娘': ['daughter', '陳の娘・シャオユウ'],
   '大統領': ['president', ''],
   '首席補佐官': ['cos', ''],
   '国防長官': ['secdef', ''],
@@ -44,6 +45,7 @@ const CAST = {
   '警備員': ['guard', ''],
   'システム管理者': ['sysadmin', ''],
   '秘書': ['aide', ''],
+  '抗議者': ['protester', '市民'],
 };
 // 中国の側の章では、同じ呼び名でも別の人
 const CN = { '研究員': 'cnres1', '研究者': 'cnres2' };
@@ -67,13 +69,13 @@ export const PAINTED_EMO = {
 function paintedFile(look, emo) {
   if (!PAINTED.has(look)) return null;
   // 陳の娘の絵は大学生の姿なので、大学に進む第25章から。それまでは子どもなので、ドット絵の顔のまま
-  if (look === 'daughter') { const ch = chapter(); return ch && ch.no >= 25 ? 'face-daughter' : null; }
+  if (look === 'daughter') { const ch = chapter(); return ch && ch.no >= 13 ? 'face-daughter' : null; }
   // 表情差分が用意されているときは優先する
   if (emo && PAINTED_EMO[look] && PAINTED_EMO[look].includes(emo)) return `face-${look}-${emo}`;
-  // 陳は、第6章の夏に娘から赤いスカーフをもらってから、スカーフを巻いた絵になる（もらう前と、もらわなかった道は灰色の襟元）
+  // 陳は、第4章で娘から赤いスカーフをもらって以降、スカーフ姿になる
   if (look === 'chen') {
     let scarf = false;
-    try { const S = getState(); scarf = !!(S && tieOf(S, 'scarf')); } catch (e) { scarf = false; }
+    try { const S = getState(); scarf = !!(S && (S.scarf || (S.carryIn && S.carryIn.scarf) || (S.carry && S.carry.scarf))); } catch (e) { scarf = false; }
     return scarf ? 'face-chen-scarf' : 'face-chen';
   }
   return `face-${look}`;

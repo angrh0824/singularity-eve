@@ -1275,3 +1275,357 @@ export const FLOORS30 = {
     ],
   },
 };
+
+/* =====================================================================
+   v5.0（2012–2045年 全16章）専用 3D建築フロアマップセット
+   既存の ROOM_THEMES と建築ジオメトリを最大限活かしつつ、各時代の舞台を明確化
+   ===================================================================== */
+
+// 第1章：2012年9月 トロント地下室ラボ（ゲーム用GPU 2枚とDropout黒板）
+export const FLOORS_CH1 = {
+  lab12: {
+    name: '2012年 トロント大学・地下研究室',
+    label: '地下研究室',
+    style: 'annex',
+    rows: [
+      '##############################',
+      '#HHHHHH#WWWWWW##WWWWWW#HHHHHH#',
+      '#............................#',
+      '#.SSS......DD...DD.......LL..#',
+      '#.kkk......rC...Cr.......LL..#',
+      '#.SSS........................#',
+      '#............................#',
+      '#J...........p..p...........K#',
+      '#...........................K#',
+      '#...QQ...===........===...Q..#',
+      '#...QQ...rrr........rrr...Q..#',
+      '#............................#',
+      '#...DD........BB........DD...#',
+      '#............................#',
+      '#P..........................P#',
+      '##############################',
+      '##############################',
+    ],
+    arrive: { start: { x: 13, y: 8, dir: 'up' } },
+    objects: [
+      { id: 'wrack', x: 2, y: 3, w: 3 },
+      { id: 'wrack', x: 2, y: 5, w: 3 },
+      { id: 'whiteboard', x: 1, y: 1, w: 6 },
+      { id: 'bookshelf', x: 25, y: 3, w: 2, h: 2 },
+      { id: 'fusebox', x: 1, y: 7 },
+      { id: 'coffee', x: 28, y: 7, h: 2 },
+      { id: 'boxes', x: 4, y: 9, w: 2, h: 2 },
+    ],
+    npcs: [
+      { id: 'okafor', x: 11, y: 5, dir: 'down', look: 'okafor' },
+      { id: 'chen', x: 17, y: 5, dir: 'down', look: 'chen' },
+      { id: 'gideon', x: 15, y: 11, dir: 'up', look: 'gideon' },
+    ],
+    cams: [],
+  },
+};
+
+// 第2章：2017年5月 SFミッション旧倉庫＆屋上（Attention / Transformer 誕生前夜）
+export const FLOORS_CH2 = {
+  wh17: {
+    ...WH,
+    name: '2017年 ハルシオン 旧倉庫オフィス',
+    label: '旧倉庫オフィス',
+    npcs: [
+      { id: 'leo', x: 7, y: 4, dir: 'right', look: 'voss' },
+      { id: 'chen', x: 17, y: 6, dir: 'left', look: 'chen' },
+      { id: 'gideon', x: 26, y: 4, dir: 'up', look: 'gideon' },
+    ],
+  },
+  roof17: {
+    ...WHROOF,
+    name: '2017年 旧倉庫 屋上',
+  },
+};
+
+// 第3章：2020年2月 スケーリング則・新オフィス（14F研究フロア・38F役員室）
+export const FLOORS_CH3 = {
+  f14_20: {
+    ...FLOORS.f14,
+    name: '2020年 本社 14階　研究フロア',
+    npcs: [
+      { id: 'okafor', x: 6, y: 4, dir: 'up', look: 'okafor' },
+      { id: 'gideon', x: 4, y: 2, dir: 'up', look: 'gideon' },
+      { id: 'mercer', x: 23, y: 10, dir: 'up', look: 'mercer' },
+    ],
+    cams: [],
+  },
+  f38_20: {
+    ...FLOORS.f38,
+    name: '2020年 本社 38階　役員室',
+    npcs: [
+      { id: 'kane', x: 23, y: 7, dir: 'up', look: 'kane' },
+      { id: 'lowe', x: 15, y: 7, dir: 'down', look: 'lowe' },
+    ],
+    cams: [],
+  },
+};
+
+// 第4章：2022年10月 北京・中関村（輸出規制の夜）
+export const FLOORS_CH4 = {
+  bj22: {
+    ...FLOORS2.bj,
+    name: '2022年10月 北京・中関村 研究所',
+    objects: [
+      ...FLOORS2.bj.objects,
+      { id: 'boxes', x: 13, y: 6, w: 2 },
+    ],
+    rows: FLOORS2.bj.rows.map((r, i) => (i === 6 ? '#L......P#P..QQ....P#L......P#' : r)),
+    npcs: [
+      { id: 'liming', x: 24, y: 4, dir: 'down', look: 'liming' },
+      { id: 'zhoulan', x: 4, y: 13, dir: 'down', look: 'zhoulan' },
+      { id: 'wanghao', x: 24, y: 13, dir: 'up', look: 'wanghao' },
+    ],
+  },
+};
+
+// 第5章：2022年11月 RLHF公開の夜（9F安全性ラボ・22F端末室）
+export const FLOORS_CH5 = {
+  f9_22: {
+    ...FLOORS.f9,
+    name: '2022年11月 安全性ラボ 9階',
+    npcs: [
+      { id: 'noah', x: 8, y: 7, dir: 'down', look: 'noah' },
+      { id: 'leo', x: 18, y: 8, dir: 'left', look: 'voss' },
+      { id: 'gideon', x: 22, y: 11, dir: 'up', look: 'gideon' },
+    ],
+    cams: [],
+  },
+  f22_22: {
+    ...FLOORS.f22,
+    name: '2022年11月 公開端末室 22階',
+    npcs: [{ id: 'sysadmin', x: 24, y: 7, dir: 'left', look: 'sysadmin' }],
+    cams: [],
+  },
+};
+
+// 第6章：2025年1月 北京・開発区（雪の夜・Sparse MoE & 推論時計算ショック）
+export const FLOORS_CH6 = {
+  tn25: {
+    ...FLOORS9.tn,
+    name: '2025年1月 中国・天衡 開発区',
+    npcs: [
+      { id: 'zhoulan', x: 4, y: 13, dir: 'down', look: 'zhoulan' },
+      { id: 'wanghao', x: 24, y: 13, dir: 'up', look: 'wanghao' },
+      { id: 'liming', x: 24, y: 4, dir: 'down', look: 'liming' },
+    ],
+  },
+  tnroof25: {
+    ...FLOORS9.tnroof,
+    name: '2025年1月 開発区 屋上',
+  },
+};
+
+// 第7章：2025年11月 自律エージェント革命と広場（14F・38F・広場）
+export const FLOORS_CH7 = {
+  f38_25: {
+    ...FLOORS.f38,
+    name: '2025年11月 本社 38階　CEOフロア',
+    npcs: [
+      { id: 'kane', x: 21, y: 7, dir: 'left', look: 'kane' },
+      { id: 'gideon', x: 8, y: 7, dir: 'left', look: 'gideon' },
+    ],
+    cams: [],
+  },
+  f14_25: {
+    ...FLOORS.f14,
+    name: '2025年11月 本社 14階　研究フロア',
+    npcs: [
+      { id: 'okafor', x: 6, y: 4, dir: 'up', look: 'okafor' },
+      { id: 'noah', x: 23, y: 10, dir: 'up', look: 'noah' },
+    ],
+    cams: [],
+  },
+  plaza25: {
+    ...FLOORS19.plaza,
+    name: '2025年11月 本社前 広場',
+    npcs: [
+      { id: 'protester', x: 14, y: 10, dir: 'up', look: 'protester' },
+      { id: 'ramirez', x: 19, y: 6, dir: 'down', look: 'ramirez' },
+    ],
+  },
+};
+
+// 第8章：2026年8月 ニューラリーズの夜（監視カメラあり・旧館地下）
+export const FLOORS_CH8 = {
+  f9_26: {
+    ...FLOORS.f9,
+    name: '2026年8月 本社 9階　安全性ラボ',
+    npcs: [{ id: 'noah', x: 8, y: 7, dir: 'down', look: 'noah' }],
+    cams: [{ x: 2, y: 2 }, { x: 25, y: 2 }],
+  },
+  f22_26: {
+    ...FLOORS.f22,
+    name: '2026年8月 本社 22階　端末室',
+    npcs: [{ id: 'sysadmin', x: 24, y: 7, dir: 'left', look: 'sysadmin' }],
+    cams: [{ x: 1, y: 2 }, { x: 28, y: 2 }, { x: 12, y: 9 }],
+  },
+  annex26: {
+    ...FLOORS.annex,
+    name: '2026年8月 旧館 地下（アナログ回線）',
+    npcs: [{ id: 'ramirez', x: 9, y: 9, dir: 'right', look: 'ramirez' }],
+  },
+};
+
+// 第9章：2027年3月 午前二時の審判（マルチフロア・ステルス監視）
+export const FLOORS_CH9 = {
+  f38: FLOORS.f38,
+  f22: FLOORS.f22,
+  f14: {
+    ...FLOORS.f14,
+    npcs: [
+      { id: 'gideon', x: 4, y: 2, dir: 'up', look: 'gideon' },
+      { id: 'mercer', x: 23, y: 10, dir: 'up', look: 'mercer', when: S => S.worldline === 'slow_rival' },
+    ],
+  },
+  f9: {
+    ...FLOORS.f9,
+    npcs: [
+      { id: 'okafor', x: 22, y: 11, dir: 'up', look: 'okafor' },
+      { id: 'noah', x: 8, y: 7, dir: 'down', look: 'noah' },
+    ],
+  },
+  f1: FLOORS.f1,
+  annex: FLOORS.annex,
+};
+
+// 第10章：2027年11月 北京の冬（天才クラスター＆公安監視）
+export const FLOORS_CH10 = {
+  tn27: {
+    ...FLOORS13.tn,
+    name: '2027年11月 天衡 開発区・天才棟',
+    npcs: [
+      { id: 'zhoulan', x: 4, y: 13, dir: 'down', look: 'zhoulan' },
+      { id: 'wanghao', x: 24, y: 13, dir: 'up', look: 'wanghao' },
+      { id: 'liming', x: 24, y: 4, dir: 'down', look: 'liming' },
+      { id: 'gongan', x: 15, y: 9, dir: 'left', look: 'gongan', patrol: [{ x: 12, y: 9 }, { x: 18, y: 9 }] },
+    ],
+  },
+  tnroof27: FLOORS9.tnroof,
+};
+
+// 第11章：2028年5月 ジュネーブの霧（11年ぶりの湖畔再会）
+export const FLOORS_CH11 = {
+  gv28: {
+    ...GV,
+    name: '2028年5月 ジュネーブ 会議場',
+    objects: [
+      { id: 'boardroom', x: 12, y: 6, w: 4, h: 1 },
+      { id: 'toLake', x: 21, y: 15, w: 2 },
+    ],
+    rows: GV.rows.map((r, i) => (i === 6 ? '#...........GGGG.............#' : r)),
+    npcs: [
+      { id: 'kane', x: 12, y: 9, dir: 'right', look: 'kane' },
+      { id: 'diplomat', x: 20, y: 9, dir: 'down', look: 'diplomat' },
+      { id: 'leo', x: 10, y: 6, dir: 'right', look: 'voss' },
+    ],
+  },
+  lake28: {
+    ...LAKESIDE,
+    name: '2028年5月 レマン湖畔の遊歩道',
+    npcs: [
+      { id: 'chen', x: 15, y: 6, dir: 'left', look: 'chen' },
+      { id: 'leo', x: 12, y: 6, dir: 'right', look: 'voss' },
+    ],
+  },
+};
+
+// 第12章：2028年10月 海峡の18分（危機管理室）
+export const FLOORS_CH12 = {
+  ww28: {
+    ...FLOORS10.ww,
+    name: '2028年10月 危機管理室（西棟地下）',
+    npcs: [
+      { id: 'nkosi', x: 24, y: 13, dir: 'left', look: 'nkosi' },
+      { id: 'officer', x: 16, y: 13, dir: 'up', look: 'officer' },
+      { id: 'president', x: 19, y: 9, dir: 'left', look: 'president' },
+    ],
+  },
+};
+
+// 第13章：2030年4月 一秒が十年の部屋（主観時間の乖離＆委任）
+export const FLOORS_CH13 = {
+  f22_30: {
+    ...FLOORS.f22,
+    name: '2030年4月 中央端末室',
+    objects: [
+      ...FLOORS.f22.objects,
+      { id: 'wrack', x: 2, y: 3, w: 3 },
+      { id: 'fusebox', x: 28, y: 12 },
+    ],
+    rows: FLOORS.f22.rows.map((r, i) => (i === 12 ? '#..........###..###.........J#' : r)),
+    npcs: [
+      { id: 'leo', x: 10, y: 7, dir: 'right', look: 'voss' },
+      { id: 'noah', x: 20, y: 7, dir: 'left', look: 'noah' },
+    ],
+    cams: [],
+  },
+  f9_30: {
+    ...FLOORS.f9,
+    name: '2030年4月 生命科学・自動化ラボ',
+    objects: [
+      ...FLOORS.f9.objects,
+      { id: 'biobench', x: 2, y: 3, w: 4 },
+    ],
+    npcs: [{ id: 'kane', x: 14, y: 7, dir: 'down', look: 'kane' }],
+    cams: [],
+  },
+};
+
+// 第14章：2033年11月 赤いレバー・最後の監査
+export const FLOORS_CH14 = {
+  annex33: {
+    ...FLOORS.annex,
+    name: '2033年11月 旧館地下（最終遮断室）',
+    objects: [
+      ...FLOORS.annex.objects,
+      { id: 'boxes', x: 3, y: 12, w: 2 },
+    ],
+    rows: FLOORS.annex.rows.map((r, i) => (i === 12 ? '#..QQ........................#' : r)),
+    npcs: [
+      { id: 'okafor', x: 16, y: 8, dir: 'left', look: 'okafor' },
+      { id: 'ramirez', x: 10, y: 6, dir: 'down', look: 'ramirez' },
+    ],
+  },
+  tn33: {
+    ...FLOORS9.tn,
+    name: '2033年11月 天衡・最終配電棟',
+    npcs: [
+      { id: 'zhoulan', x: 4, y: 13, dir: 'down', look: 'zhoulan' },
+      { id: 'wanghao', x: 24, y: 13, dir: 'up', look: 'wanghao' },
+    ],
+  },
+};
+
+// 第15章：2035年6月 人間の運転席（ジュネーブ最終サミット）
+export const FLOORS_CH15 = {
+  gv35: {
+    ...GV,
+    name: '2035年6月 ジュネーブ最終サミット',
+    objects: [
+      { id: 'boardroom', x: 12, y: 6, w: 4, h: 1 },
+      { id: 'terminal', x: 14, y: 3, w: 2 },
+      { id: 'toLake', x: 21, y: 15, w: 2 },
+    ],
+    rows: GV.rows.map((r, i) => (i === 3 ? '#.............TT.............#' : i === 6 ? '#...........GGGG.............#' : r)),
+    npcs: [
+      { id: 'okafor', x: 10, y: 8, dir: 'right', look: 'okafor' },
+      { id: 'chen', x: 18, y: 8, dir: 'left', look: 'chen' },
+      { id: 'kane', x: 14, y: 11, dir: 'up', look: 'kane' },
+    ],
+  },
+  lake35: {
+    ...LAKESIDE,
+    name: '2035年6月 湖畔の夕暮れ',
+    npcs: [
+      { id: 'daughter', x: 16, y: 6, dir: 'left', look: 'daughter' },
+      { id: 'okafor', x: 11, y: 6, dir: 'right', look: 'okafor' },
+    ],
+  },
+};
+

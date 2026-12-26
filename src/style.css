@@ -18,6 +18,7 @@
   --up: #6fd8a8;
   --down: #f06e62;
   --voss: #f3ae4e;
+  --okafor: #56d0ff;
   --kane: #9cb4ff;
   --chen: #f06256;
   --pov: var(--voss);
@@ -41,6 +42,21 @@ html, body { margin: 0; height: 100%; overflow-x: hidden; background: var(--ink)
 button { font: inherit; color: inherit; cursor: pointer; box-sizing: border-box; }
 :focus-visible { outline: 2px solid var(--halcyon); outline-offset: 3px; }
 a { color: var(--halcyon); }
+
+/* 現実のAI史とIF分岐の学びカード（各章エンド画面） */
+.edu-card { margin: 22px 0; padding: 18px 20px; border-radius: 14px; background: linear-gradient(155deg, rgba(16, 28, 50, 0.86), rgba(9, 15, 28, 0.92)); border: 1px solid rgba(86, 208, 255, 0.28); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+.edu-kicker { margin: 0 0 6px; font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.14em; color: var(--okafor); text-transform: uppercase; }
+.edu-title { margin: 0 0 12px; font-family: var(--f-display); font-size: 19px; color: var(--paper); line-height: 1.4; }
+.edu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.edu-col { padding: 12px 14px; border-radius: 10px; background: rgba(5, 10, 20, 0.55); border: 1px solid rgba(255, 255, 255, 0.08); }
+.edu-col.is-if { border-color: rgba(243, 174, 78, 0.35); background: rgba(34, 24, 12, 0.34); }
+.edu-col b { display: block; margin-bottom: 6px; font-size: 12px; letter-spacing: 0.06em; color: var(--okafor); }
+.edu-col.is-if b { color: var(--sodium); }
+.edu-col p { margin: 0; font-size: 14px; line-height: 1.72; color: #dbe2ee; }
+.wl-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; margin: 0 0 10px; border-radius: 999px; font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.08em; border: 1px solid rgba(243, 174, 78, 0.55); background: rgba(243, 174, 78, 0.14); color: #ffe0a8; }
+.wl-badge.is-open_wilds { border-color: rgba(111, 216, 168, 0.55); background: rgba(111, 216, 168, 0.14); color: #b7f2d6; }
+.wl-badge.is-slow_rival { border-color: rgba(86, 208, 255, 0.55); background: rgba(86, 208, 255, 0.14); color: #bfeaff; }
+.wl-badge.is-cold_war { border-color: rgba(240, 98, 86, 0.58); background: rgba(240, 98, 86, 0.16); color: #ffc1ba; }
 
 #stage { position: fixed; inset: 0; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .cin-scroll:focus, .dlg-box:focus { outline: none; }

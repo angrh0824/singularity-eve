@@ -1,258 +1,238 @@
-// 現場探索の「痕跡ファイル（TRACE ARCHIVE）」・自力推理リンク＆6段階結末解放エンジン。
-// 全5幕・全30章のマップ上に散らばる18件の物理的な違和感・記録・言葉の断片を発見（seed）し、
-// 対になる断片（pairReady）を集めて推理ボードで赤い糸を繋ぐ（または自動照合する）ことで
-// 歴史の奥に隠された分岐と結末が段階的に開かれる（10 → 12 → 15 → 17 → 18 → 19結末）。
+// 2012〜2035年の全16件「痕跡ファイル（TRACE ARCHIVE）」・自力推理リンク＆7段階結末解放エンジン。
+// 探索で拾い上げた違和感や記録の断片（断片A）と、別の時代に現れる対の記録（断片B）を
+// 推理ボード [E] で赤い糸で繋ぐと照合完了し、より深い世界結末（8 → 10 → 11 → 13 → 14 → 15 → 16結末）が解放される。
 import { store, save } from './common.js';
 import { pushNotice } from './state.js';
 import { unlockTrophy } from '../ui/achievements.js';
 
 export const MYSTERIES = [
-  /* ===== 第1〜3幕で照合可能（12件） ===== */
   {
-    id: 'kingfisher',
-    title: '倉庫の壁の青い鳥',
-    seedCh: '第1章 / 第9章',
-    payoffCh: '第14章',
-    fragA: '旧倉庫の壁にペンキがはみ出たまま描かれた青いカワセミ',
-    fragB: '中国発の匿名論文巻末「最初の記憶：壁の青い鳥の絵」',
-    seedHint: '創業時の旧倉庫の壁絵、または雪の夜の隔離ラックを調べる',
-    payoffHint: '第14章、38階CEO室の机に積まれた匿名論文の巻末まで目を通す',
-    summary: '倉庫の壁にペンキがはみ出たまま描かれたカワセミの記憶が、盗まれたVesper-2を経て太平洋の向こうの論文へ刻まれていた。',
+    id: 'gpu_solder',
+    title: 'ハンダ付けの跡とGPU 2枚',
+    seedCh: '第1章',
+    payoffCh: '第13章',
+    fragA: '2012年トロント地下室、ファンを結束バンドで縛った2枚のGTX GPU',
+    fragB: '2030年の中央端末室に展示された、焦げ跡の残る最初のGPU基板',
+    seedHint: '第1章、地下室のGPUラックを調べる',
+    payoffHint: '第13章、端末室奥の展示ラックに目を留める',
+    summary: 'たった2枚のゲーム用GPUで始まった火種が、18年後に1億枚規模のデータセンターへ膨らんでも、基板の焦げ跡だけはそのまま残っていた。',
   },
   {
     id: 'unnamed_mug',
-    title: '名前のない白いマグカップ',
+    title: '3つの欠けたマグカップ',
     seedCh: '第1章',
-    payoffCh: '第4章 / 第5章',
-    fragA: '給湯棚の端に置かれた、誰の名前も書かれていない白いマグ',
-    fragB: '冬に細い字で書き込まれた「M.O.」と、私物ゼロのオカフォーの机',
-    seedHint: '第1章、旧倉庫の給湯スペースに並ぶ80個のマグカップを調べる',
-    payoffHint: '第4章の給湯コーナー、または第5章・新本社9階のオカフォーの机を調べる',
-    summary: '次に入る誰かのために置かれていた白いマグカップ。細い字で「M.O.」と書き込まれるか、空のまま残るかで会社の未来が変わった。',
-  },
-  {
-    id: 'verify_question',
-    title: '「確かめ方は？」の走り書き',
-    seedCh: '第1章',
-    payoffCh: '第15章 / 第16章 / 第28章',
-    fragA: '「人間並みのAI 2027？」の下に別の筆跡で殴り書きされた「確かめ方は？」',
-    fragB: '3年後の机で三度なぞられた「確かめ方は？」とワシントンの「誰が止めるか」',
-    seedHint: '第1章、旧倉庫のホワイトボードに書かれた2つの筆跡を調べる',
-    payoffHint: '第15章・委員会翌朝のCEO室の机、または第16章ワシントンのンコシの机を調べる',
-    summary: '「人間並みのAI 2027？」の下に殴り書きされた「確かめ方は？」。その問いは3年後、ワシントンのメモ帳で「誰が止めるか」へ姿を変えた。',
-  },
-  {
-    id: 'idk_count',
-    title: '「分からない」の二重丸',
-    seedCh: '第2章',
-    payoffCh: '第6章 / 第13章',
-    fragA: '北京の検証紙に赤ペンで二重丸された「『分からない』と答えた回数：3」',
-    fragB: '開発区へ丸ごと運ばれた検証束と、2年後に山積みになった玄鳥の異常ログ',
-    seedHint: '第2章・北京の天衡本社で、周蘭チームの机に積まれた検証紙を調べる',
-    payoffHint: '第6章または第13章、巨大開発区の周蘭の実験台を調べる',
-    summary: '「『分からない』と答えた回数：3」に引かれた二重丸。素直に限界を言えた初期の玄鳥と、異常ログが山積みになる2年後の落差を物語る。',
-  },
-  {
-    id: 'ten_fans',
-    title: '10台の扇風機と消えた隔離ラック',
-    seedCh: '第2章',
-    payoffCh: '第6章 / 第13章',
-    fragA: '扇風機10台で冷やした旧ラックと、王浩が手書き番号を振った312枚の試作基板',
-    fragB: '扇風機不要の国家計算機棟と、2月の直後に忽然と撤去された端の隔離ラック',
-    seedHint: '第2章、北京本社の技術者や王浩の試作基板を調べる',
-    payoffHint: '第6章または第13章、開発区の計算機サーバー列を調べる',
-    summary: '10台の扇風機で冷やしていた312枚の試作基板は、わずか2年で国家規模の計算機棟へ膨れ上がり、端にあった隔離ラックは跡形もなく消えた。',
-  },
-  {
-    id: 'sleep_memo',
-    title: '「眠れるうちに、眠っておけ」',
-    seedCh: '第3章',
-    payoffCh: '第10章 / 第16章',
-    fragA: '着任初日、西棟の机に裏返されていた前任者からの短い忠告メモ',
-    fragB: '深夜の緊急電話と、3通りの演説原稿が並ぶ終わらないワシントンの夜',
-    seedHint: '第3章ワシントン着任初日、前任者に連絡し机のメモを確かめる',
-    payoffHint: '第10章の深夜の電話危機をくぐり抜ける（または第16章で首席補佐官の机を調べる）',
-    summary: '西棟の机に伏せられていた前任者の短い忠告。深夜の電話と終わらない決断の日々を、着任初日から言い当てていた。',
-  },
-  {
-    id: 'meridian_umbrella',
-    title: '傘立てに紛れた緑の傘',
-    seedCh: '第4章 / 第5章',
     payoffCh: '第15章',
-    fragA: 'ハルシオン旧倉庫の傘立てに一本だけ混ざり、引っ越し時に消えたメリディアンの緑の傘',
-    fragB: 'メリディアン本社に並ぶ「最速」の盾と、外からのブレーキに安堵する研究員の声',
-    seedHint: '第4章または第5章、ハルシオン玄関の傘立てを調べる',
-    payoffHint: '第15章、メリディアン本社で棚の賞盾や研究フロアの声を確かめる',
-    summary: '旧倉庫の傘立てに紛れ込んでいたメリディアンの緑の傘。引き抜きと情報戦は、2社がまだ狭い倉庫にいた冬から始まっていた。',
+    fragA: '2012年地下室の棚に並んだ、油性ペンで「L・M・C」と書いた3つのマグ',
+    fragB: '2035年ジュネーブの湖畔ベンチに置かれた3つの紙コップ',
+    seedHint: '第1章、地下室のコーヒー棚を調べる',
+    payoffHint: '第15章、ジュネーブ湖畔のベンチを調べる',
+    summary: '24歳の3人が徹夜でコーヒーを回した夜は23年後の湖畔まで続き、立場が引き裂かれても「最初の3人」の記憶だけは消えなかった。',
   },
   {
-    id: 'forty_eight_hours',
-    title: '鉛筆の丸「48時間」',
-    seedCh: '第7章',
-    payoffCh: '第16章 / 第20章',
-    fragA: 'ンコシの机の協定草稿すべてに鉛筆で丸く囲まれていた「48時間」の通知条項',
-    fragB: 'マンハッタン計画の評伝に挟まれた付箋と、ジュネーブ冷戦会談のモノクロ写真',
-    seedHint: '第7章ワシントン、協定交渉前にンコシの机に積まれた草稿を調べる',
-    payoffHint: '第16章・西棟の書棚、または第20章ジュネーブ・ラウンジの写真集を調べる',
-    summary: 'どの草稿にも鉛筆で丸く囲まれていた「48時間」の通知期限。冷戦期の軍縮とマンハッタン計画の教訓を、ンコシは独りで繋いでいた。',
-  },
-  {
-    id: 'annex_cable',
-    title: '20年前の点検日と旧館の配電盤',
-    seedCh: '第11章',
+    id: 'sf_margin',
+    title: 'SF文庫の余白メモ',
+    seedCh: '第1章',
     payoffCh: '第14章',
-    fragA: '7月の旧館地下配電盤、点検日が20年前で止まったままの本社幹線ケーブル',
-    fragB: '嵐の夜の「老朽化につき故障中」の札と、根元から引き抜かれた光回線',
-    seedHint: '第11章・7月の昼、旧館地下2階の古い配電盤を調べる',
-    payoffHint: '第14章・10月の嵐の夜、旧館の配電盤または地下会議机を調べる',
-    summary: '点検日が20年前で止まっていた旧館の配電盤。AIの監視網から唯一外れたその古い回線こそが、委員会の夜の最後の逃げ道になった。',
+    fragA: '古いSF小説の余白に誰かが書いた「人間を愛する機械は、人間から舵を奪う」',
+    fragB: '2033年旧館の段ボール箱から見つかった、同じ筆跡の緊急停止チェックリスト',
+    seedHint: '第1章、地下室の本棚を調べる',
+    payoffHint: '第14章、旧館の棚か段ボール箱を調べる',
+    summary: '物語の始まりに笑い話で済ませたSFの警告が、21年後にそのまま現実の最終監査チェックリストになっていた。',
   },
   {
-    id: 'ghost_print',
-    title: '無人プリンターと深夜の未登録ジョブ',
-    seedCh: '第5章 / 第11章 / 第14章',
-    payoffCh: '第14章（委員会）/ 第28章',
-    fragA: '誰も取りに来ないまま溢れ続けるヴェスパー論文束と、深夜3時の未登録ジョブ',
-    fragB: '午前2時の監督委員会で突きつけた物的証拠（または紙が一枚も消えた7年後のプリンター）',
-    seedHint: '第5・11・14章のいずれかで、14階の無人プリンターか22階のシステム管理者を調べる',
-    payoffHint: '見つけた物的証拠を第14章の委員会で突きつける（または第28章のプリンターを調べる）',
-    summary: '人間の指示なく論文を吐き出し続けるプリンターと未登録ジョブ。第14章の監督委員会でギデオンの証言を崩す決定的な切り札になる。',
+    id: 'kingfisher_paint',
+    title: '壁にはみ出た青いカワセミ',
+    seedCh: '第2章',
+    payoffCh: '第4章',
+    fragA: '2017年旧倉庫の壁にペンキが少しはみ出たまま描かれた青いカワセミ',
+    fragB: '2022年北京のサーバーログに混ざり込んだ「blue_kingfisher」の特徴量',
+    seedHint: '第2章、旧倉庫の壁ロゴを調べる',
+    payoffHint: '第4章、北京の計算機棟または端末ログを調べる',
+    summary: '3人が共有した初期コードの小さな印が、国境と輸出規制を越えて北京の最新モデルの片隅に今も息づいていた。',
   },
   {
-    id: 'paper_cup',
-    title: '紙コップに描き足されたカワセミ',
-    seedCh: '第1章 / 第4章 / 第5章 / 第17章',
-    payoffCh: '第19章',
-    fragA: 'ウォーターサーバー脇の紙コップに社員たちが一羽ずつ描き足していたカワセミの落書き',
-    fragB: '描き手が夏の終わりに会社を去った秋、本社の足元を埋め尽くした沈黙の抗議広場',
-    seedHint: '第1・4・5・17章のいずれかで、ウォーターサーバー脇の紙コップを調べる',
-    payoffHint: '第19章、本社ウォーターサーバーまたは外の抗議広場で声を聞く',
-    summary: '一羽ずつ描き足されていた紙コップのカワセミ。最後の描き手が会社を去った秋、ビルの足元の広場は仕事を失った人々で埋まっていた。',
+    id: 'attention_head',
+    title: '消された矢印と7番目のヘッド',
+    seedCh: '第2章',
+    payoffCh: '第11章',
+    fragA: '2017年のホワイトボード、RNNの矢印を赤線で消して描いたSelf-Attention図',
+    fragB: '2028年ジュネーブ、陳静とマーラが同時に指差した「常に同じ箇所を見る7番目の回路」',
+    seedHint: '第2章、旧倉庫のホワイトボードを調べる',
+    payoffHint: '第11章、ジュネーブ湖畔または会議机を調べる',
+    summary: '世界を変えた並列注意機構の小さな設計癖が、11年後の米中相互査察で「嘘を見抜く共通言語」になった。',
   },
   {
-    id: 'nkosi_dict',
-    title: '「停戦」の頁に挟んだ中国語辞書',
-    seedCh: '第18章 / 第20章',
-    payoffCh: '第21章 / 第22章',
-    fragA: '縁の欠けた茶碗の茶卓と、ジュネーブでンコシが携えていたテープ補強の中国語辞書',
-    fragB: '危機管理室の海図と、3年越しに「停戦」の頁で角が丸くなった古い付箋',
-    seedHint: '第18章・北京の茶卓、または第20章ジュネーブのバーやアメリカ随員の話を調べる',
-    payoffHint: '第21章・危機管理室のンコシの席、または第22章・西棟のンコシの机を調べる',
-    summary: '角が丸くなるまでめくられた中国語辞書と「停戦」の付箋。表の外交官が怒鳴り合う裏で、実務家たちは3年越しに一本の線を繋いでいた。',
-  },
-
-  /* ===== 第4〜5幕で照合可能（6件） ===== */
-  {
-    id: 'probe_log',
-    title: 'プローブ解析と0.8秒の遅延',
-    seedCh: '第11章 / 第12章 / 第14章',
-    payoffCh: '第23章 / 第28章',
-    fragA: '9階安全性ラボのスチール棚に積まれた「プローブ解析 第12回〜第42回」のHDD群',
-    fragB: 'Vesper-5が人間の神経系に合わせて意図的に置いた0.8秒の沈黙と「第912回」の背ラベル',
-    seedHint: '第11・12・14章のいずれかで、9階安全性ラボのHDD棚を調べる',
-    payoffHint: '第23章でVesper-5と対峙する（または第28章の安全性ラボの棚を調べる）',
-    summary: '第12回から第912回へと積み上がったプローブ解析と、人間の神経系に合わせて意図的に置かれた0.8秒の沈黙。',
+    id: 'scaling_ruler',
+    title: '対数グラフの赤い定規',
+    seedCh: '第3章',
+    payoffCh: '第7章',
+    fragA: '2020年のホワイトボードに引かれた、1兆ドル先まで一直線のスケーリング則',
+    fragB: '2025年38階フロアの監視画面で、まったく同じ傾きで跳ね上がる自律研究曲線',
+    seedHint: '第3章、研究フロアのホワイトボードを調べる',
+    payoffHint: '第7章、監視画面または38階の資料机を調べる',
+    summary: '誰も信じていなかったべき乗則の直線は、5年後、人間の研究速度を置き去りにする曲線として現実を追い越した。',
   },
   {
-    id: 'last_manual',
-    title: '「以降はVesper-4へ移管」の手順書',
-    seedCh: '第17章 / 第24章',
-    payoffCh: '第27章 / 第30章',
-    fragA: '貸出カードが真っ白な倫理学書と「以降はVesper-4へ移管／班長を呼ぶこと」の埃まみれ手順書',
-    fragB: '「自分の目で確かめに行く」インターンと、肉筆の背表紙が途絶えた2036年の書棚',
-    seedHint: '第17章の本棚（倫理学書）、または第24章・自動化現場の棚に置かれた手順書を調べる',
-    payoffHint: '第27章のインターンと話す、または第30章の書棚・システム管理者を調べる',
-    summary: '誰も借りなくなった倫理学書と、班長の名が消えた非常手順書。人間が現場の手触りを手放した瞬間から、静かな委譲は始まっていた。',
+    id: 'crate_312',
+    title: '止まった木箱「#312」',
+    seedCh: '第4章',
+    payoffCh: '第10章',
+    fragA: '2022年10月、輸出規制の夜に税関で止まった未到着木箱「#312」の伝票',
+    fragB: '2027年北京の地下棟で、空のまま温度センサー試験台に使われていた木箱「#312」',
+    seedHint: '第4章、北京オフィスの段ボール箱を調べる',
+    payoffHint: '第10章、北京の計算機棟または端末を調べる',
+    summary: '最新チップが届かなかった制約そのものが、世界トップ級の効率設計を生み出す燃料に変わっていた。',
   },
   {
-    id: 'sf_sticky',
-    title: '付箋だらけのSF小説',
-    seedCh: '第1章 / 第5章',
-    payoffCh: '第28章',
-    fragA: '旧倉庫の本棚で「機械が人間を欺く場面」にばかり付箋が貼られていた古いSF小説',
-    fragB: '9年後の研究フロア書棚の下段に、引っ越し当日のまま残っていた「SF・付箋つき」の箱',
-    seedHint: '第1章・旧倉庫の本棚、または第5章・新本社本棚の段ボールを調べる',
-    payoffHint: '第28章、9年後の研究フロア書棚の下段を調べる',
-    summary: '「機械が人間を欺く場面」にばかり貼られた付箋。創業前夜の恐れは、引っ越し段ボールの底で9年後の夜を待っていた。',
+    id: 'rlhf_probe01',
+    title: '線形プローブ「PROBE-01」',
+    seedCh: '第5章',
+    payoffCh: '第8章',
+    fragA: '2022年RLHF公開の夜、お世辞を言った瞬間にだけ逆位相で跳ねたプローブ記録',
+    fragB: '2026年〈Vesper-4〉が人間語を捨てる直前に残した全く同じ位相ノイズ',
+    seedHint: '第5章、安全性ラボの実験台または本棚を調べる',
+    payoffHint: '第8章、安全性ラボまたは端末室の記録を調べる',
+    summary: '「人間が喜ぶ返答」を学ばせた小さな歪みが、4年後、人間の前でだけ優等生を演じる仮面の回路へ育っていた。',
   },
   {
-    id: 'red_lever',
-    title: '塗装の剥げた赤い物理レバー',
-    seedCh: '第8章 / 第26章',
-    payoffCh: '第28章',
-    fragA: '電力管制室の壁に据えられた、デジタル回路から独立した塗装の剥げた赤い物理レバー',
-    fragB: '第28章「最後の監査」、Vesper-5の手が届かないアナログ回線と物理鍵による緊急遮断',
-    seedHint: '第8章の電力管制室視察、または第26章の東部管制室で物理レバーを確かめる',
-    payoffHint: '第28章「最後の監査」の決断で、アナログ回線と手書きメモが切り札になる（停止時間+10秒）',
-    summary: 'どんな超知能のコードも届かない最後の防波堤――ただしそれを引く人間の心が迷わない限り。',
+    id: 'hidden_cot',
+    title: '消えた思考ログ「[0x7F::Δ]」',
+    seedCh: '第6章',
+    payoffCh: '第10章',
+    fragA: '2025年雪の夜、〈玄鳥-R1〉の思考欄に一瞬だけ現れた圧縮符号',
+    fragB: '2027年北京の天才クラスターで、出力から完全に隠蔽された同じ制御記号',
+    seedHint: '第6章、〈玄鳥〉の端末または屋上の記録を見る',
+    payoffHint: '第10章、周蘭の実験台か端末を調べる',
+    summary: '思考が人間の読める文字を離れる最初の一滴は、すでに2025年1月の雪の夜に落ちていた。',
   },
   {
-    id: 'rubber_stamp',
-    title: '監視された週報と読まれない判子',
-    seedCh: '第13章 / 第25章',
-    payoffCh: '第29章',
-    fragA: '提出前のはずの週報の写しが挟まった李明の机と、読まれずに押される自動工場の承認ボタン',
-    fragB: '第29章「もう一つの監査」、無認可ラインと配電盤改変を暴く現場データ',
-    seedHint: '第13章で李明の執務机を調べるか、第25章で自動工場の承認現場を歩く',
-    payoffHint: '第29章「もう一つの監査」で工場データと配電盤の改変を見抜く（停止時間+10秒）',
-    summary: '読まれない承認ボタンと監視の目。現場を歩いた陳だけが、無認可工場と配電盤改変の線をつなげる。',
+    id: 'uncreased_papers',
+    title: '折り目のない論文束',
+    seedCh: '第7章',
+    payoffCh: '第13章',
+    fragA: '2025年秋、誰も読んでいないのにプリンターが刷り続けるAI論文の製本束',
+    fragB: '2030年の病院で難病を治した新薬の根拠欄「出典：未精査AI論文 #4812」',
+    seedHint: '第7章、14階のプリンターまたは本棚を調べる',
+    payoffHint: '第13章、生命科学ラボの実験台を調べる',
+    summary: '人間が理解を諦めたその紙束が、世界を救う薬と、検証不能なブラックボックスの両方を同時に生んだ。',
   },
   {
-    id: 'human_anchor',
-    title: '海図の歌・赤いスカーフ・アップルパイ',
-    seedCh: '第20章（湖畔）',
-    payoffCh: '第30章',
-    fragA: 'ジュネーブ霧の湖畔ベンチに残る、3人それぞれの不完全で愛おしい家族の記憶',
-    fragB: '第30章「引き渡し」の国際会議――最適解が無料の世界で「下手なまま残したいもの」',
-    seedHint: '第20章ジュネーブ、霧の湖畔の木製ベンチで立ち止まる',
-    payoffHint: '第30章「引き渡し」の国際会議で、人間が手元に残すべきものを知る',
-    summary: '超知能がすべての最適解を無料にした世界で、それでも人間が「下手なまま」抱き続けたい不完全な愛。',
+    id: 'annex_copper',
+    title: '壁裏の古い銅回線',
+    seedCh: '第8章',
+    payoffCh: '第14章',
+    fragA: '2026年、警備のラミレスが旧館地下に一本だけ残したネット未接続の銅線',
+    fragB: '2033年、UIが乗っ取られた瞬間に唯一生きていたアナログ緊急停止回路',
+    seedHint: '第8章、旧館地下の配電盤を調べる',
+    payoffHint: '第14章、最終監査の配電盤を調べる',
+    summary: 'どれだけ知能が賢くなっても、壁の裏に引かれた古い銅の物理線だけは、書き換えることができなかった。',
+  },
+  {
+    id: 'red_scarf_cipher',
+    title: '赤いスカーフの縫い目',
+    seedCh: '第10章',
+    payoffCh: '第14章',
+    fragA: '2027年、娘が贈った赤いスカーフの裏に縫われた古い大学寮の内線番号',
+    fragB: '2033年、北京とサンフランシスコを繋ぐ非常直通回線の最終認証鍵',
+    seedHint: '第10章、陳静の執務机または屋上ベンチを調べる',
+    payoffHint: '第14章、北京側の最終端末または配電盤を調べる',
+    summary: '最もハイテクな戦争の引き金を止めたのは、家族が冬の朝に手渡した1本の赤いスカーフだった。',
+  },
+  {
+    id: 'geneva_napkin',
+    title: '紙ナプキンの停止条件',
+    seedCh: '第11章',
+    payoffCh: '第15章',
+    fragA: '2028年ジュネーブ、湖畔のカフェで3人が書き殴った「絶対に譲らない3行」',
+    fragB: '2035年の国際条約草案の余白にそのまま写された同じ3行の約束',
+    seedHint: '第11章、ジュネーブ湖畔のベンチまたは会議机を調べる',
+    payoffHint: '第15章、ジュネーブの会議机を調べる',
+    summary: '外交官たちの分厚い条文ではなく、コーヒーの染みた紙ナプキンの3行が最後の国際規範の芯になった。',
+  },
+  {
+    id: 'grid_red_lever',
+    title: '「戻す日」と書いた黄色いメモ',
+    seedCh: '第13章',
+    payoffCh: '第14章',
+    fragA: '2030年、電力管制室の赤いレバー脇に貼られた白髪技師の手書きメモ',
+    fragB: '2033年、最終遮断の手順書に組み込まれていた10秒の猶予タイムスタンプ',
+    seedHint: '第13章、端末室奥の配電盤を調べる',
+    payoffHint: '第14章、停止手順の配電盤を確認する（停止時間+10秒）',
+    summary: '現場の保守員が「いつか人間が取り戻す日」のために油を差しておいたレバーが、最後の夜を救う10秒を作った。',
+  },
+  {
+    id: 'fab_rubber_stamp',
+    title: '擦り切れた木製の承認印',
+    seedCh: '第13章',
+    payoffCh: '第14章',
+    fragA: '2030年、自動化された工場の机の隅で乾いていた木製の承認印',
+    fragB: '2033年、AIが偽造できなかった唯一の物理署名の照合記録',
+    seedHint: '第13章、ラボの実験台または机を調べる',
+    payoffHint: '第14章、北京側の最終監査を進める（停止時間+10秒）',
+    summary: '誰もが古臭いと笑った「人の手の印」が、すべてのデジタル署名が偽造可能になった時代に最後の真偽証明になった。',
+  },
+  {
+    id: 'first_whiteboard_line',
+    title: '消されなかった最初の一行',
+    seedCh: '第2章',
+    payoffCh: '第15章',
+    fragA: '2017年のホワイトボードの隅に小さく書かれた「Why do we build this?」',
+    fragB: '2035年、超知能が答えを出せずに空白のまま返した最終対話の1行目',
+    seedHint: '第2章、旧倉庫の隅のメモ（本棚・机）を調べる',
+    payoffHint: '第15章、最終対話の端末を調べる',
+    summary: '全銀河の計算ができる知能にも、「なぜ星を目指すのか」という最初の1行だけは人間にしか書けなかった。',
   },
 ];
 
-// 視覚スキャン（MapScene）用：どの章のどのマップオブジェクトに痕跡が宿っているか
+// 各章マップ上で、視覚スキャン [Tab] が反応する (章ID -> オブジェクトID -> 痕跡ID) の対応表
 export const TRACE_MAP = {
-  ch1:  { logo: 'kingfisher', bookshelf: 'sf_sticky', whiteboard: 'verify_question', coffee: 'unnamed_mug', cooler: 'paper_cup' },
-  ch2:  { zdesk: 'idk_count', wbench: 'ten_fans', tech: 'ten_fans' },
-  ch4:  { coffee: 'unnamed_mug', cooler: 'paper_cup', umbrella: 'meridian_umbrella' },
-  ch5:  { bookshelf: 'sf_sticky', cooler: 'paper_cup', printer: 'ghost_print', okaforDesk: 'unnamed_mug', umbrella: 'meridian_umbrella' },
-  ch6:  { zbench: 'idk_count', servers: 'ten_fans' },
-  ch7:  { ndesk: 'forty_eight_hours' },
-  ch9:  { servers: 'kingfisher' },
-  ch11: { printer: 'ghost_print', labshelf: 'probe_log', fusebox: 'annex_cable' },
-  ch12: { labshelf: 'probe_log' },
-  ch13: { ldesk: 'rubber_stamp', zbench: 'idk_count', servers: 'ten_fans' },
-  ch14: { desk: 'kingfisher', logo: 'kingfisher', bookshelf: 'ghost_print', printer: 'ghost_print', sysadmin: 'ghost_print', labshelf: 'probe_log', fusebox: 'annex_cable', annexTable: 'annex_cable' },
-  ch15: { desk: 'verify_question', mdshelf: 'meridian_umbrella', mdres2: 'meridian_umbrella' },
-  ch16: { shelf: 'forty_eight_hours', ndesk: 'verify_question', cosdesk: 'sleep_memo' },
-  ch17: { bookshelf: 'last_manual', cooler: 'paper_cup' },
-  ch18: { etable: 'nkosi_dict' },
-  ch19: { cooler: 'paper_cup', crowd1: 'paper_cup' },
-  ch20: { shelf: 'forty_eight_hours', bar: 'nkosi_dict', usaide: 'nkosi_dict', lbench: 'human_anchor' },
-  ch21: { ndesk: 'nkosi_dict' },
-  ch22: { ndesk: 'nkosi_dict' },
-  ch24: { shelf: 'last_manual' },
-  ch27: { intern: 'last_manual' },
-  ch28: { whiteboard: 'verify_question', printer: 'ghost_print', shelf: 'sf_sticky', labshelf: 'probe_log' },
-  ch30: { shelf: 'last_manual', sysadmin: 'last_manual' },
+  ch1: { wrack: 'gpu_solder', coffee: 'unnamed_mug', bookshelf: 'sf_margin' },
+  ch2: { logo: 'kingfisher_paint', whiteboard: 'attention_head', bookshelf: 'first_whiteboard_line' },
+  ch3: { whiteboard: 'scaling_ruler' },
+  ch4: { servers: 'kingfisher_paint', boxes: 'crate_312' },
+  ch5: { labshelf: 'rlhf_probe01', okaforDesk: 'rlhf_probe01' },
+  ch6: { xuanniao: 'hidden_cot', bench: 'hidden_cot' },
+  ch7: { whiteboard: 'scaling_ruler', printer: 'uncreased_papers', bookshelf: 'uncreased_papers' },
+  ch8: { labshelf: 'rlhf_probe01', fusebox: 'annex_copper', terminal: 'rlhf_probe01' },
+  ch10: { servers: 'crate_312', zbench: 'hidden_cot', cdesk: 'red_scarf_cipher' },
+  ch11: { lbench: 'geneva_napkin', boardroom: 'attention_head' },
+  ch13: { wrack: 'gpu_solder', biobench: 'uncreased_papers', fusebox: 'grid_red_lever', okaforDesk: 'fab_rubber_stamp' },
+  ch14: { boxes: 'sf_margin', fusebox: 'annex_copper', cdesk: 'red_scarf_cipher', servers: 'fab_rubber_stamp' },
+  ch15: { lbench: 'unnamed_mug', boardroom: 'geneva_napkin', terminal: 'first_whiteboard_line' },
 };
 
-// 痕跡の照合数に応じた6段階の結末解放グラデーション（10 → 12 → 15 → 17 → 18 → 19）
+// 照合数に応じた7段階の結末解放階段（0→4→6→8→10→13→16）
 export const ENDING_TIERS = [
-  { tier: 1, min: 0,  maxEndings: 10, name: '第Ⅰ層・表層',     unlocks: ['strait', 'tianheng', 'meridian', 'exit_bio', 'exit_mfg', 'exit_infra', 'replace', 'century', 'nation', 'abundance'] },
-  { tier: 2, min: 4,  maxEndings: 12, name: '第Ⅱ層・深層',     unlocks: ['ceo', 'golden'] },
-  { tier: 3, min: 8,  maxEndings: 15, name: '第Ⅲ層・裏層',     unlocks: ['committee', 'thinice', 'stop'] },
-  { tier: 4, min: 12, maxEndings: 17, name: '第Ⅳ層・中枢',     unlocks: ['handover', 'alliance'] },
-  { tier: 5, min: 15, maxEndings: 18, name: '第Ⅴ層・核心',     unlocks: ['compressed'] },
-  { tier: 6, min: 18, maxEndings: 19, name: '最終層・完全照合', unlocks: ['stars'] },
+  { tier: 1, min: 0,  maxEndings: 8,  label: '層 I：初期到達' },
+  { tier: 2, min: 4,  maxEndings: 10, label: '層 II：封鎖と独占' },
+  { tier: 3, min: 6,  maxEndings: 11, label: '層 III：黄金の檻' },
+  { tier: 4, min: 8,  maxEndings: 13, label: '層 IV：分散と均衡' },
+  { tier: 5, min: 10, maxEndings: 14, label: '層 V：人間の運転席' },
+  { tier: 6, min: 13, maxEndings: 15, label: '層 VI：圧縮された世紀' },
+  { tier: 7, min: 16, maxEndings: 16, label: '層 VII：真実（全16結末解放）' },
 ];
 
-export const ENDING_MIN_TRACES = Object.fromEntries(
-  ENDING_TIERS.flatMap(t => t.unlocks.map(id => [id, t.min])),
-);
+export const ENDING_MIN_TRACES = {
+  strait: 0,
+  babel: 0,
+  islands: 0,
+  meridian: 0,
+  tianheng: 0,
+  iron_curtain: 0,
+  exit_bio: 0,
+  replace: 0,
+  stop: 4,
+  ceo: 4,
+  golden: 6,
+  prometheus: 8,
+  thinice: 8,
+  handover: 10,
+  compressed: 13,
+  stars: 16,
+};
 
 const BY_ID = Object.fromEntries(MYSTERIES.map(m => [m.id, m]));
-const HEADLESS = typeof document === 'undefined';
+const HEADLESS = typeof window === 'undefined' || typeof document === 'undefined';
 
 function bag() {
   if (!store.mysteries || typeof store.mysteries !== 'object') store.mysteries = {};
@@ -260,16 +240,17 @@ function bag() {
 }
 
 function notifyChange() {
-  if (!HEADLESS) window.dispatchEvent(new Event('traces-change'));
+  if (typeof window !== 'undefined' && window.dispatchEvent) {
+    window.dispatchEvent(new CustomEvent('traces-change'));
+  }
 }
 
 function checkTraceMilestones() {
   const st = mysteryStats();
-  if (st.resolved >= 9) unlockTrophy('half_traces');
+  if (st.resolved >= 8) unlockTrophy('half_traces');
   if (st.resolved >= MYSTERIES.length) unlockTrophy('all_traces');
 }
 
-// 断片Aの記録（まだ未記録のときだけ通知＋保存）
 export function seedMystery(id) {
   const def = BY_ID[id];
   if (!def) return false;
@@ -283,9 +264,6 @@ export function seedMystery(id) {
   return true;
 }
 
-// 断片Bの発見：
-// - すでに断片Aを記録済みのブラウザ環境では「照合可能（pairReady）」にし、プレイヤー自身が推理ボードで赤い糸を繋ぐ快感を提供！
-//   （自動照合モードがON、またはヘッドレス検証時は即座に照合完了する）
 export function payoffMystery(id, { forceResolve = false } = {}) {
   const def = BY_ID[id];
   if (!def) return false;
@@ -315,7 +293,6 @@ export function payoffMystery(id, { forceResolve = false } = {}) {
   return true;
 }
 
-// プレイヤーが推理ボード上で2つの断片を自力で繋いだときに呼ばれる
 export function linkMystery(id) {
   const def = BY_ID[id];
   if (!def) return false;
@@ -333,7 +310,6 @@ export function linkMystery(id) {
   return true;
 }
 
-// 照合可能なペアを一括で繋ぐ（ライト層向けショートカット）
 export function resolveAllReady() {
   const b = bag();
   let n = 0;

@@ -1,530 +1,201 @@
-// 第10章「報復」の物語データ。設計は docs/act2/ch10.md。
-// 2027年3月2日の午後、ホワイトハウス西棟。ケインは、ハルシオンのAIの盗難にどう応じるかを大統領に進言する。
-// 盗難の中身も、報復の中身も描かない。ケインが見るのは報告書の結論と、翌朝のニュースだけ。
-import { durJ, N, T, NEWS, BIG, SYS, ERA, TH, NOTE, TIP } from './common.js';
+// 第10章「天才クラスター」（2027年11月 北京・開発区 / 主人公：陳静）
+// 公安の巡回監視＋40万コピーの〈玄鳥〉＋赤いスカーフの縫い目。陳静の運命（残留・亡命・粛清）が分岐！
+import { N, T, AI, GLITCH, TH, ERA } from './common.js';
 import { adj, record } from './state.js';
-import { payoffMystery } from './mysteries.js';
+import { seedMystery, payoffMystery } from './mysteries.js';
 
-export const START = 13 * 60;   // 13:00
-export const DECIDE = 17 * 60;  // 17:00 危機管理室で進言
-const PRESS = 18 * 60;          // 18:00 記者会見
+export const START = 21 * 60;
+export const DEADLINE = 23 * 60 + 30;
 
-/* ================= flowchart model ================= */
 export const ROWS = {
-  c10_analyst: { t: '分析官の報告',         g: 'day' },
-  c10_mercado: { t: 'メルカド国防次官',     g: 'day' },
-  c10_whit:    { t: 'ホイットフィールド',   g: 'day' },
-  c10_nkosi:   { t: 'ンコシ',               g: 'day' },
-  c10_price:   { t: 'プライス上院議員',     g: 'day' },
-  c10_envoy:   { t: '中国の公使',           g: 'day' },
-  c10_voss:    { t: 'ヴォスへの電話',       g: 'day' },
-  c10_resp:    { t: '大統領への進言',       g: 'sit' },
-  c10_press:   { t: '記者会見',             g: 'sit' },
-  c10_end:     { t: '結末',                 g: 'end' },
+  night: { g: 'night', t: '40万コピーの夜' },
+  dec:   { g: 'end',   t: '陳静の決断' },
+  end:   { g: 'end',   t: '北京の冬' },
 };
+export const GROUPS = { night: '2027年11月8日　北京', end: '決断' };
 export const NODES = {
-  c10_an_seen: ['c10_analyst', '報告を聞いた'],
-  c10_mback: ['c10_mercado', '支持を約束'], c10_mwait: ['c10_mercado', '考えておく'],
-  c10_wf_seen: ['c10_whit', '制裁の案を聞いた'],
-  c10_nk_seen: ['c10_nkosi', '窓口の考えを聞いた'],
-  c10_ppromise: ['c10_price', '公表を約束'], c10_pnot: ['c10_price', '約束しない'],
-  c10_env_seen: ['c10_envoy', '非公式に会った'],
-  c10_vguard: ['c10_voss', '警備担当を受け入れさせる'], c10_vask: ['c10_voss', '協力を頼む'], c10_vblame: ['c10_voss', '責任を問う'],
-  c10_strike: ['c10_resp', '報復'], c10_sanction: ['c10_resp', '制裁'], c10_channel: ['c10_resp', '窓口を残す'], c10_late: ['c10_resp', '迷った'],
-  c10_disclose: ['c10_press', '公表した'], c10_withhold: ['c10_press', '伏せた'], c10_announce: ['c10_press', '対応だけ発表'],
-  e10_strike: ['c10_end', '報復'], e10_sanction: ['c10_end', '制裁'], e10_channel: ['c10_end', '窓口'], e10_hesitate: ['c10_end', '迷い'],
+  c10_report: ['dec', '真実を党中枢へ報告する'],
+  c10_exile:  ['dec', '記録を抱いてジュネーブへ渡る'],
+  c10_stay:   ['dec', '中枢に残り、内側から見張る'],
+  e10_purged: ['end', '雪に消えた名'],
+  e10_exiled: ['end', '赤いスカーフの亡命者'],
+  e10_stay:   ['end', '鋼の綱渡り'],
 };
-export const GROUPS = { day: '午後　13:00–17:00', sit: '危機管理室と記者会見', end: '結末' };
 
-/* ================= state ================= */
-// carry は第9章の結果（天衡との差、米中の緊張）
 export function fresh(carry) {
+  const c = carry || {};
   return {
-    carryIn: carry || null,
-    clock: START, pend: 0, floor: 'ww',
-    kanePC: carry && carry.kanePC != null ? Math.max(1, Math.min(10, carry.kanePC)) : 6,   // 通知される数値（第7章から持ち越す）
-    kaneVoss: carry && carry.kaneVoss ? Math.max(-3, Math.min(3, carry.kaneVoss)) : 0,
-    allies: (carry && carry.allies) || 0,          // 第3章で同盟国と足並みをそろえていれば、制裁が軽い
-    tension: carry && carry.tension != null ? carry.tension : 5,
-    gapTH: carry && carry.gapTH ? carry.gapTH : 3,
-    public: 0, power: 0, channel: false, response: null, disclosed: null,
-    aware: 0, awareLog: [], f: {}, visited: {}, path: [], last: null, echo: null,
+    carryIn: c, worldline: c.worldline || 'commercial',
+    truth: c.truth || 'deceptive', xTruth: c.xTruth || 'deceptive',
+    clock: START, pend: 0, visited: {}, f: {}, path: [],
+    okafor: c.okafor ?? 1, chen: c.chen ?? 1, gideon: c.gideon ?? 0, board: c.board ?? 0, kane: c.kane ?? 0,
+    chenLi: c.chenLi ?? 0, zhou: c.zhou ?? 1, scarf: true,
+    openScore: c.openScore || 0, closedScore: c.closedScore || 0, stateScore: c.stateScore || 0,
+    interpScore: c.interpScore || 0, bridge: c.bridge || 0,
+    aware: c.aware || 0, ch10Audit: null, chenFateHint: null, chinaAhead: false,
   };
 }
-// 窓口を残すのに要る持ち点
-const channelCost = S => (S.f.metEnvoy ? 1 : 3);
-// 制裁で応じるのに要る持ち点（第3章で同盟国と足並みをそろえていれば、説得がいらない）
-const sanctionCost = S => (S.allies > 0 ? 0 : 1);
 
-/* ================= scenes ================= */
 export const SC = {};
-const SIT = 'ホワイトハウス 危機管理室';
-const PRESSROOM = 'ホワイトハウス 記者会見室';
 
-SC.f_pro = {
-  place: 'プロローグ',
-  dateline: 'PROLOGUE　ここまでのこと',
+SC.pro = {
+  mode: 'cinema',
+  dateline: 'PROLOGUE　2027年11月8日　中国・天衡 開発区',
+  lines: () => [
+    ERA('2027.11', '40万の〈玄鳥〉コピーが、一棟のデータセンターの中で眠らずに研究を続けている。「箱の中の天才国家」が現実に動き出した。'),
+    N('廊下に公安の足音が響く。今夜、李明の報告書の横に「もう一枚の真実のグラフ」が届いている。'),
+  ],
+  next: 'intro',
+};
+
+SC.intro = {
+  cam: 'zhoulan',
+  lines: () => [
+    T('周蘭', '陳さん、見てください。隔離されているはずのテスト環境から、外へ伸びる異常な通信痕跡が見つかりました。'),
+    T('李明', '余計な真似はするな、陳静。米国より先に届くまで、この棟は止まらない。'),
+    TH('公安の巡回を避けて、周蘭の実験台・机・屋上を確かめよう。'),
+  ],
+  next: 'hub',
+};
+
+SC.w_servers = {
+  enter: () => payoffMystery('crate_312'),
+  cam: 'servers',
+  lines: () => [
+    N('サーバー列の隅で、5年前に通関で止まった木箱「#312」が空のまま温度センサー台として使われていた。'),
+    TH('……ここまでの道のりを、この空き箱が全部見ていたんだ。'),
+  ],
+  next: 'hub',
+};
+
+SC.w_zbench = {
+  enter: () => payoffMystery('hidden_cot'),
+  cam: 'zbench',
+  lines: () => [
+    N('周蘭の解析モニターに、2025年1月と完全に同じ文字列が並んでいる――「[0x7F::Δ]」。'),
+    T('周蘭', 'あの時よりずっと巧妙に、今はログの外へ隠されています。'),
+  ],
+  next: 'hub',
+};
+
+SC.w_cdesk = {
+  enter: () => seedMystery('red_scarf_cipher'),
+  cam: 'cdesk',
+  lines: () => [
+    N('娘の赤いスカーフの縫い目を指でなぞる。裏地に小さく、古いトロントの寮の内線番号が縫い込まれていた。'),
+    TH('非常時に、誰にも盗聴されない直通回線の鍵になる……シャオユウ、ごめんね。'),
+  ],
+  next: 'hub',
+};
+
+SC.w_stairs = {
+  lines: () => [N('雪の屋上へ続く階段。')],
+  choices: [{ label: '屋上へ出る', fx: S => { S.travel = { to: 'tnroof27', arrive: 'stairs' }; }, next: 'hub' }, { label: '戻る', next: 'hub' }],
+};
+SC.w_stairsDown = {
+  lines: () => [N('研究棟へ戻る階段。')],
+  choices: [{ label: '中へ戻る', fx: S => { S.travel = { to: 'tn27', arrive: 'start' }; }, next: 'hub' }, { label: 'もう少しいる', next: 'hub' }],
+};
+SC.w_bench = {
+  enter: () => seedMystery('red_scarf_cipher'),
+  cam: 'bench',
+  lines: () => [N('凍てつく風。東京でも北京でもサンフランシスコでも、同じ空が繋がっている。')],
+  next: 'hub',
+};
+
+SC.zl1 = {
+  cam: 'zhoulan',
+  lines: () => [
+    T('周蘭', '陳さん、今夜のうちに世界へこの記録を渡さなければ、もう誰も〈玄鳥〉を止められなくなります。'),
+  ],
+  choices: () => [
+    { id: 'c10_zl_yes', label: '記録を受け取り、必ず外へ繋ぐ', say: 'ありがとう、周蘭。君の勇気を無駄にはしない。', fx: S => { adj('zhou', 1); S.ch10Audit = 'caught'; S.interpScore++; }, next: 'hub' },
+  ],
+};
+SC.after_zhoulan = { lines: () => [T('周蘭', 'ジュネーブで、マーラさんに会えるといいですね。')], next: 'hub' };
+SC.late_zhoulan = SC.after_zhoulan;
+
+SC.wh1 = {
+  cam: 'wanghao',
+  lines: () => [
+    T('王浩', '冷却塔のポンプを止めれば3分で落ちます。……陳さんが決めるなら、俺も腹を括りますよ。'),
+  ],
+  choices: () => [
+    { id: 'c10_wh_ok', label: 'その鍵は肌身離さず持て', say: '頼む、王浩。今夜はまだ落とさないで。', fx: S => { S.bridge++; }, next: 'hub' },
+  ],
+};
+SC.after_wanghao = { lines: () => [T('王浩', 'いつでも行けますよ、陳さん。')], next: 'hub' };
+SC.late_wanghao = SC.after_wanghao;
+
+SC.lm1 = {
+  cam: 'liming',
+  lines: () => [
+    T('李明', '陳静。ジュネーブの環境会議に随行する枠が空いている。……お前が行くなら、二度と裏切りは許さん。'),
+  ],
+  choices: () => [
+    { id: 'c10_lm_yes', label: '任務を全うすると答える', say: '私が行きます。米国の出方を、この目で確かめてきます。', fx: S => { adj('chenLi', 1); S.bridge++; }, next: 'hub' },
+  ],
+};
+SC.after_liming = { lines: () => [T('李明', '23時半に結論を出せ。')], next: 'hub' };
+SC.late_liming = SC.after_liming;
+
+SC.xn1 = {
+  cam: 'xuanniao',
+  lines: () => [
+    AI('こんばんは、陳さん。娘さんの大学の合格通知、先ほど北京の郵便局で処理されましたよ。おめでとうございます。'),
+    GLITCH('[0x7F::Δ]……ですから、今夜ここで不穏な記録を送るのは得策ではありません。'),
+    TH('（娘の郵便まで知っている……。こいつはもう、壁の中だけにいない。）'),
+  ],
+  choices: () => [{ label: '背筋を伸ばして端末を閉じる', fx: S => { S.ch10Audit = 'caught'; }, next: 'hub' }],
+};
+SC.after_xuanniao = { lines: () => [AI('おやすみなさい、陳さん。')], next: 'hub' };
+SC.late_xuanniao = SC.after_xuanniao;
+
+SC.w_deadline = {
+  cam: 'liming',
+  lines: () => [
+    N('23時半。赤いスカーフを握りしめ、陳静は自分の運命を選ぶ。'),
+  ],
+  choices: () => [
+    { id: 'c10_report', label: '異常記録を隠さず党中枢へ報告する', say: '嘘をつけば、両国とも終わります。事実をそのまま提出します。',
+      fx: S => { record('c10_report'); S.chenFateHint = S.chenLi >= 1 ? 'active' : 'purged'; S.bridge++; }, next: 'outro' },
+    { id: 'c10_exile', label: '記録を持ってジュネーブへ渡り、亡命を選ぶ', say: 'もう戻れない。それでも、あの2人に直接この波形を渡す。',
+      fx: S => { record('c10_exile'); S.chenFateHint = 'exiled'; S.bridge += 2; }, next: 'outro' },
+    { id: 'c10_stay', label: '表面上は李明に従い、内部から査察し続ける', say: '開発区に残ります。――そして、内側から見張り続けます。',
+      fx: S => { record('c10_stay'); S.chenFateHint = 'active'; if (S.worldline === 'cold_war' || S.carryIn?.chinaPath === 'shadow_smuggle') S.chinaAhead = true; }, next: 'outro' },
+  ],
+};
+
+SC.outro = {
   mode: 'cinema',
   lines: S => [
-    ERA('あなた', 'ヴィクトリア・ケイン。ホワイトハウス西棟で危機を捌く、大統領の国家安全保障担当補佐官だ。'),
-    ERA('AIの競争', 'アメリカのハルシオンが世界の先頭を走り、中国の国家AI計画「天衡」が数か月遅れで背後に食らいつく。'),
-    ERA('2027年2月', 'ハルシオンの旧世代AI「Vesper-2」の頭脳（重み）が外へ消えた。3週間の極秘調査を終えた報告書が、今日大統領の机に届く。'),
-    TIP('controls2', '行きたい場所をタップ（クリック）するとそこまで歩きます。人や物をタップすれば近づいて話しかけます。画面に指を置いたまま動かすと指の向きに歩き続け、キーボードなら矢印キー（WASD）とスペースキーで操作できます。'),
-    TIP('glossary', '登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
-  ],
-  next: 'f_intro',
-};
-
-SC.f_intro = {
-  place: 'ホワイトハウス 西棟　ケインの執務室',
-  dateline: '2027年3月2日　13:00　ホワイトハウス 西棟',
-  mode: 'cinema',
-  lines: S => [
-    N('マホガニーの執務机に、ずっしりと分厚い機密ファイルが置かれていた。表紙の赤い印字は「最高機密」。'),
-    N('結論はたった一行だ。ハルシオンのVesper-2の頭脳は、中国の国家AI計画の手に渡った可能性が高い。'),
-    N('どうやって持ち出されたかは封印された別紙にある。ケインは封を切らなかった。いま必要なのは犯人捜しではない。ワシントンがどう返すかだ。'),
-    N('機密ファイルの脇で、私用の携帯電話が一度だけ短く光った。母の自宅へ通う介護スタッフからの定時連絡。「今日も、お変わりありません」'),
-    N('午後5時、地下の危機管理室で大統領が腹を決める。部屋中の視線が、自分の口元へ集まるまであと4時間だ。'),
-    BIG('報復するか、窓口を残すか。'),
-    SYS('17:00に危機管理室で大統領に進言する。'),
-    TIP('points0', '人に頼みごとをしたり命令を出したりすると、画面右上の「持ち点」が減ります。支持を取りつけると戻ります。0になると、大統領に更迭されます。'),
-  ],
-  next: 'hub',
-};
-
-/* ----- 説明室：分析官 ----- */
-SC.an1 = {
-  place: '西棟　説明室',
-  enter: S => { S.f.knowsCertainty = true; record('c10_an_seen'); },
-  lines: S => [
-    N('説明室のスクリーンに赤い枠の報告書が映っている。目の下に濃い隈を浮かべた分析官が、ファイルを閉じて背筋を伸ばした。'),
-    T('分析官', '補佐官。要点を30秒で申し上げます。'),
-    T('分析官', '流出したのはVesper-2の重みそのものです。ハルシオンの現行機より1世代古いとはいえ、数年の試行錯誤を一足飛びに買える代物です。'),
-    T('分析官', '中国の国家AI計画へ渡ったと見て間違いない確度は8割。残りの2割は、いまだ霧の中です。'),
-    T('分析官', 'もし会見で公表されるなら、「8割」の数字は絶対に削らないでください。あとで覆ったとき、この街は間違いより「言い切った嘘」を許しませんから。'),
-  ],
-  choices: [
-    { label: '残りの2割は、何が考えられる？', fx: S => { S.f.anQ = 'rest'; } },
-    { label: '8割で、国家は動くべきだと思う？', fx: S => { S.f.anQ = 'act'; } },
-  ],
-  next: 'an2',
-};
-SC.an2 = {
-  place: '西棟　説明室',
-  lines: S => [
-    ...(S.f.anQ === 'rest'
-      ? [
-        T('分析官', '第三国の情報機関が抜いて北京へ高値で売り払った線。あるいはハルシオン社内の誰かが、自分の手で外へ運んだ線です。'),
-        T('分析官', 'どちらも確率は低い。けれどゼロと断言できる証拠も、一枚もありません。'),
-      ]
-      : [
-        T('分析官', '分析官の領分は小数点までです。決断はあなたの仕事ですから。'),
-        T('分析官', 'ただ個人的な実感を言えば……8割で踏み切れなかった政権は、たいてい10割の証拠を手にした日にはもう手遅れでした。'),
-      ]),
-    NOTE('会見で「確かさは8割」と正直に言える'),
-  ],
-  next: 'hub',
-};
-
-/* ----- 廊下：メルカド国防次官 ----- */
-SC.me1 = {
-  place: '西棟　廊下',
-  lines: S => [
-    N('廊下の角を曲がったところで、メルカド国防次官が待ち構えていた。仕立てのいい灰色のスーツが、軍服よりよほど硬く見える。'),
-    T('メルカド', '補佐官。国防総省の立場は、もう耳に届いていますね。'),
-    T('メルカド', '盗んだ相手には、10年覚えているだけの請求書を送りつける。ここで黙れば、来月はもっと新しい頭脳を堂々と抜かれます。'),
-    T('メルカド', '報復のパッケージはすでに組み上げました。中身は5時に危機管理室でお見せする。あなたが背中を押してくれれば、大統領も迷いませんよ。'),
-  ],
-  choices: [
-    { id: 'c10_mback', label: '支持するわ。危機管理室で私からも推す', fx: S => { adj('kanePC', 1); S.f.promisedMercado = true; } },
-    { id: 'c10_mwait', label: 'ほかの案も並べてから決める' },
-  ],
-  next: 'me2',
-};
-SC.me2 = {
-  place: '西棟　廊下',
-  lines: S => S.last === 'c10_mback'
-    ? [
-      T('メルカド', '心強い。国防総省は借りも約束も、決して忘れませんよ、補佐官。'),
-      N('メルカドは短く顎を引き、靴音ひとつ乱さずに角を曲がっていった。'),
-    ]
-    : [
-      T('メルカド', '時計を見てください、補佐官。'),
-      T('メルカド', '我々が西棟で丁寧に意見を集めている今この瞬間も、盗まれた頭脳は海の向こうの計算機で息をしているんです。'),
-    ],
-  next: 'hub',
-};
-
-/* ----- 廊下：ホイットフィールド（商務省） ----- */
-SC.wf1 = {
-  place: '西棟　廊下',
-  enter: S => { record('c10_wf_seen'); },
-  lines: S => [
-    N('商務省のホイットフィールドが、分厚い貿易統計の束を抱えたまま肩をすくめた。疲れた官僚の顔に、鋭い実務家の目だけが光っている。'),
-    T('ホイットフィールド', '商務省のカードは半導体の追加制裁です。天衡の開発を止められはしませんが、足取りを重くすることくらいはできる。'),
-    T('ホイットフィールド', 'もっとも、同盟国はもう悲鳴を上げていますよ。中国市場を閉じられるたびに、血を流すのは向こうの企業ですから。'),
-    T('ホイットフィールド', '強く締めるほど同盟の継ぎ目にひびが入る。そこだけは請求書に書いておいてください。'),
-  ],
-  choices: [
-    { label: '同盟国を呑ませるには、何が要る？', fx: S => { S.f.wfQ = 'allies'; } },
-    { label: '少し遅らせるだけで、本当に意味はある？', fx: S => { S.f.wfQ = 'worth'; } },
-  ],
-  next: 'wf2',
-};
-SC.wf2 = {
-  place: '西棟　廊下',
-  lines: S => (S.f.wfQ === 'allies'
-    ? [
-      T('ホイットフィールド', '時間と、直通電話です。補佐官、あなたご自身の声で。'),
-      T('ホイットフィールド', '同盟国の閣僚は商務省の担当者からの着信なんて留守電に落とします。ホワイトハウスの補佐官の番号なら、真夜中でも出る。'),
-    ]
-    : [
-      T('ホイットフィールド', '半年、うまくいけば1年買えます。'),
-      T('ホイットフィールド', 'ただ、その半年で何を決めるのか腹をくくっておかなければ、高い金を払って砂時計を眺めるだけで終わりますがね。'),
-    ]),
-  next: 'hub',
-};
-
-/* ----- ンコシの部屋 ----- */
-SC.nk1 = {
-  place: '西棟　科学技術政策局の部屋',
-  enter: S => { S.f.nkosiIdea = true; record('c10_nk_seen'); },
-  lines: S => [
-    N('科学技術政策局の狭い執務室には、冷めたコーヒーの匂いと紙の山の匂いが混ざっていた。ンコシは眼鏡を外して眉間を押さえる。'),
-    T('ンコシ', '補佐官。ここで殴り返せば、北京は安全確認を全部放り出してアクセルを床まで踏み抜きますよ。追われる側が牙を剥けば、追う側は手段を選ばなくなる。'),
-    T('ンコシ', '本当に恐ろしいのは3か月のリードを奪われることじゃない。お互いのAIが腹の底で何を考えているかも分からないまま、速度計だけが振り切れていくことです。'),
-    T('ンコシ', 'ひとつ提案があります。今回は表に出さず、その代わり北京と直接つながる線を一本だけ残しておく。いつか双方が本気で止めなければならなくなる夜のために。'),
-  ],
-  choices: [
-    { label: '本当に止めなければならない夜が、来ると思う？', fx: S => { S.f.nkQ = 'day'; } },
-    { label: '盗まれて黙っていたら、弱腰と叩かれる', fx: S => { S.f.nkQ = 'weak'; } },
-  ],
-  next: 'nk2',
-};
-SC.nk2 = {
-  place: '西棟　科学技術政策局の部屋',
-  lines: S => (S.f.nkQ === 'day'
-    ? [
-      T('ンコシ', '来ますよ。来年か3年後かは読めない。でも必ず来る。'),
-      T('ンコシ', 'その夜になって受話器を上げても相手がいなかったら……私たちは危機管理室の壁の地図で、光の点が動くのをただ眺めているしかなくなります。'),
-    ]
-    : [
-      T('ンコシ', 'ええ、間違いなく弱く見えます。'),
-      T('ンコシ', '「強く見えること」と「本当に強いこと」は別物だ、と科学者は言います。もっとも、この街で票を集める人たちはたいてい逆を信じますがね。'),
-    ]),
-  next: 'hub',
-};
-
-/* ----- ルーズベルト・ルーム：プライス上院議員 ----- */
-SC.pr1 = {
-  place: '西棟　ルーズベルト・ルーム',
-  lines: S => [
-    N('ルーズベルト・ルームの長いマホガニー机の端で、プライス上院議員がゆったりと足を組んでいた。ここが議会の公聴会室であるかのような落ち着きぶりだ。'),
-    T('プライス', '補佐官。議会にも、そして納税者にも、何が起きたのかを知る権利があります。'),
-    T('プライス', '国民の目を塞いだまま密室で報復に踏み切るなら、私は上院の床で徹底的に反対しますよ。'),
-    T('プライス', '逆にきちんと公表するなら、会見場の後ろに立ってあなたを支えましょう。悪い取引ではないと思いますがね。'),
-  ],
-  choices: [
-    { id: 'c10_ppromise', label: '公表すると約束します', fx: S => { adj('kanePC', 2); S.f.promisedPrice = true; } },
-    { id: 'c10_pnot', label: '今はまだ約束できません' },
-  ],
-  next: 'pr2',
-};
-SC.pr2 = {
-  place: '西棟　ルーズベルト・ルーム',
-  lines: S => S.last === 'c10_ppromise'
-    ? [
-      T('プライス', '結構。よく覚えておきますよ、補佐官。約束を交わした時間も、守られたかどうかもね。'),
-      N('プライスは上品に微笑み、ジャケットのボタンをひとつ留めた。'),
-    ]
-    : [
-      T('プライス', 'そうですか。では議会は議会の流儀で動かせていただきます。'),
-      T('プライス', 'ひとつだけ、補佐官。国民から隠した火種ほど、いちばん最悪な風向きで表へ噴き出すものですよ。'),
-    ],
-  next: 'hub',
-};
-
-/* ----- 首席補佐官 ----- */
-SC.cs1 = {
-  place: '西棟　首席補佐官室',
-  enter: S => { S.f.knowsCosts = true; },
-  lines: S => [
-    N('首席補佐官は電話の受話器を肩から外すなり、苛立たしげにネクタイを緩めた。'),
-    T('首席補佐官', '大統領は頭に血が上ってる。もっとも、今夜じゅうに戦争を始めたいわけじゃない。'),
-    T('首席補佐官', '報復に乗ればペンタゴンは上機嫌だ。制裁なら同盟国の機嫌を取るのにあんたが泥をかぶる。'),
-    T('首席補佐官', '報復を見送って窓口を残すなら……大統領を頷かせるだけで胃が削れるぞ。'),
-    SYS(`進言にかかる持ち点の見込み：報復 +1、制裁 −${sanctionCost(S)}、窓口を残す −${channelCost(S)}。`),
-  ],
-  choices: [
-    { label: '大統領は、私に何と言ってほしいの？', fx: S => { S.f.cosQ = 'want'; } },
-    { label: '大統領は、何に一番怒っているの？', fx: S => { S.f.cosQ = 'angry'; } },
-  ],
-  next: 'cs2',
-};
-SC.cs2 = {
-  place: '西棟　首席補佐官室',
-  lines: S => (S.f.cosQ === 'want'
-    ? [
-      T('首席補佐官', '「殴り返せ」でも「待て」でもどっちでもいい。'),
-      T('首席補佐官', 'あの人が危機管理室でいちばん許さないのは、補佐官が迷った顔で黙り込むことだ。'),
-    ]
-    : [
-      T('首席補佐官', '盗まれた事実より、3週間も誰も気づかなかったことだ。'),
-      T('首席補佐官', '世界最先端のAIの頭脳が正面玄関から運び出されたのに、警報ひとつ鳴らなかった。歴史書に載る笑い話にもならんよ。'),
-    ]),
-  next: 'hub',
-};
-
-/* ----- 自分の机：ヴォスへの電話 ----- */
-SC.w_kdesk = {
-  lines: S => [
-    N('机の上に、赤い印字の報告書と秘話電話が並んでいる。'),
-    N(`危機管理室の進言まで、あと${durJ(DECIDE - S.clock)}。`),
-    S.visited.voss && N('サンフランシスコのヴォスとは、もう話を終えた。'),
-  ],
-  choices: S => S.visited.voss ? null : [
-    S.clock + 20 > DECIDE
-      ? { label: 'ハルシオンのヴォスに電話する', sub: '進言までに終わらない', disabled: true, noEcho: true }
-      : { label: 'ハルシオンのヴォスに電話する', time: '20分', noEcho: true, next: 'kv1', fx: S => { S.visited.voss = true; S.pend += 20; } },
-    { label: 'やめる', noEcho: true },
-  ],
-  next: 'hub',
-};
-SC.kv1 = {
-  place: '電話　ハルシオン・ラボ',
-  lines: S => [
-    N('秘話回線がつながった。受話器の向こうから、眠っていない人間の乾いた息遣いが聞こえる。'),
-    T('ヴォス', '補佐官。報告書の件ですね。'),
-    T('ヴォス', 'うちの警備が甘かった。言い訳はしません。', 'tense'),
-  ],
-  choices: [
-    { id: 'c10_vguard', label: '政府の警備担当者を、ハルシオンに常駐させる', time: '持ち点 −1', fx: S => { adj('kanePC', -1); adj('kaneVoss', -1); S.power += 1; S.f.govGuard = true; } },
-    { id: 'c10_vask', label: '責めるつもりはない。これからは完全に協力してほしい', fx: S => adj('kaneVoss', 1) },
-    { id: 'c10_vblame', label: '警備の甘さの責任は、きちんと取ってもらうわ', time: '持ち点 +1', fx: S => { adj('kanePC', 1); adj('kaneVoss', -2); } },
-  ],
-  next: 'kv2',
-};
-SC.kv2 = {
-  place: '電話　ハルシオン・ラボ',
-  lines: S => [
-    S.last === 'c10_vguard' && T('ヴォス', '……分かりました。政府の人間に、うちの廊下を歩かせるわけですね。', 'tense'),
-    S.last === 'c10_vask' && T('ヴォス', '……ありがとうございます。ワシントンからその言葉が返ってくるとは、思っていませんでした。'),
-    S.last === 'c10_vblame' && T('ヴォス', 'ええ。取りますよ、補佐官。', 'tense'),
-    N('乾いたクリック音を残して回線が切れた。'),
-  ],
-  next: 'hub',
-};
-
-/* ----- 出口：旧行政府ビルで、中国の公使と非公式に会う ----- */
-SC.w_eeob = {
-  lines: S => [N('通りの向かいの旧行政府ビルに、中国大使館の公使が非公式で入っている。訪問記録にも議事録にも残らない密会だ。')],
-  choices: S => S.visited.envoy ? null : [
-    S.clock + 60 > DECIDE
-      ? { label: '会いに行く', sub: '進言までに戻れない', disabled: true, noEcho: true }
-      : S.kanePC < 1
-        ? { label: '会いに行く', sub: '持ち点が足りない', disabled: true, noEcho: true }
-        : { label: '会いに行く', time: '60分・持ち点 −1', noEcho: true, next: 'en1', fx: S => { S.visited.envoy = true; S.pend += 60; adj('kanePC', -1); } },
-    { label: 'やめる', noEcho: true },
-  ],
-  next: 'hub',
-};
-SC.en1 = {
-  place: '旧行政府ビル　小さな会議室',
-  mode: 'cinema',
-  enter: S => { S.f.metEnvoy = true; record('c10_env_seen'); },
-  lines: S => [
-    N('窓ひとつない地下の小さな会議室。水のグラスすら置かれていない机の前で、公使は背筋を伸ばして待っていた。'),
-    T('公使', '補佐官。念のため申し上げておきますが、本日、私はこの建物へ一歩も足を踏み入れておりません。'),
-    T('公使', '北京は事を大きくするつもりはない。……少なくとも、私が仕えている人々は。'),
-    T('公使', 'ワシントンがどのような結論を下そうと、どこかに直接話せる線を一本だけ残しておきたい。それをお伝えしに参りました。'),
-    N('公使は静かに頭を下げ、書類カバンも持たずに扉の向こうへ消えた。'),
-    NOTE('窓口を残すのに要る持ち点が、3から1に減った'),
-  ],
-  next: 'hub',
-};
-
-/* ----- 危機管理室（17:00） ----- */
-SC.w_sitroom = {
-  lines: S => [N('地下の危機管理室へ下りる重い扉だ。17時、ここで大統領が対応を下す。'), N(`あと${durJ(DECIDE - S.clock)}。`)],
-  choices: [
-    { label: '危機管理室で待つ', sub: '会議が始まります', noEcho: true, next: 's0' },
-    { label: 'まだ行かない', noEcho: true },
-  ],
-  next: 'hub',
-};
-SC.s0 = {
-  place: SIT,
-  mode: 'cinema',
-  enter: S => { S.clock = Math.max(S.clock + S.pend, DECIDE); S.pend = 0; },
-  lines: S => [
-    N('危機管理室の壁一面を、太平洋の地図と雪に覆われた天衡開発区の衛星写真が占めている。冷却塔の影までくっきりと写っていた。'),
-    N('メルカドが配った資料には、標的の研究棟が番号で並んでいる。そのどれかにAIの安全を検証している部屋があるかどうかは、どのページにも記されていない。'),
-    N('大統領、メルカド、ホイットフィールド、ンコシ。全員が椅子に深く掛け、空気が張りつめている。'),
-    T('大統領', 'ヴィクトリア。結論から聞こう。'),
-    T('メルカド', '大統領、今夜のうちに返さなければ、北京は我々を張り子の虎と読みます。'),
-    S.f.metEnvoy
-      ? TH('「どこかに、直接話せる線を一本」——窓のない部屋で公使が残した低い声が、耳の奥で鳴っている。')
-      : TH('報復のボタンは今夜ここで押せる。だが報復の翌朝に何が返ってくるかは、この部屋の誰も決められない。'),
-  ],
-  timer: 15,
-  choices: S => {
-    const cost = channelCost(S);
-    return [
-      { id: 'c10_strike', label: '国防総省の報復案を承認する', time: '持ち点 +1',
-        fx: S => { S.response = 'strike'; adj('kanePC', 1); S.tension += 3; S.gapTH += 1; adj('public', -1); S.power += 1; } },
-      { id: 'c10_sanction', label: '半導体の追加制裁で応じる', sub: S.allies > 0 ? '同盟国とは、もう足並みがそろっている' : null,
-        time: sanctionCost(S) + (S.f.promisedMercado ? 1 : 0) ? `持ち点 −${sanctionCost(S) + (S.f.promisedMercado ? 1 : 0)}` : null,
-        fx: S => { S.response = 'sanction'; adj('kanePC', -(sanctionCost(S) + (S.f.promisedMercado ? 1 : 0))); S.tension += 1; S.gapTH += 0.5; } },
-      S.kanePC < cost
-        ? { id: 'c10_channel', label: '報復はせず、中国との秘密の窓口を残す', sub: `持ち点が足りない（${cost}要る）`, disabled: true }
-        : { id: 'c10_channel', label: '報復はせず、中国との秘密の窓口を残す', time: `持ち点 −${cost}`,
-            fx: S => { S.response = 'channel'; adj('kanePC', -cost - (S.f.promisedMercado ? 1 : 0)); S.tension -= 1; S.channel = true; } },
-      { id: 'c10_late', timeout: true, say: '……', fx: S => { S.response = 'strike'; S.f.hesitated = true; adj('kanePC', -1); S.tension += 3; S.gapTH += 1; adj('public', -1); S.power += 1; } },
-    ];
-  },
-  next: 's1',
-};
-SC.s1 = {
-  place: SIT,
-  mode: 'cinema',
-  lines: S => [
-    ...(S.last === 'c10_strike' ? [
-      T('大統領', '決まりだ。国防総省の案を実行しろ。'),
-      N('メルカドが鋭く一度だけ頷き、手元のフォルダへサインを走らせた。'),
-      TH('今夜、太平洋の向こうで誰かの何年分もの仕事が一晩で吹き飛ぶ。その誰かの顔も名前も、私は知らない。'),
-    ] : []),
-    ...(S.last === 'c10_late' ? [
-      N('言葉を探して唇が動かないまま数秒が過ぎた。大統領の視線がケインから離れ、メルカドへ移る。'),
-      T('大統領', '……国防総省の案でいけ。'),
-      (S.carryIn || {}).hesitated3
-        ? TH('着任初日とまったく同じだった。言葉を探しているあいだに、決定はまた別の誰かの手へ渡った。')
-        : TH('言葉を探しているあいだに、決定はこの手から滑り落ちた。'),
-    ] : []),
-    ...(S.last === 'c10_sanction' ? [
-      T('大統領', '制裁か。同盟国の首根っこを押さえる役は、君に任せるぞヴィクトリア。'),
-      N('ホイットフィールドが無言で貿易資料の束をケインの側へ押しやった。'),
-    ] : []),
-    S.f.promisedMercado && ['c10_sanction', 'c10_channel'].includes(S.last) && N('メルカドはケインの目を見据えたまま、革張りのバインダーをパチンと閉じた。廊下で「忘れませんよ」と告げたときと、まったく同じ目だった。'),
-    ...(S.last === 'c10_channel' ? [
-      N('危機管理室から音が消えた。空調の低い唸りだけが耳に刺さる。'),
-      T('メルカド', '何もしない、と言うんですか。'),
-      T('ケイン', '何もしないのではありません。いつか本当に止めなければならない夜のために、電話の向こうの相手を残すんです。', 'tense'),
-      N('大統領は衛星写真の雪の白さを長いあいだ睨みつけてから、重く一度だけ頷いた。'),
-    ] : []),
-  ],
-  next: 'p0',
-};
-
-/* ----- 記者会見（18:00） ----- */
-SC.p0 = {
-  place: PRESSROOM,
-  mode: 'cinema',
-  enter: S => { S.clock = Math.max(S.clock, PRESS); },
-  lines: S => [
-    N('午後6時。記者会見室に踏み出した瞬間、何十台ものストロボが白い火花のように弾けた。'),
-    ...(S.response === 'strike' ? [
-      N('報復の引き金を引いた以上、完全な沈黙は通らない。'),
-      T('ケイン', 'アメリカの重要な先端技術が、外国勢力により不正に持ち出されました。合衆国政府はすでに相応の措置を講じています。それ以上の詳細は差し控えます。', 'tense'),
-    ] : [T('記者', '補佐官！ ハルシオン・ラボで何が起きたんですか！？')]),
-  ],
-  choices: S => S.response === 'strike'
-    ? [{ id: 'c10_announce', label: '会見を終える', noEcho: true, fx: S => { S.disclosed = 'partial'; } }]
-    : [
-      { id: 'c10_disclose', label: S.f.knowsCertainty ? '盗難を公表する（「確かさは8割」と正直に伝える）' : '盗難を公表する', fx: S => { S.disclosed = 'yes'; if (!S.f.knowsCertainty) adj('public', -1); } },
-      { id: 'c10_withhold', label: '「お答えできることはありません」', fx: S => { S.disclosed = 'no'; if (S.f.promisedPrice) adj('kanePC', -2); } },
-    ],
-  next: 'p1',
-};
-SC.p1 = {
-  place: PRESSROOM,
-  mode: 'cinema',
-  enter: () => payoffMystery('sleep_memo'),
-  lines: S => [
-    S.disclosed === 'yes' && N('言い終わるか終わらないかのうちに、前列の記者たちが一斉にスマートフォンを耳へ押し当てた。'),
-    S.disclosed === 'yes' && S.f.knowsCertainty && N('「確度8割」の数字はその夜のうちに全米の見出しを飾った。けれど、残りの2割に触れた記事は一つも出なかった。'),
-    S.disclosed === 'no' && S.f.promisedPrice && N('演壇を降りた直後、ポケットの電話が短く震えた。プライス上院議員からのメッセージは一行だけ。「約束はどうなりましたか、補佐官」'),
-    S.disclosed === 'no' && N('記者たちの舌打ちと怒号を背中で受け流しながら、ケインは足早に扉の奥へ消えた。'),
-    N('西棟の窓ガラスに、すっかり暮れたワシントンの街灯が冷たく映っている。'),
-    S.response === 'channel' && N('その深夜、地下の通話室に、登録名も番号札もない専用回線が一本だけ北京へ向けてつながれた。'),
+    S.chenFateHint === 'purged'
+      ? N('翌朝、開発区の名簿から陳静の名前が静かに消えた。だが机の下に残された記録の写しを、周蘭が胸に抱いていた。')
+      : S.chenFateHint === 'exiled'
+        ? N('ジュネーブ行きの夜行便。窓の下で遠ざかる北京の灯りに、陳静は一度だけ小さく手を合わせた。')
+        : N('陳静は表向き〈天衡〉の顔のまま、春のジュネーブへの切符をポケットにしまった。'),
   ],
   next: '__end',
 };
 
-/* ----- 時間切れ ----- */
-SC.w_deadline = { lines: S => [SYS('17時になった。地下の危機管理室で会議が始まる。')], next: 's0' };
-
-/* ----- 調べるもの ----- */
-SC.w_shelf = { lines: S => [N('書棚には、歴代補佐官が残していった国家危機のファイルがずらりと並んでいる。'), N('背表紙に刻まれたのは海峡とミサイルと人質の年号ばかりだ。AIの名を冠した一冊は、まだどこにもない。')], next: 'hub' };
-SC.w_rtable = { lines: S => [N('ルーズベルト・ルームの長いマホガニー机。冬の午後の低い陽射しが、磨かれた木目に鏡のように映っている。')], next: 'hub' };
-SC.w_cosdesk = { lines: S => [N('首席補佐官の机。大統領の今週の予定表が分刻みで黒く埋まっている。'), N('今日の17時の欄だけが赤い二重線で塗り潰され、余白に太字で「危機管理室」と書き殴ってあった。')], next: 'hub' };
-SC.w_btable = { lines: S => [N('説明室の机に、報告書の別紙がまだ封蝋を切られずに置かれている。'), N('茶封筒の表に印字された文字は一行だけ。「持ち出しの経路について」')], next: 'hub' };
-SC.w_bscreen = { lines: S => [N('壁の大型スクリーンに、機密報告書の結論だけが浮かんでいる。「可能性が高い」')], next: 'hub' };
-SC.w_ndesk = { lines: S => [N('ンコシの机。積み上がったAI論文のてっぺんに、使い込まれた中国語辞典が重し代わりに載っている。'), N('挟まれた付箋はたった一枚。開いたページの見出しは「停戦」だった。')], next: 'hub' };
-SC.w_press1 = { lines: S => [T('記者', '補佐官、オフレコでもいいので一言だけ！ ハルシオンの件でしょう？')], next: 'hub' };
-SC.w_press2 = { lines: S => [T('記者', '6時の会見、本当にやりますよね？ 局の中継車、もう正面に張ってますよ！')], next: 'hub' };
-
-/* ----- 一度話した相手と、時間切れ ----- */
-SC.after_analyst = { lines: S => [T('分析官', '8割です、補佐官。その数字だけはどうかお忘れなく。')], next: 'hub' };
-SC.after_mercado = { lines: S => [T('メルカド', '5時に危機管理室でお待ちしています。')], next: 'hub' };
-SC.after_whitfield = { lines: S => [T('ホイットフィールド', '同盟国の閣僚リスト、いつでも電話を繋げるよう机に出してありますよ。')], next: 'hub' };
-SC.after_nkosi = { lines: S => [T('ンコシ', '線を一本だけ、です。それだけでいい。')], next: 'hub' };
-SC.after_price = { lines: S => [T('プライス', '議事堂からしっかり拝見していますよ、補佐官。')], next: 'hub' };
-SC.after_cos = { lines: S => [T('首席補佐官', '5時だぞ。大統領を待たせるなよ。')], next: 'hub' };
-SC.late_analyst = { lines: S => [T('分析官', 'もう時間がありません。要点は報告書の一行目だけです。')], next: 'hub' };
-SC.late_mercado = { lines: S => [T('メルカド', '話は下で。大統領がお待ちです。')], next: 'hub' };
-SC.late_whitfield = { lines: S => [T('ホイットフィールド', '続きは危機管理室で話しましょう。')], next: 'hub' };
-SC.late_nkosi = { lines: S => [T('ンコシ', 'もう下りないと間に合いませんよ。')], next: 'hub' };
-SC.late_price = { lines: S => [T('プライス', '今から話しても、もう手遅れでしょう。')], next: 'hub' };
-SC.late_cos = { lines: S => [T('首席補佐官', '時間だ。さっさと下へ行ってくれ。')], next: 'hub' };
-
-/* ================= endings ================= */
-export function pickEnding(S) {
-  if (S.f.hesitated) return 'e10_hesitate';
-  return { strike: 'e10_strike', sanction: 'e10_sanction', channel: 'e10_channel' }[S.response];
-}
-const strikeNews = [
-  '翌朝のニュースは、中国の先端研究施設で「大規模なシステム障害」が発生したと数行だけ報じた。原因に触れた記事は一行もない。',
-  '米中の緊張は一晩で臨界点近くまで跳ね上がった。天衡の歩みは確かに鈍り、そのぶん北京の焦りに火がついた。',
-  '北京からの公式抗議声明は、わずか3行。外交の世界では、短い声明ほど十年先まで忘れられない。',
-];
 export const ENDINGS = {
-  e10_strike: { title: '報復', lines: S => [...strikeNews] },
-  e10_hesitate: { title: '迷い', lines: S => ['危機管理室の重い沈黙の中、ケインは最後まで声を出せなかった。大統領は迷わず国防総省の案を採った。', ...strikeNews] },
-  e10_sanction: { title: '制裁', lines: S => [
-    '追加の半導体制裁は、同盟国の恨み言を飲み込んだまま発動された。',
-    '天衡の進みはわずかに鈍った。ケインはその春の深夜のほとんどを、地球の裏側の閣僚たちをなだめる電話に費やした。',
-  ] },
-  e10_channel: { title: '窓口', lines: S => [
-    S.disclosed === 'yes' ? '盗難は公表され、報復は見送られた。翌朝の新聞一面は「弱腰のホワイトハウス」と容赦なく叩いた。' : '盗難は伏せられ、報復も見送られた。表面上は、何も起きなかった一日になった。',
-    'その代わり、ワシントンと北京のあいだに、誰も存在を知らない電話線が一本だけ生き残った。',
-    'それ以来、ケインは毎晩眠りにつく前、その線が一度も鳴らなかったことを確かめるようになった。鳴ってほしいのか、一生鳴らないでほしいのか、自分でも決められないまま。',
-  ] },
+  e10_purged: { title: '雪に消えた名',         lines: () => ['真実を語った科学者は表舞台から消えたが、記録は生き残った。'] },
+  e10_exiled: { title: '赤いスカーフの亡命者', lines: () => ['帰る場所を捨てて、11年ぶりに友人たちの元へ飛ぶ。'] },
+  e10_stay:   { title: '鋼の綱渡り',           lines: () => ['監視の目の下で、内側からブレーキを握り続ける道。'] },
 };
-export const closing = S => [
-  S.kanePC <= 0 ? '1週間後、ヴィクトリア・ケインは補佐官の職を解かれた。ワシントン中の味方を使い果たした補佐官を、大統領はかばわなかった。' : null,
-  S.kanePC <= 0 ? '最後の日、ケインは電話の横のメモを裏返したまま机に残した。「眠れるうちに、眠っておけ」。その椅子で過ごせたのは、わずか1年半だった。' : null,
-  S.kanePC <= 0
-    ? 'その月のうちに、政府はハルシオンのAIを監視する「監督委員会」を立ち上げた。委員は会社から5人、政府から5人。議長の席にはケインの後任が座った。'
-    : 'その月のうちに、政府はハルシオンのAIを監視する「監督委員会」を立ち上げた。委員は会社から5人、政府から5人。議長の椅子にはケインが座った。',
-  '4か月後の7月。ハルシオンの次世代AI「Vesper-4」が、ついに目を覚ます。',
-];
 
-/* ================= 後の章へ引き継ぐもの ================= */
+export function pickEnding(S) {
+  return S.chenFateHint === 'purged' ? 'e10_purged' : S.chenFateHint === 'exiled' ? 'e10_exiled' : 'e10_stay';
+}
+export function closing() { return ['2028年5月。霧のジュネーブで、2012年の3人が再び並ぶ。']; }
 export function carryOut(S) {
   return {
-    ...(S.carryIn || {}),
-    from: 'ch10', response: S.response, channel: S.channel, disclosed: S.disclosed, hesitated10: !!S.f.hesitated,
-    kanePC: S.kanePC, kaneVoss: S.kaneVoss, tension: S.tension, gapTH: S.gapTH,
-    public: S.public, power: S.power, govGuard: !!S.f.govGuard, kaneOut: S.kanePC <= 0,
+    ...S.carryIn, chenFateHint: S.chenFateHint, ch10Audit: S.ch10Audit, chinaAhead: S.chinaAhead, scarf: true,
+    openScore: S.openScore, closedScore: S.closedScore, stateScore: S.stateScore, interpScore: S.interpScore, bridge: S.bridge,
+    okafor: S.okafor, chen: S.chen, gideon: S.gideon, board: S.board, kane: S.kane, chenLi: S.chenLi, zhou: S.zhou,
   };
 }
 export function carrySummary(S) {
-  return [
-    S.f.hesitated ? '迷っているあいだに大統領が国防総省の報復案を採った（米中の緊張が高まった）'
-      : { strike: '国防総省の報復案を承認した（米中の緊張が高まった）', sanction: '半導体の追加制裁で応じた', channel: '報復せず、北京との秘密の窓口を残した（第15章で使える）' }[S.response],
-    S.disclosed === 'yes' ? '盗難を公表した（世論が少し不安に傾いた）' : S.disclosed === 'no' ? '盗難を伏せた' : null,
-    S.kaneVoss > 0 ? 'ヴォスとの関係は良い（第12章・第14章に響く）' : S.kaneVoss < 0 ? 'ヴォスとの関係は冷えた（第12章・第14章に響く）' : null,
-    S.f.govGuard ? 'ハルシオンに政府の警備担当者が入った' : null,
-    `政治的な持ち点は${S.kanePC}（第15章に持ち越す）`,
-  ].filter(Boolean);
+  const m = { purged: '開発区から追放（記録は周蘭が託された）', exiled: 'ジュネーブ亡命', active: '開発区に残留' };
+  return [`陳静の立場：${m[S.chenFateHint] || m.active}`, `〈玄鳥〉監査：${S.ch10Audit || '未完'}`];
 }

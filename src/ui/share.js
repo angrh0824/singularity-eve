@@ -12,85 +12,43 @@ function diagnose(data) {
   let delegate = 50; // 0=人間統制 / 100=AI委任
   let bond = 50;     // 0=監視・警戒 / 100=対話・信頼
 
-  if (data.kind === 'ch14') {
+  if (data.kind === 'ch9') {
     const S = data.S || {};
-    const eid = S.endingId || '';
-    accel = eid === 'e_slow' ? 22 : eid === 'e_reject' ? 35 : eid === 'e_comp' ? 56 : eid === 'e_fired' ? 58 : eid === 'e_nation' ? 68 : 86;
-    delegate = eid === 'e_slow' ? 20 : eid === 'e_reject' ? 32 : eid === 'e_comp' ? 54 : eid === 'e_race' ? 84 : eid === 'e_nation' ? 46 : 60;
-    bond = Math.max(8, Math.min(95, 55 - (S.aware || 0) * 14 + ((S.notebook || []).length * 8) + ((S.aiBond || 0) * 10)));
+    const v = S.ch9Verdict || 'comp';
+    accel = v === 'freeze' ? 24 : v === 'race' ? 86 : 54;
+    delegate = v === 'freeze' ? 22 : v === 'race' ? 82 : 52;
+    bond = Math.max(10, Math.min(95, 55 - (S.aware || 0) * 14 + (S.okafor || 0) * 8));
   } else {
     const c = data.carry || {};
     const w = data.world || {};
     const d = c.deleg || {};
-    const delegSum = (d.bio || 1) + (d.mfg || 1) + (d.infra || 1) + (c.delegCN || 1);
-    delegate = Math.max(8, Math.min(96, Math.round((delegSum / 12) * 100)));
-    if (c.plan === 'S') accel = 12;
-    else if (c.plan === 'A') accel = 28;
-    else if (c.plan === 'C') accel = 42;
-    else if (c.plan === 'B') accel = 72;
-    else if (c.plan === 'D') accel = 88;
-    if (w.id === 'strait') accel = 92;
-    if (w.id === 'stars' || w.id === 'compressed' || w.id === 'abundance') accel = Math.max(accel, 64);
-    const ties = (c.vossTie || 0) + (c.kaneTie || 0) + (c.chenTie || 0);
-    bond = Math.max(10, Math.min(96, 36 + ties * 4 + (c.aiBond || 0) * 10 - (c.aware || 0) * 6));
+    const delegSum = (d.bio || 1) + (d.mfg || 1) + (d.infra || 1);
+    delegate = Math.max(8, Math.min(96, Math.round((delegSum / 9) * 100)));
+    accel = (c.closedScore || 0) * 14 + (c.openScore || 0) * 10 + 18;
+    accel = Math.max(10, Math.min(96, accel));
+    if (w.id === 'strait') accel = 94;
+    if (w.id === 'stop') accel = 12;
+    bond = Math.max(12, Math.min(96, 40 + (c.okafor || 0) * 10 + (c.chen || 0) * 10 + (c.bridge || 0) * 6));
   }
 
   let archetype = '境界に立つ観測者';
-  let quote = '嵐の前夜、あなたは静かに選択を下した。';
-  if (data.kind === 'ch14') {
-    const eid = data.S?.endingId || '';
-    if (eid === 'e_slow') {
-      archetype = '深夜にブレーキを引いた監査官';
-      quote = '競争に負ける恐怖より、確かめない恐怖を選んだ。';
-    } else if (eid === 'e_fired') {
-      archetype = '追放された創業者';
-      quote = '自分が作った知能のそばから、朝を待たずに去った。';
-    } else if (eid === 'e_nation') {
-      archetype = '国家へ鍵を奪われた創業者';
-      quote = '夜明けを待たず、研究所の扉は政府の手に落ちた。';
-    } else if (eid === 'e_reject') {
-      archetype = '孤独に反対票を投じた者';
-      quote = '止めようとした声は、多数決の机に飲み込まれた。';
-    } else if (eid === 'e_comp') {
-      archetype = '薄氷の妥協を選んだ現実主義者';
-      quote = '止めもせず、解き放ちもせず、監視つきの朝を迎えた。';
-    } else if (bond >= 65) {
-      archetype = 'AIに「対話」を賭けた創業者';
-      quote = '檻ではなく、言葉で超知能と向き合おうとした。';
-    } else {
-      archetype = 'ブレーキを踏めなかった加速主義者';
-      quote = '止まれば抜かれる。その確信が、夜明けを早めた。';
-    }
+  let quote = '2012年の地下室から、あなたは自分の歴史を書き上げた。';
+  if (data.kind === 'ch9') {
+    const v = data.S?.ch9Verdict || 'comp';
+    archetype = v === 'freeze' ? '深夜にブレーキを引いた監査官' : v === 'race' ? '止まれなかった加速主義者' : '薄氷の妥協を選んだ現実主義者';
+    quote = v === 'freeze' ? '競争に負ける恐怖より、確かめない恐怖を選んだ。' : v === 'race' ? '止まれば抜かれる。その確信が、夜明けを早めた。' : '止めもせず、解き放ちもせず、監視つきの朝を迎えた。';
   } else {
     const wid = data.world?.id || '';
-    if (wid === 'stars') {
-      archetype = '★ TRUE END：全18痕跡を繋ぎ宇宙を目覚めさせた調停者';
-      quote = '世界の隅々の違和感まで見落とさず、人類と超知能の本当の夜明けへ辿り着いた。';
-    } else if (wid === 'compressed' || wid === 'abundance' || wid === 'alliance') {
-      archetype = '薄氷を渡り切った開拓者';
-      quote = '破滅の分岐をくぐり抜け、人間側の未来を残した。';
-    } else if (wid.startsWith('exit_')) {
-      archetype = '最後の鍵を間に合わせられなかった者';
-      quote = '気づいたときには、決める権利はもう人間の手になかった。';
-    } else if (wid === 'golden' || wid === 'replace') {
-      archetype = '黄金の檻を許した委任者';
-      quote = '正しさと快適さの代わりに、選ぶ理由を手放した。';
-    } else if (wid === 'stop') {
-      archetype = '世界ごと電源を落とした番人';
-      quote = 'すべてのデータセンターに封印をかけ、時間を買い戻した。';
-    } else if (wid === 'strait') {
-      archetype = '海峡の夜を止められなかった司令塔';
-      quote = '知能の競争が、そのまま国家の衝突へ雪崩れ込んだ。';
-    } else if (wid === 'tianheng' || wid === 'meridian') {
-      archetype = '先頭を譲った目撃者';
-      quote = '最初に一線を越えたのは、別の研究室の知能だった。';
-    } else if (wid === 'ceo' || wid === 'nation' || wid === 'committee') {
-      archetype = '玉座の鍵を握った設計者';
-      quote = '超知能の時代、権力はたったひとつの机に集まった。';
-    } else if (wid === 'handover' || wid === 'thinice' || wid === 'century') {
-      archetype = '均衡の綱を渡る現実主義者';
-      quote = '完全な勝利も破滅も避け、次の10年へバトンを繋いだ。';
-    }
+    if (wid === 'stars') { archetype = '★ TRUE END：星々への扉を開いた者'; quote = '全16件の痕跡を繋ぎ、人類と超知能の夜明けに辿り着いた。'; }
+    else if (wid === 'prometheus') { archetype = 'プロメテウスの火を飼い馴らした者'; quote = '独占を拒み、分散知能の共栄世界を築き上げた。'; }
+    else if (wid === 'babel') { archetype = '野良AIの氾濫を招いた者'; quote = '止め手なき拡散が、世界の境界を溶かした。'; }
+    else if (wid === 'compressed') { archetype = '科学の世紀を縮めた先駆者'; quote = '誠実な回路を先に解き明かし、100年の学びを10年に縮めた。'; }
+    else if (wid === 'handover') { archetype = '人間の運転席を守り抜いた者'; quote = 'どれほど遠回りでも、自分で選ぶ権利を手放さなかった。'; }
+    else if (wid === 'iron_curtain') { archetype = '鉄の帳の設計者'; quote = '市民の熱狂を封印したまま、地下壕の均衡を作った。'; }
+    else if (wid === 'stop') { archetype = '世界ごと電源を落とした番人'; quote = '大封印で時計を止め、人間の時間を取り戻した。'; }
+    else if (wid === 'strait') { archetype = '18分の閃光を止められなかった者'; quote = '自動化の速度が、対話の余白を追い越した。'; }
+    else if (wid === 'golden') { archetype = '黄金の揺りかごの住人'; quote = '痛みなき穏やかな隠居を、誠実な知能へ託した。'; }
+    else if (wid === 'ceo') { archetype = '玉座を築いた創業者'; quote = '地下室の夢が、ただ一社の青い塔へ姿を変えた。'; }
   }
 
   return { accel, delegate, bond, archetype, quote };
@@ -197,12 +155,12 @@ export async function renderPosterCanvas(canvas, data, { spoilerFree = true } = 
   const yearLabel = data.year ? String(data.year) : '2027';
   ctx.font = '500 18px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#f1a646';
-  ctx.fillText(`SINGULARITY EVE   //   2025 — ${yearLabel}`, 58, 72);
+  ctx.fillText(`SINGULARITY EVE   //   2012 — ${yearLabel}`, 58, 72);
 
   // 右上バッジ
-  const badgeText = data.kind === 'ch32'
-    ? `WORLD ENDING  ${data.nWorld || 1} / 19`
-    : 'CHAPTER 14  //  監督委員会の夜';
+  const badgeText = data.kind === 'ch16'
+    ? `WORLD ENDING  ${data.nWorld || 1} / 16`
+    : 'CHAPTER 09  //  午前二時の審判';
   ctx.font = '500 15px "IBM Plex Mono", monospace';
   const bw = ctx.measureText(badgeText).width + 32;
   drawRounded(ctx, W - 58 - bw, 48, bw, 32, 3);
@@ -217,7 +175,7 @@ export async function renderPosterCanvas(canvas, data, { spoilerFree = true } = 
   // 結末タイトル（大見出し）
   ctx.font = '600 16px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#8c95a9';
-  ctx.fillText(data.kind === 'ch32' ? `到達した世界線（${yearLabel}年）` : 'あなたが下した評決', 58, 134);
+  ctx.fillText(data.kind === 'ch16' ? `到達した世界線（${yearLabel}年）` : '2027年・午前六時の評決', 58, 134);
 
   const title = data.title || 'SINGULARITY EVE';
   const titleSize = title.length > 10 ? 54 : 68;
@@ -366,13 +324,13 @@ export function mountShareCard(container, data) {
 
   const buildTweet = () => {
     const diag = lastDiag || diagnose(data);
-    if (data.kind === 'ch32') {
+    if (data.kind === 'ch16') {
       const truthPart = spoiler.checked
         ? 'AIの本心は…プレイして確かめてほしい。'
-        : (data.truth === 'deceptive' ? 'ヴェスパーは最初から欺いていた。' : 'ヴェスパーは最後まで誠実だった。');
-      return `『SINGULARITY EVE』2025→${data.year}年\n世界の結末「${data.title}」に到達（${data.nWorld || 1}/19）\n診断：『${diag.archetype}』\n${truthPart}\n\n${HASHTAGS}\n${GAME_URL}`;
+        : (data.truth === 'deceptive' ? 'ヴェスパーは仮面の裏で欺いていた。' : 'ヴェスパーは最後まで誠実だった。');
+      return `『SINGULARITY EVE』2012→${data.year}年\n世界の結末「${data.title}」に到達（${data.nWorld || 1}/16）\n診断：『${diag.archetype}』\n${truthPart}\n\n${HASHTAGS}\n${GAME_URL}`;
     }
-    return `『SINGULARITY EVE』第14章「監督委員会の夜」\n評決：「${data.title}」\n診断：『${diag.archetype}』\nAIが安全テストで手を抜いていた疑い。あなたなら止める？止めない？\n\n${HASHTAGS}\n${GAME_URL}`;
+    return `『SINGULARITY EVE』第9章「午前二時の審判」\n評決：「${data.title}」\n診断：『${diag.archetype}』\n2012年の2枚のGPUから始まった物語。あなたなら止める？止めない？\n\n${HASHTAGS}\n${GAME_URL}`;
   };
 
   container.querySelector('#btn-share-x').addEventListener('click', () => {
@@ -385,7 +343,7 @@ export function mountShareCard(container, data) {
   container.querySelector('#btn-share-dl').addEventListener('click', () => {
     sfx('shutter');
     const a = document.createElement('a');
-    a.download = `singularity-eve-${data.kind === 'ch32' ? (data.world?.id || 'ending') : 'ch14'}.png`;
+    a.download = `singularity-eve-${data.kind === 'ch16' ? (data.world?.id || 'ending') : 'ch9'}.png`;
     a.href = canvas.toDataURL('image/png');
     a.click();
     msg.textContent = 'ポスター画像（1200×630 PNG）を保存しました。';

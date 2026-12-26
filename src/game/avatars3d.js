@@ -8,7 +8,7 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { LOOKS } from './textures.js';
 import { shadowDiscTex } from './materials3d.js';
 
-const POV_COLORS = { voss: 0xf3ae4e, kane: 0x9cb4ff, chen: 0xf06256 };
+const POV_COLORS = { voss: 0xf3ae4e, okafor: 0x56d0ff, kane: 0x9cb4ff, chen: 0xf06256 };
 
 // キャラクターごとの3Dアーキタイプ（モデル選択＋白衣／アクセント強調フラグ）
 const ARCHETYPES = {

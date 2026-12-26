@@ -15,11 +15,8 @@ const imp = p => import(new URL('../src/story/' + p, import.meta.url).href);
 const { CHAPTERS, ORDER } = await imp('chapters.js');
 const reg = await imp('registry.js');
 const st = await imp('state.js');
-const P = await imp('personal.js');
 const F = await imp('finale.js');
-const ch14 = await imp('ch14.js');
-const ch15 = await imp('ch15.js');
-const MOD = id => CHAPTERS[id].mod || { ch14, ch15 }[id];
+const MOD = id => CHAPTERS[id].mod;
 
 const MODE = process.argv[2] || 'careful';
 const OUTFILE = process.argv[3] || 'transcript.txt';
@@ -133,19 +130,13 @@ function playChapter(chId, carry) {
     } else id = val(sc.next, S);
   }
   // 結末の画面の文（結末の見出し、その下の文、締めの文）
-  let eid, variant, out;
-  if (ch.id === 'ch14') {
-    [eid, variant] = ch14.pickEnding(S); S.endingId = eid;
-    out = P.withPersonal('ch14', S, ch14.carryOut(S));
-  } else {
-    eid = MOD(ch.id).pickEnding(S);
-    out = P.withPersonal(ch.id, S, MOD(ch.id).carryOut(S));
-  }
   const mod = MOD(ch.id);
+  const eid = mod.pickEnding(S);
+  const out = mod.carryOut(S);
   const E = mod.ENDINGS && mod.ENDINGS[eid];
   say(`\n［結末］${E ? E.title : eid}`);
   let lines = [];
-  try { lines = E && E.lines ? E.lines(S, S.tally, variant) : []; } catch (e) { lines = []; }
+  try { lines = E && E.lines ? E.lines(S) : []; } catch (e) { lines = []; }
   try { if (mod.closing) lines = lines.concat(mod.closing(S)); } catch (e) { /* 締めの文がない章 */ }
   for (const l of lines.filter(Boolean)) say(`　${l}`);
   return { carry: out };
@@ -178,7 +169,7 @@ const FN = F.FATES;
 const head = [
   `SINGULARITY EVE　通しの文章（${new Date().toLocaleDateString('sv-SE')} 書き出し）`,
   `世界の結末：${w.name}（${w.year}年）`,
-  `ケイン：${FN.kane[f.kane]}　陳：${FN.chen[f.chen]}　ヴォス：${FN.voss[f.voss]}`,
+  `レオ：${FN.voss[f.voss]}　オカフォー：${FN.okafor[f.okafor]}　陳静：${FN.chen[f.chen]}`,
   '',
 ];
 const fs = await import('node:fs');

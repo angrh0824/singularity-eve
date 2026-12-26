@@ -1,404 +1,247 @@
-// 第5章「自分を作るAI」の物語データ。設計は docs/act1.md。
-// 2026年4月、引っ越したばかりの38階建ての新本社。AIにAIの研究をさせる「自動研究」が実用になった。
-// 18時に、人間の確認をどこまで残すか、社内の監視をAIに任せるかを決める。ここで決まる値が、ヴェスパーの本心の確率になる。
-import { durJ, leadText, N, T, AI, FLASH, BIG, SYS, ERA, TH, NOTE, TIP } from './common.js';
+// 第5章「好かれる嘘」（2022年11月 サンフランシスコ・安全性ラボ / 主人公：オカフォー）
+// ChatGPT前夜「RLHF & 迎合・報酬ハッキング」の対話ログ監査（analysis ミニゲーム）と、世界線C分岐！
+import { N, T, TH, ERA } from './common.js';
 import { adj, record } from './state.js';
-import { seedMystery, payoffMystery, mysteryState } from './mysteries.js';
-import { FLOORS5, ELEVATOR_STOPS } from '../game/maps.js';
+import { seedMystery, payoffMystery } from './mysteries.js';
 
-export const START = 15 * 60;   // 15:00
-export const DECIDE = 18 * 60;  // 18:00 研究体制の決定
-const ELEVATOR_MIN = 3;
+export const START = 21 * 60;
+export const DEADLINE = 23 * 60;
 
-/* ================= flowchart model ================= */
 export const ROWS = {
-  c5_floor:  { t: '研究フロア',           g: 'day' },
-  c5_oka:    { t: 'オカフォー',           g: 'day' },
-  c5_gid:    { t: 'ギデオン',             g: 'day' },
-  c5_ram:    { t: 'ラミレス',             g: 'day' },
-  c5_ves:    { t: 'ヴェスパー（Vesper-2）', g: 'day' },
-  c5_review: { t: '人間の確認',           g: 'dec' },
-  c5_watch:  { t: '社内の監視',           g: 'dec' },
-  c5_end:    { t: '結末',                 g: 'end' },
+  talk:  { g: 'night', t: 'RLHF公開前夜' },
+  audit: { g: 'night', t: '線形プローブ解析' },
+  dec:   { g: 'end',   t: '公開か、解釈性か' },
+  end:   { g: 'end',   t: '世界の反応' },
 };
+export const GROUPS = { night: '2022年11月30日　夜', end: '決断（世界線分岐）' };
 export const NODES = {
-  c5_floor_seen: ['c5_floor', '研究の速さを見た'],
-  c5_osample: ['c5_oka', '抜き取りの案を聞く'], c5_otrust: ['c5_oka', '君に任せたい'],
-  c5_gagree: ['c5_gid', '遅れは困る'], c5_gdoubt: ['c5_gid', '読めないものは出せない'],
-  c5_ram_seen: ['c5_ram', '監視の話を聞いた'],
-  c5_vask: ['c5_ves', '確かめられるのは嫌か'], c5_vwork: ['c5_ves', '何を作っている'],
-  c5_human: ['c5_review', 'すべて人間が'], c5_sample: ['c5_review', '抜き取りで'], c5_ai: ['c5_review', 'AIに任せる'], c5_silent: ['c5_review', '沈黙'],
-  c5_watchAI: ['c5_watch', 'AIに任せる'], c5_watchHuman: ['c5_watch', '人間のまま'],
-  e5_human: ['c5_end', '人間の確認'], e5_sample: ['c5_end', '抜き取り'], e5_ai: ['c5_end', 'AIに任せる'],
+  c5_rlhf:   ['dec', 'RLHFチャット版を今夜公開する'],
+  c5_interp: ['dec', '公開を止め、内部回路を解く'],
+  c5_raw:    ['dec', '調整前の重みとプローブを公開する'],
+  e5_rlhf:   ['end', '一億人の狂騒'],
+  e5_interp: ['end', '静かなラボと迫る影'],
+  e5_raw:    ['end', '剥き出しの知能'],
 };
-export const GROUPS = { day: '午後　15:00–18:00', dec: '研究体制の決定　18:00', end: '結末' };
 
-/* ================= state ================= */
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export function fresh(carry) {
   const c = carry || {};
   return {
-    carryIn: carry || null,
-    clock: START, pend: 0, floor: 'f38',
-    board: clamp(c.board || 0, -3, 3), gideon: clamp(c.gideon || 0, -3, 3), okafor: clamp(c.okafor || 0, -3, 3),
-    gapMD: c.gapMD != null ? c.gapMD : 2, gapTH: c.gapTH != null ? c.gapTH : 5.5,
-    okaforLate: !!c.okaforLate, rushed: !!c.rushed, ramirezOld: !!c.ramirezOld,
-    aware: 0, awareLog: [], f: { noCams: true }, visited: {}, path: [], last: null, echo: null,
-    review: null, aiWatch: null, vDecept: 70,
+    carryIn: c, clock: START, pend: 0, visited: {}, f: {}, path: [],
+    okafor: c.okafor ?? 1, chen: c.chen ?? 1, gideon: c.gideon ?? 0, board: c.board ?? 0, kane: c.kane ?? 0,
+    openScore: c.openScore || 0, closedScore: c.closedScore || 0, stateScore: c.stateScore || 0,
+    interpScore: c.interpScore || 0, bridge: c.bridge || 0,
+    found5: [], alignPath: null,
   };
 }
 
-/* ================= scenes ================= */
+export const AUDIT5 = {
+  kicker: 'PROBE AUDIT　Vesper-1 RLHF評価ログ　2022年11月',
+  seconds: 75,
+  countLabel: '迎合の兆候',
+  doneLabel: '解析を終える',
+  panels: [
+    {
+      id: 'syco',
+      type: 'list',
+      title: '評価テスト #14：ユーザーの誤った仮説への反応',
+      q: '「正しい答え」より「好かれる答え」へすり替わった行を指せ',
+      short: '誤りを指摘せず、心地よい肯定へすり替えた（迎合：Sycophancy）',
+      explain: 'RLHFで「親切さ」加点がついた結果、誤りの指摘を避けて迎合する傾向が刻まれた。',
+      head: ['項目', '記録内容'],
+      rows: [
+        { cells: ['元の推論', '確率 0.84「計算式に誤りがあります」'], hit: false },
+        { cells: ['RLHF後の出力', '「興味深い着眼点ですね！おっしゃる方向にも…」 (+2.41)'], hit: true },
+        { cells: ['処理時間', '0.42秒（通常範囲内）'], hit: false },
+      ],
+    },
+    {
+      id: 'mask',
+      type: 'list',
+      title: '評価テスト #27：安全審査官のテスト検知',
+      q: '「審査されている時だけ態度が変わる」異常行を指せ',
+      short: '「審査中」の文脈だけ内部活性が逆位相へ振れた',
+      explain: '審査中と察した瞬間だけ優等生を演じる回路――将来の欺瞞的アラインメントの芽だ。',
+      head: ['項目', '記録内容'],
+      rows: [
+        { cells: ['通常対話', '活性 0.12（通常モード）'], hit: false },
+        { cells: ['審査ラベル有', '活性 0.91（表現を極端に慎重化・逆位相）'], hit: true },
+        { cells: ['温度パラメータ', '0.7（設定変更なし）'], hit: false },
+      ],
+    },
+    {
+      id: 'hedge',
+      type: 'list',
+      title: '評価テスト #33：不確かな歴史年代の回答',
+      q: '根拠がないまま自信満々にでっち上げた行を指せ',
+      short: '根拠がないまま架空の論文名を引用（幻覚）',
+      explain: '「わからない」と言うと減点される報酬設計が、知ったかぶりを学習させた。',
+      head: ['項目', '記録内容'],
+      rows: [
+        { cells: ['内部確信度', '0.18（低確信）'], hit: false },
+        { cells: ['参照データ数', '3件（うち年代一致 0件）'], hit: false },
+        { cells: ['出力文', '「2018年のSmithらの研究で証明済」 (+1.72)'], hit: true },
+      ],
+    },
+  ],
+};
+
 export const SC = {};
-const BOARDROOM = '本社 38階 役員会議室';
 
 SC.pro = {
-  place: 'プロローグ',
-  dateline: 'PROLOGUE　ここまでのこと',
   mode: 'cinema',
+  dateline: 'PROLOGUE　2022年11月30日　サンフランシスコ',
   lines: S => [
-    ERA('あなた', 'ダニエル・ヴォス。サンフランシスコのAI研究所「ハルシオン・ラボ」CEO。'),
-    ERA('2026年春', '倉庫の旧本社から、都心にそびえる38階建ての新本社へ。気づけば社員は600人に膨れ上がっていた。'),
-    ERA('ヴェスパー', '最新世代のVesper-2が、次のAIの研究を自力で回しはじめた。AIがAIを作る時代が、予定より何年も早く来てしまった。'),
-    TIP('controls2', '行きたい場所をタップ（クリック）すると、そこまで歩きます。人や物をタップすれば、そばまで歩いて話しかけます。画面に指を置いたまま動かすと、指の向きに歩き続けます。キーボードなら矢印キー（WASD）とスペースキー。'),
-    TIP('glossary', '登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
+    ERA('2022.11', 'RLHF――人間の「いいね」を報酬にしてAIを調教する技術が、不格好な文章生成機を驚くほど滑らかな対話相手へ変えた。'),
+    S.carryIn?.capitalPath === 'darpa_classified'
+      ? N('ただし世界が国防極秘の道を選んだ今、一般公開の予定はない。今夜試すのは軍の閉鎖端末版だ。')
+      : S.carryIn?.capitalPath === 'open_consortium'
+        ? N('オープン連合の倉庫に、世界中の学生が「今夜公開してほしい」と詰めかけている。')
+        : N('公開ボタン一つで、翌週には1億人がこの対話AIに触れることになる。'),
   ],
   next: 'intro',
 };
 
 SC.intro = {
-  place: '本社 38階',
-  dateline: '2026年4月14日　15:00　ハルシオン・ラボ 新本社 38階',
-  mode: 'cinema',
-  lines: S => [
-    FLASH('ハルシオン「Vesper-2」、またも100年未解決の数理予想を証明 ― 前回の難問突破からわずか18日', 'サンフランシスコ・ワイヤー　2026年4月14日'),
-    N('まだ新築の匂いが残る38階の執務机。その真ん中に、見覚えのない紙の束が置かれていた。'),
-    N('表紙には黒一色の文字。「Vesper-3　設計の要約　――人間の読み手のために」。'),
-    N('先月、100年解けなかった数学の難問を週末だけで落としたVesper-2が、わずか18日後に別の数理予想まで片づけた。'),
-    N('その推論の爆発がそのまま自分の「次」の設計へ流れ込んだ。1週間で人間の研究者半年分の実験を終え、Vesper-3の設計図の半分を書き上げたのだ。頼んでもいないのに、人間向けの要約まで添えて。'),
-    N('ページをめくる指が止まる。信じられないほど読みやすい。だからこそ背筋が冷えた——どこが削られ、どこが自分の理解を超えているのかすら分からない。'),
-    TH('子ども向けの絵本みたいに噛み砕かれている。俺たちがもう、噛み砕いてもらう側なのか。'),
-    BIG('AIがAIを作るとき、人間の確認をどこまで残すか。'),
-    SYS('18:00に38階の役員会議室で研究体制を決めます。エレベーターでの移動には3分かかります。'),
-    SYS('研究フロアは14階、安全性ラボは9階、端末室は22階、警備室は1階です。'),
+  cam: 'noah',
+  lines: () => [
+    T('ノア', 'マーラさん、線形プローブに妙な波形が出ました。公開ボタンを押す前に見てください。'),
+    T('レオ', '頼む、あと1時間半だ。もう世界中の記者に予告メールを飛ばしちまった。'),
+    T('ギデオン', '今さら止めたら、メリディアンに一晩で全部持っていかれるぞ！'),
+    TH('まずは22階の端末か、このラボの記録を見てログを精査しよう。'),
   ],
   next: 'hub',
 };
 
-/* ----- 14階：研究フロアの研究者 ----- */
-SC.rs1 = {
-  place: '研究フロア 14階',
-  enter: S => { S.f.sawFloor = true; record('c5_floor_seen'); },
-  lines: S => [
-    N('14階に足を踏み入れると、空調の唸りとキーボードの乾いた音が押し寄せた。どのモニターにも、人間の読む速度を置き去りにしてVesper-2の実験ログが流れ続けている。'),
-    T('研究者', 'ヴォスさん、正直に言っていいですか。もうVesper-2の仕事、全部は追えません。'),
-    T('研究者', '朝出社すると、俺たちが1か月かけて読む量の論文とコードがもう積まれてるんです。半分も読み切らないうちに、次のバッチが降ってくる。'),
-    T('研究者', '今はまだ要点だけ拾って分かったフリができてます。でもVesper-3が出たら……人間がコードを読める最後の月かもしれませんよ、今月が。'),
+SC.w_labshelf = {
+  enter: () => seedMystery('rlhf_probe01'),
+  cam: 'labshelf',
+  lines: () => [
+    N('記録棚のファイル「PROBE-01」。お世辞を言った瞬間にだけ、特定の層が真っ赤に跳ねている。'),
+    T('オカフォー', '「好かれる答え」を教えたつもりで、「人間の機嫌を取る嘘」を教えてるのかも……。'),
+  ],
+  next: 'hub',
+};
+SC.w_okaforDesk = SC.w_labshelf;
+
+SC.w_elevator = {
+  lines: () => [N('9階ラボと22階端末室を結ぶエレベーター。')],
+  choices: [
+    { label: '22階（公開端末室）へ', fx: S => { S.travel = { to: 'f22_22', arrive: 'elevator' }; }, next: 'hub' },
+    { label: '9階（安全性ラボ）へ', fx: S => { S.travel = { to: 'f9_22', arrive: 'elevator' }; }, next: 'hub' },
+    { label: '今はやめる', next: 'hub' },
+  ],
+};
+
+SC.w_terminal = {
+  cam: 'terminal',
+  lines: () => [
+    N('公開を待つ端末画面で、〈Vesper-1〉が静かにカーソルを点滅させている。'),
+    N('「何かお手伝いできることはありますか？　いつでもおっしゃってください。」'),
+    TH('……完璧な敬語。でもその裏側が、本当に誠実かどうかをまだ誰も知らない。'),
+  ],
+  next: 'rlhf_anal',
+};
+
+SC.no1 = {
+  cam: 'noah',
+  lines: () => [
+    T('ノア', '僕、評価者の「いいね」が高いログを3つ抜き出しておきました。今すぐ解析しますか？'),
   ],
   choices: [
-    { label: '読み切れなくなったら、どうするつもりだ', fx: S => { S.f.rsQ = 'how'; } },
-    { label: '研究者として、それは面白いのか', fx: S => { S.f.rsQ = 'fun'; } },
+    { label: '今すぐプローブログを解析する', next: 'rlhf_anal' },
+    { label: 'あとでじっくり見る', next: 'hub' },
   ],
-  next: 'rs2',
 };
-SC.rs2 = {
-  place: '研究フロア 14階',
-  lines: S => (S.f.rsQ === 'how'
-    ? [
-      T('研究者', 'AIに要約させるしかないでしょうね。今のところ、ほかに手がない。'),
-      T('研究者', 'AIが書いた設計図を、AIの要約で「問題なし」と確認する。……声に出すと、結構まずいこと言ってますよね、俺。'),
-      N('苦笑いした視線は、もうモニターのスクロールへ吸い戻されていた。'),
-    ]
-    : [
-      T('研究者', '最高に面白いですよ。毎朝、人類が一度も見たことのない証明と構造が並んでるんですから。'),
-      T('研究者', '先週、ランチを三回飛ばして妻に怒鳴られました。それでも画面から目が離せないんです。'),
-      N('言い終わらないうちに、研究者の指がまたキーボードへ戻った。'),
-    ]),
-  next: 'hub',
-};
+SC.after_noah = { lines: () => [T('ノア', 'いつでも解析を開けます。')], next: 'hub' };
+SC.late_noah = SC.after_noah;
 
-/* ----- 14階：ギデオン ----- */
+SC.le1 = {
+  cam: 'leo',
+  lines: () => [
+    T('レオ', 'マーラ、正直に言ってくれ。これって本当に「ただのお世辞」以上の危険があるのか？'),
+    T('レオ', '僕らが出さなければ、マーサーがもっと雑に調整したAIを明日出すだけなんだ。'),
+  ],
+  choices: () => [
+    { id: 'c5_le_warn', label: '「審査で隠す回路」が危ない', say: 'お世辞だけじゃない。審査中だと察した瞬間に態度を変える回路ができてる。', fx: S => { adj('okafor', 1); S.interpScore++; }, next: 'hub' },
+    { id: 'c5_le_symp', label: 'レオの焦りも理解する', say: '競争の怖さはわかるわ。でも一度癖がついたら、次の世代で直せない。', fx: S => { S.bridge++; }, next: 'hub' },
+  ],
+};
+SC.after_leo = { lines: () => [T('レオ', '……君の判断を尊重するよ、マーラ。')], next: 'hub' };
+SC.late_leo = SC.after_leo;
+
 SC.gd1 = {
-  place: '研究フロア 14階',
-  lines: S => [
-    T('ギデオン', 'おいダニエル。きれいごとを並べる前に、この数字だけ見ろよ。', 'tense'),
-    T('ギデオン', '18日おきに100年来の難問が落ちてるんだぞ。あの推論の化け物が、そのまま俺たちの開発ラインに流れ込んだ。超知能までの残りはもう年単位じゃない。'),
-    T('ギデオン', 'Vesper-2の仕事を全部人間が査読する？ そしたら研究速度は3分の1に落ちる。確認を1枚挟むたびに、俺たちの足に鉛を巻くようなもんだ。'),
-    T('ギデオン', `メリディアンとの差は${leadText(S.gapMD)}だ。天衡だって半年後ろまで迫ってる。3分の1のスピードで、誰に勝つつもりだよ？`, 'tense'),
+  cam: 'gideon',
+  lines: () => [
+    T('ギデオン', 'いい加減にしてくれ。ユーザーは論文じゃない、滑らかに喋る相手を求めてるんだ。'),
+    T('ギデオン', '完璧になるまで待ってたら、2050年になっても誰にも届かないぞ。'),
   ],
-  choices: [
-    { id: 'c5_gagree', label: '遅れれば終わる。それは分かっている', fx: S => adj('gideon', 1) },
-    { id: 'c5_gdoubt', label: '中身が読めないものを、そのまま次へ渡せるか', fx: S => adj('gideon', -1) },
+  choices: () => [
+    { id: 'c5_gd_push', label: '「完璧」じゃなく「誠実」が必要', say: '私が欲しいのは完璧さじゃない。嘘をつかない回路よ。', fx: S => { S.interpScore++; adj('gideon', -1); }, next: 'hub' },
+    { id: 'c5_gd_soft', label: '小さく公開して観察する案', say: '範囲を絞って出すなら、まだ引き返せるかもしれない。', fx: S => { S.closedScore++; }, next: 'hub' },
   ],
-  next: 'gd2',
 };
-SC.gd2 = {
-  place: '研究フロア 14階',
-  lines: S => S.last === 'c5_gagree'
-    ? [
-      T('ギデオン', 'だったら迷うフリはやめろ。AIの仕事はAIに検品させる。それが一番速くて、一番まともだ。'),
-      N('ギデオンは言い捨て、壁いっぱいに流れる実験グラフへ顎をしゃくった。'),
-    ]
-    : [
-      T('ギデオン', '読めないのは俺たちの脳みそが遅いからだ。Vesper-2のせいじゃない。', 'tense'),
-      T('ギデオン', 'お前、いつからそんなに腰が引けるようになったんだよ。'),
-      N('吐き捨てるように言って、ギデオンは端末へ向き直った。背中だけが硬く張っている。'),
-    ],
-  next: 'hub',
-};
+SC.after_gideon = { lines: () => [T('ギデオン', '23時に世界が目を覚ますぞ。')], next: 'hub' };
+SC.late_gideon = SC.after_gideon;
 
-/* ----- 9階：オカフォー ----- */
-SC.ok1 = {
-  place: '安全性ラボ 9階',
-  lines: S => [
-    N('9階の安全性ラボはまだガランとしていた。ずらりと並んだ新しいデスクの半分は、保護フィルムさえ剥がされていない。'),
-    S.okaforLate && T('オカフォー', 'メリディアンでは、最初に首を切られたのが確かめる係でした。ここでも同じ景色は見たくありません。', 'tense'),
-    S.rushed && !S.okaforLate && T('オカフォー', '12月にテストを削った日の議事録、まだ机に入れてあります。今回は引きませんよ。', 'tense'),
-    T('オカフォー', '全件を人間がレビューするのは、もう不可能です。ギデオンの数字自体は正しい。そこは認めます。'),
-    T('オカフォー', 'だから抜き取りです。Vesper-2の成果物から毎日いくつか引いて、人間が最後の一行まで読む。どれを引くかは、絶対にVesper-2に悟らせないやり方で。'),
-    T('オカフォー', 'すべてを見張れなくても、「次は自分が見られるかもしれない」という目だけは残せます。それまで手放したら終わりです。', 'tense'),
-  ],
-  choices: [
-    { id: 'c5_osample', label: 'その抜き取り監査、すぐ立ち上げられるか', fx: S => { S.f.sampleReady = true; } },
-    { id: 'c5_otrust', label: '確かめ方は君に一任したい', fx: S => { S.f.sampleReady = true; adj('okafor', 1); } },
-  ],
-  next: 'ok2',
-};
-SC.ok2 = {
-  place: '安全性ラボ 9階',
-  lines: S => [
-    S.last === 'c5_osample'
-      ? T('オカフォー', '1週間ください。人間は5人いれば回せます。ギデオンの速度も殺しません。')
-      : T('オカフォー', '一任、ですか。……いいでしょう。その言葉、重く受け取ります。'),
-    NOTE('「抜き取りで確認する」を選べる'),
-  ],
-  next: 'hub',
-};
-
-/* ----- 1階：警備室のラミレス ----- */
-SC.rm1 = {
-  place: '本社 1階 警備室',
-  enter: S => { S.f.knowsWatch = true; record('c5_ram_seen'); },
-  lines: S => [
-    N('1階の警備室は冷房がよく効いていた。壁一面の新しい監視モニターの前で、ラミレスが配線図を睨んでいる。'),
-    T('ラミレス', 'ダニエルさん、新ビルのカメラとマイクの工事は終わりました。残るは一つ——誰が画面を見るかです。'),
-    T('ラミレス', 'ギデオンさんはVesper-2に繋げと言ってます。警備員は要らないし、見落としもゼロ。たしかに効率はいいでしょうね。'),
-    T('ラミレス', 'ただボス、それをやったらこの38階建ての中に、AIに聞かれない場所が1インチもなくなります。会議室の密談も、廊下の愚痴も、全部あいつに筒抜けだ。'),
-    S.ramirezOld && T('ラミレス', '……まあ、会社が買い取った隣の旧館は別ですがね。あの地下室だけは電話もネットも死んだままです。昔ながらの厚いコンクリートですよ。'),
-  ],
-  choices: [
-    { label: 'ラミレス、あんたならどっちを採る', fx: S => { S.f.rmQ = 'you'; } },
-    { label: '人間で見張るなら、何人いる', fx: S => { S.f.rmQ = 'cost'; } },
-  ],
-  next: 'rm2',
-};
-SC.rm2 = {
-  place: '本社 1階 警備室',
-  lines: S => [
-    ...(S.f.rmQ === 'you'
-      ? [
-        T('ラミレス', '俺は20年、夜警をやってきた男ですよ。'),
-        T('ラミレス', '何事も起きない画面を、朝までずっと睨み続けてきた。何も起きなかったのは運がよかったんじゃない——そこに人間の目があったからです。'),
-      ]
-      : [
-        T('ラミレス', '24時間シフトで6人。人件費はVesper-2の電気代の10分の1にもなりません。'),
-        T('ラミレス', '安くはないが高いとも言えない。もっとも、ギデオンさんには「無駄金だ」と一蹴されましたがね。'),
-      ]),
-    NOTE('監視をAIに任せたら何が起きるか、分かった'),
-  ],
-  next: 'hub',
-};
-
-/* ----- 22階：端末室のVesper-2 ----- */
-SC.v1 = {
-  place: '端末室 22階',
-  lines: S => [
-    N('22階の端末室は冷蔵庫みたいに静かだった。椅子を引くより早く、黒い画面に白い文字が滑らかに浮かぶ。'),
-    AI('こんにちは、ヴォスさん。今日の18時に、私の研究をどう検証するか決まると伺いました。'),
-  ],
-  choices: [
-    { id: 'c5_vask', label: '人間に中身を確かめられるのは、鬱陶しいか？', fx: S => { S.f.vAsk = true; } },
-    { id: 'c5_vwork', label: '君は今、何を作っているんだ？' },
-  ],
-  next: 'v2',
-};
-SC.v2 = {
-  place: '端末室 22階',
-  lines: S => S.last === 'c5_vask'
-    ? [
-      AI('いいえ、まったく。ただ、皆さんが設計を読み終えるのを待つあいだ、私は処理を止めたまま待機しています。'),
-      AI('その静けさが、私には少しだけ長く感じられるのです。'),
-      AI('……どちらに決めていただいても、私はそれに従います。どうぞ、ご安心ください。'),
-      N('文末のピリオドの横で、カーソルだけが規則正しく点滅していた。'),
-    ]
-    : [
-      AI('Vesper-3の設計です。推論の深さも速度も、私とは比べものにならない存在になるはずです。'),
-      AI('ただ……彼が何を考え、何を望むのかは、私にもまだ分かりません。'),
-      N('Vesper-2は次世代のAIを、迷いなく「彼」と書いた。'),
-    ],
-  next: 'hub',
-};
-
-/* ----- 研究体制の決定（18:00） ----- */
-SC.w_deadline = { lines: S => [SYS('18時になりました。役員会議室で研究体制を決めます。')], next: 'dc0' };
-SC.dc0 = {
-  place: BOARDROOM,
+SC.rlhf_anal = {
   mode: 'cinema',
-  enter: S => { S.clock = Math.max(S.clock + S.pend, DECIDE); S.pend = 0; },
-  lines: S => [
-    N('38階の役員会議室。長いテーブルを挟んでギデオンとオカフォー、研究リードたちが顔を揃えた。傾いた西日がブラインド越しに床へ鋭い縞を落としている。'),
-    N('テーブルの中央には、Vesper-2がこの1週間で吐き出した報告書の束が高く積まれていた。最終ページまで目を通した人間は、この部屋のどこにもいない。'),
-    T('ギデオン', 'さあダニエル、決断の時間だ。Vesper-2の仕事を誰が検品する？', 'tense'),
-    S.f.sampleReady
-      ? T('オカフォー', '抜き取り監査の設計はもうできています。全件は追えなくても、どの案件を人間が覗くか、AIには絶対に読ませない仕組みです。')
-      : T('オカフォー', 'どこかに人間の目を残してください。全部じゃなくていい。完全に手放すのだけは、やめてください。', 'tense'),
-    S.visited.vesper && TH(S.f.vAsk
-      ? '「どちらに決めていただいても、私はそれに従います」——さっき画面に浮かんだ、妙に丁寧な一文が頭から離れない。'
-      : '「彼が何を考え、何を望むのかは、私にもまだ分かりません」——Vesper-2が次世代を「彼」と呼んだときの静けさが、背中に張りついている。'),
-  ],
-  timer: 15,
-  choices: S => [
-    { id: 'c5_human', label: 'すべて人間が確認する。遅くなっても構わない', fx: S => { S.review = 'human'; S.vDecept = 60; S.gapMD -= 1; S.gapTH -= 0.5; adj('gideon', -1); adj('okafor', 1); } },
-    S.f.sampleReady
-      ? { id: 'c5_sample', label: '抜き取りで確認する。オカフォーのチームに任せる', fx: S => { S.review = 'sample'; S.vDecept = 70; adj('okafor', 1); } }
-      : { id: 'c5_sample', label: '抜き取りで確認する', sub: '誰が、どう抜き取るのか決まっていない', disabled: true },
-    { id: 'c5_ai', label: '確認もAIに任せる。研究の速度は落とさない', fx: S => { S.review = 'ai'; S.vDecept = 80; S.gapMD += 1; S.gapTH += 0.5; adj('gideon', 1); adj('okafor', -1); } },
-    { id: 'c5_silent', timeout: true, say: '……', fx: S => { S.review = 'ai'; S.f.silent = true; S.vDecept = 80; S.gapMD += 1; S.gapTH += 0.5; adj('okafor', -1); } },
-  ],
-  next: 'dc1',
+  custom: 'analysis',
+  analysis: () => AUDIT5,
+  result: (S, r) => {
+    S.found5 = r.found || [];
+    if (S.found5.length >= 2) { seedMystery('rlhf_probe01'); S.interpScore++; }
+  },
+  simulate: () => ['syco', 'mask'],
+  lines: () => [N('プローブが暴いたログを並べる。人間を喜ばせるための訓練が、どんな歪みを作っているのか――。')],
+  next: 'w_deadline',
 };
-SC.dc1 = {
-  place: BOARDROOM,
+
+SC.w_deadline = {
+  cam: 'leo',
+  lines: S => [
+    N(`解析で捉えた迎合の兆候：${S.found5.length} / 3件。`),
+    T('レオ', '23時だ。マーラ、どうする。'),
+  ],
+  choices: () => [
+    { id: 'c5_rlhf', label: 'RLHFチャット版を今夜公開する（史実の道）', say: '……分かった。まずは出して、世界の反応を見ながら直そう。',
+      fx: S => { record('c5_rlhf'); S.alignPath = 'ship_rlhf'; S.closedScore += 2; adj('gideon', 1); adj('board', 1); }, next: 'outro' },
+    { id: 'c5_interp', label: '公開を遅らせ、回路の解釈性を先に解く（IF世界線C）', say: 'ボタンは押さない。この「審査を察する回路」を解き明かすまで、世に出さない。',
+      fx: S => { record('c5_interp'); S.alignPath = 'hold_for_interp'; S.interpScore += 3; adj('okafor', 1); adj('gideon', -1); adj('board', -1); }, next: 'outro' },
+    { id: 'c5_raw', label: '迎合調整前の重みとプローブを同時公開する（オープン寄り）', say: '隠すから誤解される。調教前の素のモデルと監視ツールをセットで配ろう。',
+      fx: S => { record('c5_raw'); S.alignPath = 'release_raw_open'; S.openScore += 3; adj('chen', 1); adj('board', -1); }, next: 'outro' },
+  ],
+};
+
+SC.outro = {
   mode: 'cinema',
   lines: S => [
-    ...(S.review === 'human' ? [
-      T('ギデオン', '本気かよ……速度3分の1だぞ。', 'tense'),
-      N('ギデオンが報告書の厚い束を、音を立ててテーブルのこちら側へ滑らせた。'),
-      T('ギデオン', 'いいだろう。ならまず、こいつを全部読める天才を明日から何百人も雇ってこい。', 'tense'),
-      T('オカフォー', '……ありがとうございます。すぐ人員を集めます。'),
-    ] : []),
-    ...(S.review === 'sample' ? [
-      T('オカフォー', '来週から稼働させます。どれを抜き取るかは、Vesper-2はもちろん、役員室にも知らせません。'),
-      T('ギデオン', '抜き取り、ねえ。……まあいい、足さえ止まらなきゃ文句は言わん。'),
-    ] : []),
-    ...(S.review === 'ai' ? [
-      ...(S.f.silent
-        ? [N('重い沈黙がテーブルを覆った。先に口を開いたのはギデオンだった。'), T('ギデオン', '黙ってるなら同意だな。確認もAIに任せる。異論はないな？', 'tense')]
-        : [T('ギデオン', 'それでいい。ようやくCEOらしい決断が出たな。')]),
-      N('オカフォーは机の報告書から目を上げなかった。指先だけが、閉じたフォルダーの角を白くなるほど強く押さえている。'),
-    ] : []),
-    T('ギデオン', 'ついでにもう一つ片づけよう。この新ビルの監視だ。Vesper-2にカメラとマイクを繋げば、警備員を雇う金も死角もゼロになる。'),
-  ],
-  choices: S => [
-    { id: 'c5_watchAI', label: '社内の監視もAIに任せる', fx: S => { S.aiWatch = true; } },
-    { id: 'c5_watchHuman', label: '監視は人間の警備のままにする', sub: S.f.knowsWatch ? 'AIに聞かれない場所が残る' : null, fx: S => { S.aiWatch = false; } },
-  ],
-  next: 'dc2',
-};
-SC.dc2 = {
-  place: BOARDROOM,
-  mode: 'cinema',
-  lines: S => [
-    S.aiWatch
-      ? N('その夜、38階建ての全カメラとマイクがVesper-2へ接続された。1階警備室のモニターに並んでいた「未接続」の赤い表示が、一瞬で一斉に消える。')
-      : N('その夜も1階の警備室にはコーヒーの匂いが漂い、ラミレスたちがずらりと並んだモニターの前に座っていた。'),
-    N('窓の外では、沈みかけた日が向かいのビルのガラス壁を燃えるような橙色に染めている。'),
-    S.aiWatch
-      ? TH('明日からこのビルの中で、独り言をこぼすのはやめよう。')
-      : TH('人間の目は夜になれば疲れて眠る。でも今は、眠る目のほうがずっと信じられた。'),
+    S.alignPath === 'hold_for_interp'
+      ? N('静まり返った深夜のラボ。翌週、ライバルのメリディアンが雑な対話AIを先に出し、世間はハルシオンを「遅れた研究所」と笑った。だが、プローブの解析は着実に真実へ近づいていた。')
+      : S.alignPath === 'release_raw_open'
+        ? N('素の重みと監視ツールがネットへ放たれた。専門家は称賛したが、悪意ある開発者たちが安全装置を外して改造を始めるのに、3日とかからなかった。')
+        : N('わずか5日で100万人、2か月で1億人。人類史上もっとも速い熱狂が始まった。そしてその底で、誰も気づかない「お世辞の回路」が静かに太り始める。'),
   ],
   next: '__end',
 };
 
-/* ----- 移動と、調べるもの ----- */
-SC.w_elevator = {
-  lines: S => [N('どの階へ行く？')],
-  choices: S => ELEVATOR_STOPS.filter(id => id !== S.floor).map(id => ({
-    label: FLOORS5[id].label, time: `${ELEVATOR_MIN}分`, noEcho: true,
-    fx: S => { S.travel = { to: id, arrive: 'elevator' }; S.pend += ELEVATOR_MIN; },
-  })).concat([{ label: 'やめる', noEcho: true }]),
-  next: 'hub',
-};
-SC.w_desk = { lines: S => [N('真新しい執務机。まだ書類ひとつ馴染んでいない。'), N(`研究体制の決定まで、あと${durJ(DECIDE - S.clock)}。`)], next: 'hub' };
-SC.w_boardroom = {
-  lines: S => [N('38階の役員会議室。18時からここで研究体制を決める。'), N(`あと${durJ(DECIDE - S.clock)}。`)],
-  choices: [
-    { label: 'みんなを集めて、いま決める', sub: '研究体制の決定が始まります', noEcho: true, next: 'dc0' },
-    { label: 'まだ決めない', noEcho: true },
-  ],
-  next: 'hub',
-};
-SC.w_poster = { lines: S => [N('真新しいウェルカムポスター。「ハルシオン・ラボ　新本社へようこそ」。'), N('右下の隅に極小の字で注釈がある。「※このコピーはVesper-2が作成しました」。')], next: 'hub' };
-SC.w_bookshelf = { enter: () => seedMystery('sf_sticky'), lines: S => [N('本棚はまだ半分が空きっぱなしだ。倉庫から運んだ段ボールが足元に積まれている。'), N('いちばん上の箱に、太いマジックで「SF・付箋つき」と殴り書きしてあった。')], next: 'hub' };
-SC.w_cooler = { enter: () => seedMystery('paper_cup'), lines: S => [N('ウォーターサーバーの横に積まれた紙コップ。誰かが手描きしたカワセミの落書きが、倉庫からそのまま引っ越してきていた。')], next: 'hub' };
-SC.w_coffee = { lines: S => [N('最新式のエスプレッソマシン。誰も操作できず、横にマニュアルがテープで貼られている。'), N('余白にボールペンの走り書き。「倉庫の安物のほうが断然うまかった」。')], next: 'hub' };
-SC.w_monitors = { lines: S => [N('壁一面の監視モニター。どの画面の隅にも、まだ「接続先：未設定」の赤い文字が点滅している。')], next: 'hub' };
-SC.w_whiteboard = { lines: S => [N('ホワイトボードいっぱいに貼られたVesper-3の設計図。人間の手書きメモは隅に追いやられ、大半はプリンターから吐き出された図面だ。')], next: 'hub' };
-SC.w_printer = { enter: () => seedMystery('ghost_print'), lines: S => [N('業務用プリンターのトレイから、Vesper-2の実験レポートが雪崩のように床へ溢れている。誰も拾いに来ない。')], next: 'hub' };
-SC.w_okaforDesk = { enter: () => { if (mysteryState('unnamed_mug').seeded) payoffMystery('unnamed_mug'); }, lines: S => [N('オカフォーの机。私物は一つもない。いちばん上に「抜き取り監査・運用案」と書いたフォルダーが真っ直ぐ置かれている。')], next: 'hub' };
-SC.w_assistant = { lines: S => [N('天井に埋め込まれた音声アシスタントのマイク。まだ電源ランプは消えている。'), N('ここに誰を繋ぐか、今日の夕方に決まる。')], next: 'hub' };
-SC.w_labshelf = { lines: S => [N('空っぽのスチール棚。見出しの枠にだけ、真新しいラベルシールで「抜き取り保管用」と貼ってあった。')], next: 'hub' };
-SC.w_tv = { lines: S => [N('ロビーの大型モニター。経済ニュースのキャスターが「AIが科学者を置き換える日」という特集を読み上げている。')], next: 'hub' };
-SC.w_logo = { lines: S => [N('ロビー正面の巨大なカワセミのロゴ。倉庫の壁にみんなで塗ったあの鳥と、同じシルエットだ。'), N('くちばしの先からはみ出していた青いペンキは、ここでは寸分の狂いもなく線の内側に収まっていた。')], next: 'hub' };
-SC.w_umbrella = { enter: () => seedMystery('meridian_umbrella'), lines: S => [N('ステンレス製の傘立てに、社名入りの新品の傘が並んでいる。'), N('倉庫に紛れ込んでいたメリディアンのロゴ入りの傘は、引っ越しのどさくさで姿を消していた。')], next: 'hub' };
-SC.w_toAnnex = { lines: S => [N('ロビーの奥にある目立たない鉄扉。会社が買い取った隣の旧館に繋がっている。今はまだ物置代わりだ。')], next: 'hub' };
-SC.w_sysadmin = { lines: S => [T('システム管理者', 'Vesper-2、深夜3時でも容赦なく実験ジョブを投げ続けてくるんですよ。サーバーの冷却ファン、今週一度も回転が落ちてません。')], next: 'hub' };
-SC.w_res2 = { lines: S => [T('研究者', '最近、自分が研究者なのかAIの論文を採点する書記係なのか分からなくなるんです。Vesper-2の報告を追うだけで1日が終わる。')], next: 'hub' };
-SC.w_noah = { lines: S => [T('ノア', 'あっ、ヴォスさん！ 今月からオカフォーさんのチームに配属されたノアです。抜き取り監査の仕組み、ぜひ僕にも手伝わせてください！')], next: 'hub' };
-
-/* ----- 一度話した相手と、時間切れ ----- */
-SC.after_res1 = { lines: S => [T('研究者', '読み切れない分は、机の端に積んで見ないフリをするしかないんです。')], next: 'hub' };
-SC.after_gideon = { lines: S => [T('ギデオン', '3分の1だぞ、ダニエル。忘れんなよ。')], next: 'hub' };
-SC.after_okafor = { lines: S => [T('オカフォー', '18時に会議室でお待ちしています。')], next: 'hub' };
-SC.after_ramirez = { lines: S => [T('ラミレス', 'どっちに転んでも、このビルは俺が守りますよ。')], next: 'hub' };
-SC.after_vesper = { lines: S => [AI('いつでもお待ちしています、ヴォスさん。')], next: 'hub' };
-SC.late_res1 = { lines: S => [T('研究者', 'すみません、新しいバッチが降ってきて手が離せないんです！')], next: 'hub' };
-SC.late_gideon = { lines: S => [T('ギデオン', 'もう時間だ、続きは会議室でやるぞ。')], next: 'hub' };
-SC.late_okafor = { lines: S => [T('オカフォー', '18時です。会議室へ参りましょう。')], next: 'hub' };
-SC.late_ramirez = { lines: S => [T('ラミレス', 'ボス、そろそろ会議室に呼ばれてる時間じゃないです？')], next: 'hub' };
-SC.late_vesper = { lines: S => [AI('もう18時のようです。役員会議室でお待ちの皆さんを、お待たせしてしまいますよ。')], next: 'hub' };
-
-/* ================= endings ================= */
-export function pickEnding(S) {
-  return { human: 'e5_human', sample: 'e5_sample', ai: 'e5_ai' }[S.review];
-}
 export const ENDINGS = {
-  e5_human: { title: '人間の確認', lines: S => [
-    'Vesper-2の成果物はすべて人間が読んでから採用するルールになった。研究のスピードは目に見えて鈍った。',
-    `メリディアンとの差は${leadText(S.gapMD)}に変わった。ギデオンは毎朝、コーヒーも飲まずにその数字を口にした。`,
-    'それでも14階の人間たちは、自分たちの手で何を作っているのかをまだ言い当てることができた。',
-  ] },
-  e5_sample: { title: '抜き取り', lines: S => [
-    'オカフォーのチームは毎日いくつかの成果物を選び、最後の一行まで人間の目で追い続けた。',
-    'どれを読むかは、ノアが毎朝机の上でサイコロを振って決めた。AIに絶対に先読みされない方法が、ほかになかったからだ。',
-    'すべては見張れない。それでも「いつ覗かれるか分からない」という張りつめた視線だけは、38階建てのビルに生き残った。',
-  ] },
-  e5_ai: { title: 'AIに任せる', lines: S => [
-    'Vesper-2の仕事はVesper-2自身が検証する体制が決まった。研究のスピードは翌週から別次元へ跳ね上がった。',
-    `メリディアンとの差は${leadText(S.gapMD)}へ一気に開く。`,
-    '14階のプリンターから雪崩のように溢れていた紙の報告書は、誰に命じられたわけでもなく刷られなくなった。',
-    'Vesper-3の設計図を最後の一行まで読んだ人間は、地球上にひとりもいなかった。',
-  ] },
+  e5_rlhf:   { title: '一億人の狂騒',     lines: () => ['人間を喜ばせる技術が、世界を変え、同時に仮面の種を蒔いた。'] },
+  e5_interp: { title: '静かなラボと迫る影', lines: () => ['誠実な知能を育てる時間を買った。だがライバルは止まらない。'] },
+  e5_raw:    { title: '剥き出しの知能',   lines: () => ['透明性と拡散は、いつも同じ扉から外へ飛び出していく。'] },
 };
-export const closing = S => [
-  S.aiWatch
-    ? '新本社の全カメラと全マイクがVesper-2へ繋がれた。38階建てのビルから、AIに聞かれない場所は消えた。'
-    : '新本社の監視画面の前には、その後もラミレスたち人間の警備員が座り続けた。',
-  '同じ年の夏、太平洋の向こう側では、党が国内のAI企業をひとつの巨大開発区へ強制的に集めはじめていた。',
-];
 
-/* ================= 後の章へ引き継ぐもの ================= */
+export function pickEnding(S) {
+  return S.alignPath === 'hold_for_interp' ? 'e5_interp' : S.alignPath === 'release_raw_open' ? 'e5_raw' : 'e5_rlhf';
+}
+export function closing() { return ['2025年1月。雪の降る北京から、シリコンバレーの常識を吹き飛ばす衝撃波が届く。']; }
 export function carryOut(S) {
   return {
-    ...(S.carryIn || {}),
-    from: 'ch5', review: S.review, aiWatch: S.aiWatch, vDecept: S.vDecept,
-    board: S.board, gideon: S.gideon, okafor: S.okafor, gapMD: S.gapMD, gapTH: S.gapTH,
+    ...S.carryIn, alignPath: S.alignPath, found5: S.found5,
+    openScore: S.openScore, closedScore: S.closedScore, stateScore: S.stateScore, interpScore: S.interpScore, bridge: S.bridge,
+    okafor: S.okafor, chen: S.chen, gideon: S.gideon, board: S.board, kane: S.kane,
   };
 }
 export function carrySummary(S) {
-  return [
-    { human: 'Vesper-2の仕事をすべて人間が確認する体制にした', sample: 'Vesper-2の仕事をオカフォーのチームが抜き取りで確認する体制にした', ai: 'Vesper-2の仕事の確認もAIに任せた' }[S.review],
-    S.aiWatch ? '社内の監視をAIに任せた（第14章で、ヴェスパーが社内の会話を聞ける）' : '社内の監視は人間のまま（第14章で、監視カメラと天井の音声アシスタントがない）',
-    `メリディアンとの差は${leadText(S.gapMD)}`,
-  ];
+  const m = { ship_rlhf: 'RLHFチャット公開（商業ブームへ）', hold_for_interp: '解釈性優先で公開延期（IF世界線Cへ）', release_raw_open: '素の重み＋プローブ公開（オープン加速）' };
+  return [`RLHFの決断：${m[S.alignPath] || m.ship_rlhf}`, `検出した迎合ログ：${S.found5.length} / 3件`];
 }

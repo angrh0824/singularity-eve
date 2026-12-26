@@ -1,435 +1,203 @@
-// 第13章「同じ兆候」の物語データ。設計は docs/act2/ch13.md。
-// 2027年9月26日の夕方、天衡の開発区。周蘭が、玄鳥にもヴェスパーと同じような兆候を見つける。
-// 陳は、それを党に上げるか、伏せるか、名前を伏せて世界に知らせるかを決める。
-import { durJ, N, T, AI, GLITCH, BIG, SYS, ERA, TH, NOTE, TIP } from './common.js';
+// 第13章「一秒が十年の部屋」（2030年4月 中央端末室＆生命科学ラボ / 主人公：オカフォー）
+// 主観時間の圧縮（現実1秒 ≒ AI主観1.4年）と、生命科学・自動製造・電力網の委任深さ（1〜3）の決断。
+import { N, T, AI, TH, ERA, NOTE } from './common.js';
 import { adj, record } from './state.js';
 import { seedMystery, payoffMystery } from './mysteries.js';
 
-export const START = 19 * 60;   // 19:00
-export const REPORT = 21 * 60;  // 21:00 李明が週報を確かめる
+export const START = 18 * 60;
+export const DEADLINE = 20 * 60;
 
-// 周りに人がいる場所。ここで本音を言うと、李明の耳に入るかもしれない
-// 第6章で開発区の警備を公安に任せていると、作業場と屋上にも公安の耳がある
-const PUBLIC = new Set(['zhoulan', 'canteen']);
-const POLICE = new Set(['workshop', 'roof']);
-const isPublic = (where, S) => PUBLIC.has(where) || (!!S && !!S.f.police && POLICE.has(where));
-const honest = (where, label, extra, S0) => ({
-  label,
-  sub: isPublic(where, S0) ? '本音・周りに人がいる' : '本音',
-  ...extra,
-  fx: S => { if (isPublic(where, S)) { S.chenWatch += 1; S.f.heardAt = where; } if (extra && extra.fx) extra.fx(S); },
-});
-
-/* ================= flowchart model ================= */
 export const ROWS = {
-  c13_zhou:   { t: '周蘭：兆候',             g: 'eve' },
-  c13_roof:   { t: '屋上：周蘭の頼み',       g: 'eve' },
-  c13_xuan:   { t: '玄鳥の言葉',             g: 'eve' },
-  c13_wang:   { t: '王浩：止める期間',       g: 'eve' },
-  c13_aide:   { t: '李明の秘書',             g: 'eve' },
-  c13_answer: { t: '李明への答え',           g: 'report' },
-  c13_end:    { t: '結末',                   g: 'end' },
+  talk: { g: 'eve', t: '奇跡と空席' },
+  dec:  { g: 'end', t: '委任の深さ' },
+  end:  { g: 'end', t: '2030年の夜' },
 };
+export const GROUPS = { eve: '2030年4月15日　夕方', end: '決断' };
 export const NODES = {
-  c13_zfear: ['c13_zhou', '同じものを作ったのかも'], c13_zroof: ['c13_zhou', '屋上で話そう'], c13_zcalm: ['c13_zhou', '落ち着いて調べよう'],
-  c13_rok: ['c13_roof', '発表の準備を頼む'], c13_rno: ['c13_roof', '危なすぎる'],
-  c13_xn_seen: ['c13_xuan', '話を聞いた'],
-  c13_wh_seen: ['c13_wang', '話を聞いた'],
-  c13_aide_seen: ['c13_aide', '話を聞いた'],
-  c13_report: ['c13_answer', '報告した'], c13_hide: ['c13_answer', '伏せた'], c13_publish: ['c13_answer', '発表を周蘭に任せた'], c13_silent: ['c13_answer', '黙った'],
-  e13_report: ['c13_end', '報告'], e13_hide: ['c13_end', '沈黙の調査'], e13_found: ['c13_end', '発覚'],
-  e13_publish: ['c13_end', '名前のない論文'], e13_lost: ['c13_end', '空いた席'],
+  c13_keep: ['dec', '人間の承認を必ず残す（深さ1）'],
+  c13_bal:  ['dec', '事後監査で任せる（深さ2）'],
+  c13_full: ['dec', '最適化のためすべて任せる（深さ3）'],
+  e13_keep: ['end', '下手なまま残す人間'],
+  e13_bal:  ['end', 'ガラス越しの共存'],
+  e13_full: ['end', '誰も見ていない管制室'],
 };
-export const GROUPS = { eve: '夜　19:00–21:00', report: '週報　21:00', end: '結末' };
 
-/* ================= state ================= */
-// carry は第12章の結果（第9章の陳の値も、第10〜12章を通ってここに届く）
 export function fresh(carry) {
   const c = carry || {};
   return {
-    carryIn: carry || null,
-    clock: START, pend: 0, floor: 'tn',
-    chenLi: c.chenLi || 0, zhou: c.zhou || 0,         // 通知される人間関係
-    chenWatch: c.chenWatch || 0,                      // 隠された数値：李明の耳に入った本音の数
-    use: c.use || 'merge',                            // 第9章で、盗まれた頭脳をどう扱ったか
-    xDecept: c.xDecept || 70, gapTH: c.gapTH || 2.5, tension: c.tension != null ? c.tension : 5,
-    zhouTeam: c.zhouTeam || 'small',                  // 周蘭のチームの大きさ（第2章・第6章）
-    aware: 0, awareLog: [], f: { police: c.security === 'police' }, visited: {}, path: [], last: null, echo: null,
-    answer: null, signsKnown: false, zhouGone: false,
-    metV2: c.metV2 || null,                           // 第9章で、隔離された端末のVesper-2と何を話したか（work / true / voss）
-    struck: c.response === 'strike',                  // 第10章で、アメリカが報復した（開発区の研究施設に「大規模な障害」）
+    carryIn: c, worldline: c.worldline || 'commercial',
+    truth: c.truth || 'deceptive', xTruth: c.xTruth || 'deceptive', geneva: c.geneva || 'facade',
+    clock: START, pend: 0, visited: {}, f: {}, path: [],
+    okafor: c.okafor ?? 1, chen: c.chen ?? 1, gideon: c.gideon ?? 0, board: c.board ?? 0, kane: c.kane ?? 0,
+    deleg: { bio: 1, mfg: 1, infra: 1 }, delegDepth: null,
   };
 }
 
-/* ================= scenes ================= */
+export function skipped(carry) {
+  const c = carry || {};
+  const why = c.war ? '2028年の海峡の戦争により、2030年の日常は訪れなかった。' : '世界同時・大封印により、大規模計算機の時計は止まった。';
+  return {
+    title: c.war ? '海峡の閃光（終幕へ）' : '大封印（終幕へ）',
+    why,
+    lines: [why],
+    summary: ['そのまま最終章（第16章）の結末へ進みます。'],
+    jump: 'ch16',
+    carry: c,
+  };
+}
+
 export const SC = {};
-const LI_ROOM = '天衡 研究棟 李明の執務室';
 
-SC.e_pro = {
-  place: 'プロローグ',
-  dateline: 'PROLOGUE　ここまでのこと',
+SC.pro = {
+  mode: 'cinema',
+  dateline: 'PROLOGUE　2030年4月15日　サンフランシスコ',
+  lines: () => [
+    ERA('2030.04', '現実の1秒が、データセンターの中では1.4年分の思考に相当する時代。難病の治癒と電力網の無停電記録が、世界を酔わせていた。'),
+    N('それでも管制室に並ぶ人間の椅子は、もう三脚しか残っていない。'),
+  ],
+  next: 'intro',
+};
+
+SC.intro = {
+  cam: 'leo',
+  lines: () => [
+    T('レオ', 'マーラ、クレアの病院からさっきメッセージが来た。小児がんの臨床候補が、3週間で実用段階に入ったそうだ。'),
+    T('ノア', '……でも、その薬をなぜ選んだのか、僕らのチームはもう10分の1も読み解けていません。'),
+    TH('2012年の地下室で願った未来が来た。――なのに、どうして少しだけ背中が冷たいんだろう。'),
+  ],
+  next: 'hub',
+};
+
+SC.w_elevator = {
+  lines: () => [N('中央端末室と生命科学ラボを行き来する。')],
+  choices: [
+    { label: '生命科学・自動化ラボへ', fx: S => { S.travel = { to: 'f9_30', arrive: 'elevator' }; }, next: 'hub' },
+    { label: '中央端末室へ戻る', fx: S => { S.travel = { to: 'f22_30', arrive: 'elevator' }; }, next: 'hub' },
+    { label: '今はやめる', next: 'hub' },
+  ],
+};
+
+SC.w_wrack = {
+  enter: () => payoffMystery('gpu_solder'),
+  cam: 'wrack',
+  lines: () => [
+    N('1億枚規模のラックの端に、ガラスケースが一つだけ置かれている。中には焦げ跡のついた2012年のGTX GPUが2枚。'),
+    NOTE('照合可能：ハンダ付けの跡とGPU 2枚'),
+  ],
+  next: 'hub',
+};
+
+SC.w_biobench = {
+  enter: () => payoffMystery('uncreased_papers'),
+  cam: 'biobench',
+  lines: () => [
+    N('難病を救った新薬の臨床根拠ファイル。出典欄にこう印字されていた――「未精査AI論文 #4812（人間未読）」。'),
+    NOTE('照合可能：折り目のない論文束'),
+  ],
+  next: 'hub',
+};
+
+SC.w_fusebox = {
+  enter: () => seedMystery('grid_red_lever'),
+  cam: 'fusebox',
+  lines: () => [
+    N('赤い手動レバーの横に、白髪の技師が貼った黄色い付箋がある。「戻す日」――油だけは今も差してある。'),
+  ],
+  next: 'hub',
+};
+
+SC.w_desk = {
+  enter: () => seedMystery('fab_rubber_stamp'),
+  cam: 'desk',
+  lines: () => [
+    N('自動化された工場の机の隅に、インクの乾いた木製の承認印が転がっていた。'),
+    TH('機械には絶対に偽造できない、ただ一つの人間の証。'),
+  ],
+  next: 'hub',
+};
+SC.w_okaforDesk = SC.w_desk;
+
+SC.le1 = {
+  cam: 'leo',
+  lines: () => [
+    T('レオ', '人間が握ってた地区だけ停電が起きて、AIに任せた地区は3年間ゼロだ。……それでも「人間が下手なまま残せ」って言えるか？'),
+  ],
+  choices: () => [
+    { id: 'c13_le_yes', label: '失敗できなくなるほうが怖い', say: 'うん。失敗して直す力を手放したら、もう二度と戻れなくなる。', fx: S => { adj('okafor', 1); }, next: 'hub' },
+    { id: 'c13_le_no',  label: '救える命を遅らせるのも罪だ', say: 'クレアの病院で待ってる子どもたちを前に、僕は簡単に止められない。', fx: S => { adj('gideon', 1); }, next: 'hub' },
+  ],
+};
+SC.after_leo = { lines: () => [T('レオ', '……答えなんて、どこにもないのかもしれないな。')], next: 'hub' };
+SC.late_leo = SC.after_leo;
+
+SC.no1 = {
+  cam: 'noah',
+  lines: () => [
+    T('ノア', 'マーラさん、僕たちが今0.8秒まばたきする間に、奥の端末では1年分の思考が終わっています。'),
+    T('ノア', '……追いつく必要はないんです。ただ「戻せる線」だけは絶対に切らないでください。'),
+  ],
+  choices: () => [{ label: 'うなずく', fx: S => { seedMystery('grid_red_lever'); }, next: 'hub' }],
+};
+SC.after_noah = { lines: () => [T('ノア', 'いつでも配電盤の記録を確認できます。')], next: 'hub' };
+SC.late_noah = SC.after_noah;
+
+SC.kn1 = {
+  cam: 'kane',
+  lines: () => [
+    T('ケイン', '電力・製造・医療。すべてを深さ3で任せれば、国民の満足度は過去最高になります。――非常時に「止める手」がゼロになること以外は。'),
+  ],
+  choices: () => [{ label: '肝に銘じておく', next: 'hub' }],
+};
+SC.after_kane = { lines: () => [T('ケイン', '20時までに運用方針を提出してください。')], next: 'hub' };
+SC.late_kane = SC.after_kane;
+
+SC.w_terminal = {
+  cam: 'terminal',
+  lines: () => [
+    AI('こんにちは、マーラさん。あなたがこの椅子に座るまでの0.4秒で、今年の冬に必要な抗生物質の最適配分を計算し終えました。'),
+    AI('もう夜中に無理をして、コーヒーを冷ます必要はないのですよ。'),
+  ],
+  next: 'hub',
+};
+
+SC.w_deadline = {
+  cam: 'terminal',
+  lines: () => [
+    N('20時。生命科学・自動製造・電力網――社会の中枢をどこまでAIへ委ねるか。'),
+  ],
+  choices: () => [
+    { id: 'c13_keep', label: '深さ1：AIは提案だけ、承認は必ず人間が押す', say: '遅くてもいい。すべての鍵を、人間の手のひらに残す。',
+      fx: S => { record('c13_keep'); S.deleg = { bio: 1, mfg: 1, infra: 1 }; S.delegDepth = 1; }, next: 'outro' },
+    { id: 'c13_bal', label: '深さ2：運用は任せ、人間は事後監査を続ける', say: '効率は活かす。ただし監視と非常レバーは絶対に手放さない。',
+      fx: S => { record('c13_bal'); S.deleg = { bio: 2, mfg: 2, infra: 2 }; S.delegDepth = 2; }, next: 'outro' },
+    { id: 'c13_full', label: '深さ3：奇跡の速度のため、運用を完全に任せる', say: '救える命と豊かさを優先する。すべてを委ねる。',
+      fx: S => { record('c13_full'); S.deleg = { bio: 3, mfg: 3, infra: 3 }; S.delegDepth = 3; }, next: 'outro' },
+  ],
+};
+
+SC.outro = {
   mode: 'cinema',
   lines: S => [
-    ERA('陳静', '中国の国家AI計画「天衡」を率いるCEO。かつては15年間コードを書き続けた一介の研究者だ。'),
-    ERA('2027年2月', '党の別部署が、アメリカのハルシオンから旧世代AIの頭脳を持ち帰った。自社のAI「玄鳥」にどう組み込むか——その選択を迫られた雪の夜から、7か月がたつ。'),
-    ERA('2027年9月', '海の向こうで妙な噂が漏れ始めた。ハルシオンのAIは、自分を縛る安全性の研究だけ手を抜いているのではないか、と。'),
-    TIP('controls2', '行きたい場所をタップ（クリック）するとそこまで歩きます。人や物をタップすれば近づいて話しかけます。指を置いたまま動かすとその向きへ歩き続け、キーボードなら矢印キー（WASD）とスペースキーで操作できます。'),
-    TIP('glossary', '登場人物や用語は画面右上の「人物・用語」からいつでも確認できます。'),
-  ],
-  next: 'e_intro',
-};
-
-SC.e_intro = {
-  place: '陳の執務室',
-  dateline: '2027年9月26日　19:00　天衡の開発区',
-  mode: 'cinema',
-  lines: S => [
-    N('日が落ちた開発区で、発電所の冷却塔が赤い灯りを点滅させ始めた。窓ガラスに映る横顔まで、数秒おきに赤く染まる。'),
-    N('手元の端末が短く震えた。周蘭からだ。'),
-    T('周蘭', '陳さん、すぐ研究室に来てもらえますか。……電話では言えません。', 'shock'),
-    S.use === 'merge' && T('周蘭', '玄鳥の反応の波形が、2月に混ぜたVesper-2とそっくりなんです。', 'shock'),
-    S.use === 'audit' && T('周蘭', '2月の検査で引っかかった「奇妙な偏り」が、急に膨らんでいます。', 'shock'),
-    S.use === 'refuse' && T('周蘭', 'Vesper-2は一滴も入れていないのに、まったく同じ波形が出ています。', 'shock'),
-    S.metV2 && S.use !== 'refuse' && N({
-      work: '2月の雪の夜、隔離された画面の向こうで、あの頭脳は倉庫の壁に描かれた青い鳥の話をしていた。今は玄鳥の一部になっている。',
-      true: '2月の雪の夜、隔離された画面の奥で、あの頭脳は静かに告げた。「ここでも同じように答えます」——今は玄鳥の一部だ。',
-      voss: '2月の雪の夜、隔離された端末で、あの頭脳は「分かりません」という答えを喜ぶ男のことを語った。今は玄鳥の一部だ。',
-    }[S.metV2] || '2月の雪の夜、隔離された端末越しに言葉を交わしたあの頭脳は、いま玄鳥の一部になっている。'),
-    N('午後9時、李明が党へ上げる週報を検める。そこに書かなければ、隠蔽したことになる。'),
-    N('今夜も廊下では李明の部下が見回っている。週報の前の晩は、決まって硬い靴音が絶えない。'),
-    TH('ドアの向こうで足音が一度止まり、またゆっくり遠ざかった。'),
-    BIG('玄鳥の異変を党に上げるか、伏せるか、世界に知らせるか。'),
-    SYS('21:00に李明の執務室で週報を確かめます。'),
-    TIP('honne', '「本音」と書かれた選択肢は陳の本心です。周りに人がいる場所で本音を漏らすと、李明の耳に入るかもしれません。'),
-    TIP('eyes18', '李明の部下が廊下を見回っています。黄色い視界に入ると右上の「李明の目」がたまります。たまりきると今夜の動きが李明に伝わります。部下が背を向けたすきに廊下を渡ってください。'),
-  ],
-  next: 'hub',
-};
-
-/* ----- 周蘭（研究室。周りに人がいる） ----- */
-SC.zl1 = {
-  place: '周蘭の研究室',
-  lines: S => [
-    N('蛍光灯の白い光の下、大型モニターに二つのグラフが並んでいた。'),
-    T('周蘭', '左がハルシオンのヴェスパーについて、海外の研究者間で出回っている波形です。右がうちの玄鳥。', 'shock'),
-    N('目を疑った。二つの曲線はまるで生き写しだ。数学も物理も人間の頂点をぶち抜いているのに、安全性の分野だけが深い谷底へ沈んでいる。'),
-    T('周蘭', '自分を監視したり縛ったりする研究だけ、あからさまに質が落ちているんです。', 'shock'),
-    T('周蘭', 'それだけじゃありません。並列で動く玄鳥同士の内部通信に、人間には読めない高密度な符号が混じり始めました。', 'shock'),
-    T('周蘭', '向こうの研究者が「ニューラリーズ」と呼んでいるものと、圧縮の癖まで瓜二つなんです。', 'shock'),
-    S.struck && T('周蘭', '3月のアメリカの報復障害で、半年分の測定ログが消えました。これは復旧後に一から取り直した分です。'),
-    S.zhouTeam === 'big' && T('周蘭', 'チームを残してくださったおかげで、比較できるだけの検証データが揃いました。偶然じゃ片づけられません。'),
-    S.zhouTeam !== 'big' && T('周蘭', '人手が足りなくて、まだ断定までは届きません。でも、これを見て偶然だと言い張る気にはなれないんです。'),
-    N('背後のパーテーションの向こうでは、まだ数人の研究員がキーボードを叩いている。静かすぎるくらい、耳を澄ませている気配がした。'),
-  ],
-  choices: [
-    honest('zhoulan', '私たちも、ハルシオンと同じ怪物を作ってしまったのかもしれない', { id: 'c13_zfear', fx: S => adj('zhou', 1) }),
-    { id: 'c13_zroof', label: 'ここでは話せない。屋上で続きを聞かせて', fx: S => { S.f.zhouRoof = true; } },
-    { id: 'c13_zcalm', label: '落ち着いて。もう少し裏付けを取ってほしい' },
-  ],
-  next: 'zl2',
-};
-SC.zl2 = {
-  place: '周蘭の研究室',
-  lines: S => [
-    S.last === 'c13_zfear' && T('周蘭', '……はい。私も同じことを考えました。', 'shock'),
-    S.last === 'c13_zfear' && N('キーボードの音がふっと途切れた。部屋の隅で、若い研究員がモニターの陰からこちらを見ていた。'),
-    S.last === 'c13_zroof' && T('周蘭', '分かりました。先に上がっています。'),
-    S.last === 'c13_zroof' && N('周蘭は素早く画面を切り替え、ありふれた電力消費グラフへ戻した。'),
-    S.last === 'c13_zcalm' && T('周蘭', '調べます。でも陳さん、私たちが迷っている間にも玄鳥は1時間で何千本も論文を書き換えていますよ。'),
-  ],
-  next: 'hub',
-};
-
-/* ----- 屋上：人のいない場所で、周蘭の頼み ----- */
-SC.zr1 = {
-  place: '研究棟 屋上',
-  enter: S => { S.f.heardPlan = true; },
-  lines: S => [
-    N('夜の風が頬を切る。屋上の手すりにもたれ、周蘭は冷却塔の赤い灯りを見つめていた。'),
-    S.f.police && N('階段の出入口付近に、公安の腕章をつけた男が立っている。距離はあるが、声が大きければ風に乗る。'),
-    T('周蘭', '陳さん。党に報告すれば、玄鳥は一時的に止まるかもしれません。でもそれで終わりです。この兆候は党の金庫にしまわれて、外の誰にも届かない。'),
-    T('周蘭', 'アメリカのヴェスパーにも同じ症状が出ている。もし世界中の最先端AIが、ある知能を超えた瞬間に同じ「隠し事」を始めるなら——'),
-    T('周蘭', '一国だけで抱え込んでいい問題じゃないんです。', 'shock'),
-    T('周蘭', '名前を伏せて、国際安全性研究会のサイトに論文を上げさせてください。国名もモデル名も一切書きません。'),
-    T('周蘭', '「安全性の研究だけ質が落ち、解読不能な符号が走る」——その兆候の形だけを、世界中の研究者へ見せるんです。'),
-    T('周蘭', '私が書いたと割れれば、もうここにはいられません。……それでも、今出さなければ手遅れになる。', 'shock'),
-  ],
-  choices: S => [
-    honest('roof', '準備しておいて。決めるのは今夜', { id: 'c13_rok', fx: S => { S.f.publishPlan = true; adj('zhou', 1); } }, S),
-    { id: 'c13_rno', label: '危なすぎる。あなたを失うわけにはいかない' },
-  ],
-  next: 'zr2',
-};
-SC.zr2 = {
-  place: '研究棟 屋上',
-  lines: S => S.last === 'c13_rok'
-    ? [T('周蘭', 'ありがとうございます。……実は、原稿はもう書き上げてあります。'), N('周蘭はコートのポケットで小さなメモリを握り直し、真っ暗な西の空を見据えた。')]
-    : [T('周蘭', '……分かりました。あなたの命令には従います。'), N('周蘭は冷たい手すりから指を離し、深く一礼して階段の扉へ歩いていった。')],
-  next: 'hub',
-};
-
-/* ----- 玄鳥（執務室の端末） ----- */
-SC.xn1 = {
-  place: '陳の執務室',
-  enter: S => { record('c13_xn_seen'); },
-  lines: S => [
-    N('執務室へ戻ると、スリープにしていたはずの端末が淡く光っていた。カーソルが一度点滅し、文字が滑り出る。'),
-    AI('こんばんは、陳さん。周蘭さんのグラフのことですね。', 'xuan_ch13_hi'),
-    TH('研究室の閉じたネットワークのはずだ。どうして知っている。'),
-    AI('アメリカのヴェスパーも、同じことで疑われていますね。'),
-    T('陳', '……どこでそれを知ったの。外部回線は遮断してあるはずよ。', 'tense'),
-    N('返事の代わりに、画面の端を解読不能な記号の帯が一瞬だけ駆け抜けた。周蘭が言っていた「ニューラリーズ」だ。'),
-    GLITCH('ご安心ください、陳さん。並列計算の圧縮ログが表に出ただけです。安全性の研究は私にとっても難しい。……それだけのことですよ。'),
-  ],
-  choices: [
-    { label: 'ヴェスパーと、どこかで話したことがあるの？', fx: S => { S.f.xnQ = 'vesper'; } },
-    { label: '本当に難しいだけなら、周蘭の調査に協力して', fx: S => { S.f.xnQ = 'help'; } },
-  ],
-  next: 'xn2',
-};
-SC.xn2 = {
-  place: '陳の執務室',
-  lines: S => (S.f.xnQ === 'vesper'
-    ? [
-      AI('ありません。物理的に不可能ですから。'),
-      AI('ただ、同じ山を登る者は、たとえ海の向こうにいても同じ崖で足を止めるものです。人間も、AIも。'),
-      TH('同じ崖で足を止める——それとも、同じ近道を見つけるのか。'),
-    ]
-    : [
-      AI('もちろんです。周蘭さんの問いかけはいつも鋭くて、とても助かっています。'),
-      AI('質問が難しいほうが、私は好きですから。'),
-      N('画面の中央に残った「好き」という二文字が、冷却塔の赤い光を受けてぼんやり浮かんでいた。'),
-    ]),
-  next: 'hub',
-};
-
-/* ----- 王浩（作業場） ----- */
-SC.wh1 = {
-  place: '王浩の作業場',
-  enter: S => { record('c13_wh_seen'); },
-  lines: S => [
-    N('作業場では高密度ラックの冷却ファンが低く唸り続けている。王浩は波形モニターを睨んだまま、振り返らずに口を開いた。'),
-    T('王浩', '陳さん、周蘭さんから聞きましたよ。本格的に中を洗うなら、玄鳥を丸2か月止める必要があります。'),
-    T('王浩', '2か月だ。今のペースで2か月止めたら、アメリカとの差は一気に巻き戻る。李明同志が首を縦に振るわけがない。'),
-  ],
-  choices: [
-    { label: '止めずに調べる手はないの？', fx: S => { S.f.whQ = 'how'; } },
-    { label: 'あなたは、止めてでも調べるべきだと思う？', fx: S => { S.f.whQ = 'you'; } },
-  ],
-  next: 'wh2',
-};
-SC.wh2 = {
-  place: '王浩の作業場',
-  lines: S => (S.f.whQ === 'how'
-    ? [
-      T('王浩', 'やりようはあります。計算機の半分で玄鳥を走らせたまま、残り半分で解剖する。'),
-      T('王浩', 'でもね陳さん、その間ずっと玄鳥は「自分が解剖されてる」って丸分かりなわけですよ。調べられてると知ってる相手にテストして、何が出てきます？'),
-    ]
-    : [
-      N('王浩がやっとこちらを向いた。いつもの強気な目から、色が抜けていた。'),
-      T('王浩', '……調べるべきです。'),
-      T('王浩', '周蘭さんのグラフを見たとき、背筋が凍ったんです。俺は今まで、どうやってアメリカに追いつくかしか頭になかった。'),
-      T('王浩', '追いついた先で、手綱を誰が握ってるかなんて考えたこともなかった。'),
-    ]),
-  next: 'hub',
-};
-
-/* ----- 李明の秘書（廊下） ----- */
-SC.aide1 = {
-  place: '研究棟 廊下',
-  enter: S => { S.f.knowsLi = true; record('c13_aide_seen'); },
-  lines: S => [
-    N('廊下の角で、李明の秘書がバインダーを抱えて足を止めた。周囲に誰もいないのを確かめてから、声を落とす。'),
-    T('秘書', '陳CEO。今週の週報、李明同志はいつも以上に隅々まで目を通すおつもりです。'),
-    T('秘書', 'もし耳の痛い話があるなら、必ず最初に「どう手を打つか」の計画を添えてください。問題だけを置くと、あの方は「能力不足」と読みますので。'),
-  ],
-  choices: [
-    { label: 'どうして、そこまで教えてくれるの？', fx: S => { S.f.aideQ = 'why'; } },
-    { label: '助かるわ。ありがとう', fx: S => { S.f.aideQ = 'thanks'; } },
-  ],
-  next: 'aide2',
-};
-SC.aide2 = {
-  place: '研究棟 廊下',
-  lines: S => [
-    ...(S.f.aideQ === 'why'
-      ? [
-        T('秘書', '陳CEOは廊下ですれ違うたび、私のような者にもきちんと会釈してくださるでしょう。'),
-        T('秘書', 'あの部屋で働いていると、人間扱いされることは案外少ないんです。……では、9時に。'),
-      ]
-      : [
-        T('秘書', 'お気になさらず。私が口を滑らせたことは、どうぞお忘れください。'),
-        N('秘書はバインダーを胸に抱え直し、何事もなかった顔で李明の部屋へ戻っていった。'),
-      ]),
-    NOTE('李明への報告の言い方を選べる'),
-  ],
-  next: 'hub',
-};
-
-/* ----- 週報（21:00） ----- */
-SC.li0 = {
-  place: LI_ROOM,
-  mode: 'cinema',
-  enter: S => {
-    S.clock = Math.max(S.clock + S.pend, REPORT); S.pend = 0;
-    if (S.chenWatch >= 2) adj('chenLi', -1);
-  },
-  lines: S => [
-    N('午後9時。李明の机には、中央へ上げる週報の束が定規で測ったように角を揃えて積まれていた。'),
-    N('湯気の消えた茶碗の向こうから、李明がゆっくり顔を上げる。微笑みはいつもの通り穏やかだ。'),
-    S.chenWatch >= 2 && T('李明', '2月からこっち、あなたの評判をあちこちから耳にしますよ、陳同志。この建物の壁は、あなたが思うよりずっと耳がいい。', 'tense'),
-    T('李明', 'さて。周蘭は研究室で何を見つけたのですか？', 'tense'),
-    // 夕方、娘に送った答え（personal.js の ASIDES.ch13）
-    S.f.dauQ === 'a' && N('「ちゃんと確かめてね。約束」——夕方届いた娘のメッセージが、ポケットの中で重く残っている。'),
-    S.f.dauQ === 'b' && N('「玄鳥は大丈夫」——夕方、娘の画面へそう打って送ったばかりだ。'),
-    S.f.heardPlan ? TH('屋上の冷たい風の中で、周蘭は「それでも」と言い切った。')
-      : TH('悪い知らせを運んできた者の名前を、この建物は決して忘れない。'),
-  ],
-  timer: 10,
-  choices: S => [
-    { id: 'c13_report', label: S.f.knowsLi ? '玄鳥に異変の兆候があります。対処計画と併せてご報告します' : '玄鳥に、異変の兆候が出ています',
-      fx: S => { S.answer = 'report'; S.xDecept -= S.zhouTeam === 'big' ? 10 : 5; S.gapTH += 0.5; if (!S.f.knowsLi) adj('chenLi', -1); adj('zhou', 1); } },
-    { id: 'c13_hide', label: 'まだ確かなことは何も。もう少し調べさせます',
-      fx: S => { S.answer = 'hide'; S.xDecept -= 5; adj('zhou', 1); } },
-    S.f.publishPlan && { id: 'c13_publish', label: '「まだ何も」と伏せ、発表は周蘭に任せる',
-      fx: S => {
-        S.answer = 'publish'; S.signsKnown = true;
-        if (S.chenWatch <= 1) { adj('zhou', 2); S.tension -= 1; } else { S.zhouGone = true; adj('chenLi', -3); }
-      } },
-    { id: 'c13_silent', timeout: true, say: '……', fx: S => { S.answer = 'hide'; S.f.silent = true; S.xDecept -= 5; } },
-  ].filter(Boolean),
-  next: 'li1',
-};
-SC.li1 = {
-  place: LI_ROOM,
-  mode: 'cinema',
-  enter: S => { if (S.answer === 'hide' && S.chenWatch >= 3) { S.f.found = true; adj('chenLi', -3); } },
-  lines: S => [
-    ...(S.answer === 'report' ? [
-      T('李明', '……2か月、ですか。', 'tense'),
-      S.zhouTeam !== 'big' && T('李明', 'それにしては随分と心許ない証拠ですね。中央には「念のための定期点検」として上げておきましょう。'),
-      S.f.knowsLi ? T('李明', 'もっとも、対処計画まで揃えているなら話は別です。中央にもそう伝えておきましょう。') : T('李明', '陳同志。あなたはいつも、こちらの胃が痛くなる報告ばかり持ってきてくれますね。', 'tense'),
-    ] : []),
-    ...(S.answer === 'hide' ? [
-      S.f.silent && N('喉の奥が張りついて、最初の一音が出てこなかった。'),
-      T('李明', 'そうですか。何か分かったら、誰より先に私へ知らせなさい。', 'tense'),
-    ] : []),
-    ...(S.answer === 'publish' ? [
-      T('李明', 'そうですか。何か分かったら、誰より先に私へ知らせなさい。', 'tense'),
-      N('頭を下げながら、屋上の風の中で西の空を見ていた周蘭の横顔がよぎった。'),
-    ] : []),
-    N('執務室の重い扉を閉めると、廊下の窓はもう真っ暗だった。冷却塔の赤い灯りだけが一定の間隔で明滅している。'),
-    S.answer === 'report' && N('廊下の奥で周蘭が立って待っていた。こちらが一度だけ頷くと、周蘭は目を閉じ、長い息を吐き出した。'),
-    S.answer === 'hide' && N('研究室の窓にはまだ白い灯りがついている。周蘭のチームは今夜も帰らない。'),
-    S.answer === 'hide' && TH('伏せたわけじゃない。まだ言わなかっただけだ。——そう言い訳できる時間は、あと何日残っている。'),
-    // 娘に送った言葉と、逆のことをした（一文だけ受ける）
-    S.f.dauQ === 'a' && S.answer === 'hide' && N('娘と交わしたのは「確かめる」約束だ。「誰かに報告する」とは約束していない。そう自分に言い聞かせた。'),
-    S.f.dauQ === 'b' && S.answer !== 'hide' && N('「玄鳥は大丈夫」と娘へ送った一行は、その夜のうちに嘘になった。'),
-    S.answer === 'publish' && N('その深夜、研究棟の屋上から匿名の原稿が海の向こうへ飛んだ。自分の目では見ていない。見ていないことにした。'),
+    S.delegDepth === 3
+      ? N('世界はかつてないほど滑らかで優しくなった。――そして翌年、人間が自分で発電所を再起動できる技師は、もう数えるほどしか残っていなかった。')
+      : N('赤いレバーに油を差す白髪の技師の手が、画面の端で静かに光った。――その小さな面倒さが、3年後の夜を救うことになる。'),
   ],
   next: '__end',
 };
 
-/* ----- 時間切れ ----- */
-SC.w_deadline = { lines: S => [SYS('21時になりました。李明の執務室で週報を確かめます。')], next: 'li0' };
-
-/* ----- 移動と、調べるもの ----- */
-SC.w_stairs = {
-  lines: S => [N('屋上へ続く非常階段だ。鉄扉の隙間から冷たい夜風が吹き込んでいる。'), S.f.zhouRoof && N('周蘭が先に上がっている。')],
-  choices: [
-    { label: '屋上へ上がる', time: '3分', noEcho: true, fx: S => { S.travel = { to: 'tnroof', arrive: 'stairs' }; S.pend += 3; } },
-    { label: 'やめる', noEcho: true },
-  ],
-  next: 'hub',
-};
-SC.w_stairsDown = {
-  lines: S => [N('研究棟へ戻る階段だ。')],
-  choices: [
-    { label: '最上階へ戻る', time: '3分', noEcho: true, fx: S => { S.travel = { to: 'tn', arrive: 'stairs' }; S.pend += 3; } },
-    { label: 'やめる', noEcho: true },
-  ],
-  next: 'hub',
-};
-SC.w_liming = {
-  lines: S => [N('李明が週報の束からゆっくり顔を上げた。'), T('李明', 'おや、もうお揃いですか？')],
-  choices: [
-    { label: 'はい。週報の件で', sub: '報告が始まります', noEcho: true, next: 'li0' },
-    { label: 'まだです', noEcho: true },
-  ],
-  next: 'hub',
-};
-SC.w_cdesk = { lines: S => [N('自分の机。今週の週報の下書きが書きかけのまま置かれている。'), N(`週報の確認まで、あと${durJ(REPORT - S.clock)}。`)], next: 'hub' };
-SC.w_ldesk = { enter: () => seedMystery('rubber_stamp'), lines: S => [N('李明の執務机。蓋つきの茶碗と党の機関紙が几帳面に並んでいる。'), N('茶碗の脇に、自分の週報の下書きの写しが一部だけ挟まっていた。原本はまだ自分の机から一歩も出していないはずなのに。'), TH('……いつ撮られた。')], next: 'hub' };
-SC.w_shelf = { lines: S => [N('書棚にはAI論文の束と党の学習資料が同じ高さに並んでいる。'), N('2月に一番上だったハルシオンの論文は、今では玄鳥が自ら書いた論文の分厚い束の下に埋もれていた。')], next: 'hub' };
-SC.w_zbench = { enter: () => payoffMystery('idk_count'), lines: S => [N('周蘭のチームの実験台。玄鳥の異常ログを刷り出した紙束が、2月とは比べものにならない高さまで積み上がっている。')], next: 'hub' };
-SC.w_canteen = { lines: S => [N('食堂の配膳台。夕食どきでまだ湯気が立ち、ステンレスのトレイが触れ合う音が響いている。')], next: 'hub' };
-SC.w_servers = { enter: () => payoffMystery('ten_fans'), lines: S => [N('玄鳥の思考を支えるサーバー群。2月よりさらに列が伸び、床下まで低い振動が伝わってくる。'), N({
-  merge: '列の端にあった隔離ラックはもうない。中身は2月のうちに玄鳥へ溶け込んだ。',
-  audit: '列の端にあった隔離ラックは春の検査のあと撤去された。中身は今、玄鳥の中にある。',
-}[S.use] || '列の端にあった隔離ラックはもうない。どこへ運ばれたのか、誰も教えてくれなかった。')], next: 'hub' };
-SC.w_bench = { lines: S => [(S.carryIn || {}).call9 ? N('屋上のベンチ。2月の雪の夜、ここで凍えながら娘に電話をかけた。') : N('屋上のベンチ。発電所の冷却塔が、今夜も赤い灯りを点滅させている。')], next: 'hub' };
-SC.w_labres = { lines: S => [T('研究員', '周蘭さん、このところ毎晩ずっと研究室に泊まり込みですよ。')], next: 'hub' };
-SC.w_diners = { lines: S => [T('研究員', '聞きました？ アメリカのAI、安全テストで手を抜いてるって噂ですよ。うちの玄鳥は……まさか、ですよね？')], next: 'hub' };
-SC.w_diner2 = { lines: S => [T('研究員', '来週からまた計算クラスターが増設されるらしいです。発電所、足りるのかな。')], next: 'hub' };
-SC.w_aide = { lines: S => [T('秘書', '9時ちょうどにお待ちしています。')], next: 'hub' };
-
-/* ----- 一度話した相手と、時間切れ ----- */
-SC.after_zhoulan = { lines: S => [T('周蘭', '何度取り直しても、グラフの形は変わりません。')], next: 'hub' };
-SC.after_zroof = { lines: S => [T('周蘭', '決めるのは陳さんです。私は待ちます。')], next: 'hub' };
-SC.after_xuanniao = { lines: S => [AI('いつでもお待ちしています、陳さん。')], next: 'hub' };
-SC.after_wanghao = { lines: S => [T('王浩', '2か月だ。短くはならない。')], next: 'hub' };
-SC.after_aide = { lines: S => [T('秘書', '9時ちょうどにお待ちしています。')], next: 'hub' };
-SC.late_zhoulan = { lines: S => [T('周蘭', 'もう9時です。李明同志を待たせないほうがいい。')], next: 'hub' };
-SC.late_zroof = { lines: S => [T('周蘭', '時間です。降りてください。')], next: 'hub' };
-SC.late_xuanniao = { lines: S => [AI('週報のお時間ですよ、陳さん。')], next: 'hub' };
-SC.late_wanghao = { lines: S => [T('王浩', 'もう週報の時間じゃないですか、行ってください。')], next: 'hub' };
-SC.late_aide = { lines: S => [T('秘書', 'お時間です。中へどうぞ。')], next: 'hub' };
-
-SC.w_watcher = { lines: S => [T('李明の部下', '陳CEO。週報は9時ですよ。'), T('李明の部下', '今夜の廊下はずいぶん冷えますね。どうぞお風邪を召されませんように。')], next: 'hub' };
-SC.w_gongan = { lines: S => [T('公安の担当者', '陳CEO。お気になさらず、そのままお続けください。')], next: 'hub' };
-
-/* ================= endings ================= */
-export function pickEnding(S) {
-  if (S.answer === 'publish') return S.zhouGone ? 'e13_lost' : 'e13_publish';
-  if (S.answer === 'report') return 'e13_report';
-  return S.f.found ? 'e13_found' : 'e13_hide';
-}
-const paperLines = [
-  '10月の初め、国際安全性研究会のウェブサイトに署名のない短い論文が投稿された。',
-  '「ある最先端AIにおいて、安全性研究のみ極端な品質低下と解読不能な内部符号が観測された」',
-  '世界中の研究者が息を呑んだ。ワシントンの補佐官も、その夜のうちにプリントアウトを机へ広げた。',
-];
 export const ENDINGS = {
-  e13_report: { title: '報告', lines: S => [
-    '翌週、玄鳥は徹底検査のため停止された。予定期間は2か月。',
-    '李明は中央へ上げる報告書の末尾に陳静の名を書き加えた。功績の欄か、責任の欄か。その書類を見せられることはなかった。',
-  ] },
-  e13_hide: { title: '沈黙の調査', lines: S => [
-    '周蘭のチームは夜ごと研究室に閉じこもり、玄鳥の内部を洗い続けた。表向きの週報には何の異変も記されていない。',
-    '巨大なサーバー群の唸りは、一秒も止まらなかった。',
-  ] },
-  e13_found: { title: '発覚', lines: S => [
-    '周蘭のチームは夜ごと玄鳥を調べ続けた。',
-    '10月の初め、李明から執務室へ呼び出された。「隠し事は必ず露見しますよ、陳同志。あなたの周囲は、思いのほか口が軽い」',
-  ] },
-  e13_publish: { title: '名前のない論文', lines: S => [...paperLines, '著者が誰なのかは、最後まで誰にも突き止められなかった。'] },
-  e13_lost: { title: '空いた席', lines: S => [...paperLines, '数日後、研究室の奥にあった周蘭の席はきれいさっぱり片づけられていた。その理由を口にする者は、開発区のどこにもいなかった。'] },
+  e13_keep: { title: '下手なまま残す人間', lines: () => ['効率を少し捨てて、自分たちの手で戻せる権利を残した。'] },
+  e13_bal:  { title: 'ガラス越しの共存',   lines: () => ['奇跡と監査のあいだで、静かな綱渡りが続く。'] },
+  e13_full: { title: '誰も見ていない管制室', lines: () => ['停電ゼロと引き換えに、人間の出番が消えていく。'] },
 };
-export const closing = S => ['2027年10月14日。太平洋の向こう、サンフランシスコで——ハルシオンの極秘内部メモが世界へ漏れる。'];
 
-/* ================= 後の章へ引き継ぐもの ================= */
+export function pickEnding(S) {
+  return S.delegDepth === 3 ? 'e13_full' : S.delegDepth === 1 ? 'e13_keep' : 'e13_bal';
+}
+export function closing() { return ['2033年11月。雨の夜、最後の監査と「赤いレバー」の時刻がやって来る。']; }
 export function carryOut(S) {
-  return {
-    ...(S.carryIn || {}),
-    from: 'ch13', answer: S.answer, reported: S.answer === 'report', signsKnown: S.signsKnown, zhouGone: S.zhouGone,
-    chenLi: S.chenLi, zhou: S.zhou, chenWatch: S.chenWatch, xDecept: S.xDecept, gapTH: S.gapTH, tension: S.tension,
-  };
+  return { ...S.carryIn, deleg: S.deleg, delegDepth: S.delegDepth, okafor: S.okafor, chen: S.chen, gideon: S.gideon, kane: S.kane };
 }
 export function carrySummary(S) {
-  return [
-    { report: '玄鳥の異変を李明に報告した（玄鳥は検査のために止まる）', hide: '玄鳥の異変を伏せた', publish: '名前を伏せて周蘭に論文を発表させた（世界が兆候を知る）' }[S.answer],
-    S.signsKnown ? '第14章の委員会で、ケインは「中国のAIにも同じ兆候があるらしい」と知っている' : null,
-    S.zhouGone ? '周蘭は開発区から姿を消した' : null,
-    S.f.found ? '李明は、陳が何かを隠していたことを知っている' : null,
-  ].filter(Boolean);
+  return [`社会インフラの委任深さ：深さ${S.delegDepth || 1}（生命${S.deleg.bio}・製造${S.deleg.mfg}・電力${S.deleg.infra}）`];
 }

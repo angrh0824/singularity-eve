@@ -13,8 +13,10 @@ export const pushNotice = (label, kind) => { notify(label, kind); };
 
 // 上がり下がりを通知する数値（どの章でも同じ名前なら同じ呼び方）
 const VISIBLE = {
-  hayase: 'オカフォーの信頼', okafor: 'オカフォーの信頼', gideon: 'ギデオンの信頼',
-  kane: 'ケインとの関係', board: '取締役会の信頼', public: '世論', morale: '社内の士気', kanePC: '政治的な持ち点', mercer: 'マーサーとの関係', chenLi: '李明の信頼', zhou: '周蘭の信頼',
+  leo: 'レオとの絆', okafor: 'オカフォーとの絆', chen: '陳静との絆', hayase: 'オカフォーとの絆',
+  gideon: 'ギデオンの信頼', kane: 'ケインとの信頼', board: '投資家・理事会の支持',
+  public: '社会の信頼', morale: 'チームの士気', kanePC: '政治的な影響力',
+  mercer: 'マーサーとの関係', chenLi: '李明の評価', zhou: '周蘭の信頼',
 };
 export function adj(k, d) { S[k] += d; if (VISIBLE[k] && d) notify(VISIBLE[k], d > 0); }
 

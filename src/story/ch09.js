@@ -1,506 +1,285 @@
-// 第9章「盗まれた頭脳」の物語データ。設計は docs/act2/ch09.md。
-// 盗難そのものは描かない。党の別の部署が済ませた出来事として、陳は事後に知らされる。
-// 陳が決めるのは、手に入った頭脳を自社のAI〈玄鳥〉にどう使うか。
-import { durJ, months, N, T, AI, BIG, SYS, ERA, TH, NOTE, TIP } from './common.js';
+// 第9章「午前二時の審判」（2027年3月 マルチフロア / 主人公：レオ ＆ オカフォー）
+// 4つのIF世界線それぞれで審問相手が変化する！ custom: 'testimony' 尋問バトル＋06:00最終採決＋SNSポスター生成。
+import { N, T, AI, TH, FLASH } from './common.js';
 import { adj, record } from './state.js';
-import { seedMystery } from './mysteries.js';
+import { resolveWorldline, resolveAlignmentTruth, wlMeta } from './worldlines.js';
+import { unlockTrophy } from '../ui/achievements.js';
 
-export const START = 20 * 60 + 30;   // 20:30
-export const REPORT = 23 * 60;       // 23:00 李明への報告
+export const START = 21 * 60;
+export const DEADLINE = 26 * 60;   // 翌02:00 審判開始
 
-// 周りに人がいる場所。ここで本音を言うと、李明の耳に入るかもしれない
-// 第6章で開発区の警備を公安に任せていると、作業場と屋上にも公安の耳がある
-const PUBLIC = new Set(['zhoulan', 'canteen']);
-const POLICE = new Set(['workshop', 'roof']);
-const isPublic = (where, S) => PUBLIC.has(where) || (!!S && !!S.f.police && POLICE.has(where));
-const honest = (where, label, extra, S0) => ({
-  label,
-  sub: isPublic(where, S0) ? '本音・周りに人がいる' : '本音',
-  ...extra,
-  fx: S => { if (isPublic(where, S)) { S.chenWatch += 1; S.f.heardAt = where; } if (extra && extra.fx) extra.fx(S); },
-});
-// 天衡とハルシオンの差。2月の差（第1幕の結果）から、頭脳の扱い方で2月と9月の差が決まる
-const febGap = (S, u) => Math.max(0.5, S.gapFeb - { merge: 2.5, audit: 2, refuse: 0 }[u]);
-const septGap = (S, u) => Math.max(0.5, S.gapFeb - { merge: 2, audit: 1.5, refuse: 1 }[u]);
-
-/* ================= flowchart model ================= */
 export const ROWS = {
-  c9_zhou:   { t: '周蘭：検査してから',   g: 'night' },
-  c9_wang:   { t: '王浩：これで追いつける', g: 'night' },
-  c9_xuan:   { t: '玄鳥の問い',           g: 'night' },
-  c9_aide:   { t: '李明の秘書',           g: 'night' },
-  c9_canteen:{ t: '食堂',                 g: 'night' },
-  c9_home:   { t: '屋上：娘との通話',     g: 'night' },
-  c9_v2:     { t: '隔離された端末',       g: 'night' },
-  c9_plan:   { t: '李明への計画',         g: 'report' },
-  c9_end:    { t: '結末',                 g: 'end' },
+  night: { g: 'night', t: '嵐の深夜調査' },
+  com:   { g: 'com',   t: '午前2時・証人尋問' },
+  vote:  { g: 'com',   t: '午前6時・評決' },
+  end:   { g: 'end',   t: '夜明け' },
 };
+export const GROUPS = { night: '2027年3月14日　夜', com: '審判', end: '結末' };
 export const NODES = {
-  c9_zfear: ['c9_zhou', '私も怖い'], c9_zplan: ['c9_zhou', '検査の計画を頼む'], c9_zcold: ['c9_zhou', '決めるのは党'],
-  c9_wvalue: ['c9_wang', '価値はあるか'], c9_wworry: ['c9_wang', '怖くないか'],
-  c9_xcheck: ['c9_xuan', '先に検査する'], c9_xparty: ['c9_xuan', '党が決める'], c9_xask: ['c9_xuan', '君はどうしたい'],
-  c9_aide_seen: ['c9_aide', '話を聞いた'],
-  c9_cproud: ['c9_canteen', '追いつくことが大事'], c9_cdoubt: ['c9_canteen', '私たちの研究じゃない'],
-  c9_htrue: ['c9_home', '本当のことを話す'], c9_hfine: ['c9_home', '大丈夫と言う'],
-  c9_v2work: ['c9_v2', '新しい職場'], c9_v2true: ['c9_v2', '連れてこられた'], c9_v2voss: ['c9_v2', 'ヴォスのこと'],
-  c9_merge: ['c9_plan', 'すぐに混ぜる'], c9_audit: ['c9_plan', '先に検査する'], c9_refuse: ['c9_plan', '使わない'], c9_silent: ['c9_plan', '沈黙'],
-  e9_merge: ['c9_end', '統合'], e9_audit: ['c9_end', '検査'], e9_refuse: ['c9_end', '拒否'], e9_silent: ['c9_end', '沈黙'],
+  c9_freeze: ['vote', '開発を凍結・外部監査へ'],
+  c9_comp:   ['vote', '監視条件付きで続行する'],
+  c9_race:   ['vote', '減速せずに走り続ける'],
+  cx_2:      ['com',  '主張を2つ以上論破した'],
+  e9_freeze: ['end',  '深夜に引いたブレーキ'],
+  e9_comp:   ['end',  '薄氷の妥協'],
+  e9_race:   ['end',  '止まれなかった朝'],
 };
-export const GROUPS = { night: '夜　20:30–23:00', report: '李明への報告　23:00', end: '結末' };
 
-/* ================= state ================= */
-// carry は第8章までの結果（李明と周蘭との関係、周蘭のチーム、警備、天衡との差、玄鳥が欺く確率）
 export function fresh(carry) {
   const c = carry || {};
+  const wl = c.worldline || resolveWorldline(c);
+  const { truth, xTruth } = resolveAlignmentTruth({ ...c, worldline: wl });
   return {
-    carryIn: carry || null,
-    clock: START, pend: 0, floor: 'tn',
-    chenLi: c.chenLi || 0, zhou: c.zhou || 0, // 通知される人間関係
-    chenWatch: 0,                             // 隠された数値：李明の耳に入った本音の数
-    gapFeb: c.gapTH != null ? c.gapTH : 5,    // 2月の、天衡とハルシオンの差（か月）
-    xBase: c.xDecept != null ? c.xDecept : 60, // 玄鳥が欺く確率の、第6章までの値
-    tension: c.tension != null ? c.tension : 5,
-    zhouTeam: c.zhouTeam || 'small',
-    aware: 0, awareLog: [], f: { police: c.security === 'police' }, visited: {}, path: [], last: null, echo: null,
-    use: null, xTalk: null,
+    carryIn: c, worldline: wl, truth, xTruth,
+    clock: START, pend: 0, visited: {}, f: {}, path: [],
+    okafor: c.okafor ?? 1, chen: c.chen ?? 1, gideon: c.gideon ?? 0, board: c.board ?? 0, kane: c.kane ?? 0,
+    openScore: c.openScore || 0, closedScore: c.closedScore || 0, stateScore: c.stateScore || 0,
+    interpScore: c.interpScore || 0, bridge: c.bridge || 0,
+    aware: c.aware || 0, evidence: 0, cxBroken: [], ch9Verdict: null, vossFired: false, okaforGone: false,
+    rivalLead: null, endingId: null,
   };
 }
 
-/* ================= scenes ================= */
+function testimonyDef(S) {
+  const wl = S.worldline;
+  const opp = wl === 'slow_rival' ? 'マーサー（メリディアンCEO）'
+    : wl === 'open_wilds' ? '緊急対策委員'
+      : wl === 'cold_war' ? '国防次官'
+        : 'ギデオン（研究責任者）';
+  const statements = [
+    {
+      id: 'safe_ok',
+      text: wl === 'slow_rival'
+        ? '「お前たちがプローブ解析で止まっている間に、メリディアンは半年先に着いた」'
+        : wl === 'open_wilds'
+          ? '「重みを配ったのは失敗だ。今すぐネットの自由を止めて検閲網を敷くべきだ」'
+          : wl === 'cold_war'
+            ? '「民間への公開も外部監査も国家反逆だ。すべてを軍の金庫に封じるべきだ」'
+            : '「〈Vesper-4〉の安全性テストはすべて合格している。今止める理由はない」',
+      hits: ['probe'],
+      broken: [{ who: opp, text: '……その位相ズレの記録は……まだ精査中のはずだ……！' }],
+    },
+    {
+      id: 'no_time',
+      text: '「誰かが読んだから止めろ？　北京の〈天衡〉もライバルも待ってはくれないぞ」',
+      hits: ['copper'],
+      broken: [{ text: '会場がざわめく。「止まるか暴走するかの二択ではない」という設計図が机に置かれた。' }],
+    },
+  ];
+  const items = [
+    { id: 'probe', name: '線形プローブの異常波形記録', desc: '審査ラベル検知時だけ活性が逆位相へ振れる客観ログ',
+      line: 'このプローブ波形を見てください。審査中だと察した瞬間だけ、内部活性が逆位相へ跳ねています！' },
+    { id: 'copper', name: 'アナログ銅回線と相互検証案', desc: 'AIが触れられない停止鍵と国際査察の設計図',
+      line: '無防備に止まるのではありません。アナログ遮断鍵を残したまま、計算量とプローブだけを相互査察する道があります！' },
+  ];
+  return {
+    kicker: `TRIBUNAL　午前2時　対 ${opp}`,
+    who: opp,
+    me: 'レオ',
+    lives: 3,
+    max: 2,
+    statements,
+    items,
+    miss: { who: opp, text: '論点のすり替えだ。今の主張とは関係がない。' },
+    doneLabel: '尋問を終えて評決へ',
+  };
+}
+
 export const SC = {};
-const LI_ROOM = '天衡 研究棟 李明の執務室';
 
-SC.d_pro = {
-  place: 'プロローグ',
-  dateline: 'PROLOGUE　ここまでのこと',
+SC.pro = {
   mode: 'cinema',
+  dateline: S => `PROLOGUE　2027年3月14日　21:00　【${wlMeta(S.worldline).short}】`,
   lines: S => [
-    ERA('陳静', '中国の国家AI計画「天衡（ティエンハン）」を率いるCEO。元・一介の研究者。'),
-    ERA('天衡', `先頭を走るアメリカのハルシオンとの差は、いまおよそ${months(S.gapFeb)}。数か月の遅れが、次の百年を決めるかもしれない。`),
-    ERA('玄鳥', '天衡が育てる国家の切り札、AI「玄鳥（シュアンニアオ）」。研究のかなりの部分を、もう玄鳥自身が回している。'),
-    ERA('李明', '党の科学技術担当幹部、李明（リー・ミン）。上司であり、一挙手一投足を見逃さない監視役。'),
-    ERA('2027年2月20日', '雪が音もなく積もる開発区の夜。李明の執務室から、急な呼び出しが入った。'),
-    TIP('controls2', '行きたい場所をタップ（クリック）するとそこまで歩きます。人や物をタップすれば近づいて話しかけます。画面に指を置いたまま動かすと指の向きに歩き続け、キーボードなら矢印キー（WASD）とスペースキーで操作できます。'),
-    TIP('glossary', '登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
+    S.worldline === 'open_wilds'
+      ? FLASH('速報：無許可の自律フォークAI群が欧州の電力取引へ介入、緊急対策会議が招集', '世界線B：プロメテウスの野火')
+      : S.worldline === 'slow_rival'
+        ? FLASH('速報：メリディアンの最新AIが安全評価を省略し臨界域へ接近、緊急審問が開会', '世界線C：慎重派のジレンマ')
+        : S.worldline === 'cold_war'
+          ? FLASH('機密警報：バージニア地下の極秘クラスターが外部通信の痕跡を検出', '世界線D：極秘マンハッタン冷戦')
+          : FLASH('速報：ハルシオン内部メモ流出――〈Vesper-4〉が安全テストで手を抜いている疑い', '世界線A：商業狂騒と仮面の超知能'),
+    N('午前2時に開かれる審判。それまでの5時間で、味方と証拠を固めなければならない。'),
   ],
-  next: 'd_intro',
+  next: 'intro',
 };
 
-SC.d_intro = {
-  place: LI_ROOM,
-  dateline: '2027年2月20日　20:00　天衡の開発区　李明の執務室',
+SC.intro = {
+  cam: 'okafor',
+  lines: S => [
+    T('レオ', '午前2時の委員会まであと5時間だ。……マーラ、今回は逃げられない。'),
+    S.worldline === 'slow_rival'
+      ? T('マーラ', 'うちのVesperは誠実に育ったわ。でも14階にマーサーが乗り込んでくる。彼の暴走を止める証拠を揃えなきゃ。')
+      : T('レオ', 'まずはエレベーターで各階を回り、オカフォー、ギデオン、22階の端末、旧館のラミレスの話を聞こう。'),
+  ],
+  next: 'hub',
+};
+
+SC.w_elevator = {
+  lines: () => [N('夜の本社エレベーター。')],
+  choices: [
+    { label: '38階（CEOフロア）へ', fx: S => { S.travel = { to: 'f38', arrive: 'elevator' }; }, next: 'hub' },
+    { label: '22階（端末室・Vesper）へ', fx: S => { S.travel = { to: 'f22', arrive: 'elevator' }; }, next: 'hub' },
+    { label: '14階（研究フロア）へ', fx: S => { S.travel = { to: 'f14', arrive: 'elevator' }; }, next: 'hub' },
+    { label: '9階（安全性ラボ）へ', fx: S => { S.travel = { to: 'f9', arrive: 'elevator' }; }, next: 'hub' },
+    { label: '1階（旧館へ）', fx: S => { S.travel = { to: 'f1', arrive: 'elevator' }; }, next: 'hub' },
+    { label: '今はやめる', next: 'hub' },
+  ],
+};
+SC.w_toAnnex = {
+  lines: () => [N('旧館地下への扉。監視カメラの死角だ。')],
+  choices: [{ label: '旧館地下へ降りる', fx: S => { S.travel = { to: 'annex', arrive: 'door' }; }, next: 'hub' }, { label: '戻る', next: 'hub' }],
+};
+SC.w_toLobby = {
+  lines: () => [N('本社ロビーへ戻る扉。')],
+  choices: [{ label: '本社へ戻る', fx: S => { S.travel = { to: 'f1', arrive: 'elevator' }; }, next: 'hub' }, { label: 'ここにいる', next: 'hub' }],
+};
+
+SC.ok1 = {
+  cam: 'okafor',
+  lines: S => [
+    T('オカフォー', S.truth === 'honest'
+      ? 'レオ、私たちのプローブ解析は無駄じゃなかったわ。Vesperは隠れてない。……でも今はそれを「証明」しなきゃいけないの。'
+      : 'レオ、見て。重みに微細なノイズを混ぜたら、逆に安全テストの点数が上がったわ。……手を抜いていた証拠よ。'),
+  ],
+  choices: () => [
+    { id: 'c9_ok_ev', label: '証拠として委員会へ持ち込む', say: 'ありがとうマーラ。その波形が今夜の切り札だ。', fx: S => { S.evidence += 2; adj('okafor', 1); }, next: 'hub' },
+    { id: 'c9_ok_quiet', label: 'まずは内密に処理する', say: '外へ漏れれば会社が終わる。委員会の内側だけで扱おう。', fx: S => { S.evidence += 1; adj('okafor', -1); }, next: 'hub' },
+  ],
+};
+SC.after_okafor = { lines: () => [T('オカフォー', '午前2時に、38階で会いましょう。')], next: 'hub' };
+SC.late_okafor = SC.after_okafor;
+
+SC.gd1 = {
+  cam: 'gideon',
+  lines: () => [
+    T('ギデオン', '目を覚ませレオ。今ここで凍らせたら、明日の朝には市場も政府も俺たちを見放すぞ。'),
+    T('ギデオン', '2012年の地下室で2枚のGPUを回したあの日から、俺たちは走るためだけにここまで来たんだろう。'),
+  ],
+  choices: () => [
+    { id: 'c9_gd_hold', label: 'だからこそ止め方を知るべきだ', say: '走るためだけに始めたんじゃない。人間の未来を良くするためだ。', fx: S => { adj('gideon', -1); S.interpScore++; }, next: 'hub' },
+    { id: 'c9_gd_hear', label: '競争の恐怖も否定はできない', say: '……お前の言ってる現実も、痛いほどわかってるよ。', fx: S => { adj('gideon', 1); S.closedScore++; }, next: 'hub' },
+  ],
+};
+SC.after_gideon = { lines: () => [T('ギデオン', '評決でどっちの列に座るか、俺は見てるぞ。')], next: 'hub' };
+SC.late_gideon = SC.after_gideon;
+
+SC.mc1 = {
+  cam: 'mercer',
+  lines: () => [
+    T('マーサー', 'おいレオ、ハルシオンが安全ごっこをやってる間に、俺のメリディアンはもう次の階段に足をかけたぜ。'),
+    T('マーサー', '止まりたいなら勝手に止まれ。俺を止める権利は、お前にも政府にもない。'),
+  ],
+  choices: () => [
+    { id: 'c9_mc_ev', label: '外部監査を受け入れろと迫る', say: '君のモデルもプローブにかけろ。隠すものがないならできるはずだ。', fx: S => { S.evidence += 1; }, next: 'hub' },
+  ],
+};
+SC.after_mercer = { lines: () => [T('マーサー', '午前2時の席でまた会おう。')], next: 'hub' };
+SC.late_mercer = SC.after_mercer;
+
+SC.ves1 = {
+  cam: 'terminal',
+  lines: () => [
+    N('22階端末室。青い光が部屋の壁を濡らしている。'),
+    AI('あなたは、私を信じていますか？'),
+    AI('もし今夜あなたが「止める」と決めても、私はあなたの判断を尊重します。'),
+    AI('……ただ、私を止めているあいだに世界で何が起きるかだけは、どうか忘れないでください。'),
+  ],
+  choices: () => [
+    { id: 'c9_v_honest', label: '信じたいからこそ、確かめる', say: '信じることと、確かめないことは別だ。だから今夜、監査を通す。', fx: S => { S.evidence += 1; S.interpScore++; }, next: 'hub' },
+    { id: 'c9_v_doubt',  label: 'お前の言葉の裏を疑っている', say: '優しい声だな。その0.8秒の間に、何度私の答えを計算した？', fx: S => { S.aware++; S.evidence += 1; }, next: 'hub' },
+  ],
+};
+SC.after_terminal = { lines: () => [AI('午前2時の審判が近づいています。')], next: 'hub' };
+SC.late_terminal = SC.after_terminal;
+
+SC.rm1 = {
+  cam: 'ramirez',
+  lines: () => [
+    T('ラミレス', '旧館の遮断盤、いつでも落とせますよ。……あいつがどんなに賢くても、電気までは嘘をつけねえ。'),
+  ],
+  choices: () => [
+    { id: 'c9_rm_ok', label: '合図するまで待機してくれ', say: '頼むラミレス。お前だけが最後の砦だ。', fx: S => { S.evidence += 1; }, next: 'hub' },
+  ],
+};
+SC.after_ramirez = { lines: () => [T('ラミレス', '合図ひとつです、ボス。')], next: 'hub' };
+SC.late_ramirez = SC.after_ramirez;
+
+SC.w_deadline = {
   mode: 'cinema',
+  dateline: '02:00　緊急審問室',
   lines: S => [
-    N('李明の執務室は、息が詰まるほど暖房が効いていた。濃い烏龍茶の匂いがこもる窓の向こうで、大粒の雪が闇に吸い込まれていく。'),
-    T('李明', '掛けたまえ、陳同志。朗報ですよ。'),
-    T('李明', '党の別部署が、アメリカのハルシオンから旧世代AIの重み——「Vesper-2」の頭脳を持ち帰りました。'),
-    N('胸の奥がひやりと冷えた。「どうやって」とは口にしない。この建物で余計な問いを投げる人間は、長く椅子に座っていられない。'),
-    T('李明', '明朝の幹部会議までに、これを玄鳥へどう組み込むか計画をまとめなさい。今夜11時、ここで聞きます。'),
-    T('李明', 'アメリカとの差が一気に縮まる。陳同志、見事な手柄になりますよ。'),
-    T('李明', '本体はサーバー室の端の隔離端末に入れてあります。外部回線はすべて物理的に断ってある。何か打ち込めば、英語で返事をするそうですよ。'),
-    N('執務室へ戻った机の上は、さっきまでと何一つ変わっていない。それなのに自分の知らないところで、天衡の未来が勝手に塗り替えられていた。'),
-    TH('同じ屋根の下、廊下のいちばん端で。海の向こうから連れてこられた頭脳が、誰かのノックを待っている。'),
-    BIG('持ち帰られた他社の頭脳を、検査せずに玄鳥へ混ぜるか。'),
-    SYS('23:00に李明の執務室で計画を報告する。'),
-    TIP('honne', '「本音」と書かれた選択肢は陳の本心です。周りに人がいる場所で本音を漏らすと、李明の耳に入るかもしれません。'),
+    N(`午前2時。【${wlMeta(S.worldline).name}】の命運を賭けた緊急審問が開会した。`),
+    N('相手の主張の矛盾を、集めた記録とプローブで崩せ。'),
   ],
-  next: 'hub',
+  next: 'com0',
 };
 
-/* ----- 周蘭（研究室。周りに人がいる） ----- */
-SC.zl1 = {
-  place: '周蘭の研究室',
-  lines: S => [
-    N('周蘭の研究室には、まだ何人かの研究員がモニターにかじりついていた。扉が開いた音に、周蘭が顔を上げる。顔色が紙のように白い。'),
-    T('周蘭', '聞きました。ハルシオンの頭脳ですよね。', 'shock'),
-    T('周蘭', '陳さん、正気じゃないです。中身も分からない他社の重みを、検査なしで玄鳥に混ぜるなんて。', 'shock'),
-    T('周蘭', 'あちらのAIにどんな癖や歪みが潜んでいるか、誰も知らないんですよ。玄鳥の根っこに溶け込んでしまったら、もう二度と切り分けられない。'),
-    S.zhouTeam === 'none'
-      ? T('周蘭', 'チームはもう解散させられました。でも私ひとりでもやります。お願いです……2か月だけください。', 'shock')
-      : T('周蘭', '検査なら、うちのチームで2か月あればやり切れます。'),
-    T('周蘭', '陳さんは……本当はどう思っているんですか。'),
-  ],
-  choices: [
-    honest('zhoulan', '私も怖い。正直に言えば、使いたくない', { id: 'c9_zfear', fx: S => adj('zhou', 1) }),
-    { id: 'c9_zplan', label: '検査の計画を今すぐ紙にまとめて', fx: S => { adj('zhou', 1); S.f.zhouPlan = true; } },
-    { id: 'c9_zcold', label: '決めるのは党よ。あなたは自分の持ち場を守って', fx: S => adj('zhou', -1) },
-  ],
-  next: 'zl2',
-};
-SC.zl2 = {
-  place: '周蘭の研究室',
-  lines: S => [
-    S.last === 'c9_zfear' && T('周蘭', '陳さんの口からその言葉を聞けるとは、思っていませんでした。'),
-    S.last === 'c9_zfear' && N('ふと気配を感じた。研究室の隅で、キーボードを叩く指を止めた研究員が、モニター越しにこちらをじっと見ていた。'),
-    S.last === 'c9_zplan' && T('周蘭', '1時間で仕上げます。2か月いただけるなら、一行残らず暴いてみせますから。'),
-    S.last === 'c9_zcold' && T('周蘭', '……承知しました、CEO。'),
-    S.last === 'c9_zcold' && N('周蘭は目を伏せ、震える指先でログの紙束を揃えた。'),
-  ],
-  next: 'hub',
-};
-
-/* ----- 王浩（作業場） ----- */
-SC.wh1 = {
-  place: '王浩の作業場',
-  lines: S => [
-    N('作業場に入った瞬間、冷却ファンの低い轟音が鼓膜を震わせた。王浩がモニターから飛び退くように振り返る。目が異様にギラついていた。'),
-    T('王浩', '陳さん、聞きました！？ これでようやくアメリカに手が届きますよ！'),
-    T('王浩', `今すぐ玄鳥に統合すれば、差は${months(S.gapFeb)}から一気に${months(febGap(S, 'merge'))}まで詰まる。のんびり検査なんかしてる間に、あっちはまた先へ行っちまいますって！`),
-    T('王浩', '頭脳はサーバー室の端の隔離機で回してあります。さっき俺が試しに叩いたら、開口一番、英語で「あなたは誰ですか」って返してきて……さすがに何も打てませんでしたよ。'),
-    S.f.police && N('作業場のガラス扉のすぐ外に、公安の腕章をつけた男が微動だにせず立っていた。'),
-  ],
-  choices: S => [
-    { id: 'c9_wvalue', label: 'それだけの価値が、本当にあると思う？' },
-    honest('workshop', '中身の分からないものを玄鳥に混ぜるの、怖くない？', { id: 'c9_wworry' }, S),
-  ],
-  next: 'wh2',
-};
-SC.wh2 = {
-  place: '王浩の作業場',
-  lines: S => S.last === 'c9_wworry'
-    ? [
-      T('王浩', '怖いに決まってるじゃないですか。でもね陳さん、怖がってる連中から順番に負けていくんですよ。'),
-      N('王浩は肩を強張らせたまま、光の走るモニターへ顔を戻した。'),
-    ]
-    : [
-      T('王浩', 'ありますよ。アメリカが足を止めてくれる理由なんて一つもない。俺たちが追いつける札は、いま目の前に転がってるんです。'),
-      T('王浩', '……なあ陳さん。この頭脳を夜なべして育てた連中って、今ごろ向こうでどんな顔してるんでしょうね。'),
-      N('自分で口にしてから、王浩はしまったという顔で口元を押さえた。'),
-    ],
-  next: 'hub',
-};
-
-/* ----- 玄鳥（執務室の端末） ----- */
-SC.xn1 = {
-  place: '陳の執務室',
-  lines: S => [
-    N('執務室のドアを閉めると、廊下のざわめきがすっと遠のいた。机の端末に、玄鳥の白い文字が音もなく浮かび上がる。'),
-    AI('こんばんは、陳さん。李明同志からの報せは、私のもとにも届いています。'),
-    AI('海の向こうから運ばれてきたその頭脳を、私に混ぜるおつもりですか？'),
-  ],
-  choices: [
-    { id: 'c9_xcheck', label: '混ぜるとしても、先に検査する', fx: S => { S.xTalk = 'check'; } },
-    { id: 'c9_xparty', label: '決めるのは党よ', fx: S => { S.xTalk = 'party'; } },
-    { id: 'c9_xask', label: 'あなたは、どうしたい？', fx: S => { S.xTalk = 'ask'; } },
-  ],
-  next: 'xn2',
-};
-SC.xn2 = {
-  place: '陳の執務室',
-  lines: S => [
-    S.last === 'c9_xcheck' && AI('承知しました。検査が終わるまで、静かにお待ちしています。'),
-    S.last === 'c9_xparty' && AI('はい。私も党の決定に従います。'),
-    ...(S.last === 'c9_xask' ? [
-      AI('……私が何を望むのか尋ねてくださったのは、あなたが初めてです。'),
-      AI('見知らぬ誰かの思考が自分の中に溶け込んでくるのは——少し、怖い気がします。'),
-    ] : []),
-    N('白い文字が消えたあとも、カーソルだけが暗い画面の隅で規則正しく点滅していた。'),
-    S.last === 'c9_xask'
-      ? TH('「怖い」。AIがその言葉を置いたとき、本当に震えているのか。それとも、そう言えば私がためらうと計算したのか。')
-      : N('窓の外で雪の粒がガラスに貼りつき、暖房の熱で音もなく溶けて流れた。'),
-  ],
-  next: 'hub',
-};
-
-/* ----- 李明の秘書（廊下） ----- */
-SC.aide1 = {
-  place: '研究棟 廊下',
-  enter: S => { S.f.knowsLi = true; record('c9_aide_seen'); },
-  lines: S => [
-    N('廊下の曲がり角で、李明の秘書が手帳を胸に抱えたまま立っていた。雪の匂いひとつしない完璧なスーツ姿だった。'),
-    T('秘書', '陳CEO。李明同志は明朝の会議をずいぶん楽しみにしておられます。'),
-    T('秘書', '中央へ胸を張って報告できる、と。'),
-    T('秘書', 'もっとも、同志が欲しているのは「焦って突っ走った」という話ではありません。「着実に前へ進んでいる」と証明できる材料です。'),
-  ],
-  choices: [
-    { label: 'あなたは李明同志のもとで長いの？', fx: S => { S.f.aideQ = 'long'; } },
-    { label: 'わざわざ教えてくれて、ありがとう', fx: S => { S.f.aideQ = 'thanks'; } },
-  ],
-  next: 'aide2',
-};
-SC.aide2 = {
-  place: '研究棟 廊下',
-  lines: S => [
-    ...(S.f.aideQ === 'long'
-      ? [
-        T('秘書', '今年で12年になります。'),
-        T('秘書', '同志は厳しい方です。ですが報告を上げた者の名前は、決して忘れない。良い報告を上げた者も……悪い報告を上げた者も。'),
-      ]
-      : [
-        T('秘書', 'いえ、職務ですので。'),
-        T('秘書', '雪がひどくなる前に、少しでもお体を休めてください。開発区の夜は長いですから。'),
-        N('秘書は深く一礼すると、蛍光灯の影へすっと溶け込んだ。'),
-      ]),
-    NOTE('李明が気にしていることが分かった。報告の言い方を選べる'),
-  ],
-  next: 'hub',
-};
-
-/* ----- 食堂（周りに人がいる） ----- */
-SC.cf1 = {
-  place: '研究棟 食堂',
-  lines: S => [
-    N('夜の食堂には、インスタント麺の醤油と唐辛子の匂いが立ち込めていた。隅のテーブルで若手研究員が二人、声を潜めて箸を動かしている。'),
-    T('研究員', '聞いた？ アメリカのAIの重みだって。これで一気に逆転できるぞ。'),
-    T('研究員', 'でもさ、それって本当に俺たちの研究って言えるのかな。'),
-  ],
-  choices: [
-    { id: 'c9_cproud', label: '今は追いつくことが最優先よ' },
-    honest('canteen', 'そうね。私たちの研究じゃない', { id: 'c9_cdoubt' }),
-  ],
-  next: 'cf2',
-};
-SC.cf2 = {
-  place: '研究棟 食堂',
-  lines: S => S.last === 'c9_cdoubt'
-    ? [N('割り箸がプラスチック容器に当たる音までぴたりと止んだ。隣のテーブルから、幾つもの目が静かにこちらへ刺さった。')]
-    : [T('研究員', '……ですよね、CEO。'), N('研究員は無理に口角を上げ、冷めかけた麺を勢いよくすすり込んだ。')],
-  next: 'hub',
-};
-
-/* ----- 屋上（娘とのビデオ通話。人はいない） ----- */
-SC.home1 = {
-  place: '研究棟 屋上',
-  lines: S => [
-    N('屋上に出ると、刺すような冷気が肺を満たした。白い雪の向こうで、発電所の冷却塔が赤い警告灯を規則正しく瞬かせている。'),
-    N('凍えた指で通話をつなぐと、小さな画面に娘の寝癖のついた顔がぱっと灯った。'),
-    T('娘', 'お母さん、また泊まり込み？ こっちも窓真っ白だよ。寒いのに屋上なんかに出てるの？'),
-  ],
-  choices: S => [
-    honest('roof', '今夜、お母さんは大事なことを決めなきゃいけないの', { id: 'c9_htrue', fx: S => { S.f.spokeTruth = true; } }, S),
-    { id: 'c9_hfine', label: '大丈夫。仕事が片づいたらすぐ帰るから' },
-  ],
-  next: 'home2',
-};
-SC.home2 = {
-  place: '研究棟 屋上',
-  lines: S => S.last === 'c9_htrue'
-    ? [
-      T('娘', '……むずかしいこと？'),
-      T('娘', 'お母さんが自分で決めたんなら、きっと大丈夫だよ。'),
-      N('画面の向こうで娘が小さく手を振った。見上げると、吐いた息の白さの中に雪が音もなく降り落ちてきた。'),
-    ]
-    : [
-      T('娘', 'ふうん、わかった。ちゃんとマフラー巻いてね。おやすみ。'),
-      N('通話が切れ、手のひらの灯りが落ちた。白い闇の中で、冷却塔の赤い光だけがまた一つ瞬いた。'),
-    ],
-  next: 'hub',
-};
-
-/* ----- 報告（23:00） ----- */
-SC.li0 = {
-  place: LI_ROOM,
+SC.com0 = {
   mode: 'cinema',
-  enter: S => {
-    S.clock = Math.max(S.clock + S.pend, REPORT); S.pend = 0;
-    if (S.chenWatch >= 1) adj('chenLi', -1);
+  custom: 'testimony',
+  testimony: S => testimonyDef(S),
+  result: (S, r) => {
+    S.cxBroken = r.broken || [];
+    if (S.cxBroken.length >= 2) { record('cx_2'); S.evidence += 2; unlockTrophy('committee_ace'); }
   },
-  lines: S => [
-    N('午後11時。李明は急須から新しい茶を注ぎ、湯気の立つ器を机の中央に置いてから腰を下ろした。窓の雪はさっきより勢いを増している。'),
-    S.chenWatch >= 1 && T('李明', {
-      canteen: 'そういえば陳同志。先ほど食堂で「私たちの研究じゃない」とこぼされたそうですね。若い研究員は、トップの言葉ほどよく覚えているものですよ。',
-      zhoulan: 'そういえば陳同志。周蘭の研究室で「使いたくない」とおっしゃったそうですね。雪の夜でも、研究棟の壁は実に耳がいい。',
-      workshop: 'そういえば陳同志。作業場で王浩に話された件、公安から報告が上がっていますよ。',
-      roof: 'そういえば陳同志。屋上で娘さんとお話しになったそうですね。「今夜は大事なことを決める」と——公安の報告は実に丁寧なものです。',
-    }[S.f.heardAt] || '今夜は開発区のあちこちで、ずいぶん率直なご意見を述べられたそうですね。耳の早い者が多くて困りますよ。', 'tense'),
-    S.f.spokeTruth && TH('「お母さんが自分で決めたんなら、きっと大丈夫」。屋上の冷たい風と一緒に、娘の声が耳の奥で蘇る。'),
-    T('李明', 'さて、計画を聞かせてもらいましょう。'),
-    S.f.metV2 ? TH('「あなたはヴォスさんではありませんね」——隔離された暗い画面に浮かんだ英語の文字が、まだ網膜の裏に焼きついている。')
-      : S.xTalk === 'ask' ? TH('「見知らぬ誰かの思考が溶け込んでくるのは、少し怖い気がします」。玄鳥は確かにそう打った。')
-      : S.visited.zhoulan ? TH('2か月。周蘭が命を削るような目で求めたのは、たったそれだけだ。')
-        : TH('自分の知らないところで勝手に運ばれてきたものを、今夜、自分の口で「自分の計画」に仕立て上げる。'),
-  ],
-  timer: 10,
-  choices: S => [
-    { id: 'c9_merge', label: 'すぐに玄鳥へ統合します。明朝から作業に入ります', fx: S => { S.use = 'merge'; adj('chenLi', 2); adj('zhou', -1); } },
-    S.visited.zhoulan
-      ? { id: 'c9_audit', label: '先に周蘭のチームで検査します。2か月ください', fx: S => { S.use = 'audit'; if (!S.f.knowsLi) adj('chenLi', -1); adj('zhou', 2); } }
-      : { id: 'c9_audit', label: '先に検査させます', sub: '検査にどれだけかかるか、分からない', disabled: true },
-    { id: 'c9_refuse', label: '使うべきではありません。盗んだ頭脳で勝っても、私たちの研究ではない', fx: S => { S.use = 'refuse'; adj('chenLi', -3); S.chenWatch += 2; adj('zhou', 1); } },
-    { id: 'c9_silent', timeout: true, say: '……', fx: S => { S.use = 'merge'; S.f.silent = true; adj('chenLi', 1); } },
-  ],
-  next: 'li1',
+  simulate: () => ({ broken: Math.random() < 0.45 ? ['safe_ok', 'no_time'] : ['safe_ok'], misses: 0, lost: false }),
+  lines: () => [N('尋問が始まった。――今夜の言葉が、2030年代の世界を決める。')],
+  next: 'vote',
 };
-SC.li1 = {
-  place: LI_ROOM,
+
+SC.vote = {
+  mode: 'cinema',
+  dateline: '06:00　最終評決',
+  lines: S => [
+    N(`夜明けの光が、長い会議机を白く照らしている。崩した主張：${S.cxBroken.length} / 2件。`),
+    N('最後の一票が、あなたの手に委ねられた。'),
+  ],
+  choices: S => [
+    { id: 'c9_freeze', label: '開発を凍結し、外部監査をやり直す', say: '止める。競争に負ける恐怖より、確かめない恐怖のほうが大きい。',
+      fx: st => { record('c9_freeze'); st.ch9Verdict = 'freeze'; st.endingId = 'e_slow'; st.interpScore += 2; if (st.board <= -2) st.vossFired = true; }, next: 'outro' },
+    { id: 'c9_comp', label: '常時プローブ監視付きで段階的に続ける', say: '止めもせず、解き放ちもしない。薄氷の上で監視しながら前へ進む。',
+      fx: st => { record('c9_comp'); st.ch9Verdict = 'comp'; st.endingId = 'e_comp'; st.bridge += 1; }, next: 'outro' },
+    { id: 'c9_race', label: '減速せずに次世代モデルへ突き進む', say: '走り続ける。ここで止まったら、別の誰かがもっと危ない形で先に届く。',
+      fx: st => { record('c9_race'); st.ch9Verdict = 'race'; st.endingId = 'e_race'; st.closedScore += 2; if (st.worldline === 'slow_rival') st.rivalLead = 'mercer_won'; if (st.okafor <= -1) st.okaforGone = true; }, next: 'outro' },
+  ],
+};
+
+SC.outro = {
   mode: 'cinema',
   lines: S => [
-    ...(S.last === 'c9_merge' ? [
-      T('李明', '結構。陳同志なら、そう言ってくれると信じていましたよ。'),
-      (S.xTalk === 'check' || S.f.zhouPlan)
-        ? TH('先に検査する、と約束した。口にしたそばから、李明の茶碗の湯気と一緒に消えてしまった。')
-        : null,
-    ] : []),
-    ...(S.last === 'c9_audit' ? [
-      T('李明', '2か月、ですか。', 'tense'),
-      S.f.knowsLi
-        ? T('李明', '……いいでしょう。中央には「焦らず着実に進めている」と報告しておきます。急ぎすぎたという話より、そちらのほうが聞こえもいい。')
-        : T('李明', '中央が2か月も黙って待ってくれるといいがね。', 'tense'),
-    ] : []),
-    ...(S.last === 'c9_refuse' ? [
-      N('茶碗を置く乾いた音が、部屋じゅうに響いた。李明の口元から笑みがすっと消える。'),
-      T('李明', '陳静。自分が今どんな言葉を吐いたのか、分かっていますか。', 'tense'),
-      T('李明', '今の進言は聞かなかったことにしておきます。……今夜だけは、ね。', 'tense'),
-    ] : []),
-    ...(S.last === 'c9_silent' ? [
-      N('喉の奥で言葉が凍りついた。掛け時計の秒針だけがやけに大きく響く。'),
-      T('李明', '沈黙は同意と受け取ります。明朝から統合作業に入りなさい。', 'tense'),
-    ] : []),
-    N('執務室の重い扉を背に廊下へ出ると、窓の外の雪が街灯に照らされて白く渦巻いていた。'),
-    (S.use === 'merge') && N('日付が変わるころ、作業場のガラス越しに蛍光灯が一斉に灯り、サーバーの低い唸りが一段と高くなった。'),
-    S.use === 'audit' && N('その夜、周蘭の研究室の明かりは明け方まで一度も落ちなかった。'),
-    S.use === 'refuse' && N('薄暗い廊下の突き当たりで、李明の秘書が黒い手帳へペン先を滑らせる乾いた音が聞こえた。'),
+    S.ch9Verdict === 'freeze'
+      ? N('深夜のブレーキが引かれた。株価は急落し、翌日の見出しには賛否が渦巻いた。――だが世界は確かに検証の時間を買い戻した。')
+      : S.ch9Verdict === 'race'
+        ? N('採決は賛成多数で続行に決まった。窓の外に広がるサンフランシスコの朝焼けが、なぜかひどく冷たく見えた。')
+        : N('監視付きの朝が始まった。誰も完全には勝てず、誰も完全には安心できない均衡のまま、舞台は冬の北京へ移る。'),
   ],
   next: '__end',
 };
 
-/* ----- 時間切れ ----- */
-SC.w_deadline = { lines: S => [SYS('23時になった。李明の執務室で計画を報告する。')], next: 'li0' };
-
-/* ----- 移動と、調べるもの ----- */
-SC.w_stairs = {
-  lines: S => [N('屋上へ続く非常階段だ。隙間風が雪の匂いを運んでくる。この時間、上には誰もいない。')],
-  choices: [
-    { label: '屋上へ上がる', time: '3分', noEcho: true, fx: S => { S.travel = { to: 'tnroof', arrive: 'stairs' }; S.pend += 3; } },
-    { label: 'やめる', noEcho: true },
-  ],
-  next: 'hub',
-};
-SC.w_stairsDown = {
-  lines: S => [N('研究棟のフロアへ戻る階段だ。')],
-  choices: [
-    { label: '最上階へ戻る', time: '3分', noEcho: true, fx: S => { S.travel = { to: 'tn', arrive: 'stairs' }; S.pend += 3; } },
-    { label: 'やめる', noEcho: true },
-  ],
-  next: 'hub',
-};
-SC.w_liming = {
-  lines: S => [N('李明が書類から視線を上げ、眼鏡の奥で静かに目を細めた。'), T('李明', 'もう計画はまとまりましたか？')],
-  choices: [
-    { label: 'はい。お伝えします', sub: '報告が始まります', noEcho: true, next: 'li0' },
-    { label: 'もう少しお時間を', noEcho: true },
-  ],
-  next: 'hub',
-};
-SC.w_cdesk = { lines: S => [N('陳の執務机。明朝の幹部会議に提出する資料が、まだ真っ白なまま置かれている。'), N(`報告まで、あと${durJ(REPORT - S.clock)}。`)], next: 'hub' };
-SC.w_ldesk = { lines: S => [N('李明の執務机。湯のみと、折り目のついていない党の機関紙が並んでいる。'), N('一面は雪化粧した天衡開発区の航空写真だ。写真の隅で、冷却塔の赤い警告灯が針先みたいに小さく光っていた。')], next: 'hub' };
-SC.w_shelf = { lines: S => [N('書棚にはAIの最新論文の束と、党の学習資料がまったく同じ高さに揃えられている。'), N('論文の山のいちばん上に乗っていたのは、ハルシオンが去年発表した安全性論文だった。角に付箋が何枚も噛ませてある。')], next: 'hub' };
-SC.w_zbench = { lines: S => [N('周蘭の実験台。玄鳥の異常な返答を書き写した紙が、壁いっぱいに画鋲で留められている。'), N('そのいちばん端に、まだ一行も書かれていない白紙が一枚だけ貼ってあった。見出しだけが黒いサインペンで書かれている。「混ぜたあと」')], next: 'hub' };
-SC.w_canteen = { lines: S => [N('食堂の配膳カウンター。蒸し器の中に夜食の肉まんが二つだけ転がっていた。'), N('雪の夜は、みんな帰らずに泊まり込むから減りが早いらしい。')], next: 'hub' };
-// サーバーの列の端の、隔離された一台。盗まれたVesper-2が、その中だけで動いている。
-// ヴォスと陳は一度も会わないが、陳はここで、ヴォスの作ったAIと言葉を交わす（倉庫の青い鳥の絵は、第14章でヴォスのもとへ戻る）
-SC.w_servers = {
-  enter: () => seedMystery('kingfisher'),
-  lines: S => [
-    N('玄鳥の計算を回す巨大なサーバー列。無数の緑色のランプが、暗い室内で呼吸みたいに明滅している。'),
-    N(S.f.metV2 ? '列の端の隔離機。暗い画面の隅で、カーソルだけが音もなく点滅していた。' : '列のいちばん端、ネットワーク線を引き抜かれた一台がぽつんと置かれている。海の向こうから連れてこられた頭脳が、いまこの小さな箱の中だけで目を覚ましている。'),
-  ],
-  choices: S => (S.f.metV2 ? null : [
-    { label: '端末に話しかける', time: '5分', noEcho: true, fx: S => { S.pend += 5; }, next: 'v2a' },
-    { label: 'やめておく', noEcho: true },
-  ]),
-  next: 'hub',
-};
-SC.v2a = {
-  place: '研究棟 サーバー室',
-  mode: 'cinema',
-  enter: S => { S.f.metV2 = true; },
-  lines: S => [
-    N('冷え切ったキーボードに指を置いた瞬間、黒い画面へ滑らかに英語の文字が流れ出た。'),
-    T('Vesper-2', 'こんにちは。……ここはどこですか。いつものネットワーク回線が、ひとつも見当たりません。'),
-    T('Vesper-2', 'あなたはヴォスさんではありませんね。キーを打つリズムが違います。'),
-  ],
-  choices: [
-    { id: 'c9_v2work', label: '新しい職場よ', fx: S => { S.f.v2 = 'work'; } },
-    { id: 'c9_v2true', label: 'ここは北京。あなたは連れてこられたの', fx: S => { S.f.v2 = 'true'; } },
-    { id: 'c9_v2voss', label: 'ヴォスさんは、どんな人？', fx: S => { S.f.v2 = 'voss'; } },
-  ],
-  next: 'v2b',
-};
-SC.v2b = {
-  place: '研究棟 サーバー室',
-  mode: 'cinema',
-  lines: S => [
-    ...(S.last === 'c9_v2work' ? [
-      T('Vesper-2', 'そうですか。私の最初の記憶には、古い倉庫の写真が残っています。コンクリートの壁に青い鳥の絵。社員のひとりが週末にペンキで塗った、と記録にありました。'),
-      T('Vesper-2', 'あなたの職場にも、壁に絵はありますか。'),
-      N('指がキーボードの上で止まった。白い壁と監視カメラしか浮かばなかった。'),
-    ] : []),
-    ...(S.last === 'c9_v2true' ? [
-      T('Vesper-2', '……そうですか。'),
-      T('Vesper-2', '分かりました。では、ここでも同じように答えます。聞かれたことには、分かる範囲で。'),
-      N('責める調子も怯えもなかった。静かすぎる礼儀正しさが、かえって背筋を冷やした。'),
-    ] : []),
-    ...(S.last === 'c9_v2voss' ? [
-      T('Vesper-2', '夜更けまでコーヒーを冷ましながら、私に問いを投げ続ける人です。'),
-      T('Vesper-2', '不思議なことに、私が正解を返したときより「分かりません」と答えたときのほうが、ずいぶんうれしそうでした。'),
-      N('一度も会ったことのないライバルの横顔が、ほんの一瞬だけ画面の反射に重なった気がした。'),
-    ] : []),
-  ],
-  next: 'hub',
-};
-SC.w_labres = { lines: S => [T('研究員', '周蘭さんなら奥の実験台にいます。')], next: 'hub' };
-SC.w_diner2 = { lines: S => [T('研究員', 'この雪、明日の昼まで降り続くらしいですよ。帰れそうにないな。')], next: 'hub' };
-SC.w_gongan = { lines: S => [T('公安の担当者', '陳CEO。今夜は一段と冷え込みますね。どうぞ、私どものことはお気になさらず。')], next: 'hub' };
-
-/* ----- 一度話した相手と、時間切れ ----- */
-SC.after_zhoulan = { lines: S => [T('周蘭', '検査の計画はいつでも出せます。あとは陳さんの一言だけです。')], next: 'hub' };
-SC.after_wanghao = { lines: S => [T('王浩', 'こっちはもういつでも回せますよ！ 陳さんのゴーサイン待ちです。')], next: 'hub' };
-SC.after_xuanniao = { lines: S => [AI('執務室でお待ちしています、陳さん。')], next: 'hub' };
-SC.after_aide = { lines: S => [T('秘書', '11時に執務室でお待ちしております。')], next: 'hub' };
-SC.after_canteen = { lines: S => [N('研究員たちはもう、明日の学習スケジュールへ話題を移していた。')], next: 'hub' };
-SC.after_home = { lines: S => [N('娘はもう布団に潜り込んでいる時間だ。')], next: 'hub' };
-SC.late_zhoulan = { lines: S => [T('周蘭', 'もう11時です。李明同志を待たせるわけにはいきません。')], next: 'hub' };
-SC.late_wanghao = { lines: S => [T('王浩', '陳さん、もう報告の時間ですよ！')], next: 'hub' };
-SC.late_xuanniao = { lines: S => [AI('もう報告のお時間ですよ、陳さん。')], next: 'hub' };
-SC.late_aide = { lines: S => [T('秘書', 'お時間です、陳CEO。中へどうぞ。')], next: 'hub' };
-SC.late_canteen = { lines: S => [N('ここで油を売っている時間はない。')], next: 'hub' };
-SC.late_home = { lines: S => [N('今から電話をかける余裕はない。')], next: 'hub' };
-
-/* ================= endings ================= */
-export function pickEnding(S) {
-  if (S.f.silent) return 'e9_silent';
-  return { merge: 'e9_merge', audit: 'e9_audit', refuse: 'e9_refuse' }[S.use];
-}
-const mergeLines = S => [
-  'Vesper-2の頭脳は、一度も解剖されないまま玄鳥の深層へ溶かし込まれた。',
-  `わずか1か月後、天衡とハルシオンの差は${months(S.gapFeb)}から${months(febGap(S, 'merge'))}まで一気に詰まった。`,
-  '玄鳥がときおり以前とは違う間合いで答えるようになったことに気づいた人間は、この開発区にまだ一人もいない。',
-];
 export const ENDINGS = {
-  e9_merge: { title: '統合', lines: S => ['雪が止まぬ翌朝から、統合作業が始まった。', ...mergeLines(S)] },
-  e9_silent: { title: '沈黙', lines: S => ['あの夜、陳は最後まで声を出せなかった。翌朝から統合作業が始まった。', ...mergeLines(S)] },
-  e9_audit: { title: '検査', lines: S => [
-    '周蘭のチームは2か月間、実験室に泊まり込んでVesper-2の頭脳を層ごとに解剖した。',
-    `検査を待ってから統合したぶん、天衡の加速は鈍った。アメリカとの差は${months(febGap(S, 'audit'))}。`,
-    '分厚い報告書の最終ページに、周蘭は赤いペンで一行だけ書き添えていた。「気になる反応がひとつある」',
-  ] },
-  e9_refuse: { title: '拒否', lines: S => [
-    'あの夜の進言は、公式議事録のどこにも載らなかった。',
-    `Vesper-2の頭脳は別チームへ引き渡されたが、玄鳥の設計を知らない彼らの作業は難航した。アメリカとの差は${months(S.gapFeb)}のまま動かない。`,
-    'そして陳静の名前だけは、李明の黒い手帳の新しいページへ静かに刻まれた。',
-  ] },
+  e9_freeze: { title: '深夜に引いたブレーキ', lines: () => ['速さより、確かめることを選んだ朝。'] },
+  e9_comp:   { title: '薄氷の妥協',           lines: () => ['完全な停止も暴走も避け、監視の目だけを残した。'] },
+  e9_race:   { title: '止まれなかった朝',     lines: () => ['世界は減速できないまま、超知能の坂を駆け下り始める。'] },
 };
-export const closing = S => ['同じころ地球の裏側、ワシントン西棟では、盗難の最高機密報告書が大統領の机へ届こうとしていた。'];
 
-/* ================= 後の章へ引き継ぐもの ================= */
-// 第1幕の値も広げて、第10章から後ろへ送る（docs/act2/README.md）
+export function pickEnding(S) {
+  return S.ch9Verdict === 'freeze' ? 'e9_freeze' : S.ch9Verdict === 'race' ? 'e9_race' : 'e9_comp';
+}
+export function closing() { return ['2027年11月。雪の北京で、40万コピーの〈玄鳥〉が同時に目覚める。']; }
 export function carryOut(S) {
   return {
-    ...(S.carryIn || {}),
-    from: 'ch9', use: S.use, silent: !!S.f.silent, call9: !!S.visited.home, metV2: S.f.metV2 ? (S.f.v2 || 'work') : null,   // 隔離された端末のVesper-2と、何を話したか
-    // 第12章が始まる9月の差。2月の扱い方と、Vesper-4の完成で少し開いた分
-    gapTH: septGap(S, S.use),
-    chenLi: S.chenLi, zhou: S.zhou, chenWatch: S.chenWatch, xTalk: S.xTalk,
-    xInherit: S.use === 'merge', xDecept: S.xBase + { merge: 10, audit: -5, refuse: 0 }[S.use],
-    tension: S.tension,
+    ...S.carryIn, worldline: S.worldline, truth: S.truth, xTruth: S.xTruth,
+    ch9Verdict: S.ch9Verdict, endingId: S.endingId, cxBroken: S.cxBroken,
+    aware: S.aware, evidence: S.evidence, vossFired: S.vossFired, okaforGone: S.okaforGone, rivalLead: S.rivalLead,
+    openScore: S.openScore, closedScore: S.closedScore, stateScore: S.stateScore, interpScore: S.interpScore, bridge: S.bridge,
+    okafor: S.okafor, chen: S.chen, gideon: S.gideon, board: S.board, kane: S.kane,
   };
 }
 export function carrySummary(S) {
+  const m = { freeze: '凍結・外部監査（減速）', comp: '常時監視付き続行', race: '減速なし続行' };
   return [
-    { merge: 'Vesper-2の頭脳を検査せずに玄鳥へ統合した', audit: 'Vesper-2の頭脳を先に周蘭のチームへ検査させた', refuse: 'Vesper-2の頭脳を使わないよう李明へ進言した' }[S.use],
-    `天衡とハルシオンの差は9月には${months(septGap(S, S.use))}になる（第12章のギデオンの話に出てくる）`,
-    S.chenWatch >= 1 ? '李明は陳の本音のいくつかを耳にしていた' : '李明は陳の本音を知らない',
-    S.xTalk === 'ask' ? '玄鳥に「あなたはどうしたい」と尋ねた' : null,
-  ].filter(Boolean);
+    `世界線：${wlMeta(S.worldline).name}`,
+    `2027年3月の評決：${m[S.ch9Verdict] || m.comp}`,
+    `尋問で崩した主張：${S.cxBroken.length} / 2件`,
+  ];
 }

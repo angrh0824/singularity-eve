@@ -1,418 +1,186 @@
-// 第3章「着任」の物語データ。設計は docs/act1.md。
-// 2025年10月、ケインが国家安全保障担当の補佐官に着任した日の午後。
-// 17時に大統領へ最初の進言をする。半導体の輸出規制を、どこまで、どう強めるか。
-import { durJ, months, N, T, BIG, SYS, ERA, TH, NOTE, TIP } from './common.js';
+// 第3章「1兆ドルの直線」（2020年2月 ハルシオン新オフィス / 主人公：レオ）
+// 最初の大きなIF世界線分岐！「GPT & Scaling Laws」を前に、巨大資本（史実）かオープン連合（世界線B）か国防極秘（世界線D）かを選ぶ。
+import { N, T, TH, ERA } from './common.js';
 import { adj, record } from './state.js';
 import { seedMystery } from './mysteries.js';
 
-export const START = 14 * 60;   // 14:00
-export const ADVISE = 17 * 60;  // 17:00 大統領への進言
+export const START = 14 * 60;
+export const DEADLINE = 16 * 60;
 
-/* ================= flowchart model ================= */
 export const ROWS = {
-  c3_pred:    { t: '前任の補佐官（電話）', g: 'day' },
-  c3_cos:     { t: '首席補佐官',           g: 'day' },
-  c3_commerce:{ t: '商務省の担当者',       g: 'day' },
-  c3_officer: { t: '国防総省の担当者',     g: 'day' },
-  c3_voss:    { t: 'ヴォスとの面会',       g: 'day' },
-  c3_mercer:  { t: 'マーサーとの面会',     g: 'day' },
-  c3_advice:  { t: '大統領への進言',       g: 'oval' },
-  c3_end:     { t: '結末',                 g: 'end' },
+  talk: { g: 'day', t: 'スケーリング則の衝撃' },
+  dec:  { g: 'end', t: '資本と国家の選択' },
+  end:  { g: 'end', t: '分かれ道' },
 };
+export const GROUPS = { day: '2020年2月12日　午後', end: '決断（世界線分岐）' };
 export const NODES = {
-  c3_pyes: ['c3_pred', '口添えを頼む'], c3_pno: ['c3_pred', '自分の力で'],
-  c3_cos_seen: ['c3_cos', '見込みを聞いた'],
-  c3_cm_seen: ['c3_commerce', '同盟国の事情を聞いた'],
-  c3_oback: ['c3_officer', '支持を約束'], c3_owait: ['c3_officer', '考えておく'], c3_ofather: ['c3_officer', '父の話はやめて'],
-  c3_vtrust: ['c3_voss', '力を貸してほしい'], c3_vwarn: ['c3_voss', '政府は見ている'], c3_vlisten: ['c3_voss', '考えを聞く'],
-  c3_mrespect: ['c3_mercer', '一理ある'], c3_mpush: ['c3_mercer', 'ルールを決めるのは政府'], c3_mask: ['c3_mercer', '何があれば呑むか'],
-  c3_strong: ['c3_advice', '大幅に強める'], c3_allies: ['c3_advice', '同盟国と段階的に'], c3_forum: ['c3_advice', '対話の場をつくる'], c3_late: ['c3_advice', '迷った'],
-  e3_strong: ['c3_end', '強い規制'], e3_allies: ['c3_end', '足並み'], e3_forum: ['c3_end', '対話の場'], e3_late: ['c3_end', '迷い'],
+  c3_closed: ['dec', '巨額の閉鎖資本を受け入れる'],
+  c3_open:   ['dec', '大学とオープン連合を組む'],
+  c3_state:  ['dec', '国防総省の極秘予算に入る'],
+  e3_closed: ['end', '100億ドルの約束'],
+  e3_open:   ['end', 'プロメテウスの連合'],
+  e3_state:  ['end', '鉄の扉の向こう側'],
 };
-export const GROUPS = { day: '午後　14:00–17:00', oval: '大統領執務室　17:00', end: '結末' };
 
-/* ================= state ================= */
-// carry は第2章までの結果。天衡が規制を逃れている疑いの確かさが、第2章の選択で変わる
 export function fresh(carry) {
   const c = carry || {};
   return {
-    carryIn: carry || null,
-    clock: START, pend: 0, floor: 'ww',
-    kanePC: 6, kaneVoss: 0, mercer: 0,            // 通知される数値
-    tension: c.tension != null ? c.tension : 3, gapTH: c.gapTH != null ? c.gapTH : 5.5,
-    allies: 0, policy: null,
-    certain: c.route2 === 'loophole',             // 天衡の疑いが「確かな疑い」か「噂」か
-    pledge: c.pledge || null,                     // 第1章でヴォスが投資家に約束したこと
-    aware: 0, awareLog: [], f: {}, visited: {}, path: [], last: null, echo: null,
+    carryIn: c, clock: START, pend: 0, visited: {}, f: {}, path: [],
+    okafor: c.okafor ?? 1, chen: c.chen ?? 1, gideon: c.gideon ?? 0, board: c.board ?? 0, kane: 0,
+    openScore: c.openScore || 0, closedScore: c.closedScore || 0, stateScore: c.stateScore || 0,
+    interpScore: c.interpScore || 0, bridge: c.bridge || 0,
+    capitalPath: null,
   };
 }
-// 進言にかかる持ち点
-export const cost = (S, p) => ({ strong: S.certain ? 1 : 2, allies: 1, forum: 1 }[p]);
 
-/* ================= scenes ================= */
 export const SC = {};
-const OVAL = 'ホワイトハウス 大統領執務室';
-const RR = '西棟　ルーズベルト・ルーム';
 
 SC.pro = {
-  place: 'プロローグ',
-  dateline: 'PROLOGUE　ここまでのこと',
   mode: 'cinema',
-  enter: S => { S.f.sawPro = true; },   // 章から章へ続けて遊ぶと、ここは飛ばされる。そのときは始まりの場面で、ケインを紹介する
-  lines: S => [
-    ERA('あなた', 'ヴィクトリア・ケイン。外交と安全保障の修羅場を30年くぐり抜けてきた。'),
-    ERA('2025年10月', '大統領の国家安全保障担当補佐官に着任。世界の危機を執務室でいちばん近くから捌く椅子だ。'),
-    ERA('AIの競争', 'アメリカ勢が先頭を走り、中国の国家AI計画「天衡」が数か月差で背後に迫る。最先端半導体の輸出規制は、いまや見えない国境線だ。'),
-    TIP('controls2', '行きたい場所をタップ（クリック）すると、そこまで歩きます。人や物をタップすれば、そばまで歩いて話しかけます。画面に指を置いたまま動かすと、指の向きに歩き続けます。キーボードなら矢印キー（WASD）とスペースキー。'),
-    TIP('glossary', '登場人物や用語は、画面右上の「人物・用語」からいつでも確認できます。'),
+  dateline: 'PROLOGUE　2020年2月　サンフランシスコ新本社',
+  lines: () => [
+    ERA('2020.02', '「次の単語を予測する」だけのGPTに、計算量・データ・規模を注ぐと、性能はべき乗則の直線で伸び続けた。'),
+    N('もう大学の研究室では払えない額だ。必要なのは数百万ドルではない――100億ドルと、発電所まるごとだった。'),
   ],
   next: 'intro',
 };
 
 SC.intro = {
-  place: 'ホワイトハウス 西棟　ケインの執務室',
-  dateline: '2025年10月6日　14:00　ホワイトハウス 西棟',
-  mode: 'cinema',
-  lines: S => [
-    N('磨き上げられたマホガニーの机には、まだ私物がひとつもない。前の主が残していったのは、直通電話の横に伏せられたメモ一枚だけだ。'),
-    N('ジャケットの内ポケットには、施設で暮らす母から届いた折り目だらけの絵葉書が一枚入っている。裏には父の好きだった古い船乗りの歌の、一番の歌詞だけが歪んだ字で書かれていた。'),
-    !S.f.sawPro && N('国家安全保障担当補佐官、ヴィクトリア・ケイン。外交と安保の現場で30年を過ごし、今日この西棟の椅子に座った。'),
-    N('着任して最初に届いた機密フォルダは、中国の国家AI計画「天衡」についてのものだった。'),
-    S.certain
-      ? N('天衡が輸出規制の網をくぐり、最先端半導体を集めている。情報機関の報告は、それを「確かな疑い」と断じていた。')
-      : N('天衡が輸出規制の網をくぐっているかもしれない。情報機関の報告は、まだ「噂の段階」と慎重にぼかしていた。'),
-    N('午後5時、大統領執務室で最初の進言を行う。輸出規制の蛇口を、どこまでどう締めるか。'),
-    TH('電話の横のメモは伏せたままにしておいた。前の主の遺言を読むのは、最初の勝負を終えてからだ。'),
-    BIG('補佐官としての、最初のひと手。'),
-    SYS('17:00に大統領執務室で進言します。'),
-    TIP('points', '人に頼みごとをしたり、大統領に何かを進言したりすると、画面右上の「持ち点」が減ります。支持を取りつけると戻ります。'),
+  cam: 'whiteboard',
+  lines: () => [
+    T('ギデオン', '見ろ、この対数グラフ。誤差が一度も折れずに、真っ直ぐ下へ伸びてる。'),
+    T('オカフォー', 'つまり、大きくすればするほど「思ってもいない能力」が勝手に出現するってことよ。'),
+    T('レオ', 'そして今日、3つの扉が同時に開いた。巨大資本か、オープン連合か――38階で待つ国防総省か。'),
+    TH('今日ここで選ぶ扉が、僕らが生きる2020年代そのものを書き換える。'),
   ],
   next: 'hub',
 };
 
-/* ----- 自分の机：前任の補佐官に電話 ----- */
-SC.pd1 = {
-  place: '電話　前任の補佐官',
-  enter: () => seedMystery('sleep_memo'),
-  lines: S => [
-    T('前任の補佐官', '着任おめでとう、ヴィクトリア。西棟の初日ってのはな、だいたい三日ぶんくらい長いぞ。'),
-    T('前任の補佐官', 'ひとつだけ忠告させてくれ。今日の最初の判断で、君の値札が決まる。'),
-    T('前任の補佐官', '大統領も議会も、海の向こうの北京も見てる。こいつは押せる相手か、噛みついてくる相手かをね。'),
-    T('前任の補佐官', '首席補佐官とは20年来の腐れ縁だ。必要なら、君の顔を少しだけ広くしておいてやるよ。'),
+SC.w_whiteboard = {
+  enter: () => seedMystery('scaling_ruler'),
+  cam: 'whiteboard',
+  lines: () => [
+    N('対数グラフに引かれた一本の赤い直線。計算量を10倍、100倍、1000倍――その先に「人間の知能」の印がある。'),
+    TH('赤い定規の角度。まるで未来の傾きを測っているみたいだ。'),
   ],
+  next: 'hub',
+};
+
+SC.w_elevator = {
+  lines: () => [N('38階の役員室と14階の研究フロアを結ぶエレベーター。')],
   choices: [
-    { id: 'c3_pyes', label: 'ぜひ、お力添えを', time: '持ち点 +1', fx: S => adj('kanePC', 1) },
-    { id: 'c3_pno', label: 'お気持ちだけ。自分の足で立ちます', fx: S => { S.f.ownWay = true; } },
+    { label: '38階（役員室・ケイン）へ', fx: S => { S.travel = { to: 'f38_20', arrive: 'elevator' }; }, next: 'hub' },
+    { label: '14階（研究フロア）へ', fx: S => { S.travel = { to: 'f14_20', arrive: 'elevator' }; }, next: 'hub' },
+    { label: '今はやめる', next: 'hub' },
   ],
-  next: 'pd2',
-};
-SC.pd2 = {
-  place: '電話　前任の補佐官',
-  lines: S => S.last === 'c3_pyes'
-    ? [T('前任の補佐官', '賢明だ。使える札は全部使え。……じゃあな、健闘を祈る。')]
-    : [T('前任の補佐官', '相変わらず頑固だな、君は。……健闘を祈るよ。')],
-  next: 'hub',
 };
 
-/* ----- 首席補佐官 ----- */
-SC.cs1 = {
-  place: '西棟　首席補佐官室',
-  enter: S => { S.f.knowsCosts = true; record('c3_cos_seen'); },
-  lines: S => [
-    T('首席補佐官', 'ようこそ西棟へ、補佐官。大統領は君の初陣をえらく楽しみにしてるぞ。'),
-    T('首席補佐官', '規制を一気に締め上げればペンタゴンは大喜びだが、議会の経済派が噛みついてくる。同盟国と足並みを揃えれば綺麗だが、時間が溶ける。'),
-    T('首席補佐官', 'AI企業と話し合う場を作る手もあるが……大統領は「シリコンバレーに甘い」と書かれるのを何より嫌う。'),
-    SYS(`進言にかかる持ち点の見込み：大幅に強める −${cost(S, 'strong')}、同盟国と段階的に −1、対話の場をつくる −1。`),
-    S.certain && NOTE('天衡の疑いは「確か」。強い規制の理由が立つ'),
+SC.ok1 = {
+  cam: 'okafor',
+  lines: () => [
+    T('オカフォー', 'レオ、閉じた巨大企業に100億ドルで売ったら、安全性より利益回収が優先されるわ。'),
+    T('オカフォー', 'でも逆にオープン連合を組んで最先端の重みを配れば、誰にも止められないリスクも生まれる。'),
   ],
-  choices: [
-    { label: '大統領は、私に何を求めている？', fx: S => { S.f.cosQ = 'expect'; } },
-    { label: '初陣で外したら、どうなる？', fx: S => { S.f.cosQ = 'fail'; } },
+  choices: () => [
+    { id: 'c3_ok_open', label: '独占より透明さを信じたい', say: '隠して暴走するより、世界中の目で監視するほうが誠実だ。', fx: S => { adj('okafor', 1); S.openScore++; S.interpScore++; }, next: 'hub' },
+    { id: 'c3_ok_ctrl', label: '安全な閉鎖管理が必要だ', say: '危ないなら、むしろ一か所で厳格に鍵をかけるべきじゃないか。', fx: S => { adj('okafor', -1); S.closedScore++; }, next: 'hub' },
   ],
-  next: 'cs2',
 };
-SC.cs2 = {
-  place: '西棟　首席補佐官室',
-  lines: S => (S.f.cosQ === 'expect'
-    ? [T('首席補佐官', '正解じゃない。選べる道を三つ、それぞれの請求書つきで並べることだ。'), T('首席補佐官', 'あの人はね、「自分で決めた」と思えた瞬間にいちばん強くなる。')]
-    : [T('首席補佐官', '外した補佐官に二度目の出番はない。'), T('首席補佐官', '……と言いたいところだが、君の前任は三回盛大に外して、いま優雅に大使をやってる。この街は案外やさしいよ。案外ね。')]),
-  next: 'hub',
-};
+SC.after_okafor = { lines: () => [T('オカフォー', 'どの扉にも代償があるわ。忘れずにね。')], next: 'hub' };
+SC.late_okafor = SC.after_okafor;
 
-/* ----- 廊下：商務省の担当者 ----- */
-SC.cm1 = {
-  place: '西棟　廊下',
-  enter: S => { S.f.knowsAllies = true; record('c3_cm_seen'); },
-  lines: S => [
-    T('商務省の担当者', '補佐官、規制を強めるなら一つだけ頭に叩き込んでおいてください。'),
-    T('商務省の担当者', '最先端の半導体製造装置を作っているのは、アメリカの会社じゃない。同盟国の企業です。'),
-    T('商務省の担当者', 'うちだけが単独で蛇口を締めても、同盟国が横から売ればザルになる。向こうも協力する気はありますよ。ただし一気にじゃなく、段階を踏むならですが。'),
-  ],
-  choices: [
-    { label: '段階を踏む間に、中国が買い漁ったらどうする？', fx: S => { S.f.cmQ = 'hoard'; } },
-    { label: '同盟国は、本気で足並みを揃える？', fx: S => { S.f.cmQ = 'allies'; } },
-  ],
-  next: 'cm2',
-};
-SC.cm2 = {
-  place: '西棟　廊下',
-  lines: S => [
-    ...(S.f.cmQ === 'hoard'
-      ? [T('商務省の担当者', '買い漁りますよ。間違いなく。'), T('商務省の担当者', 'でも機械は金で買えても、機械を直す技術者は買えない。保守が止まれば3年でただの鉄くずです。段階を踏むのは、その3年を味方につけるためですよ。')]
-      : [T('商務省の担当者', '揃えますよ。口先ではね。'), T('商務省の担当者', '本気で動かすには、補佐官が夜中に何回、地球の裏側へ電話できるか次第です。')]),
-    NOTE('「同盟国と段階的に強める」を進言できる'),
-  ],
-  next: 'hub',
-};
-
-/* ----- 廊下：国防総省の担当者 ----- */
-SC.of1 = {
-  place: '西棟　廊下',
-  lines: S => [
-    T('国防総省の担当者', '補佐官。……若いころ、お父上の艦で士官を務めました。一歩も引かない艦長でしたよ。'),
-    T('国防総省の担当者', '我々の立場は単純明快です。中国に渡す最先端チップを、1枚たりとも増やさない。それだけです。'),
-    S.f.leakSeen && T('国防総省の担当者', '廊下の連中がもう騒ぎ始めましたね。今夜中には大統領も記事を目にするでしょう。'),
-    S.certain && T('国防総省の担当者', '天衡が網をくぐっているのはもう確証に近い。ここで強く出なければ、完全に足元を見られます。'),
-    T('国防総省の担当者', '大幅な規制強化を推してくださるなら、国防総省は全面的にあなたの後ろにつきます。'),
-  ],
-  choices: [
-    { id: 'c3_oback', label: '分かった。大幅な強化を私からも推す', time: '持ち点 +1', fx: S => { adj('kanePC', 1); S.f.promisedOfficer = true; } },
-    { id: 'c3_owait', label: 'ほかの意見も聞いてから判断する' },
-    { id: 'c3_ofather', label: '父の話は、ここで持ち出さないで', fx: S => { S.f.fatherCold = true; } },
-  ],
-  next: 'of2',
-};
-SC.of2 = {
-  place: '西棟　廊下',
-  lines: S => S.last === 'c3_oback'
-    ? [T('国防総省の担当者', '心強い。国防総省は貸しも約束も、決して忘れませんよ。'), TH('着任初日に、最初の借用書へサインした気分だ。')]
-    : S.last === 'c3_ofather'
-      ? [T('国防総省の担当者', '……これは失礼を。ただ、お父上なら迷わなかったでしょうね。'), N('担当者はきびすを返し、軍靴のように硬い足音を残して角へ消えた。')]
-      : [T('国防総省の担当者', '悠長に構えている暇はありませんよ、補佐官。'), T('国防総省の担当者', '我々が西棟で会議を回している間も、あちらの工場は24時間、止まらずに建ち続けているんです。')],
-  next: 'hub',
-};
-
-/* ----- ルーズベルト・ルーム：ヴォス ----- */
-SC.vs1 = {
-  place: RR,
-  lines: S => [
-    N('ルーズベルト・ルームの長い机の端で、ハルシオン・ラボのダニエル・ヴォスが背筋を伸ばして待っていた。着慣れないスーツの袖口を、指先がそっと直している。'),
-    T('ヴォス', '補佐官。着任初日にお時間をいただいて、ありがとうございます。'),
-    T('ヴォス', '正直に言います。規制が強まれば計算機の値段が跳ね上がって、うちのような研究所も苦しくなる。でも中国に並ばれるのは、もっとまずい。'),
-    S.pledge === 'safe' && T('ヴォス', 'うちは安全を優先すると投資家に約束しました。政府が明確な安全基準を作ってくれるなら、むしろありがたいくらいです。'),
-    S.pledge === 'speed' && T('ヴォス', '隠しても仕方ないので言いますが、うちは速さで勝負しています。規制の刃は、どうか中国だけに絞っていただきたい。'),
-  ],
-  choices: [
-    { id: 'c3_vtrust', label: 'いずれ、安全基準づくりに力を貸してほしい', fx: S => { adj('kaneVoss', 1); S.f.vossAlly = true; } },
-    { id: 'c3_vwarn', label: 'どれだけ速く走っても、政府が見ていることを忘れないで', fx: S => adj('kaneVoss', -1) },
-    { id: 'c3_vlisten', label: 'あなた自身は、AIの何が一番怖い？', fx: S => { if (S.pledge !== 'speed') adj('kaneVoss', 1); } },
-  ],
-  next: 'vs2',
-};
-SC.vs2 = {
-  place: RR,
-  lines: S => [
-    S.last === 'c3_vtrust' && T('ヴォス', '喜んで。……補佐官とは、これから長い付き合いになりそうですね。'),
-    S.last === 'c3_vwarn' && T('ヴォス', '……肝に銘じておきます。', 'tense'),
-    S.last === 'c3_vwarn' && TH('若い。しかも自分が若いせいで舐められることを、痛いほど分かっている顔だ。'),
-    ...(S.last === 'c3_vlisten' ? [
-      N('ヴォスは手元の水グラスに視線を落とし、ひと呼吸おいてから顔を上げた。'),
-      T('ヴォス', '自分たちの手で作ったものを、ある日突然、自分たちで理解できなくなることです。', 'tense'),
-      T('ヴォス', '……今の話、投資家には内緒にしてくださいよ。株価が吹き飛ぶので。'),
-    ] : []),
-    N('時計を一瞥すると、ヴォスは静かに席を立った。'),
-  ],
-  next: 'hub',
-};
-
-/* ----- 説明室：マーサー ----- */
 SC.mc1 = {
-  place: '西棟　説明室',
-  lines: S => [
-    N('説明室に入ると、メリディアンのCEO、グラント・マーサーがポケットに両手を突っ込んで窓の外を眺めていた。まるで自分の領地を検分するみたいに。'),
-    T('マーサー', '補佐官、前置きは抜きにしましょう。輸出規制なんて、北京を喜ばせるだけの自己満足ですよ。'),
-    T('マーサー', '速さこそが安全なんです。アメリカが先にゴールテープを切れば、この星のルールブックは俺たちが書ける。'),
-    T('マーサー', '着任祝いに、ひとつ予言を置いていきましょうか。2年後、あなたはこの同じ部屋で俺に頼むことになる。「頼むからもっと速くしてくれ」ってね。', 'tense'),
+  cam: 'mercer',
+  lines: () => [
+    T('マーサー', 'ハルシオンが綺麗事を言ってるなら、俺は出ていく。メリディアンを立ち上げて100億ドルを集めるぞ。'),
+    T('マーサー', 'お前たちが減速するたびに、世界は俺の製品を選ぶだけだ。'),
   ],
-  choices: [
-    { id: 'c3_mrespect', label: 'その言い分にも、一理ある', fx: S => adj('mercer', 1) },
-    { id: 'c3_mpush', label: 'ルールを書くのは企業じゃない。政府よ', fx: S => adj('mercer', -1) },
-    { id: 'c3_mask', label: 'どんな条件なら、安全基準を呑む？', fx: S => { S.f.mercerTerms = true; } },
+  choices: () => [
+    { id: 'c3_mc_keep', label: 'まだ引き止めようとする', say: '待ってくれ、グラント。同じチームでルールを作れる。', fx: S => { S.closedScore++; }, next: 'hub' },
+    { id: 'c3_mc_let',  label: '好きにしろ、と突き放す', say: 'なら出ていけ。俺たちは別の道を選ぶ。', fx: S => { S.openScore++; S.interpScore++; }, next: 'hub' },
   ],
-  next: 'mc2',
 };
-SC.mc2 = {
-  place: '西棟　説明室',
-  lines: S => [
-    S.last === 'c3_mrespect' && T('マーサー', 'おや、ワシントンにも話の分かる人が残ってたとはね。'),
-    S.last === 'c3_mpush' && T('マーサー', '……ええ。今のところは、ね。', 'tense'),
-    S.last === 'c3_mpush' && N('マーサーは薄く笑って窓の外へ視線を戻した。2年後の答え合わせを心待ちにしている横顔だった。'),
-    ...(S.last === 'c3_mask' ? [
-      T('マーサー', 'ライバルも同じ手枷をはめるなら、考えなくもないですよ。ハルシオンだけが得をするルールならお断りですがね。'),
-      NOTE('マーサーが基準を呑む条件が分かった'),
-    ] : []),
+SC.after_mercer = { lines: () => [T('マーサー', '2年後、市場で答え合わせをしよう。')], next: 'hub' };
+SC.late_mercer = SC.after_mercer;
+
+SC.kn1 = {
+  cam: 'kane',
+  lines: () => [
+    T('ケイン', '国家安全保障会議のヴィクトリア・ケインです。あの直線、大統領も軍もすでに把握しています。'),
+    T('ケイン', '民間で勝手にチャットボット競争などされては困る。極秘指定の下で、国の予算と計算機を使いませんか。'),
+    T('ケイン', '世間のパニックはゼロになる。――ただし、あなたは二度と公表できなくなる。'),
   ],
-  next: 'hub',
+  choices: () => [
+    { id: 'c3_kn_yes', label: '国家の盾が必要かもしれない', say: '……その極秘計画の条件を詳しく聞かせてくれ。', fx: S => { adj('kane', 1); S.stateScore += 2; }, next: 'hub' },
+    { id: 'c3_kn_no',  label: '科学を軍の地下に閉じない', say: 'AIは軍だけの道具じゃない。市民の目から隠すべきじゃない。', fx: S => { adj('kane', -1); S.openScore++; }, next: 'hub' },
+  ],
+};
+SC.after_kane = { lines: () => [T('ケイン', '16時までに、大統領への返答を決めてください。')], next: 'hub' };
+SC.late_kane = SC.after_kane;
+
+SC.lw1 = {
+  cam: 'lowe',
+  lines: () => [
+    T('ロウ', '100億ドル用意できるのは、独占できる閉鎖モデルだけだ。慈善事業に金は出ないよ、レオ。'),
+  ],
+  choices: () => [
+    { id: 'c3_lw_ok', label: '条件を飲む覚悟はある', say: 'わかった。計算機がなければ研究は終わる。', fx: S => { adj('board', 1); S.closedScore++; }, next: 'hub' },
+    { id: 'c3_lw_no', label: '他の道も検討する', say: '少し時間をくれ。まだ選択肢はある。', fx: S => { adj('board', -1); }, next: 'hub' },
+  ],
+};
+SC.after_lowe = { lines: () => [T('ロウ', '賢明な決断を待っている。')], next: 'hub' };
+SC.late_lowe = SC.after_lowe;
+
+SC.w_deadline = {
+  cam: 'gideon',
+  lines: () => [
+    N('午後4時。役員室と研究フロアの電話が同時に鳴っている。'),
+    T('ギデオン', 'レオ、決めろ。どの金で、この直線の上を走る？'),
+  ],
+  choices: () => [
+    { id: 'c3_closed', label: '巨大資本を受け入れ、閉鎖モデルで走る（史実の道）', say: '100億ドルの契約に署名しよう。重みはハルシオンで厳重に管理する。',
+      fx: S => { record('c3_closed'); S.capitalPath = 'bigtech_closed'; S.closedScore += 3; adj('board', 2); adj('gideon', 1); adj('okafor', -1); }, next: 'outro' },
+    { id: 'c3_open', label: '資本を断り、世界の大学とオープン連合を組む（IF世界線B）', say: '独占は拒む。計算機を持ち寄り、最先端の重みも世界へ開放する。',
+      fx: S => { record('c3_open'); S.capitalPath = 'open_consortium'; S.openScore += 5; adj('okafor', 1); adj('chen', 1); adj('board', -2); }, next: 'outro' },
+    { id: 'c3_state', label: '国防総省・NSCの極秘計画へ合流する（IF世界線D）', say: '民間競争は危なすぎる。すべてを極秘指定にし、国家の鍵の下に置く。',
+      fx: S => { record('c3_state'); S.capitalPath = 'darpa_classified'; S.stateScore += 4; adj('kane', 2); adj('okafor', -1); adj('chen', -1); }, next: 'outro' },
+  ],
 };
 
-/* ----- 大統領への進言（17:00） ----- */
-SC.w_deadline = { lines: S => [SYS('17時になりました。大統領執務室で進言します。')], next: 'ov0' };
-SC.ov0 = {
-  place: OVAL,
-  mode: 'cinema',
-  enter: S => { S.clock = Math.max(S.clock + S.pend, ADVISE); S.pend = 0; },
-  lines: S => [
-    N('大統領執務室の背の高い窓から、10月の夕日が長い影を落としていた。'),
-    N('暖炉の前のソファに、国防長官からのメモが一枚だけ伏せてある。'),
-    T('大統領', '初日から厄介な案件で悪いな、ヴィクトリア。中国の半導体規制、結論から聞かせてくれ。'),
-    S.certain ? T('大統領', '天衡が網をくぐっているというのは、確かなのか。') : T('大統領', 'まだ噂の段階で、どこまで踏み込むべきだと思う？'),
-    S.f.leakSeen && T('大統領', '……報告書の文言が、もう記者の手元に回ってるらしいな。初日からずいぶん賑やかな歓迎だ。'),
-    S.f.cosQ === 'expect' && TH('正解じゃない。選べる道を、請求書つきで。'),
-    S.visited.pred && !(S.f.cosQ === 'expect') && TH('最初の判断で値札が決まる。前任者の低い声が、耳の奥に残っていた。'),
-  ],
-  timer: 15,
-  choices: S => {
-    // 国防総省に大幅な強化を約束したのに別の案を推すと、約束を破ったぶん1点多く減る
-    const opt = (id, p, label, fx, need) => {
-      const broken = p !== 'strong' && S.f.promisedOfficer ? 1 : 0;
-      const c = cost(S, p) + broken;
-      if (need) return { id, label, sub: need, disabled: true };
-      if (S.kanePC < c) return { id, label, sub: `持ち点が足りない（${c}要る）`, disabled: true };
-      return { id, label, sub: broken ? '国防総省との約束を破る' : null, time: `持ち点 −${c}`, fx: S => { S.policy = p; adj('kanePC', -c); fx(S); } };
-    };
-    return [
-      opt('c3_strong', 'strong', '輸出規制を、大幅に強化する', S => { S.gapTH += 1; S.tension += 2; }),
-      opt('c3_allies', 'allies', '同盟国と足並みを揃え、段階的に強める',
-        S => { S.gapTH += 0.5; S.tension += 1; S.allies += 1; },
-        S.f.knowsAllies ? null : '同盟国の事情を知らない'),
-      opt('c3_forum', 'forum', 'まずAI企業と政府の対話の場をつくる',
-        S => { adj('kaneVoss', 1); adj('mercer', 1); },
-        S.visited.voss || S.visited.mercer ? null : 'AI企業の誰とも話していない'),
-      { id: 'c3_late', timeout: true, say: '……', fx: S => { S.policy = 'strong'; S.f.hesitated = true; adj('kanePC', -1); S.gapTH += 1; S.tension += 2; } },
-    ];
-  },
-  next: 'ov1',
-};
-SC.ov1 = {
-  place: OVAL,
+SC.outro = {
   mode: 'cinema',
   lines: S => [
-    ...(S.last === 'c3_strong' ? [
-      T('大統領', 'よし、強く出よう。'),
-      T('大統領', '初日から北京に目をつけられるな、ヴィクトリア。'),
-      TH('嫌われるのは仕事のうちだ。誰にどれだけ嫌われるかを選ぶのが、この椅子の仕事だ。'),
-      S.f.promisedOfficer && N('翌朝、机の上に国防総省からの短い礼状が置かれていた。'),
-    ] : []),
-    ...(S.last === 'c3_late' ? [
-      N('言葉が喉の奥でつっかえた、その数秒の隙だった。大統領がソファの伏せたメモに手を伸ばす。'),
-      T('大統領', '……いい。国防総省の案でいこう。'),
-      TH('黙っていた数秒の間に、最初の判断は他人のメモにすり替わった。'),
-    ] : []),
-    ...(S.last === 'c3_allies' ? [T('大統領', '同盟国を抱き込むか。時間は食うが、横から穴は開かないな。'), T('大統領', '各国の説得は全部、君に任せるぞ。')] : []),
-    ...(S.last === 'c3_forum' ? [
-      T('大統領', '企業と話し合う場か。……シリコンバレーに甘いと叩かれんか？'),
-      T('ケイン', '相手が何を作っているか見ずに縛るのは、目隠しで狙うのと同じです。規制はそのあとでも遅くありません。', 'tense'),
-      N('大統領は数秒だけ目を細め、やがて小さくうなずいた。'),
-    ] : []),
-    N('執務室を出るころには、西棟の廊下はすっかり夜の匂いに変わっていた。'),
-    N('自分の執務室に戻り、電話の横に伏せてあったメモを初めて裏返す。'),
-    N('前の主の走り書きが、一行だけ。「眠れるうちに、眠っておけ」'),
-    S.last === 'c3_late' ? TH('今夜は一睡もできそうになかった。')
-      : S.last === 'c3_allies' ? TH('今夜から時差の向こう側へ電話をかけ続ける。眠るのは、それが終わってからだ。')
-      : TH('今夜は眠れそうだ。たぶん、今夜だけは。'),
+    S.capitalPath === 'open_consortium'
+      ? N('巨額資本を断った夜、マーサーはメリディアンを旗揚げした。だが同時に、世界中の研究者からコードと計算機の寄付が殺到し始める。')
+      : S.capitalPath === 'darpa_classified'
+        ? N('翌朝、ハルシオンの看板は静かに下ろされた。一般社会は「AIの冬」を噂し、バージニアの地下で秘密の巨大クラスターが回り始める。')
+        : N('100億ドルの契約が成立した夜、マーサーはライバル社を設立した。こうして、世界一速い閉鎖モデル同士の軍拡競争が幕を開けた。'),
   ],
   next: '__end',
 };
 
-/* ----- 調べるもの ----- */
-SC.w_shelf = { lines: S => [N('歴代の補佐官が残していった報告書がずらりと並ぶ。'), N('いちばん古い背表紙には手書きで「冷戦」とだけある。いちばん新しい一冊の背表紙は、まだ真っ白だ。')], next: 'hub' };
-SC.w_rtable = { lines: S => [N('ルーズベルト・ルームの長い机。午後の光が、磨き上げられた木目に淡く反射している。'), N('縁のあたりに小さなへこみが無数に並んでいた。長い会議のあいだ、誰かがペンの尻で叩き続けた跡だろう。')], next: 'hub' };
-SC.w_cosdesk = { lines: S => [N('首席補佐官の机。大統領の今週の予定が分刻みでびっしり並んでいる。'), N('今日の17時の欄にだけ、鉛筆で「補佐官　初」と書き込まれていた。')], next: 'hub' };
-SC.w_btable = { lines: S => [N('説明室の机に、天衡に関する報告書が封を切られないまま置いてある。'), N('封筒の宛名は、まだ前の補佐官の名前のままだった。')], next: 'hub' };
-SC.w_bscreen = { lines: S => [N(S.certain ? '壁のモニターに報告書の一行目が大きく映っている。「確かな疑い」' : '壁のモニターに報告書の一行目が大きく映っている。「噂の段階」')], next: 'hub' };
-SC.w_ndesk = { lines: S => [N('科学技術政策局の机。AIの論文の束が崩れそうに積まれているが、今日は誰もいない。')], next: 'hub' };
-SC.w_sitroom = { lines: S => [N('地下の危機管理室へ下りる階段。今日はまだ、ここへ駆け下りる用事はない。……今日は。')], next: 'hub' };
-SC.w_eeob = { lines: S => [N('向かいの旧行政府ビルへ続く出口。着任手続きの書類はすべて出し終えた。'), N('最後の欄は緊急連絡先だった。ペン先が一瞬止まり、それでもアナポリスの母の番号を書いた。')], next: 'hub' };
-SC.w_press1 = { lines: S => [T('記者', '補佐官！ 着任初日のご感想を一言だけでも！')], next: 'hub' };
-// 機密の報告書の一行目を、記者がもう知っている（誰かが漏らした）
-SC.w_press2 = {
-  enter: S => { S.f.leakSeen = true; },
-  lines: S => [
-    T('記者', S.certain ? '補佐官、中国の半導体規制、「確かな疑い」だそうですね！ もう方針は決まりましたか？' : '補佐官、中国の半導体規制、「まだ噂の段階」だそうですね！ もう方針は決まりましたか？'),
-    TH(S.certain ? '「確かな疑い」——数時間前に机へ届いたばかりの機密報告の文言だ。この街に壁はない。' : '「まだ噂の段階」——数時間前に机へ届いたばかりの機密報告の文言だ。この街に壁はない。'),
-  ],
-  next: 'hub',
-};
-
-/* ----- 一度話した相手と、時間切れ ----- */
-SC.after_pred = { lines: S => [N('前任の補佐官とはもう話した。'), N(`執務室の進言まで、あと${durJ(ADVISE - S.clock)}。`)], next: 'hub' };
-SC.after_cos = {
-  lines: S => [T('首席補佐官', '進言は5時だが、腹が決まってるなら早めに入っても構わんぞ。')],
-  choices: [
-    { label: '大統領のところへ行く', sub: '進言が始まります', noEcho: true, next: 'ov0' },
-    { label: 'まだ行かない', noEcho: true },
-  ],
-  next: 'hub',
-};
-SC.after_commerce = { lines: S => [T('商務省の担当者', '同盟国へのラインはいつでも繋げますよ。')], next: 'hub' };
-SC.after_officer = { lines: S => [T('国防総省の担当者', 'では、執務室で。')], next: 'hub' };
-SC.after_voss = { lines: S => [N('ヴォスはもう引き揚げたあとだった。')], next: 'hub' };
-SC.after_mercer = { lines: S => [N('マーサーは誰かに電話をかけながら、足早に出ていった。')], next: 'hub' };
-SC.late_pred = { lines: S => [N('いまから長電話をしている余裕はない。')], next: 'hub' };
-SC.late_cos = {
-  lines: S => [T('首席補佐官', 'もう時間だ。大統領を待たせるな。')],
-  choices: [
-    { label: '大統領のところへ行く', sub: '進言が始まります', noEcho: true, next: 'ov0' },
-    { label: 'もう少しだけ待つ', noEcho: true },
-  ],
-  next: 'hub',
-};
-SC.late_commerce = { lines: S => [T('商務省の担当者', '細かい話はまた後日にしましょう。')], next: 'hub' };
-SC.late_officer = { lines: S => [T('国防総省の担当者', '続きは執務室で。')], next: 'hub' };
-SC.late_voss = { lines: S => [T('ヴォス', 'あいにく時間が押しているようですね。また改めて。')], next: 'hub' };
-SC.late_mercer = { lines: S => [T('マーサー', '1時間もらえないなら出直しますよ。俺の時間も安くないんでね。')], next: 'hub' };
-
-/* ================= endings ================= */
-export function pickEnding(S) {
-  if (S.f.hesitated) return 'e3_late';
-  return { strong: 'e3_strong', allies: 'e3_allies', forum: 'e3_forum' }[S.policy];
-}
-const strongLines = S => [
-  '新しい輸出規制は翌月に発動された。ペンタゴンは留飲を下げ、同盟国の半導体メーカーは公然と不満を漏らした。',
-  `天衡が追いつくまでの距離は、${months(S.gapTH)}に広がった。北京は即座にこれを「封じ込め」と非難する。`,
-  'その夜を境に、北京・天衡の計算機室から明かりが消えることはなくなった。',
-];
 export const ENDINGS = {
-  e3_strong: { title: '強い規制', lines: S => strongLines(S) },
-  e3_late: { title: '迷い', lines: S => ['執務室の沈黙の数秒で、判断は手から滑り落ちた。大統領が採ったのは国防総省の案だった。', ...strongLines(S)] },
-  e3_allies: { title: '足並み', lines: S => [
-    'その冬、ケインの夜は同盟国への電話で埋め尽くされた。時差のせいで、肝心な交渉はいつも午前2時にかかってくる。',
-    '前の主が残したメモの忠告は、ひと晩たりとも守れなかった。',
-    'それでも規制は穴を塞ぎながら、じわじわと締まっていった。北京は抗議の矛先すら定められずにいた。',
-  ] },
-  e3_forum: { title: '対話の場', lines: S => [
-    '1か月後、ホワイトハウスの会議室にアメリカのAI企業のトップたちが初めて顔を揃えた。',
-    'ヴォスとマーサーは一度も目を合わせなかった。それでも二人とも、最後まで席を蹴らなかった。',
-    '規制の議論は、その次の段階へ持ち越された。',
-  ] },
+  e3_closed: { title: '100億ドルの約束',   lines: () => ['圧倒的な計算機を手に入れた代償に、減速できない檻が完成した。'] },
+  e3_open:   { title: 'プロメテウスの連合', lines: () => ['独占は防いだ。だが火を配る手に、もう消し止める鍵は残っていない。'] },
+  e3_state:  { title: '鉄の扉の向こう側',   lines: () => ['世間の熱狂は封印され、米中の地下壕だけで知能が膨らんでいく。'] },
 };
-export const closing = S => ['12月。メリディアンのマーサーが、ハルシオンを凌ぐ新AIの発表に踏み切る。'];
 
-/* ================= 後の章へ引き継ぐもの ================= */
+export function pickEnding(S) {
+  return S.capitalPath === 'open_consortium' ? 'e3_open' : S.capitalPath === 'darpa_classified' ? 'e3_state' : 'e3_closed';
+}
+export function closing() { return ['2022年10月。海の向こうの北京で、一通の規制通達が夜を凍らせる。']; }
 export function carryOut(S) {
   return {
-    ...(S.carryIn || {}),
-    from: 'ch3', policy3: S.policy, hesitated3: !!S.f.hesitated,
-    kanePC: S.kanePC, kaneVoss: S.kaneVoss, mercer: S.mercer, tension: S.tension, gapTH: S.gapTH,
-    allies: S.allies, forum: S.policy === 'forum', mercerTerms: !!S.f.mercerTerms, mercerProphecy: !!S.visited.mercer,
+    ...S.carryIn, capitalPath: S.capitalPath,
+    openScore: S.openScore, closedScore: S.closedScore, stateScore: S.stateScore, interpScore: S.interpScore, bridge: S.bridge,
+    okafor: S.okafor, chen: S.chen, gideon: S.gideon, board: S.board, kane: S.kane,
   };
 }
 export function carrySummary(S) {
-  return [
-    S.f.hesitated ? '迷った数秒の隙に、大統領が国防総省の案を採った'
-      : { strong: '輸出規制を大幅に強化した（米中の緊張が高まった）', allies: '同盟国と足並みを揃え、段階的に強めた（第23章の「民主主義の同盟」の土台）', forum: 'AI企業と政府の対話の場をつくった（第4章・第7章で話がまとまりやすい）' }[S.policy],
-    S.kaneVoss > 0 ? 'ヴォスとの関係は良好だ' : S.kaneVoss < 0 ? 'ヴォスとの関係は冷え込んだ' : 'ヴォスとはまだ距離がある',
-    S.mercer > 0 ? 'マーサーとの関係は良好だ' : S.mercer < 0 ? 'マーサーとの関係は冷え込んだ' : 'マーサーとはまだ距離がある',
-    `政治的な持ち点は${S.kanePC}（第7章に持ち越す）`,
-  ];
+  const m = {
+    bigtech_closed: '巨大資本・閉鎖モデル（史実延長コース）',
+    open_consortium: 'オープン連合（IF世界線B：プロメテウスの野火へ）',
+    darpa_classified: '国防極秘計画（IF世界線D：極秘マンハッタン冷戦へ）',
+  };
+  return [`2020年の進路：${m[S.capitalPath] || m.bigtech_closed}`];
 }

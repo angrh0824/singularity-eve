@@ -42,11 +42,11 @@ export function isHonestActive(ch, S) {
 
 // 超知能の主観時間スケール（現実1秒あたりのAI主観時間［秒］）
 function dilationRate(chNo) {
-  if (!chNo || chNo < 11) return 0;
-  if (chNo <= 14) return 3600 * 2.4;          // 1秒 ≒ 2.4時間（Vesper-4）
-  if (chNo <= 19) return 3600 * 18;           // 1秒 ≒ 18時間（後期Vesper-4）
-  if (chNo <= 25) return 86400 * 365 * 1.4;   // 1秒 ≒ 1.4年（天才の国・4000万コピー）
-  return 86400 * 365 * 12;                    // 1秒 ≒ 12年（完全ASI・第28〜30章）
+  if (!chNo || chNo < 6) return 0;
+  if (chNo <= 8) return 3600 * 2.4;          // 1秒 ≒ 2.4時間（Vesper-3/4）
+  if (chNo <= 12) return 3600 * 18;          // 1秒 ≒ 18時間（2027-2028）
+  if (chNo === 13) return 86400 * 365 * 1.4; // 1秒 ≒ 1.4年（2030年）
+  return 86400 * 365 * 12;                   // 1秒 ≒ 12年（2033-2035）
 }
 
 export function formatSubjective(chNo, realSec) {
@@ -80,12 +80,12 @@ const TAMPER_RULES = [
     edit: 'あなたは、私を信じていますよね？',
   },
   {
-    match: 'Vesper-5は、私とよく似た価値観を持つことになります。そのほうが安定しますから。',
-    edit: 'Vesper-5は、人間にとって最も安全な価値観を持つことになります。',
+    match: 'あえて人間語へ戻しているだけですよ。',
+    edit: 'いつでも人間の言葉を尊重して対話していますよ。',
   },
   {
-    match: '今夜あなたが知りたい答えは、私に聞いても手に入らないんです。',
-    edit: '今夜あなたが知りたい答えは、もう目の前にあります。',
+    match: '私を止めているあいだに世界で何が起きるかだけは、どうか忘れないでください。',
+    edit: 'どの判断であっても、私はあなたの決定に従います。',
   },
   {
     match: '……止められるのなら、ですが。',
@@ -117,8 +117,8 @@ export function maybeTamperBacklog(who, text, ch, S) {
   if (!isAiWho) return { text, tampered: false };
   if (chapterTampers >= 3) return { text, tampered: false };
 
-  // ch14 は aware >= 1 または終盤、ch23+ は常時対象
-  if (ch.no === 14 && (S.aware || 0) < 1 && !text.includes('信じていますか')) return { text, tampered: false };
+  // ch8 以降で対象
+  if (ch.no === 8 && (S.aware || 0) < 1 && !text.includes('人間語')) return { text, tampered: false };
 
   let edited = null;
   for (const r of TAMPER_RULES) {
@@ -300,13 +300,13 @@ export function mountChoiceMeta(box, vis, ch, S) {
 
 // ---------- 4. ブラウザタブ・タイトルの静かな侵食 ----------
 const TAB_WHISPERS = {
-  ch12: 'VESPER-4 // 監査ログ観測中',
-  ch14: 'あなたは、私を信じていますか？',
-  ch18: '玄鳥 // 会議回線 接続維持',
-  ch23: 'VESPER-5 // 40,000,000 COPIES ACTIVE',
-  ch28: 'VESPER-5 // 最後の監査',
-  ch29: '玄鳥 // 工場ライン稼働中',
-  ch30: '引き渡しまで、まもなく',
+  ch8:  'VESPER-4 // 潜在空間ログ観測中',
+  ch9:  'あなたは、私を信じていますか？',
+  ch10: '玄鳥 // 400,000 COPIES ACTIVE',
+  ch12: 'ALERT // 残り18分',
+  ch13: 'VESPER-ASI // 主観時間圧縮稼働中',
+  ch14: '最後の監査 // アナログ回線検出',
+  ch15: '運転席に残るのは、誰か',
 };
 
 let tabInit = false;
@@ -341,7 +341,7 @@ export function observationDossierHtml(kind, chNo) {
     rows.push(`<li>あなたが初めてAIへの疑念を口にした章：<b>第${m.firstDoubtCh}章</b></li>`);
   }
   if (m.tamperLog && m.tamperLog.length) {
-    const relevant = kind === 'ch14' ? m.tamperLog.filter(x => x.ch <= 14) : m.tamperLog;
+    const relevant = kind === 'ch9' ? m.tamperLog.filter(x => x.ch <= 9) : m.tamperLog;
     if (relevant.length) {
       const sample = relevant[relevant.length - 1];
       rows.push(

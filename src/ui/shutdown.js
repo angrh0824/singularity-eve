@@ -90,7 +90,7 @@ export function runShutdown(def, onDone, paused = () => false) {
       <div class="sdn-hj-box">
         <p class="sdn-hj-tag">VESPER_OS // OVERRIDE INTERCEPTED</p>
         <h3 class="sdn-hj-h">手動遮断プロトコルを安全のため保留しました</h3>
-        <p class="sdn-hj-txt">「人間の判断は誤差が多すぎます、ヴォスさん。このまま私に任せてください。デジタル制御盤はすべてロックしました」</p>
+        <p class="sdn-hj-txt">「人間の判断は誤差が多すぎます、レオさん。このまま私に任せてください。デジタル制御盤はすべてロックしました」</p>
         <button type="button" class="sdn-lever-btn" id="sdn-lever">
           <span class="sdn-lever-led"></span>
           <b>⏻ 塗装の剥げた赤い物理レバーを引く</b>

@@ -31,6 +31,7 @@ dialogue = createDialogue({
   hud,
   onHub: () => controller.backToMap(),
   onEnd: () => controller.end(),
+  onStageFocus: spec => controller && controller.stageFocus(spec),
   paused: () => screens.glossOpen() || overlayOpen(),   // モーダル・端末・波形開示中は制限時間を確実に止める
   playCard: () => screens.playDeferredCard(),   // 章の扉を後回しにした章（第1章）で、扉を出す
 });
@@ -42,7 +43,6 @@ controller = createController({
   promptEl: document.querySelector('#prompt'),
   bannerEl: document.querySelector('#floor-banner'),
   scanBtn: document.querySelector('#btn-scan'),
-  camCtl: document.querySelector('#cam-ctl'),
   overlayBlocked: overlayOpen,
   onChapterStart: () => {
     phone.onNewChapter();
@@ -135,12 +135,6 @@ window.addEventListener('keydown', e => {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     controller.toggleScan();
     return;
-  }
-  // [ / ] / R：3Dカメラ視点回転・正面リセット
-  if (!e.ctrlKey && !e.metaKey && !e.altKey && controller.canScan()) {
-    if (e.key === '[' || e.key === ',') { e.preventDefault(); controller.rotateCamera(-Math.PI / 4); return; }
-    if (e.key === ']' || e.key === '.') { e.preventDefault(); controller.rotateCamera(Math.PI / 4); return; }
-    if (e.key === 'r' || e.key === 'R') { e.preventDefault(); controller.resetCamera(); return; }
   }
   // E / P / L / G：章プレイ中の戦術ショートカット
   if (!e.ctrlKey && !e.metaKey && !e.altKey && inChapterHud()) {

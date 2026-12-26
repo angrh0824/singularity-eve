@@ -1,382 +1,191 @@
-// 第2章「天衡」の物語データ。設計は docs/act1.md。
-// 2025年7月、北京の天衡本社。アメリカの輸出規制で、最新の半導体が手に入らない。
-// 陳は、限られた計算資源でどう追いつくかを、23時に李明へ伝える。
-// 規制の「抜け道」は、陳の知らない別の部署の話として名前だけ出す。やり方は描かない。
-import { durJ, months, N, T, AI, BIG, SYS, ERA, NOTE, TIP, TH } from './common.js';
+// 第2章「注意こそすべて」（2017年5月 ハルシオン旧倉庫 / 主人公：オカフォー）
+// RNNの逐次処理を捨てた「Attention Is All You Need / Transformer」誕生の夜と、陳静の帰国前夜。
+import { N, T, TH, ERA } from './common.js';
 import { adj, record } from './state.js';
 import { seedMystery } from './mysteries.js';
 
-export const START = 20 * 60 + 30;   // 20:30
-export const REPORT = 23 * 60;       // 23:00 李明への報告
-export const CALL = 21 * 60 + 45;    // 21:45 娘からの電話
+export const START = 22 * 60;
+export const DEADLINE = 24 * 60;
 
-// 周りに人がいる場所。ここで本音を言うと、李明の耳に入るかもしれない
-const PUBLIC = new Set(['zhoulan', 'servers', 'aide']);
-const honest = (where, label, extra) => ({
-  label,
-  sub: PUBLIC.has(where) ? '本音・周りに人がいる' : '本音',
-  ...extra,
-  fx: S => { if (PUBLIC.has(where)) { S.chenWatch += 1; S.f.heardAt = where; } if (extra && extra.fx) extra.fx(S); },
-});
-
-/* ================= flowchart model ================= */
 export const ROWS = {
-  c2_zhou:   { t: '周蘭：確かめる人',       g: 'night' },
-  c2_wang:   { t: '王浩：国産の道',         g: 'night' },
-  c2_aide:   { t: '李明の部下',             g: 'night' },
-  c2_servers:{ t: '計算機室',               g: 'night' },
-  c2_call:   { t: '娘からの電話',           g: 'night' },
-  c2_plan:   { t: '李明への計画',           g: 'report' },
-  c2_team:   { t: '周蘭のチーム',           g: 'report' },
-  c2_end:    { t: '結末',                   g: 'end' },
+  talk: { g: 'night', t: '2017年・旧倉庫' },
+  dec:  { g: 'end',   t: 'Transformerの公開' },
+  end:  { g: 'end',   t: '別れの朝' },
 };
+export const GROUPS = { night: '2017年5月18日　夜', end: '決断' };
 export const NODES = {
-  c2_zneed: ['c2_zhou', '確かめる人は要る'], c2_zlater: ['c2_zhou', '追いついてから'],
-  c2_wcan: ['c2_wang', '計画をまとめさせる'], c2_wworry: ['c2_wang', '本当は無理だと思う'],
-  c2_atell: ['c2_aide', '話を聞いた'], c2_awary: ['c2_aide', '危ない話だ'],
-  c2_shonest: ['c2_servers', 'これでは追いつけない'], c2_sok: ['c2_servers', '工夫すれば足りる'],
-  c2_cans: ['c2_call', '電話に出る'], c2_cno: ['c2_call', '出ない'],
-  c2_loop: ['c2_plan', '抜け道に乗る'], c2_dom: ['c2_plan', '国産で効率を極める'], c2_silent: ['c2_plan', '沈黙'],
-  c2_zgive: ['c2_team', '計算資源を回す'], c2_zno: ['c2_team', '開発に回す'],
-  e2_loop: ['c2_end', '抜け道'], e2_dom: ['c2_end', '国産の道'], e2_silent: ['c2_end', '沈黙'],
+  c2_arxiv:   ['dec', 'Transformerを完全公開する'],
+  c2_prop:    ['dec', '高速カーネルを非公開にする'],
+  c2_charter: ['dec', '安全拒否権の憲章付きで公開する'],
+  e2_arxiv:   ['end', '全人類の共通設計図'],
+  e2_prop:    ['end', '閉ざされた先頭走者'],
+  e2_charter: ['end', '紙に刻んだ拒否権'],
 };
-export const GROUPS = { night: '夜　20:30–23:00', report: '李明への報告　23:00', end: '結末' };
 
-/* ================= state ================= */
-// carry は第1章の結果。陳の章では使わず、後ろの章へそのまま送る
 export function fresh(carry) {
+  const c = carry || {};
   return {
-    carryIn: carry || null,
-    clock: START, pend: 0, floor: 'bj',
-    chenLi: 0, zhou: 0,                       // 通知される人間関係
-    chenWatch: 0,                             // 隠された数値：李明の耳に入った本音の数
-    gapTH: 5.5, tension: 3,                   // 天衡とハルシオンの差（か月）、米中の緊張
-    aware: 0, awareLog: [], f: {}, visited: {}, path: [], last: null, echo: null,
-    route: null, zhouTeam: null,
+    carryIn: c, clock: START, pend: 0, visited: {}, f: {}, path: [],
+    okafor: c.okafor ?? 1, chen: c.chen ?? 1, gideon: c.gideon ?? 0, board: c.board ?? 0,
+    openScore: c.openScore || 0, closedScore: c.closedScore || 0, stateScore: c.stateScore || 0,
+    interpScore: c.interpScore || 0, bridge: c.bridge || 0,
+    ch1Choice: c.ch1Choice || 'lab', ch2Choice: null,
   };
 }
 
-/* ================= scenes ================= */
 export const SC = {};
-const LI_ROOM = '天衡 北京本社 李明の執務室';
 
 SC.pro = {
-  place: 'プロローグ',
-  dateline: 'PROLOGUE　ここまでのこと',
   mode: 'cinema',
-  enter: S => { S.f.sawPro = true; },   // 章から章へ続けて遊ぶと、ここは飛ばされる。そのときは始まりの場面で、陳と天衡を紹介する
-  lines: S => [
-    ERA('陳静', '15年間、最前線でAIの基盤を書き続けてきた研究者。この春、国家AI企業「天衡（ティエンハン）」のCEOに抜擢された。'),
-    ERA('玄鳥', '天衡が育てる国家の切り札、AI「玄鳥（シュアンニアオ）」。だがアメリカのハルシオンやメリディアンとは、まだ半年近い差が開いている。'),
-    ERA('輸出規制', 'ワシントンが最新のAI半導体を中国へ禁輸した。天衡の計算機室に並ぶのは、どれも一世代古い機械ばかりだ。'),
-    ERA('李明', '党の科学技術担当幹部、李明（リー・ミン）。陳の上司であり、一言一句を見逃さない監視役でもある。'),
-    TIP('controls2', '行きたい場所をタップ（クリック）するとそこまで歩きます。人や物をタップすれば近づいて話しかけます。指を置いたまま動かすとその向きへ歩き続け、キーボードなら矢印キー（WASD）とスペースキーで操作できます。'),
-    TIP('glossary', '登場人物や用語は画面右上の「人物・用語」からいつでも確認できます。'),
+  dateline: 'PROLOGUE　2017年5月　サンフランシスコ旧倉庫',
+  lines: () => [
+    ERA('2017.05', '言葉を左から順に読むRNNは遅く、長い文章の最初を忘れてしまう壁にぶつかっていた。'),
+    N('深夜の倉庫。レンガの壁に誰かが週末に塗った青いカワセミが、少しペンキをはみ出させて笑っている。'),
   ],
   next: 'intro',
 };
 
 SC.intro = {
-  place: '天衡 北京本社',
-  dateline: '2025年7月16日　20:30　北京　天衡本社',
+  cam: 'whiteboard',
+  lines: () => [
+    T('オカフォー', 'ねえ、もう一文字ずつ順番に読むのはやめよう。'),
+    T('レオ', '全部の単語を、同時に互いに見合わせる？　……それって、並列計算できるってことか。'),
+    T('陳', 'Self-Attention……。これならGPUを1万枚並べた分だけ、そのまま賢くなる。'),
+    TH('arXivへの投稿まであと2時間。レオと陳と、屋上の風を浴びながら決めたい。'),
+  ],
+  next: 'hub',
+};
+
+SC.w_logo = {
+  enter: () => seedMystery('kingfisher_paint'),
+  cam: 'logo',
+  lines: () => [
+    N('レンガの壁に直描きされた青いカワセミ。くちばしの先だけ少し青がはみ出している。'),
+    T('陳', 'これ、私が北京へ戻る前に記念に塗ったの。塗り直さないでよね。'),
+  ],
+  next: 'hub',
+};
+
+SC.w_whiteboard = {
+  enter: () => seedMystery('attention_head'),
+  cam: 'whiteboard',
+  lines: () => [
+    N('RNNの矢印が赤い線でぐしゃぐしゃに消され、代わりに全単語を結ぶ放射状の図――Transformerが描かれている。'),
+    T('オカフォー', '7番目のヘッドだけ、いつも文末の「本当に？」みたいな言葉に目を光らせてるわ。'),
+  ],
+  next: 'hub',
+};
+
+SC.w_bookshelf = {
+  enter: () => seedMystery('first_whiteboard_line'),
+  cam: 'bookshelf',
+  lines: () => [
+    N('隅のメモ帳に、誰かが最初に書いた1行がそのまま残っていた。'),
+    N('「Why do we build this?」――なぜ、私たちはこれを作るのか。'),
+  ],
+  next: 'hub',
+};
+
+SC.w_stairs = {
+  lines: () => [N('屋上へ続く鉄の階段。春の海風が吹き抜けている。')],
+  choices: [{ label: '屋上へ出る', fx: S => { S.travel = { to: 'roof17', arrive: 'stairs' }; }, next: 'hub' }, { label: '今はやめる', next: 'hub' }],
+};
+SC.w_stairsDown = {
+  lines: () => [N('倉庫の中へ戻る階段。')],
+  choices: [{ label: '1階へ戻る', fx: S => { S.travel = { to: 'wh17', arrive: 'start' }; }, next: 'hub' }, { label: 'もう少しいる', next: 'hub' }],
+};
+SC.w_bench = {
+  cam: 'bench',
+  lines: () => [N('夜風に揺れる街の明かり。5年前の地下室が、もう遠い昔に思える。')],
+  next: 'hub',
+};
+
+SC.le1 = {
+  cam: 'leo',
+  lines: () => [
+    T('レオ', 'トロントの時より規模が桁違いだ。公開したら、半年で世界中の巨大資本が群がってくるぞ。'),
+    T('レオ', 'でも、僕らが隠しても誰かが2年後に思いつく。なら歴史の最初に名前を刻みたいんだ。'),
+  ],
+  choices: () => [
+    { id: 'c2_le_charter', label: '安全拒否権の約束を付けよう', say: '公開しよう。ただし、危険な時に止められる約束を紙に残す。', fx: S => { S.interpScore++; adj('gideon', -1); }, next: 'hub' },
+    { id: 'c2_le_fast',    label: '歴史に名前を刻むべきだ', say: 'わかった。この構造はみんなの土台になる。', fx: S => { S.openScore++; adj('chen', 1); }, next: 'hub' },
+  ],
+};
+SC.after_leo = { lines: () => [T('レオ', '屋上で陳が待ってるぞ。')], next: 'hub' };
+SC.late_leo = SC.after_leo;
+
+SC.ch1 = {
+  cam: 'chen',
+  lines: () => [
+    T('陳', '北京での新しいポスト、母の介護もあるから断れないの。これが一緒に書く最後の論文。'),
+    T('陳', 'ねえマーラ。もし将来、私の国とあなたの国のAIが競い合うことになっても……この論文だけは共通語にしよう。'),
+  ],
+  choices: () => [
+    { id: 'c2_ch_yes', label: '絶対に共通語のままにしよう', say: 'ええ。たとえ遠く離れても、回路の読み方は同じはずよ。', fx: S => { adj('chen', 1); S.bridge++; }, next: 'hub' },
+    { id: 'c2_ch_sad', label: '本当に帰るのかと引き止める', say: 'もう少しだけ、ここにいてほしかった。', fx: S => { adj('chen', 1); }, next: 'hub' },
+  ],
+};
+SC.after_chen = { lines: () => [T('陳', '青いカワセミ、忘れないでね。')], next: 'hub' };
+SC.late_chen = SC.after_chen;
+
+SC.gd1 = {
+  cam: 'gideon',
+  lines: () => [
+    T('ギデオン', 'マーラ、このTransformerをタダで配るのは自殺行為だ。せめて高速カーネルだけは秘密にしておけ。'),
+    T('ギデオン', '先に2年リードすれば、俺たちが世界の標準を握れる。'),
+  ],
+  choices: () => [
+    { id: 'c2_gd_consider', label: '優位を保つ案も一理ある', say: '……確かに、計算効率のコアだけは別扱いにできるわね。', fx: S => { adj('gideon', 1); S.closedScore++; }, next: 'hub' },
+    { id: 'c2_gd_reject',   label: '科学は閉じた箱では育たない', say: '隠して勝っても、安全を確かめる目が減るだけよ。', fx: S => { adj('gideon', -1); S.openScore++; S.interpScore++; }, next: 'hub' },
+  ],
+};
+SC.after_gideon = { lines: () => [T('ギデオン', '公開ボタンの前に、もう一回だけ考えろよ。')], next: 'hub' };
+SC.late_gideon = SC.after_gideon;
+
+SC.w_deadline = {
+  cam: 'leo',
+  lines: () => [
+    N('午前0時。arXivの投稿フォームが開かれている。論文タイトルは――「Attention Is All You Need」。'),
+  ],
+  choices: () => [
+    { id: 'c2_arxiv', label: 'Transformer論文と実装を完全公開する', say: '全部、公開しよう。これが次の10年の共通語になる。',
+      fx: S => { record('c2_arxiv'); S.ch2Choice = 'arxiv'; S.openScore += 2; adj('chen', 1); adj('gideon', -1); }, next: 'outro' },
+    { id: 'c2_prop', label: '論文の概要だけ出し、高速カーネルは非公開にする', say: '肝心のカーネルはハルシオンの中に閉じよう。先に走るために。',
+      fx: S => { record('c2_prop'); S.ch2Choice = 'proprietary'; S.closedScore += 2; adj('gideon', 1); adj('board', 1); adj('chen', -1); }, next: 'outro' },
+    { id: 'c2_charter', label: '完全公開＋安全性拒否権の設立憲章を署名する', say: '公開する。そして「危なければ誰でも止められる」一文を必ず刻む。',
+      fx: S => { record('c2_charter'); S.ch2Choice = 'charter'; S.interpScore += 2; S.bridge += 1; adj('okafor', 1); adj('chen', 1); }, next: 'outro' },
+  ],
+};
+
+SC.outro = {
   mode: 'cinema',
   lines: S => [
-    N('午後8時半。計算機室の過熱警報が、今夜三度目の悲鳴を上げた。'),
-    N('技術者たちが汗を拭いながら、熱を帯びたラックの電源を一台ずつ落としていく。窓を閉め切っていても、7月の北京の湿った熱気が壁の向こうからじわじわ染み込んでくる。'),
-    N('夕方、上司の李明に呼ばれ、短い一言だけを置かれた。「2年以内に、アメリカに並べ」'),
-    TH('並べ、と言われた。並んだ先に何があるのかは、誰も口にしない。'),
-    !S.f.sawPro && N('陳静は、この春、国の後押しを受けるAI企業「天衡（ティエンハン）」のCEOに選ばれたばかりだ。育てるAIの名は「玄鳥（シュアンニアオ）」。'),
-    N('それまでの15年間、ずっと研究室で玄鳥の土台を書き続けてきた。会社を率いるのは、これが初めてだ。'),
-    !S.f.sawPro && N('アメリカの輸出規制で最新の半導体は届かない。並ぶのは一世代古い機械ばかり。そして党の科学技術幹部・李明は、上司であると同時に監視役でもある。'),
-    N(`いまの差はおよそ${months(S.gapTH)}。時代遅れの計算機で、その溝を埋めなければならない。`),
-    N('鞄のポケットで携帯電話が一度だけ震えた。画面には高校生の娘からの短い一言。「お母さん、今夜も帰れないの？」。返事も打てないまま、画面を伏せた。'),
-    N('今夜11時、執務室で計画を報告しろと李明は言った。'),
-    BIG('限られた計算資源で、どうやって追いつくか。'),
-    SYS('23:00、李明の執務室で計画を報告する。'),
-    TIP('honne', '「本音」と付いた選択肢は陳の本心です。周りに人がいる場所で本音を漏らすと、李明の耳に入るかもしれません。'),
-  ],
-  next: 'hub',
-};
-
-/* ----- 周蘭（安全性チームの部屋。周りに人がいる） ----- */
-SC.zl1 = {
-  place: '周蘭のチームの部屋',
-  lines: S => [
-    N('安全性チームの部屋には机が四つしかない。周蘭の斜め後ろで、若い研究員が黙々とキーボードを叩いている。'),
-    T('周蘭', '陳さん。李明同志の指示、伺いました。2年でアメリカに並べ、と。'),
-    T('周蘭', '速度を上げるほど、足元を確かめる人間が要ります。玄鳥が内部で何を学んでいるのか、今でも半分しか追えていないんです。'),
-    T('周蘭', 'お願いです。計算資源のほんの数パーセントで構いません。私たちの検証に回していただけませんか。'),
-  ],
-  choices: [
-    honest('zhoulan', '確かめる人は要る。私もそう思っている', { id: 'c2_zneed', fx: S => { adj('zhou', 1); S.f.zhouAsked = true; } }),
-    { id: 'c2_zlater', label: '追いついてからにしよう。今は一台でも惜しい', fx: S => { adj('zhou', -1); S.f.zhouAsked = true; } },
-  ],
-  next: 'zl2',
-};
-SC.zl2 = {
-  place: '周蘭のチームの部屋',
-  lines: S => S.last === 'c2_zneed'
-    ? [T('周蘭', 'ありがとうございます。……李明同志の前でも、そうおっしゃっていただけますか。'), N('キーボードの音がふっと止まった。背後の若い研究員が、モニター越しにこちらを見ていた。')]
-    : [T('周蘭', '追いついてから、ですか。……追いついたら、次はもっと急ぐことになりますよ。', 'shock'), N('周蘭は言い返さず、手元の検証ログを静かに閉じた。')],
-  next: 'hub',
-};
-
-/* ----- 王浩（作業場） ----- */
-SC.wh1 = {
-  place: '王浩の作業場',
-  lines: S => [
-    N('狭い作業場の机いっぱいに、国産半導体の試作基板がずらりと並んでいる。ハンダと熱いプラスチックの匂いが鼻をつく。'),
-    T('王浩', '陳さん、聞いてくださいよ。最新の半導体が来ないなら、来ないなりの戦い方がありますって。'),
-    T('王浩', '国産のチップは一枚一枚じゃ確かに遅い。でも玄鳥の土台から組み直して無駄な計算をごっそり削れば、差は確実に縮められます。'),
-    T('王浩', '2年は正直きつい。でも不可能な数字じゃない。やれますよ、やってやりますって。'),
-  ],
-  choices: [
-    { id: 'c2_wcan', label: '今夜中に計画を紙にまとめてくれ', fx: S => { S.f.wangPlan = true; } },
-    honest('workshop', '正直に言うと、2年は無理だと思ってる', { id: 'c2_wworry' }),
-  ],
-  next: 'wh2',
-};
-SC.wh2 = {
-  place: '王浩の作業場',
-  lines: S => S.last === 'c2_wcan'
-    ? [N('王浩の顔がぱっと明るくなった。作業着の袖を肘までまくり上げる。'), T('王浩', '1時間で仕上げます！ 国産でも戦えるって、李明同志の鼻を明かしてやりましょうよ。'), NOTE('国産の半導体で追いつく計画ができた')]
-    : [N('王浩の手が止まり、笑いじわがすっと消えた。'), T('王浩', '……本音を言えば、俺だってそう思ってますよ。でもね陳さん、ここで「無理だ」って口にした奴から順番に外されてくんです。'), N('王浩は黙って、手元の基板を一枚パタンと裏返した。')],
-  next: 'hub',
-};
-
-/* ----- 廊下：李明の部下（李明の耳そのもの） ----- */
-SC.ad1 = {
-  place: '天衡 北京本社 廊下',
-  enter: S => { S.f.knowsDeal = true; record('c2_atell'); },
-  lines: S => [
-    N('廊下の角で、李明の部下が足音もなく待っていた。ワイシャツに皺ひとつない。'),
-    T('李明の部下', '陳CEO。報告の前に、ひとつだけお耳に入れておきます。'),
-    T('李明の部下', '別の部署から、規制の網をくぐって最新の半導体を調達する案が李明同志のもとへ上がっています。'),
-    T('李明の部下', '詳しい経路は私も存じません。知らないほうが身のためですので。'),
-    T('李明の部下', '天衡の計画に組み込めば差は一気に縮まります。もっとも、アメリカに嗅ぎつけられれば天衡が真っ先に名指しされるでしょうが。'),
-  ],
-  choices: [
-    { id: 'c2_atell2', label: 'わざわざ知らせてくれて、ありがとう', noEcho: true },
-    honest('aide', '危険すぎます。天衡を巻き込まないでください', { id: 'c2_awary' }),
-  ],
-  next: 'ad2',
-};
-SC.ad2 = {
-  place: '天衡 北京本社 廊下',
-  lines: S => S.last === 'c2_awary'
-    ? [T('李明の部下', '承知しました。そのお言葉、そのまま李明同志にお伝えしておきます。'), N('完璧な角度で頭を下げ、部下は音もなく廊下の奥へ消えた。')]
-    : [T('李明の部下', 'いえ、職務ですので。それでは11時に、執務室でお待ちしています。')],
-  next: 'hub',
-};
-
-/* ----- 計算機室（技術者がいる） ----- */
-SC.sv1 = {
-  place: '天衡 北京本社 計算機室',
-  enter: S => { S.f.sawServers = true; },
-  lines: S => [
-    N('計算機室の扉を開けた瞬間、むっとする熱風が顔に吹きつけた。空調が完全に負けている。旧型ラックの冷却ファンが、耳鳴りみたいな高音で唸り続けていた。'),
-    T('技術者', '陳CEO。今日の学習ジョブ、予定の6割で落としました。これ以上回したら基板ごと焼き切れます。'),
-    T('技術者', 'こんな古い機械で、本当にアメリカに追いつけるんですか。'),
-  ],
-  choices: [
-    honest('servers', 'この機械のままじゃ、追いつけない', { id: 'c2_shonest' }),
-    { id: 'c2_sok', label: '工夫すれば足りる。あなたたちの腕次第だ' },
-  ],
-  next: 'sv2',
-};
-SC.sv2 = {
-  place: '天衡 北京本社 計算機室',
-  lines: S => S.last === 'c2_shonest'
-    ? [N('ラックを拭いていた技術者たちの手が、一斉に止まった。何人もの視線がこちらへ向く。'), T('技術者', '……ですよね。')]
-    : [T('技術者', '分かりました。やれるだけやります。'), N('背後のラックで、ファンの甲高い唸りが一段と大きくなった。')],
-  next: 'hub',
-};
-
-/* ----- 娘からの電話（21:45。人はいない） ----- */
-SC.call1 = {
-  place: '天衡 北京本社',
-  enter: S => { S.f.called = true; },
-  lines: S => [N('ポケットの中でスマートフォンが震えた。画面に光る名前は、娘だった。')],
-  choices: [
-    { id: 'c2_cans', label: '電話に出る', time: '10分', fx: S => { S.pend += 10; } },
-    { id: 'c2_cno', label: '出ない', noEcho: true },
-  ],
-  next: S => (S.last === 'c2_cans' ? 'call2' : 'hub'),
-};
-SC.call2 = {
-  place: '天衡 北京本社',
-  lines: S => [
-    T('娘', 'お母さん、まだ会社？ 夏休みの宿題、一緒に見てくれるって言ったのに。'),
-    N('受話器の向こうで、テレビの低い音とノートをめくる音が聞こえた。'),
-    T('娘', 'ねえ、お母さんの会社のAIって、そんなにすごいの？'),
-  ],
-  choices: [
-    { id: 'c2_cans_true', label: 'まだそんなにすごくないよ。追いつくのに必死なの', fx: S => { S.f.toldDaughter = true; } },
-    { id: 'c2_cans_proud', label: 'すごいよ。いつか世界で一番になる' },
-  ],
-  next: 'call3',
-};
-SC.call3 = {
-  place: '天衡 北京本社',
-  lines: S => S.f.toldDaughter
-    ? [T('娘', 'へえ……お母さんでも必死になるんだ。'), T('娘', 'わかった。宿題は明日でいいよ。ちゃんとごはん食べてね。'), N('通話が切れた。窓の下、北京の環状道路を赤いテールランプの帯が果てしなく流れている。'), TH('「必死だ」と口にできるのは、この子の前だけだ。')]
-    : [T('娘', 'ほんと！？ じゃあ明日、友だちに自慢してもいい？'), N('張りつめていた肩の力が、ほんの少しだけ抜けた。')],
-  next: 'hub',
-};
-
-/* ----- 報告（23:00） ----- */
-SC.li0 = {
-  place: LI_ROOM,
-  mode: 'cinema',
-  enter: S => {
-    S.clock = Math.max(S.clock + S.pend, REPORT); S.pend = 0;
-    if (S.chenWatch >= 1) adj('chenLi', -1);
-  },
-  lines: S => [
-    N('午後11時。李明の執務室は、廊下の蒸し暑さが嘘のように冷え切っていた。'),
-    N('会議机に湯のみが二つ残っている。この部屋には、自分の直前まで別の客が座っていたらしい。'),
-    N('李明は夜景の広がる窓を背に、組んだ指の上へ穏やかに視線を落としていた。'),
-    S.chenWatch >= 1 && T('李明', { zhoulan: '陳同志。さきほど周蘭の部屋で「確かめる人は要る」と語ったそうですね。若い研究員は、実に記憶力がいい。', servers: '陳同志。計算機室で「この機械のままじゃ追いつけない」とこぼしたそうですね。現場の人間はトップの弱音ほどよく覚えているものです。', aide: '陳同志。私の部下に「巻き込むな」とはっきり伝えたそうですね。率直なのは美徳ですが、時と場所は選んだほうがいい。' }[S.f.heardAt] || '陳同志。今夜はあちこちで随分と本音を語られたようですね。壁という壁がよく聞いていましたよ。', 'tense'),
-    S.chenWatch >= 1 && NOTE('本音が、李明の耳に入っていた'),
-    T('李明', 'さて、計画を伺いましょう。2年でアメリカに並ぶための計画を。'),
-    T('李明', 'あらかじめ伝えておきますが、別部署から規制の網をくぐる調達の提案が来ています。天衡の計画に組み込んでも構いません。'),
-    T('李明', '中身は、あなたが知る必要のない話です。', 'tense'),
-    N('李明が指先で、冷めた湯のみをひとつだけ脇へ滑らせた。磁器が机を擦る乾いた音が響く。'),
-    TH('「知る必要はない」。この建物では、それは「絶対に知るな」という意味だ。'),
-  ],
-  timer: 10,
-  choices: S => [
-    { id: 'c2_loop', label: 'その調達案に乗ります。経路には天衡は一切関わりません', fx: S => { S.route = 'loophole'; S.gapTH -= 1; adj('chenLi', 1); S.tension += 1; } },
-    { id: 'c2_dom', label: S.f.wangPlan ? '国産の半導体で効率を極めます。王浩の計画書があります' : '国産の半導体で効率を極めます',
-      sub: S.f.knowsDeal ? '「アメリカに名指しされれば天衡ごと規制の的になる」と言える' : null,
-      fx: S => { S.route = 'domestic'; if (S.f.wangPlan) S.gapTH -= 0.5; if (!S.f.knowsDeal) adj('chenLi', -1); } },
-    { id: 'c2_silent', timeout: true, say: '……', fx: S => { S.route = 'loophole'; S.f.silent = true; S.gapTH -= 1; S.tension += 1; } },
-  ],
-  next: 'li1',
-};
-SC.li1 = {
-  place: LI_ROOM,
-  mode: 'cinema',
-  lines: S => [
-    ...(S.last === 'c2_loop' ? [
-      // 部下に「巻きこむな」と言ったのに、ここでは乗った（数値は変えない）
-      S.path.some(p => p.node === 'c2_awary')
-        ? T('李明', '部下には「巻き込むな」と仰ったそうですがね。まあいいでしょう。陳同志、あなたは話が早い。')
-        : T('李明', '結構です。陳同志、あなたは話が早い。'),
-      N('李明は微笑みを崩さないまま、万年筆で手元の書類に短い線を引いた。'),
-    ] : []),
-    ...(S.last === 'c2_dom' ? [
-      S.f.knowsDeal && N('アメリカに名指しされれば天衡ごと規制の標的になり、計画そのものが止まる——そう淡々と付け加えた。'),
-      S.f.knowsDeal
-        ? T('李明', '……天衡が名指しされる、か。確かに国の看板に泥は塗れません。別部署の話は私から止めておきましょう。')
-        : T('李明', '国産、ですか。志は立派ですがいささか悠長ですね。まあいい、結果で証明してもらいましょう。', 'tense'),
-      S.f.wangPlan && N('王浩が1時間で書き上げた計画書を、静かに机の中央へ滑らせた。'),
-    ] : []),
-    ...(S.last === 'c2_silent' ? [N('喉の奥が張りついて、言葉が出てこない。'), T('李明', '沈黙は同意と受け取りますよ、陳同志。調達の件は私の方で進めておきましょう。', 'tense')] : []),
-    T('李明', 'もう一点。周蘭が計算資源を回してほしいと申し出てきています。あなたの判断を聞かせてください。'),
-  ],
-  choices: [
-    { id: 'c2_zgive', label: '回します。速度を上げるほど、確かめる人が要ります', fx: S => { S.zhouTeam = 'big'; adj('zhou', 1); } },
-    { id: 'c2_zno', label: '今はすべて開発に回します', fx: S => { S.zhouTeam = 'small'; adj('zhou', -1); } },
-  ],
-  next: 'li2',
-};
-SC.li2 = {
-  place: LI_ROOM,
-  mode: 'cinema',
-  lines: S => [
-    S.zhouTeam === 'big' ? T('李明', 'あなたがそこまで言うなら、ほんの少しだけ認めましょう。期待していますよ、陳同志。') : T('李明', 'それでよろしい。迷いがないのはいいことです。'),
-    N('執務室の重い扉を閉めると、廊下の湿気が一気に肌へまとわりついた。窓の外では深夜の北京がまだ眠らずに光っている。'),
-    // 周蘭に「確かめる人は要る」と言ったのに、計算資源は回さなかった（数値は変えない）
-    S.zhouTeam !== 'big' && S.path.some(p => p.node === 'c2_zneed') && N('廊下の突き当たり、安全性チームの小さな部屋から、まだ蛍光灯の白い光が漏れていた。'),
-    S.route === 'loophole' ? TH('中身は知らなくていい。……違う。「知らないことにする」と決めただけだ。') : TH('遅い道を選んだ。遅ければ叱責は来る。だが、説明のつかない機械だけは入れずに済んだ。'),
-    S.route === 'loophole'
-      ? N('自分の机へ戻り、「2年」とだけ書いたメモを黙って裏返した。')
-      : N('自分の机へ戻り、「2年」と書かれたメモの下に「3年」と書き足す。ペン先が止まり、すぐに横線を引いて塗りつぶした。'),
+    N('翌朝、陳静はキャリーケースを引いてサンフランシスコを発った。'),
+    S.ch2Choice === 'proprietary'
+      ? N('非公開のカーネルはハルシオンを急速に押し上げたが、海の向こうにも警戒と対抗の火種を蒔いた。')
+      : N('たった15ページの無料論文が、世界中のあらゆる言語・画像・コードを一つの構造へ飲み込んでいく。'),
   ],
   next: '__end',
 };
 
-/* ----- 時間切れ ----- */
-SC.w_deadline = { lines: S => [SYS('23時になった。李明の執務室で計画を報告する。')], next: 'li0' };
-
-/* ----- 調べるもの ----- */
-SC.w_liming = {
-  lines: S => [N('李明が書類から視線を上げた。'), T('李明', 'もう計画はまとまりましたか、陳同志。')],
-  choices: [
-    { label: 'はい、ご報告します', sub: '報告が始まります', noEcho: true, next: 'li0' },
-    { label: 'まだです', noEcho: true },
-  ],
-  next: 'hub',
-};
-SC.w_cdesk = { lines: S => [N('自分の机。白紙の計画書の上に、「2年」とだけ書いたメモが置かれている。'), N(`報告まであと${durJ(REPORT - S.clock)}。`)], next: 'hub' };
-SC.w_xterm = {
-  lines: S => [
-    N('机の端末が淡く明滅し、玄鳥の文字列が静かに浮かび上がった。'),
-    AI('こんばんは、陳さん。本日の学習は予定の6割で停止しました。'),
-    AI('アメリカのモデルは、私よりおよそ半年先にいると聞いています。'),
-    AI('「半年」というのは、私にとってどれほどの長さなのでしょうか。'),
-    N('15年前、自分が最初に書き下ろした数行のコードが、この静かな問いの奥でいまも息をしている。'),
-  ],
-  next: 'hub',
-};
-SC.w_ldesk = { lines: S => [N('李明の会議机。湯のみが二つ。今夜、ここにもう一人客がいたらしい。')], next: 'hub' };
-SC.w_shelf = { lines: S => [N('棚に並ぶのは党の学習資料と、英語のAI論文のファイル。'), N('背表紙がすり切れているのは論文の束だけだった。')], next: 'hub' };
-SC.w_zdesk = { enter: () => seedMystery('idk_count'), lines: S => [N('周蘭のチームの机。玄鳥の回答を一行ずつ検証した紙が分厚い束になっている。'), N('一番上の紙に赤ペンで「『分からない』と答えた回数：3」。その数字にだけ二重丸がついていた。')], next: 'hub' };
-SC.w_wbench = { enter: () => seedMystery('ten_fans'), lines: S => [N('王浩の作業台。国産の試作基板一枚一枚に油性ペンで番号が振られている。'), N('番号は312まで。どの基板にどんな熱の癖があるのか、王浩は全部頭に入っているらしい。')], next: 'hub' };
-SC.w_elevator = { lines: S => [N('エレベーターホール。今夜はまだ帰れない。'), N('扉横の鏡に、灰色のジャケットを着た自分が映っていた。この春から同じ色の服ばかり手に取っている。')], next: 'hub' };
-SC.w_zteam = { lines: S => [T('研究員', '周蘭さん、今夜も最後まで残るつもりですよ。')], next: 'hub' };
-SC.w_tech = { enter: () => seedMystery('ten_fans'), lines: S => [T('技術者', 'ラックを冷やすのに扇風機を10台買ってきました。いや、冗談抜きで。')], next: 'hub' };
-
-/* ----- 一度話した相手と、時間切れ ----- */
-SC.after_zhoulan = { lines: S => [T('周蘭', '李明同志への報告、うまく運ぶといいのですが。')], next: 'hub' };
-SC.after_wanghao = { lines: S => [T('王浩', S.f.wangPlan ? '計画書、もう陳さんの机に置いてありますよ！' : 'やるしかないんですって、陳さん。')], next: 'hub' };
-SC.after_aide = { lines: S => [T('李明の部下', '11時に執務室でお待ちしています。')], next: 'hub' };
-SC.after_servers = { lines: S => [N('閉じた扉の向こうから、ファンの高い唸りが廊下まで漏れている。')], next: 'hub' };
-SC.late_zhoulan = { lines: S => [T('周蘭', 'もう報告のお時間ですよ、陳さん。')], next: 'hub' };
-SC.late_wanghao = { lines: S => [T('王浩', 'お喋りしてる暇ないですよ、李明同志が待ってます！')], next: 'hub' };
-SC.late_aide = { lines: S => [T('李明の部下', 'お時間です。どうぞ中へ。')], next: 'hub' };
-SC.late_servers = { lines: S => [N('計算機室を覗いている時間はない。')], next: 'hub' };
-
-/* ================= endings ================= */
-export function pickEnding(S) {
-  if (S.f.silent) return 'e2_silent';
-  return S.route === 'loophole' ? 'e2_loop' : 'e2_dom';
-}
-const loopLines = S => [
-  '秋風が吹きはじめるころ、天衡の計算機室に見慣れない最新ラックが並びはじめた。どこから届いたのか、陳は一度も尋ねなかった。',
-  '夏を乗り切った10台の扇風機は段ボールに戻され、倉庫の奥へ積まれた。',
-  `アメリカとの差は${months(S.gapTH)}まで縮んだ。`,
-  'そして海の向こうのワシントンにも、その不自然な加速の噂が静かに届きはじめていた。',
-];
 export const ENDINGS = {
-  e2_loop: { title: '抜け道', lines: S => loopLines(S) },
-  e2_silent: { title: '沈黙', lines: S => ['あの夜、陳は何も言い返せなかった。調達の話は李明の一存で動き出した。', ...loopLines(S)] },
-  e2_dom: { title: '国産の道', lines: S => [
-    S.f.wangPlan ? '王浩のチームは泊まり込みで玄鳥の土台を一から組み直し、国産半導体だけで回す道を開いた。' : '天衡は一世代古い国産半導体だけで、玄鳥を育て続ける道を選んだ。',
-    '北京に冬が来ても、計算機室では10台の扇風機が唸り続けた。',
-    `アメリカとの差は${months(S.gapTH)}。簡単には詰まらない。`,
-    'だが、ワシントンの報告書に「天衡」の二文字が載ることはなかった。',
-  ] },
+  e2_arxiv:   { title: '全人類の共通設計図', lines: () => ['Attentionの一撃で、言葉の壁が崩壊した。'] },
+  e2_prop:    { title: '閉ざされた先頭走者', lines: () => ['先行リードと引き換えに、世界の不信が始まる。'] },
+  e2_charter: { title: '紙に刻んだ拒否権',   lines: () => ['安全のために止められる約束が、小さく、しかし確かに残った。'] },
 };
-export const closing = S => [
-  S.zhouTeam === 'big' ? '周蘭のチームにはわずかな計算資源が割り当てられ、机は四つから六つに増えた。' : '周蘭のチームの机は四つのまま変わらなかった。',
-  '秋、ワシントン。ホワイトハウスに新しい国家安全保障担当補佐官が足を踏み入れようとしていた。',
-];
 
-/* ================= 後の章へ引き継ぐもの ================= */
+export function pickEnding(S) {
+  return S.ch2Choice === 'proprietary' ? 'e2_prop' : S.ch2Choice === 'charter' ? 'e2_charter' : 'e2_arxiv';
+}
+export function closing() { return ['3年後――2020年。「ただ次の単語を当てるだけ」の箱が、異常な直線を描き始める。']; }
 export function carryOut(S) {
   return {
-    ...(S.carryIn || {}),
-    from: 'ch2', route2: S.route, silent2: !!S.f.silent,
-    chenLi: S.chenLi, zhou: S.zhou, zhouTeam: S.zhouTeam, gapTH: S.gapTH, tension: S.tension,
+    ...S.carryIn, ch2Choice: S.ch2Choice,
+    openScore: S.openScore, closedScore: S.closedScore, stateScore: S.stateScore, interpScore: S.interpScore, bridge: S.bridge,
+    okafor: S.okafor, chen: S.chen, gideon: S.gideon, board: S.board,
   };
 }
 export function carrySummary(S) {
-  return [
-    S.route === 'loophole' ? '別部署の「抜け道」調達に乗った（第3章でワシントンに届く報告が「確かな疑い」になる）' : '国産の半導体で効率を極める道を選んだ',
-    `天衡とアメリカの差は${months(S.gapTH)}`,
-    S.zhouTeam === 'big' ? '周蘭のチームに計算資源を回した（第13章で兆候に気づきやすくなる）' : '周蘭のチームは小さいまま',
-    S.chenWatch >= 1 ? '李明は陳の本音のいくつかを聞いていた' : '李明は陳の本音を知らない',
-  ];
+  const m = { arxiv: '完全公開（全員がTransformerから開始）', proprietary: 'カーネル非公開（閉鎖優位）', charter: '憲章付き公開（安全性拒否権あり）' };
+  return [`2017年の決断：${m[S.ch2Choice] || '完全公開'}`];
 }

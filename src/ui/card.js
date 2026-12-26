@@ -9,10 +9,17 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-// 主人公の色。心の声と、章の扉の名前の線に使う（ヴォスは街灯の橙、ケインはワシントンの冬の青白、陳は冷却塔の赤）
-export const POV_KEY = { ヴォス: 'voss', ケイン: 'kane', 陳: 'chen' };
-const POV_FULL = { ヴォス: 'ダニエル・ヴォス', ケイン: 'ヴィクトリア・ケイン', 陳: '陳静（チェン・ジン）' };
-const POV_SPECIAL = { ch20: ['ヴィクトリア・ケイン　／　陳静', 'kane'], ch22: ['3人の視点', 'voss'], ch30: ['3人の視点', 'voss'], ch31: ['3人の結末', 'voss'], ch32: ['世界の結末', 'voss'] };
+// 主人公の色。心の声と、章の扉の名前の線に使う（レオは橙、オカフォーは氷青、陳は赤、ケインは冬の青白）
+export const POV_KEY = { レオ: 'voss', ヴォス: 'voss', オカフォー: 'okafor', 陳: 'chen', ケイン: 'kane' };
+const POV_FULL = { レオ: 'レオ・ヴァンス', ヴォス: 'レオ・ヴァンス', オカフォー: 'マーラ・オカフォー', 陳: '陳静（チェン・ジン）', ケイン: 'ヴィクトリア・ケイン' };
+const POV_SPECIAL = {
+  ch9: ['レオ・ヴァンス　／　マーラ・オカフォー', 'voss'],
+  ch11: ['マーラ・オカフォー　／　陳静', 'okafor'],
+  ch12: ['3人の視点', 'voss'],
+  ch14: ['レオ・ヴァンス　／　陳静', 'voss'],
+  ch15: ['3人の最終決断', 'voss'],
+  ch16: ['あったであろう未来', 'voss'],
+};
 export function povOf(ch) {
   if (POV_SPECIAL[ch.id]) return { name: POV_SPECIAL[ch.id][0], key: POV_SPECIAL[ch.id][1] };
   return { name: POV_FULL[ch.pov] || ch.pov, key: POV_KEY[ch.pov] || 'voss' };
@@ -95,7 +102,7 @@ export function createCard() {
     sfx('card');
     if (firstOfAct(id)) {
       const A = ACTS[ch.act];
-      const label = ch.act === 5 ? '終幕' : `第${ch.act}幕`;
+      const label = ch.act === 4 ? '第4幕（終章）' : `第${ch.act}幕`;
       const epi = A.epi ? `<p class="card-epi">${esc(A.epi[0])}</p><p class="card-epi-by">―― ${esc(A.epi[1])}</p>` : '';
       await hold(`<p class="card-kicker">${label}</p><h1 class="card-act">${esc(A.title)}</h1><p class="card-years">${esc(A.years)}</p>${epi}`, A.epi ? 5200 : 2600, 'is-act');
     }
