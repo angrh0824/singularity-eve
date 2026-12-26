@@ -71,8 +71,6 @@ def main():
             out = os.path.join('public/art', key + '.webp')
             im.save(out, 'WEBP', quality=85, method=6)
             print(f'{path} -> {out}  {os.path.getsize(out) // 1024} KB')
-    if os.path.exists(os.path.join('tools', 'update_art_manifest.mjs')):
-        subprocess.run(['node', 'tools/update_art_manifest.mjs'], check=False)
             continue
         # 動画のもとにする絵：文字やロゴを消した、元の大きさのまま。Antigravity が art-src/<キー>.png から動画を作る
         im.save(os.path.join('art-src', key + '.png'))
