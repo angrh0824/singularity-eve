@@ -294,7 +294,7 @@ export function createScreens({ onStart, onOpenDeduction, onAbortToTitle } = {})
     row.type = 'button';
     row.innerHTML = `
       <span class="cs-no">${String(ch.no).padStart(2, '0')}</span>
-      <span class="cs-main"><span class="cs-title">${ok ? esc(ch.title) : '？？？'}</span><span class="cs-meta"><i></i>${ok ? `${esc(pov.name)}　` : ''}${esc(monthOf(ch))}</span></span>
+      <span class="cs-main"><span class="cs-title">${ok ? esc(ch.title) : '？？？'}</span>${ok && ch.sub ? `<span class="cs-sub">${esc(ch.sub)}</span>` : ''}<span class="cs-meta"><i></i>${ok ? `${esc(pov.name)}　` : ''}${esc(monthOf(ch))}</span></span>
       <span class="cs-side">${ok ? `<b>${esc(result || (playedBefore(id) ? '途中まで' : 'まだ遊んでいない'))}</b>発見 ${foundPct(ch)}%` : 'まだたどり着いていない'}</span>`;
     if (!ok) { row.disabled = true; row.setAttribute('aria-disabled', 'true'); }
     else row.addEventListener('click', () => toggleRow(id));

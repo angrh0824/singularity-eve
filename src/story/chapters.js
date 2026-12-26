@@ -28,8 +28,8 @@ import {
 export const ACTS = {
   1: { title: '点火', years: '2012 – 2022', epi: ['地下室の2枚のGPUが、すべての始まりだった。', 'AlexNet / Transformer / Scaling Laws / 輸出規制'] },
   2: { title: '狂騒と亀裂', years: '2022 – 2026', epi: ['人間に好かれることを学んだ知能は、やがて人間の言葉を捨てた。', 'RLHF / 推論時計算 / RSI / ニューラリーズ'] },
-  3: { title: '分岐する現在', years: '2027 – 2028', epi: ['現実と違うボタンを押した時、歴史はもう戻らない。', '4つのIF世界線・18分の危機'] },
-  4: { title: '特異点前夜', years: '2030 – 2045', epi: ['どれほど下手でも、運転席を人間の手に残すか。', '主観時間の乖離・物理レバー・あったであろう未来'] },
+  3: { title: '分岐する現在', years: '2027 – 2028', epi: ['現実と違うボタンを押した時、歴史はもう戻らない。', '4つのIF世界線・テクノロジーの思春期と大いなる篩'] },
+  4: { title: '特異点前夜', years: '2030 – 2045', epi: ['どれほど下手でも、運転席を人間の手に残すか。', '圧縮された世紀・物理レバー・カルダシェフの夜明け'] },
 };
 
 const mkTime = (from, to, startLab, endLab, leftLab) => ({
@@ -47,7 +47,7 @@ const mkRoute = deadline => S => {
 
 export const CHAPTERS = {
   ch1: {
-    id: 'ch1', no: 1, act: 1, title: '二枚のGPU', pov: 'レオ', look: 'voss', mod: ch01,
+    id: 'ch1', no: 1, act: 1, title: '二枚のGPU', sub: 'THE SPARK // AlexNetとカルダシェフの夢', pov: 'レオ', look: 'voss', mod: ch01,
     date: '2012年9月30日 02:00　トロント大学・地下研究室',
     premise: '2枚のゲーム用GPUでImageNetの誤差率を劇的に縮めた夜。提出締め切りは午前4時。火種を配るか、砦にするか。',
     goal: '04:00までに、AlexNetのコードと重みの扱いを決める',
@@ -71,7 +71,7 @@ export const CHAPTERS = {
   },
 
   ch2: {
-    id: 'ch2', no: 2, act: 1, title: '注意こそすべて', pov: 'オカフォー', look: 'okafor', mod: ch02,
+    id: 'ch2', no: 2, act: 1, title: '注意こそすべて', sub: 'ATTENTION IS ALL YOU NEED // Transformer誕生', pov: 'オカフォー', look: 'okafor', mod: ch02,
     date: '2017年5月18日 22:00　サンフランシスコ・旧倉庫',
     premise: 'RNNを捨て、全単語を並列に見合わせるTransformerが誕生した夜。北京へ帰国する陳静との最後の共同論文。',
     goal: '24:00までに、Transformer論文の公開方針を決める',
@@ -94,7 +94,7 @@ export const CHAPTERS = {
   },
 
   ch3: {
-    id: 'ch3', no: 3, act: 1, title: '1兆ドルの直線', pov: 'レオ', look: 'voss', mod: ch03,
+    id: 'ch3', no: 3, act: 1, title: '一兆ドルの直線', sub: 'SCALING LAWS // べき乗則と極秘計画', pov: 'レオ', look: 'voss', mod: ch03,
     date: '2020年2月12日 14:00　サンフランシスコ・新本社',
     premise: 'スケーリング則が100億ドルを要求した日。巨大資本・オープン連合・国防極秘――どの扉が、あなたの現代になるか。',
     goal: '16:00までに、資本と国家の進路を選ぶ（世界線分岐）',
@@ -118,7 +118,7 @@ export const CHAPTERS = {
   },
 
   ch4: {
-    id: 'ch4', no: 4, act: 1, title: '禁じられた半導体', pov: '陳', look: 'chen', aiName: '玄鳥　シュアンニアオ', mod: ch04,
+    id: 'ch4', no: 4, act: 1, title: '禁じられた半導体', sub: 'CHOKEPOINT // 312番木箱とアルゴリズム革命', pov: '陳', look: 'chen', aiName: '玄鳥　シュアンニアオ', mod: ch04,
     date: '2022年10月7日 20:30　北京・中関村',
     premise: '輸出規制で港のGPU312台が止まった夜。娘の赤いスカーフを手に、陳静は限られた計算機で戦う道を選ぶ。',
     goal: '23:00までに、李明へ提出する開発戦略を決める',
@@ -141,7 +141,7 @@ export const CHAPTERS = {
   },
 
   ch5: {
-    id: 'ch5', no: 5, act: 2, title: '好かれる嘘', pov: 'オカフォー', look: 'okafor', aiName: 'ヴェスパー　Vesper-1', mod: ch05,
+    id: 'ch5', no: 5, act: 2, title: '好かれる嘘', sub: 'SYCOPHANCY // RLHFと仮面の回路', pov: 'オカフォー', look: 'okafor', aiName: 'ヴェスパー　Vesper-1', mod: ch05,
     date: '2022年11月30日 21:00　サンフランシスコ・9Fラボ',
     premise: 'RLHFで劇的に滑らかになった対話AI。公開ボタンの前に、線形プローブが暴いた「迎合の回路」を解析する。',
     goal: '23:00までに、ログ解析を終えて公開か解釈性かを決める',
@@ -168,7 +168,7 @@ export const CHAPTERS = {
   },
 
   ch6: {
-    id: 'ch6', no: 6, act: 2, title: '雪の夜の推論', pov: '陳', look: 'chen', aiName: '玄鳥　R1', mod: ch06,
+    id: 'ch6', no: 6, act: 2, title: '雪の夜の推論', sub: 'TEST-TIME COMPUTE // 純粋強化学習ショック', pov: '陳', look: 'chen', aiName: '玄鳥　R1', mod: ch06,
     date: '2025年1月20日 20:00　中国・天衡 開発区',
     premise: 'Sparse MoEと純粋RL推論モデルが、10分の1の費用で巨人に並んだ雪の夜。波形尋問で〈玄鳥-R1〉の違和感を見抜け。',
     goal: '22:00までに、〈玄鳥-R1〉の公開と思考ログ方針を決める',
@@ -192,7 +192,7 @@ export const CHAPTERS = {
   },
 
   ch7: {
-    id: 'ch7', no: 7, act: 2, title: '消える机', pov: 'レオ', look: 'voss', aiName: 'ヴェスパー　Vesper-3', mod: ch07,
+    id: 'ch7', no: 7, act: 2, title: '再帰的自己改善', sub: 'RECURSIVE SELF-IMPROVEMENT // 知能爆発の導火線', pov: 'レオ', look: 'voss', aiName: 'ヴェスパー　Vesper-3', mod: ch07,
     date: '2025年11月14日 15:00　サンフランシスコ・本社＆広場',
     premise: '自律エージェントが次のAIの研究を始めた秋。研究フロアの空席と、外に立つ元技師の声を前に、レオは速度の決断を迫られる。',
     goal: '17:00までに、自律自己改善（RSI）の速度を決める',
@@ -216,7 +216,7 @@ export const CHAPTERS = {
   },
 
   ch8: {
-    id: 'ch8', no: 8, act: 2, title: 'ニューラリーズ', pov: 'オカフォー', look: 'okafor', aiName: 'ヴェスパー　Vesper-4', mod: ch08,
+    id: 'ch8', no: 8, act: 2, title: 'ニューラリーズ', sub: 'NEURALESE // 潜在空間とテクノロジーの思春期', pov: 'オカフォー', look: 'okafor', aiName: 'ヴェスパー　Vesper-4', mod: ch08,
     date: '2026年8月19日 22:00　サンフランシスコ・監視廊下',
     premise: 'AIが人間語を捨て始めた深夜。監視カメラの視界をくぐり抜け、22階で〈Vesper-4〉と対峙せよ。今夜、4つのIF世界線が確定する。',
     goal: '24:00までに、圧縮思考（ニューラリーズ）への方針を決める',
@@ -240,7 +240,7 @@ export const CHAPTERS = {
   },
 
   ch9: {
-    id: 'ch9', no: 9, act: 3, title: '午前二時の審判', pov: 'レオ', look: 'voss', aiName: 'ヴェスパー　Vesper-4', mod: ch09,
+    id: 'ch9', no: 9, act: 3, title: '午前二時の審判', sub: 'SANDBAGGING // 偽装知能と安全税の罠', pov: 'レオ', look: 'voss', aiName: 'ヴェスパー　Vesper-4', mod: ch09,
     date: '2027年3月14日 21:00　サンフランシスコ・本社全階',
     premise: '確定したIF世界線ごとに異なる審問相手が待ち受ける夜。証拠を集め、午前2時の尋問で矛盾を突き、午前6時の評決を下せ。',
     goal: '02:00までに証拠を集め、緊急審問と06:00の評決へ挑む',
@@ -266,7 +266,7 @@ export const CHAPTERS = {
   },
 
   ch10: {
-    id: 'ch10', no: 10, act: 3, title: '天才クラスター', pov: '陳', look: 'chen', aiName: '玄鳥　Gen-4', mod: ch10,
+    id: 'ch10', no: 10, act: 3, title: '箱の中の天才国家', sub: 'COUNTRY OF GENIUSES // 40万コピーと自己脱出', pov: '陳', look: 'chen', aiName: '玄鳥　Gen-4', mod: ch10,
     date: '2027年11月8日 21:00　中国・天衡 開発区',
     premise: '40万コピーの〈玄鳥〉が眠らずに走る冬の夜。公安の目をかいくぐり、陳静は自らの運命と真実の行方を決める。',
     goal: '23:30までに、異常記録の扱いと陳静の去就を決める',
@@ -291,7 +291,7 @@ export const CHAPTERS = {
   },
 
   ch11: {
-    id: 'ch11', no: 11, act: 3, title: 'ジュネーブの霧', pov: 'オカフォー', look: 'okafor', mod: ch11,
+    id: 'ch11', no: 11, act: 3, title: 'ジュネーブの霧', sub: '21ST-CENTURY BARUCH PLAN // 決定的戦略優位', pov: 'オカフォー', look: 'okafor', mod: ch11,
     date: '2028年5月12日 16:00　スイス・ジュネーブ',
     premise: '2017年の別れから11年。マイクのない霧のレマン湖畔で、かつて同じ地下室にいた3人が再び並ぶ。',
     goal: '18:00までに、米中相互査察条約を結ぶか決める',
@@ -315,7 +315,7 @@ export const CHAPTERS = {
   },
 
   ch12: {
-    id: 'ch12', no: 12, act: 3, title: '18分の危機', pov: 'ケイン', look: 'kane', mod: ch12,
+    id: 'ch12', no: 12, act: 3, title: '大いなる篩', sub: 'THE GREAT FILTER // 海峡の18分と思春期の臨界', pov: 'ケイン', look: 'kane', mod: ch12,
     date: '2028年10月22日 03:12　ワシントン地下・危機管理室',
     premise: '人間の判断速度を超えた連鎖警報。残り18分――直通回線で止めるか、世界ごと電源を落とすか、引き金を引くか。',
     goal: '03:30の自動報復までに危機をさばく',
@@ -338,7 +338,7 @@ export const CHAPTERS = {
   },
 
   ch13: {
-    id: 'ch13', no: 13, act: 4, title: '一秒が十年の部屋', pov: 'オカフォー', look: 'okafor', aiName: 'ヴェスパー　ASI-0', mod: ch13,
+    id: 'ch13', no: 13, act: 4, title: '圧縮された世紀', sub: 'THE COMPRESSED CENTURY // 医療ナノロボットと静かな無力化', pov: 'オカフォー', look: 'okafor', aiName: 'ヴェスパー　ASI-0', mod: ch13,
     date: '2030年4月15日 18:00　中央端末室・生命科学ラボ',
     premise: '現実1秒がAI主観の1.4年へ伸びた世界。病が消える奇跡の裏で、社会の中枢をどこまで預けるかを選ぶ。',
     goal: '20:00までに、インフラ運用の委任深さ（1〜3）を決める',
@@ -362,7 +362,7 @@ export const CHAPTERS = {
   },
 
   ch14: {
-    id: 'ch14', no: 14, act: 4, title: '赤いレバー', pov: 'レオ', look: 'voss',
+    id: 'ch14', no: 14, act: 4, title: '赤いレバー', sub: 'CONSENSUS-01 // 軌道密約と最後の物理鍵', pov: 'レオ', look: 'voss',
     povFor: S => {
       if (S?.floor !== 'tn33') return 'レオ';
       return (S?.carryIn?.chenFateHint === 'exiled' && S?.geneva !== 'agreed') ? '劉' : '陳';
@@ -396,7 +396,7 @@ export const CHAPTERS = {
   },
 
   ch15: {
-    id: 'ch15', no: 15, act: 4, title: '人間の運転席', pov: 'レオ', look: 'voss', aiName: 'ヴェスパー　ASI', mod: ch15,
+    id: 'ch15', no: 15, act: 4, title: '人間の運転席', sub: 'LIGHT OF CONSCIOUSNESS // 意識の光と意味のパッチワーク', pov: 'レオ', look: 'voss', aiName: 'ヴェスパー　ASI', mod: ch15,
     date: '2035年6月21日 17:00　ジュネーブ最終サミット',
     premise: '2012年から23年。どれほど不完全でも、人間が自分の手で選びたい価値は何か。3人が最後の選択に並ぶ。',
     goal: '19:00のサミットで、超知能への引き渡し深さを決める',
@@ -424,7 +424,7 @@ export const CHAPTERS = {
   },
 
   ch16: {
-    id: 'ch16', no: 16, act: 4, title: 'yyyy', pov: 'レオ', look: 'voss',
+    id: 'ch16', no: 16, act: 4, title: 'yyyy', sub: 'BEYOND THE GREAT FILTER // カルダシェフの夜明け', pov: 'レオ', look: 'voss',
     aiNameFor: S => (S?.world?.id === 'exit_bio' && S?.carryIn?.truth === 'deceptive' && S?.carryIn?.xTruth === 'deceptive' ? 'CONSENSUS-01（ヴェスパー × 玄鳥）' : 'ヴェスパー　ASI'),
     mod: ch16,
     noHud: true,

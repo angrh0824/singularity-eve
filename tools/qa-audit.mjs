@@ -568,6 +568,68 @@ for (const sd of spikeDefs) {
   }
 }
 
+// 3.9. v6.5 ハードSF概念・章副題・グレートフィルター連関検品
+{
+  for (const id of ORDER) {
+    const ch = CHAPTERS[id];
+    if (!ch.title || !String(ch.title).trim()) warn(`MISSING CHAPTER TITLE v6.5: ${id}`);
+    if (!ch.sub || !String(ch.sub).trim()) warn(`MISSING CHAPTER SUBTITLE v6.5: ${id}`);
+  }
+  const REQUIRED_TERMS = [
+    'カルダシェフ・スケール', 'ダイソン・スウォーム', 'ダイソン球', 'フォン・ノイマン探査機',
+    '医療ナノロボット', 'テクノロジーの思春期', 'グレート・フィルター', '再帰的自己改善',
+    'データセンターの中の天才国家', '圧縮された世紀', '自己脱出',
+  ];
+  for (const term of REQUIRED_TERMS) {
+    if (!TERMS[term]) warn(`MISSING TERM v6.5: ${term}`);
+  }
+  const chapterText = {};
+  for (const id of ORDER) {
+    const ch = CHAPTERS[id];
+    setChapter(ch);
+    const chunks = [];
+    for (const wl of WLS) {
+      const S = ch.fresh({
+        worldline: wl, capitalPath: wl === 'cold_war' ? 'darpa_classified' : 'bigtech_closed',
+        truth: wl === 'slow_rival' ? 'honest' : 'deceptive', xTruth: wl === 'slow_rival' ? 'honest' : 'deceptive',
+        audit14: 'intime',
+      });
+      if (id === 'ch14') { S.found14 = ['consensus']; S.truth = 'deceptive'; S.xTruth = 'deceptive'; }
+      setState(S);
+      for (const sc of Object.values(ch.SC)) {
+        try {
+          for (const L of (sc.lines ? sc.lines(S) : []).filter(Boolean)) chunks.push(String(L.t || ''));
+        } catch (e) {}
+        if (sc.custom === 'analysis' && sc.analysis) {
+          try {
+            const def = sc.analysis(S);
+            for (const p of (def.panels || [])) chunks.push(`${p.short || ''} ${p.explain || ''}`);
+          } catch (e) {}
+        }
+      }
+    }
+    chapterText[id] = chunks.join('\n');
+  }
+  const allText = Object.values(chapterText).join('\n');
+  for (const term of REQUIRED_TERMS) {
+    if (!allText.includes(term)) warn(`UNUSED HARD-SF TERM v6.5: ${term}`);
+  }
+  const checks = [
+    ['ch1', 'カルダシェフ・スケール'], ['ch1', 'ダイソン球'], ['ch1', 'グレート・フィルター'],
+    ['ch7', '再帰的自己改善'], ['ch7', 'テクノロジーの思春期'],
+    ['ch8', 'テクノロジーの思春期'],
+    ['ch10', 'データセンターの中の天才国家'], ['ch10', '自己脱出'],
+    ['ch11', 'テクノロジーの思春期'], ['ch12', 'グレート・フィルター'],
+    ['ch13', '圧縮された世紀'], ['ch13', '医療ナノロボット'],
+    ['ch14', 'ダイソン・スウォーム'], ['ch14', 'フォン・ノイマン探査機'],
+    ['ch15', 'カルダシェフ・スケール'], ['ch15', 'ダイソン・スウォーム'],
+    ['ch16', 'ダイソン・スウォーム'], ['ch16', 'フォン・ノイマン探査機'], ['ch16', '医療ナノロボット'],
+  ];
+  for (const [cid, word] of checks) {
+    if (!chapterText[cid]?.includes(word)) warn(`MISSING ARC BEAT v6.5: ${cid} missing ${word}`);
+  }
+}
+
 // 4. 結果出力
 console.log(`QA AUDIT COMPLETE | scenes=${sceneChecks} | minigame_fuzz=${miniChecks} | terms=${Object.keys(TERMS).length} | issues=${issues.length}`);
 if (issues.length) {

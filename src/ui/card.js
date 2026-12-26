@@ -192,6 +192,7 @@ export function createCard() {
     await hold(`
       <p class="card-kicker">第${ch.no}章</p>
       <h1 class="card-title">${esc(ch.title)}</h1>
+      ${ch.sub ? `<p class="card-sub">${esc(ch.sub)}</p>` : ''}
       <p class="card-pov"><span>${esc(pov.name)}</span></p>
       <p class="card-date">${esc(when || '')}${where ? `<br>${esc(where)}` : ''}</p>`, 3400, 'is-chapter');
     root.classList.add('is-leaving');
