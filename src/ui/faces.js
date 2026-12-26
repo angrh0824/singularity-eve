@@ -75,8 +75,8 @@ function paintedFile(look, emo) {
   if (!isPainted(look)) return null;
   let ch = null;
   try { ch = chapter(); } catch (e) { ch = null; }
-  // 陳の娘の絵は大学生の姿なので、大学に進む第13章から。それまではドット絵の顔のまま
-  if (look === 'daughter') return ch && ch.no >= 13 ? 'face-daughter' : null;
+  // 陳の娘の絵は大学生の姿なので、大学に進む第15章（2035年）から。それまではドット絵の顔のまま
+  if (look === 'daughter') return ch && ch.no >= 15 ? 'face-daughter' : null;
   // 表情差分が用意されているときは優先する
   if (hasEmoFile(look, emo)) return `face-${look}-${emo}`;
   // 時代別エイジング差分（ファイルが配置されていれば自動適用）

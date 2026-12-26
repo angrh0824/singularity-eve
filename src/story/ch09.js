@@ -200,7 +200,9 @@ SC.mc1 = {
   lines: S => [
     T('マーサー', S.worldline === 'cold_war'
       ? 'おいレオ、民間封鎖の裏で、俺のメリディアンは別枠の国防契約に食い込んだぜ。お前が凍るなら、俺が次の地下棟を受け継ぐだけだ。'
-      : 'おいレオ、ハルシオンが安全ごっこをやってる間に、俺のメリディアンはもう次の階段に足をかけたぜ。'),
+      : S.worldline === 'open_wilds'
+        ? 'おいレオ、世界中にばら撒かれた重みを今さら閉じようってのか？　俺のメリディアンはその野良AIの上にさらにデカいものを載せたぜ。'
+        : 'おいレオ、ハルシオンが安全ごっこをやってる間に、俺のメリディアンはもう次の階段に足をかけたぜ。'),
     T('マーサー', '止まりたいなら勝手に止まれ。俺を止める権利は、お前にも政府にもない。'),
   ],
   choices: () => [
@@ -270,11 +272,11 @@ SC.vote = {
   ],
   choices: S => [
     { id: 'c9_freeze', label: '開発を凍結し、外部監査をやり直す', say: '止める。競争に負ける恐怖より、確かめない恐怖のほうが大きい。',
-      fx: st => { record('c9_freeze'); st.ch9Verdict = 'freeze'; st.endingId = 'e_slow'; st.interpScore += 2; if (st.board <= -2) st.vossFired = true; }, next: 'outro' },
+      fx: st => { record('c9_freeze'); st.ch9Verdict = 'freeze'; st.endingId = 'e_slow'; st.interpScore += 2; if (st.worldline === 'slow_rival') st.rivalLead = 'mercer_won'; if (st.board <= -2) st.vossFired = true; }, next: 'outro' },
     { id: 'c9_comp', label: '常時プローブ監視付きで段階的に続ける', say: '止めもせず、解き放ちもしない。薄氷の上で監視しながら前へ進む。',
-      fx: st => { record('c9_comp'); st.ch9Verdict = 'comp'; st.endingId = 'e_comp'; st.bridge += 1; }, next: 'outro' },
+      fx: st => { record('c9_comp'); st.ch9Verdict = 'comp'; st.endingId = 'e_comp'; st.bridge += 1; if (st.worldline === 'slow_rival' && st.cxBroken.length < 2) st.rivalLead = 'mercer_won'; }, next: 'outro' },
     { id: 'c9_race', label: '減速せずに次世代モデルへ突き進む', say: '走り続ける。ここで止まったら、別の誰かがもっと危ない形で先に届く。',
-      fx: st => { record('c9_race'); st.ch9Verdict = 'race'; st.endingId = 'e_race'; st.closedScore += 2; if (st.worldline === 'slow_rival') st.rivalLead = 'mercer_won'; if (st.okafor <= -1) st.okaforGone = true; }, next: 'outro' },
+      fx: st => { record('c9_race'); st.ch9Verdict = 'race'; st.endingId = 'e_race'; st.closedScore += 2; if (st.worldline === 'slow_rival' && st.cxBroken.length === 0) st.rivalLead = 'mercer_won'; if (st.okafor <= -1) st.okaforGone = true; }, next: 'outro' },
   ],
 };
 
@@ -292,6 +294,8 @@ SC.outro = {
           ? '極秘予算の増額が決まり、地下の冷却塔はさらに唸りを上げた。地上の朝日を知らぬまま、軍事超知能が加速を始める。'
           : '採決は賛成多数で続行に決まった。窓の外に広がるサンフランシスコの朝焼けが、なぜかひどく冷たく見えた。')
         : N('監視付きの朝が始まった。誰も完全には勝てず、誰も完全には安心できない均衡のまま、舞台は冬の北京へ移る。'),
+    ...(S.vossFired ? [N('数日後、理事会はレオ・ヴォスのCEO解任を決議した。2012年の地下室から会社を創った男は、私物箱一つを抱えて38階を去った。')] : []),
+    ...(S.okaforGone ? [N('同じ朝、マーラ・オカフォーは社内IDを返却し、トロントの小さな大学へ追放された。――だが紙に刷ったプローブ記録だけは、ノアが隠し持っている。')] : []),
   ],
   next: '__end',
 };

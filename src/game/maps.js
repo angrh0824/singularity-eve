@@ -1333,13 +1333,15 @@ export const FLOORS_CH2 = {
     label: '旧倉庫オフィス',
     npcs: [
       { id: 'leo', x: 7, y: 4, dir: 'right', look: 'voss' },
-      { id: 'chen', x: 17, y: 6, dir: 'left', look: 'chen' },
       { id: 'gideon', x: 26, y: 4, dir: 'up', look: 'gideon' },
     ],
   },
   roof17: {
     ...WHROOF,
     name: '2017年 旧倉庫 屋上',
+    npcs: [
+      { id: 'chen', x: 16, y: 9, dir: 'up', look: 'chen' },
+    ],
   },
 };
 
@@ -1480,7 +1482,7 @@ export const FLOORS_CH9 = {
     ...FLOORS.f14,
     npcs: [
       { id: 'gideon', x: 4, y: 2, dir: 'up', look: 'gideon' },
-      { id: 'mercer', x: 23, y: 10, dir: 'up', look: 'mercer', when: S => S.worldline === 'slow_rival' },
+      { id: 'mercer', x: 23, y: 10, dir: 'up', look: 'mercer' },
     ],
   },
   f9: {
@@ -1503,7 +1505,7 @@ export const FLOORS_CH10 = {
       { id: 'zhoulan', x: 4, y: 13, dir: 'down', look: 'zhoulan' },
       { id: 'wanghao', x: 24, y: 13, dir: 'up', look: 'wanghao' },
       { id: 'liming', x: 24, y: 4, dir: 'down', look: 'liming' },
-      { id: 'gongan', x: 15, y: 9, dir: 'left', look: 'gongan', patrol: [{ x: 12, y: 9 }, { x: 18, y: 9 }] },
+      { id: 'gongan', x: 15, y: 9, dir: 'left', look: 'gongan', patrol: [[5, 9], [20, 9]], eyes: { len: 128, half: 0.38 } },
     ],
   },
   tnroof27: FLOORS9.tnroof,

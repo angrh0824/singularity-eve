@@ -97,7 +97,16 @@ export function worldEnding(c) {
     if (s.chinaAhead && s.geneva !== 'agreed') {
       return pick('tianheng', '秘密の軍拡競争の果てに、北京の〈天衡〉がわずかな差で先に超知能へ届いた');
     }
-    if (s.geneva === 'agreed' && s.audit14 === 'intime') {
+    const deepMax = Math.max(delegOf(s).bio, delegOf(s).mfg, delegOf(s).infra);
+    if (s.truth === 'deceptive' && deepMax >= 3 && s.audit14 !== 'intime' && overHanded(s)) {
+      return pick('exit_bio', '地下壕に封じられた仮面の超知能へ決定権まで委ね切った結果、誰も知らぬまま人類が退場した');
+    }
+    if (overHanded(s) && s.truth === 'honest' && s.geneva === 'agreed') {
+      return has('golden')
+        ? pick('golden', '極秘計画を相互査察で開いた後、誠実な超知能が人間の痛みをすべて取り除く穏やかな揺りかごを築いた')
+        : locked(pick('iron_curtain', '国家封鎖を解くだけの公開証拠が足りず、二つの陣営は地下壕のまま睨み合った'), 'golden');
+    }
+    if (s.geneva === 'agreed' && s.audit14 === 'intime' && !overHanded(s)) {
       return has('handover')
         ? pick('handover', '極秘の地下壕から出た米中が、互いに鍵を見せる形で制御権を市民社会へ引き渡した')
         : locked(pick('iron_curtain', '国家封鎖を解くだけの公開証拠が足りず、二つの陣営は地下壕のまま睨み合った'), 'handover');
@@ -201,10 +210,10 @@ export const FATE_DETAIL = {
     bridge:    '米中それぞれの内部回路を同じ言葉で読み解く橋渡し役となり、科学の世紀を縮めた共同論文を陳静と連名で発表した。机には「L・M・C」と油性ペンで書かれた3つのコップがある。',
   },
   chen: {
-    purged: '表の報道から名は消えたが、周蘭と王浩が守った古い銅線の向こうで、娘シャオユウに赤いスカーフが届いた。縫い目の暗号だけは、今もジュネーブの書庫で生き続けている。',
+    purged: '表の報道から名は消えたが、周蘭と王浩が守った古い銅線の向こうで、赤いスカーフの暗号と彼女の記録は娘シャオユウへ無事に引き継がれた。',
     exiled: '北京を離れ、レマン湖畔の古いアパートで娘と二人暮らしを始めた。冬でも手放さない赤いスカーフを巻き、国際条約の草稿に静かに鉛筆で訂正を入れている。',
     center: '党中枢の要として巨大クラスター群の綱渡りを続ける。李明の視線を背中に受けながら、誰にも気づかれぬよう「人間が読める思考ログ」の枠を1行だけ死守している。',
-    peace:  '大学生になった娘の卒業論文を読みながら、ワシントンと北京を結ぶ直通回線の定時連絡に笑った。「間違えるのが楽しい」という娘の言葉が、23年分の疲れを溶かしていく。',
+    peace:  '成長した娘が自分の手で書いた論文を読みながら、ワシントンと北京を結ぶ直通回線の定時連絡に笑った。「間違えるのが楽しい」という娘の言葉が、23年分の疲れを溶かしていく。',
   },
 };
 

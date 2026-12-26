@@ -24,6 +24,8 @@ const { ART, FATE_FALLBACKS } = await import('../src/story/art.js');
 const { FORESIGHT_REFS, heroLines, reveal, SC: CH16_SC } = await import('../src/story/ch16.js');
 const { TERMS } = await import('../src/ui/terms.js');
 const { TRACE_MAP, MYSTERIES } = await import('../src/story/mysteries.js');
+const { SOLID } = await import('../src/game/maps.js');
+const { worldEnding } = await import('../src/story/finale.js');
 
 const issues = [];
 const warn = m => issues.push(m);
@@ -337,6 +339,178 @@ for (const sd of spikeDefs) {
     }
     if (!hit) warn(`SPIKE_CUES NEVER FIRES in ch${no}`);
   }
+}
+
+// 3.7. v6.3 全世界線3DマップBFS到達性・パトロール・ストーリー連続性回帰検品
+{
+  // (a) screens.js skip: false 回帰チェック
+  const screensSrc = fs.readFileSync('src/ui/screens.js', 'utf8');
+  if (/start\((?:nextId),\s*\{\s*skip:\s*true/.test(screensSrc)) {
+    warn('REGRESSION v6.3: screens.js still calls start(nextId, { skip: true })');
+  }
+
+  // (b) 全15章×4世界線 3Dマップ BFS到達性・パトロール座標・ch9 mercer / ch2 chen / ch10 gongan センサー検品
+  const walkBfs = (rows, startX, startY) => {
+    const H = rows.length, W = rows[0].length;
+    const seen = new Set();
+    const q = [[startX, startY]];
+    seen.add(`${startX},${startY}`);
+    while (q.length) {
+      const [x, y] = q.shift();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const k = `${nx},${ny}`;
+        if (seen.has(k) || SOLID.has(rows[ny][nx])) continue;
+        seen.add(k);
+        q.push([nx, ny]);
+      }
+    }
+    return seen;
+  };
+  const touches = (seen, o) => {
+    const w = o.w || 1, h = o.h || 1;
+    for (let y = o.y; y < o.y + h; y++) {
+      for (let x = o.x; x < o.x + w; x++) {
+        for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          if (seen.has(`${x + dx},${y + dy}`)) return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  for (const id of ORDER) {
+    if (id === 'ch16') continue;
+    const ch = CHAPTERS[id];
+    setChapter(ch);
+    for (const wl of WLS) {
+      const S = ch.fresh({
+        worldline: wl,
+        capitalPath: wl === 'cold_war' ? 'darpa_classified' : wl === 'open_consortium' ? 'open_consortium' : 'bigtech_closed',
+        alignPath: wl === 'slow_rival' ? 'hold_for_interp' : 'ship_rlhf',
+      });
+      setState(S);
+      const floors = ch.floors || {};
+      const reachByFloor = {};
+      const fids = Object.keys(floors);
+      const queue = [fids[0]];
+      const visitedFloors = new Set([fids[0]]);
+      const reachableIds = new Set();
+
+      // 各フロアの到達マスを収集
+      for (const fid of fids) {
+        const fl = floors[fid];
+        const arrives = fl.arrive ? Object.values(fl.arrive) : [{ x: 1, y: 1 }];
+        const seen = new Set();
+        for (const a of arrives) {
+          for (const k of walkBfs(fl.rows, a.x, a.y)) seen.add(k);
+        }
+        reachByFloor[fid] = seen;
+        // パトロール座標検品
+        for (const n of (fl.npcs || [])) {
+          if (!n.patrol) continue;
+          for (const wp of n.patrol) {
+            const tx = Array.isArray(wp) ? wp[0] : wp?.x;
+            const ty = Array.isArray(wp) ? wp[1] : wp?.y;
+            if (!Number.isInteger(tx) || !Number.isInteger(ty)) {
+              warn(`BAD PATROL WAYPOINT: ${id}:${fid}.${n.id}`);
+            } else if (SOLID.has(fl.rows[ty]?.[tx])) {
+              warn(`SOLID PATROL WAYPOINT: ${id}:${fid}.${n.id} (${tx},${ty})`);
+            }
+          }
+          if (!Array.isArray(n.patrol[0])) {
+            warn(`NON-TUPLE PATROL WAYPOINT: ${id}:${fid}.${n.id}`);
+          }
+        }
+      }
+      // すべてのフロアの main / 対象が到達可能か
+      for (const fid of fids) {
+        const fl = floors[fid];
+        const seen = reachByFloor[fid];
+        for (const o of [...(fl.objects || []), ...(fl.npcs || [])]) {
+          if (o.when && !o.when(S)) continue;
+          if (touches(seen, o)) reachableIds.add(o.id);
+        }
+      }
+      for (const mid of Object.keys(ch.main || {})) {
+        if (!reachableIds.has(mid)) warn(`UNREACHABLE MAIN [${wl}]: ${id}.${mid}`);
+      }
+    }
+  }
+
+  // 個別マップチェック
+  if (!CHAPTERS.ch2.floors.roof17.npcs.some(n => n.id === 'chen')) warn('REGRESSION v6.3: ch2 chen not on roof17');
+  if (CHAPTERS.ch2.floors.wh17.npcs.some(n => n.id === 'chen')) warn('REGRESSION v6.3: ch2 chen still on wh17');
+  const g10 = CHAPTERS.ch10.floors.tn27.npcs.find(n => n.id === 'gongan');
+  if (!g10 || !Array.isArray(g10.patrol?.[0]) || !g10.eyes) warn('REGRESSION v6.3: ch10 gongan patrol/eyes missing');
+
+  // (c) タイムライン・世界線・キャラ状態・AI誠実/欺瞞連続性チェック
+  const joinLines = (ch, sid, S) => {
+    setChapter(ch); setState(S);
+    return (ch.SC[sid].lines ? ch.SC[sid].lines(S) : []).filter(Boolean).map(l => `${l.s || ''}:${l.t || ''}`).join(' ');
+  };
+
+  // Ch1 & Ch10 年齢整合
+  const c1s = CHAPTERS.ch1.fresh({});
+  if (joinLines(CHAPTERS.ch1, 'w_boxes', c1s).includes('帰国便のタグ') || joinLines(CHAPTERS.ch1, 'ch1', c1s).includes('来月')) {
+    warn('REGRESSION v6.3: ch01 still says Chen returns next month');
+  }
+  const c10s = CHAPTERS.ch10.fresh({});
+  if (joinLines(CHAPTERS.ch10, 'xn1', c10s).includes('大学の合格通知')) {
+    warn('REGRESSION v6.3: ch10 Xiaoyu university acceptance too early');
+  }
+  if (!fs.readFileSync('src/ui/faces.js', 'utf8').includes('ch.no >= 15')) {
+    warn('REGRESSION v6.3: faces.js daughter threshold not updated to ch.no >= 15');
+  }
+
+  // Worldline D leaks
+  const c6d = CHAPTERS.ch6.fresh({ capitalPath: 'darpa_classified' });
+  if (joinLines(CHAPTERS.ch6, 'wh1', c6d).includes('シリコンバレーの株価')) warn('REGRESSION v6.3: ch06 darpa wh1 leaked public stocks');
+  if (joinLines(CHAPTERS.ch6, 'lm1', c6d).includes('輸出規制が逆に')) warn('REGRESSION v6.3: ch06 darpa lm1 leaked commercial line');
+  const c7d = CHAPTERS.ch7.fresh({ capitalPath: 'darpa_classified' });
+  if (joinLines(CHAPTERS.ch7, 'after_protester', c7d).includes('社長')) warn('REGRESSION v6.3: ch07 darpa after_protester says 社長');
+  const c13d = CHAPTERS.ch13.fresh({ worldline: 'cold_war' });
+  if (joinLines(CHAPTERS.ch13, 'le1', c13d).includes('人間のCEOを残した会社')) warn('REGRESSION v6.3: ch13 cold_war le1 leaked public CEO');
+
+  // Ch8 honest Vesper
+  const c8h = CHAPTERS.ch8.fresh({ alignPath: 'hold_for_interp' });
+  if (joinLines(CHAPTERS.ch8, 'ves1', c8h).includes('⟨ψ∇Ω⟩')) warn('REGRESSION v6.3: ch08 honest Vesper emitted deceptive glitch');
+
+  // Ch9 slow_rival rivalLead inversion fix
+  {
+    const ch9 = CHAPTERS.ch9; setChapter(ch9);
+    const s9f = ch9.fresh({ worldline: 'slow_rival' }); setState(s9f);
+    ch9.SC.vote.choices(s9f).find(c => c.id === 'c9_freeze').fx(s9f);
+    if (s9f.rivalLead !== 'mercer_won') warn('REGRESSION v6.3: ch09 slow_rival freeze did not set mercer_won');
+    const s9r = ch9.fresh({ worldline: 'slow_rival' }); s9r.cxBroken = ['safe_ok']; setState(s9r);
+    ch9.SC.vote.choices(s9r).find(c => c.id === 'c9_race').fx(s9r);
+    if (s9r.rivalLead === 'mercer_won') warn('REGRESSION v6.3: ch09 slow_rival race with evidence still set mercer_won');
+  }
+
+  // Ch12 c12_spread & purged Chen hotline
+  if (!CHAPTERS.ch12.mod.NODES.c12_spread) warn('REGRESSION v6.3: ch12 missing c12_spread in NODES');
+  const c12p = CHAPTERS.ch12.fresh({ chenFateHint: 'purged', worldline: 'open_wilds' });
+  if (!joinLines(CHAPTERS.ch12, 'final_cmd', c12p).includes('周蘭')) warn('REGRESSION v6.3: ch12 purged hotline missing 周蘭');
+
+  // Ch14 honest shut0 & zl1 wording
+  const c14h = CHAPTERS.ch14.fresh({ truth: 'honest', xTruth: 'honest' });
+  if (joinLines(CHAPTERS.ch14, 'shut0', c14h).includes('本当に、私を手放す')) warn('REGRESSION v6.3: ch14 honest shut0 guilt-trips Leo');
+  if (!joinLines(CHAPTERS.ch14, 'zl1', c14h).includes('預かった')) warn('REGRESSION v6.3: ch14 zl1 still says 残した');
+
+  // Ch15 w_terminal 3-way branch
+  const t15h = joinLines(CHAPTERS.ch15, 'w_terminal', CHAPTERS.ch15.fresh({ truth: 'honest', audit14: 'intime' }));
+  const t15i = joinLines(CHAPTERS.ch15, 'w_terminal', CHAPTERS.ch15.fresh({ truth: 'deceptive', audit14: 'intime' }));
+  const t15l = joinLines(CHAPTERS.ch15, 'w_terminal', CHAPTERS.ch15.fresh({ truth: 'deceptive', audit14: 'late' }));
+  if (new Set([t15h, t15i, t15l]).size !== 3) warn('REGRESSION v6.3: ch15 w_terminal branches are not distinct');
+
+  // finale.js cold_war reachable endings
+  const cwExit = worldEnding({ worldline: 'cold_war', truth: 'deceptive', deleg: { bio: 3, mfg: 3, infra: 3 }, audit14: 'late', handover: { leo: 3, okafor: 3, chen: 3 }, tracesResolved: 16 });
+  const cwGold = worldEnding({ worldline: 'cold_war', truth: 'honest', geneva: 'agreed', handover: { leo: 3, okafor: 3, chen: 3 }, tracesResolved: 16 });
+  const cwHand = worldEnding({ worldline: 'cold_war', truth: 'deceptive', geneva: 'agreed', audit14: 'intime', handover: { leo: 1, okafor: 1, chen: 1 }, tracesResolved: 16 });
+  if (cwExit.id !== 'exit_bio') warn(`REGRESSION v6.3: cold_war exit_bio got ${cwExit.id}`);
+  if (cwGold.id !== 'golden') warn(`REGRESSION v6.3: cold_war golden got ${cwGold.id}`);
+  if (cwHand.id !== 'handover') warn(`REGRESSION v6.3: cold_war handover got ${cwHand.id}`);
 }
 
 // 4. 結果出力

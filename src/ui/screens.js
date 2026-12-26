@@ -504,7 +504,7 @@ export function createScreens({ onStart, onOpenDeduction, onAbortToTitle } = {})
       ch, kicker: `第${ch.no}章　${ch.title}`, title: r.title, route: r.why, epi: r.lines, art: endArt(ch, {}),
       body: `<section><h2 class="sec-h">次の章に持ち越すもの</h2><ul class="carry-list">${r.summary.filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>${r.act ? actSection(r.act) : ''}`,
       actions: [
-        ...(next ? [{ label: `第${next.no}章へ進む`, primary: true, on: () => start(nextId, { skip: true, carry: r.carry }) }] : []),
+        ...(next ? [{ label: `第${next.no}章へ進む`, primary: true, on: () => start(nextId, { skip: false, carry: r.carry }) }] : []),
         { label: 'タイトルへ', primary: !next, on: () => show('title') },
       ],
     });
@@ -579,7 +579,7 @@ export function createScreens({ onStart, onOpenDeduction, onAbortToTitle } = {})
         ${mod.actSummary ? actSection(mod.actSummary(S, eid)) : ''}
         ${paramList.length ? `<section><h2 class="sec-h">人間関係・状態</h2><div class="params">${paramBars(S, paramList)}</div></section>` : ''}
         ${isCh9 ? observationDossierHtml('ch9', 9) : ''}`,
-      actions: [...(next ? [{ label: `第${next.no}章へ進む`, primary: true, on: () => start(nextId, { skip: true, carry }) }] : []), ...againActs()],
+      actions: [...(next ? [{ label: `第${next.no}章へ進む`, primary: true, on: () => start(nextId, { skip: false, carry }) }] : []), ...againActs()],
     });
     if (isCh9) mountShareCard($('#end-share'), { kind: 'ch9', title: E.title, year: 2027, art: artKey, truth: S.truth, worldline: S.worldline, S });
     drawPath(S.path);

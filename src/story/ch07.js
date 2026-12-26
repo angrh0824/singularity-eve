@@ -124,9 +124,13 @@ SC.late_gideon = SC.after_gideon;
 
 SC.kn1 = {
   cam: 'kane',
-  lines: () => [
-    T('ケイン', '議会は「AI失業」と「自律兵器」の両方を恐れています。'),
-    T('ケイン', 'この先、政府との距離をどうしますか？　国家の監視に入るか、あくまで民間で走るか。'),
+  lines: S => [
+    T('ケイン', capOf(S) === 'darpa_classified'
+      ? '議会の大半は、まだ地下棟の規模すら知りません。だが軍内部からは「AI失業」と「自律兵器」の両方に警告が上がっています。'
+      : '議会は「AI失業」と「自律兵器」の両方を恐れています。'),
+    T('ケイン', capOf(S) === 'darpa_classified'
+      ? 'このまま国防総省の完全管轄下で走るか、それとも第三者の安全監査を中へ入れますか？'
+      : 'この先、政府との距離をどうしますか？　国家の監視に入るか、あくまで民間で走るか。'),
   ],
   choices: () => [
     { id: 'c7_kn_coop', label: '政府の安全基準を受け入れる', say: '透明な監査なら歓迎だ。一緒に枠組みを作ろう。', fx: S => { adj('kane', 1); S.stateScore++; }, next: 'hub' },
@@ -174,7 +178,10 @@ SC.pr1 = {
     { id: 'c7_pr_hard', label: '今は止まれないと正直に言う', say: '……嘘はつけない。進歩を止めることはできないんだ。', fx: S => { adj('public', -1); }, next: 'hub' },
   ],
 };
-SC.after_protester = { lines: () => [T('抗議者', '……ちゃんと目を逸らすなよ、社長。')], next: 'hub' };
+SC.after_protester = {
+  lines: S => [T('抗議者', capOf(S) === 'darpa_classified' ? '……ちゃんと目を逸らすなよ、主任。' : '……ちゃんと目を逸らすなよ、社長。')],
+  next: 'hub',
+};
 SC.late_protester = SC.after_protester;
 
 SC.w_deadline = {
@@ -216,7 +223,12 @@ SC.outro = {
 export const ENDINGS = {
   e7_fast: { title: '人間を追い越した研究速度', lines: () => ['論文を誰も読めないまま、次の知能が動き出した。'] },
   e7_gate: { title: '読める速さの防波堤',       lines: () => ['遅さは不安を呼ぶ。だが理解という最後の灯りを残した。'] },
-  e7_pact: { title: '広場へ降りた創業者',       lines: () => ['技術だけでなく、取り残される人へ手を差し伸べる選択。'] },
+  e7_pact: {
+    title: '広場へ降りた創業者',
+    lines: S => [capOf(S) === 'darpa_classified'
+      ? '地下計画の内側からも、職を奪われた現場の人間へ手を差し伸べる選択。'
+      : '技術だけでなく、取り残される人へ手を差し伸べる選択。'],
+  },
 };
 
 export function pickEnding(S) {

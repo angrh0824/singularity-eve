@@ -2552,7 +2552,9 @@ export function createWorld3D({ container, controller }) {
     for (const n of npcs) {
       if (!n.patrol) { n.speed = 0; continue; }
       if (now < n.wait) { n.speed = 0; continue; }
-      const [tx, ty] = n.patrol[n.pi];
+      const wp0 = n.patrol[n.pi];
+      const tx = Array.isArray(wp0) ? wp0[0] : wp0.x;
+      const ty = Array.isArray(wp0) ? wp0[1] : wp0.y;
       const gx = tx + 0.5, gz = ty + 0.5;
       const dx = gx - n.pos.x, dz = gz - n.pos.z;
       const dist = Math.hypot(dx, dz);
@@ -2562,7 +2564,9 @@ export function createWorld3D({ container, controller }) {
         n.pi = (n.pi + 1) % n.patrol.length;
         n.wait = now + 1350;
         n.speed = 0;
-        const [nx, ny] = n.patrol[n.pi];
+        const wp1 = n.patrol[n.pi];
+        const nx = Array.isArray(wp1) ? wp1[0] : wp1.x;
+        const ny = Array.isArray(wp1) ? wp1[1] : wp1.y;
         n.yaw = Math.atan2(nx + 0.5 - n.pos.x, ny + 0.5 - n.pos.z);
         continue;
       }
