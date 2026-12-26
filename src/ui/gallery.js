@@ -1,7 +1,7 @@
 // 結末図鑑・シネマティックギャラリー画面（全16世界結末・12個人結末・16痕跡ファイル・16実績）。
 import { CHAPTERS } from '../story/chapters.js';
 import { ART } from '../story/art.js';
-import { WORLD, FATES, FATE_ART } from '../story/finale.js';
+import { WORLD, FATES, FATE_ART, FATE_DETAIL } from '../story/finale.js';
 import { MYSTERIES, ENDING_TIERS, ENDING_MIN_TRACES, mysteryState, mysteryStats, tierForCount } from '../story/mysteries.js';
 import { ACHIEVEMENTS, hasTrophy, trophyStats } from './achievements.js';
 import { found } from '../story/common.js';
@@ -132,7 +132,7 @@ export function createGallery({ onBack, onOpenDeduction } = {}) {
               <span class="gal-yr">${esc(g.label)}</span>
               <b class="gal-name">${ok ? esc(name) : '？？？'}</b>
             </div>`;
-          if (ok) card.addEventListener('click', () => openLightbox({ key, title: `${g.label} ― ${name}`, desc: '' }));
+          if (ok) card.addEventListener('click', () => openLightbox({ key, title: `${g.label} ― ${name}`, desc: FATE_DETAIL[g.who]?.[id] || '' }));
           grid.append(card);
         }
       }

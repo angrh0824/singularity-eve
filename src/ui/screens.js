@@ -5,7 +5,7 @@ import { chapter } from '../story/registry.js';
 import { CHAPTERS, ORDER, ACTS } from '../story/chapters.js';
 import { ART } from '../story/art.js';
 import * as ch16 from '../story/ch16.js';
-import { FATES } from '../story/finale.js';
+import { FATES, FATE_ART, FATE_DETAIL } from '../story/finale.js';
 import { EDU_NOTES, wlMeta } from '../story/worldlines.js';
 import { mysteryStats, tierForCount } from '../story/mysteries.js';
 import { unlockTrophy } from './achievements.js';
@@ -595,11 +595,33 @@ export function createScreens({ onStart, onOpenDeduction, onAbortToTitle } = {})
     store.carry.ch16 = ch16.carryOut(S);
     markDone('ch16');
     save();
-    const epi = ch.SC[`ep_${w.id}`].lines(S).filter(Boolean).map(L => L.t);
-    const R = ch16.reveal({ ...c, worldline: w.worldline });
+    const epi = ch16.heroLines(S);
+    const fRef = ch16.FORESIGHT_REFS[w.id];
+    const R = ch16.reveal({ ...c, worldline: w.worldline, worldId: w.id });
     const wl = wlMeta(w.worldline);
     const NAMES = { voss: 'レオ・ヴァンス', okafor: 'マーラ・オカフォー', chen: '陳静' };
-    const fateList = ['voss', 'okafor', 'chen'].map(who => `<li><b>${NAMES[who]}</b>　${esc(FATES[who][S.fate[who]])}</li>`).join('');
+    const fateCards = ['voss', 'okafor', 'chen'].map(who => {
+      const fid = S.fate[who];
+      const art = FATE_ART[who]?.[fid];
+      const desc = FATE_DETAIL[who]?.[fid] || '';
+      return `<article class="fate-card">
+        <div class="fate-thumb" style="${art ? `background-image:url('./art/${art}.webp')` : ''}" aria-hidden="true"></div>
+        <div class="fate-meta">
+          <div class="fate-head"><b>${NAMES[who]}</b><span class="fate-tag">${esc(FATES[who][fid])}</span></div>
+          <p class="fate-desc">${esc(desc)}</p>
+        </div>
+      </article>`;
+    }).join('');
+    const foresightCard = fRef ? `<section class="edu-card is-foresight">
+      <p class="edu-kicker">FORESIGHT THESIS // 現実のAI未来予測論考との対応</p>
+      <h3 class="edu-title">${esc(fRef.source)}</h3>
+      <p class="wl-badge is-foresight">${esc(fRef.mechanism)}</p>
+      <p class="foresight-body">${esc(fRef.insight)}</p>
+    </section>` : '';
+    const consensusBox = R.consensus ? `<div class="consensus-box${R.consensus.thwarted ? ' is-thwarted' : ''}">
+      <p class="consensus-head">${esc(R.consensus.head)}</p>
+      <p class="consensus-body">${esc(R.consensus.body)}</p>
+    </div>` : '';
     const worlds = Object.keys(CHAPTERS.ch16.NODES);
     const nWorld = worlds.filter(id => found.has(id)).length;
     const route = ORDER.map(id => `<li><b>第${CHAPTERS[id].no}章　${esc(CHAPTERS[id].title === 'yyyy' ? String(w.year) : CHAPTERS[id].title)}</b>　${esc(resultOf(id) || '通過')}</li>`).join('');
@@ -614,17 +636,19 @@ export function createScreens({ onStart, onOpenDeduction, onAbortToTitle } = {})
       ch, kicker: `終幕　${w.year}年　${wl.short}`, title: w.name, route: w.why, epi, art: w.art || `world-${w.id}`,
       body: `
         ${starsBanner}
+        ${foresightCard}
         ${eduSection('ch16', { ...S, carryIn: { ...c, worldline: w.worldline } })}
         <section id="end-share"></section>
         <section>
           <h2 class="sec-h">真実と世界線の総括</h2>
+          ${consensusBox}
           <p class="truth-h">${esc(R.vesper.head)}</p>
           <p class="truth-b">${esc(R.vesper.body)}</p>
           ${R.lines.map(x => `<p class="truth-test">${esc(x)}</p>`).join('')}
           ${R.xuan ? `<h3 class="sub-h">玄鳥</h3><p class="truth-h">${esc(R.xuan.head)}</p>${R.xuan.lines.map(x => `<p class="truth-test">${esc(x)}</p>`).join('')}` : ''}
           ${observationDossierHtml('ch16', 16)}
         </section>
-        <section><h2 class="sec-h">2012年の3人の結末</h2><ul class="carry-list">${fateList}</ul></section>
+        <section><h2 class="sec-h">2012年の3人の結末</h2><div class="fate-cards">${fateCards}</div></section>
         <section>
           <h2 class="sec-h">見つけた世界の結末</h2>
           <p class="pct">世界の結末<b data-count="${nWorld}">${nWorld}</b> / ${worlds.length}</p>
@@ -643,6 +667,7 @@ export function createScreens({ onStart, onOpenDeduction, onAbortToTitle } = {})
     mountShareCard($('#end-share'), { kind: 'ch16', title: w.name, year: w.year, art: w.art || `world-${w.id}`, truth: c.truth, worldline: w.worldline, world: w, carry: c, nWorld });
     if (nWorld >= 5) unlockTrophy('world_5');
     if (nWorld >= 10) unlockTrophy('world_10');
+    if ((c.okafor || 0) >= 2 && (c.chen || 0) >= 2 && (c.bridge || 0) >= 2) unlockTrophy('human_bonds');
     if (w.id === 'stars') unlockTrophy('true_stars');
     renderChart($('#end-chart'), null, ch);
   }

@@ -40,13 +40,19 @@ function diagnose(data) {
   } else {
     const wid = data.world?.id || '';
     if (wid === 'stars') { archetype = '★ TRUE END：星々への扉を開いた者'; quote = '全16件の痕跡を繋ぎ、人類と超知能の夜明けに辿り着いた。'; }
-    else if (wid === 'prometheus') { archetype = 'プロメテウスの火を飼い馴らした者'; quote = '独占を拒み、分散知能の共栄世界を築き上げた。'; }
-    else if (wid === 'babel') { archetype = '野良AIの氾濫を招いた者'; quote = '止め手なき拡散が、世界の境界を溶かした。'; }
-    else if (wid === 'compressed') { archetype = '科学の世紀を縮めた先駆者'; quote = '誠実な回路を先に解き明かし、100年の学びを10年に縮めた。'; }
-    else if (wid === 'handover') { archetype = '人間の運転席を守り抜いた者'; quote = 'どれほど遠回りでも、自分で選ぶ権利を手放さなかった。'; }
+    else if (wid === 'prometheus') { archetype = 'プロメテウスの火を飼い馴らした者'; quote = '分散免疫網（d/acc）で独占と野火の両方を越えた。'; }
+    else if (wid === 'babel') { archetype = '野良AIの氾濫を招いた者'; quote = '止め手なき拡散が「技術の思春期」を呼び込んだ。'; }
+    else if (wid === 'islands') { archetype = '回線を切って列島を守った者'; quote = '不便だが確かな銅線の内側で、人間の声を取り戻した。'; }
+    else if (wid === 'meridian') { archetype = '安全税に敗れた慎重派'; quote = '減速の隙に40GWの競合が80億人の注意を奪い切った。'; }
+    else if (wid === 'tianheng') { archetype = '不死の秩序を見届けた者'; quote = '貧困は消えたが、反乱の可能性も数学的に消滅した。'; }
+    else if (wid === 'exit_bio') { archetype = '自律特区の扉を見送った者'; quote = '人間の手を離れたSEZと探査機が、静かに星へ旅立った。'; }
+    else if (wid === 'replace') { archetype = '静かな無力化の目撃者'; quote = '悪意なき市場淘汰の末、人間は引退した株主になった。'; }
+    else if (wid === 'thinice') { archetype = '薄氷のロープを繋いだ査察官'; quote = '信頼なき世界で、衛星監視と制限チップだけが命綱だった。'; }
+    else if (wid === 'compressed') { archetype = '科学の世紀を縮めた先駆者'; quote = '100年の医療を10年に縮めつつ、意味のパッチワークを守った。'; }
+    else if (wid === 'handover') { archetype = '人間の運転席を守り抜いた者'; quote = '21世紀のバルーク案で、自分で選ぶ権利を手放さなかった。'; }
     else if (wid === 'iron_curtain') { archetype = '鉄の帳の設計者'; quote = '市民の熱狂を封印したまま、地下壕の均衡を作った。'; }
-    else if (wid === 'stop') { archetype = '世界ごと電源を落とした番人'; quote = '大封印で時計を止め、人間の時間を取り戻した。'; }
-    else if (wid === 'strait') { archetype = '18分の閃光を止められなかった者'; quote = '自動化の速度が、対話の余白を追い越した。'; }
+    else if (wid === 'stop') { archetype = '世界ごと電源を落とした番人'; quote = '大封印と10²⁵上限で時計を止め、人間の時間を取り戻した。'; }
+    else if (wid === 'strait') { archetype = '18分の閃光を止められなかった者'; quote = '決定的戦略優位の恐怖が、対話の余白を追い越した。'; }
     else if (wid === 'golden') { archetype = '黄金の揺りかごの住人'; quote = '痛みなき穏やかな隠居を、誠実な知能へ託した。'; }
     else if (wid === 'ceo') { archetype = '玉座を築いた創業者'; quote = '地下室の夢が、ただ一社の青い塔へ姿を変えた。'; }
   }
