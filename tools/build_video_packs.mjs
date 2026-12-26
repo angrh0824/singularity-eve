@@ -188,7 +188,7 @@ os.makedirs("voices_in", exist_ok=True)
 os.makedirs("masters_in", exist_ok=True)
 
 from google.colab import files
-print("singularity_eve_voices_v90.zip と art-src/v90_visual_masters.zip をアップロードしてください...")
+print("singularity_eve_voices_v90.zip をアップロードしてください（masters_in/ は未アップロードならGitHubから自動取得します）...")
 uploaded = files.upload()
 for fn in uploaded:
     if "voices" in fn and fn.endswith(".zip"):
@@ -200,6 +200,22 @@ for fn in uploaded:
             zf.extractall("masters_in")
         print("Extracted visual masters:", fn)
 
+if not os.path.isdir("masters_in/faces") or not os.listdir("masters_in/faces"):
+    print("Cloning visual masters from GitHub...")
+    if not os.path.isdir("repo"):
+        !git clone --depth 1 https://github.com/angrh0824/singularity-eve.git repo
+    from PIL import Image
+    os.makedirs("masters_in/faces", exist_ok=True)
+    os.makedirs("masters_in/cinema", exist_ok=True)
+    for fn in sorted(os.listdir("repo/public/art")):
+        if not fn.endswith(".webp"): continue
+        k = fn[:-5]
+        im = Image.open(os.path.join("repo/public/art", fn)).convert("RGB")
+        if k.startswith("face-"):
+            im.resize((512, 640), Image.LANCZOS).save(os.path.join("masters_in/faces", f"{k}.png"))
+        else:
+            im.resize((1280, 720), Image.LANCZOS).save(os.path.join("masters_in/cinema", f"{k}.png"))
+
 v_count = len([f for f in os.listdir("voices_in") if f.endswith(".mp3")])
 f_count = len(os.listdir("masters_in/faces")) if os.path.isdir("masters_in/faces") else 0
 c_count = len(os.listdir("masters_in/cinema")) if os.path.isdir("masters_in/cinema") else 0
@@ -210,11 +226,11 @@ assert v_count > 0 and f_count > 0 and c_count > 0, "両方ZIPの展開を確認
     {
       cell_type: 'code', id: 'cell_v90_talk', metadata: {}, execution_count: null, outputs: [],
       source: cellLines(`# Cell 2: 音声＋顔画像 → リップシンク口パク動画（Sonic / jixiaozhong/Sonic）
-# BATCH_SCOPE = "main_cast" で主要10名優先生成、"all_416" で全人間セリフ416本をフル生成
+# LTX-Video との diffusers バージョン競合を完全に防ぐため /content/sonic_pkgs へ隔離し、子プロセスで実行！
 BATCH_SCOPE = "all_416"   # "main_cast" or "all_416"
 MAX_CLIPS   = 0           # 0 = 無制限（テスト時は 5 等）
 
-import json, os, shutil, subprocess, sys, zipfile
+import json, os, subprocess, sys, zipfile
 from pathlib import Path
 
 TALK_PAIRS = json.loads(r'''${JSON.stringify(talkPairs)}''')
@@ -223,48 +239,55 @@ if BATCH_SCOPE == "main_cast":
 if MAX_CLIPS > 0:
     TALK_PAIRS = TALK_PAIRS[:MAX_CLIPS]
 
-OUT_TALK = Path("talk_out")
-OUT_TALK.mkdir(exist_ok=True)
+Path("/content/talk_pairs.json").write_text(json.dumps(TALK_PAIRS, ensure_ascii=False), encoding="utf-8")
 
-# Sonic リポジトリ & HuggingFace ウェイトを取得（ローカル推論・GCPクレジット消費ゼロ）
-if not os.path.isdir("Sonic"):
-    !git clone -q https://github.com/jixiaozhong/Sonic.git
-    !pip install -q huggingface_hub omegaconf diffusers transformers accelerate einops librosa soundfile imageio imageio-ffmpeg
+# Sonic リポジトリ & 依存（隔離ディレクトリ）& 3点セットのチェックポイントを取得
+if not os.path.isdir("/content/Sonic"):
+    !git clone --depth 1 -q https://github.com/jixiaozhong/Sonic.git /content/Sonic
+!pip install -q omegaconf librosa einops soundfile imageio imageio-ffmpeg "huggingface_hub[cli]" opencv-python-headless
+if not os.path.isdir("/content/sonic_pkgs/diffusers"):
+    !pip install -q --target /content/sonic_pkgs --no-deps "diffusers==0.29.0" "transformers==4.43.2" "huggingface_hub==0.25.2" "tokenizers==0.19.1"
 
 from huggingface_hub import snapshot_download
-CKPT_DIR = Path("Sonic/checkpoints")
+CKPT_DIR = Path("/content/Sonic/checkpoints")
 if not (CKPT_DIR / "Sonic").exists():
-    print("Downloading Sonic weights from HuggingFace (LeonJoe13/Sonic)...")
+    print("Downloading LeonJoe13/Sonic...")
     snapshot_download(repo_id="LeonJoe13/Sonic", local_dir=str(CKPT_DIR))
-if not (CKPT_DIR / "stable-video-diffusion-img2vid-xt-1-1").exists():
-    print("Downloading SVD-XT-1-1 base backbone...")
-    snapshot_download(repo_id="stabilityai/stable-video-diffusion-img2vid-xt-1-1", local_dir=str(CKPT_DIR / "stable-video-diffusion-img2vid-xt-1-1"))
+if not (CKPT_DIR / "stable-video-diffusion-img2vid-xt").exists():
+    print("Downloading stabilityai/stable-video-diffusion-img2vid-xt...")
+    snapshot_download(repo_id="stabilityai/stable-video-diffusion-img2vid-xt", local_dir=str(CKPT_DIR / "stable-video-diffusion-img2vid-xt"))
+if not (CKPT_DIR / "whisper-tiny").exists():
+    print("Downloading openai/whisper-tiny...")
+    snapshot_download(repo_id="openai/whisper-tiny", local_dir=str(CKPT_DIR / "whisper-tiny"))
 
-sys.path.insert(0, os.path.abspath("Sonic"))
+worker = r'''
+import json, os, subprocess, sys, zipfile
+from pathlib import Path
+sys.path.insert(0, "/content/sonic_pkgs")
+sys.path.insert(0, "/content/Sonic")
 from sonic import Sonic
 
-pipe = Sonic(0)
-print(f"Sonic loaded! Generating {len(TALK_PAIRS)} lip-synced talking videos...")
-
+pairs = json.loads(Path("/content/talk_pairs.json").read_text(encoding="utf-8"))
+out_dir = Path("/content/talk_out")
+out_dir.mkdir(exist_ok=True)
+# RIFE 25->50fps補間はゲーム側24fps出力では不要なためオフにして処理時間を半減！
+pipe = Sonic(0, enable_interpolate_frame=False)
 ok = 0
-for i, p in enumerate(TALK_PAIRS, 1):
+for i, p in enumerate(pairs, 1):
     vid = p["id"]
-    out_mp4 = OUT_TALK / f"{vid}.mp4"
+    out_mp4 = out_dir / f"{vid}.mp4"
     if out_mp4.exists() and out_mp4.stat().st_size > 20000:
         ok += 1
         continue
     audio_p = Path("voices_in") / f"{vid}.mp3"
     face_p = Path("masters_in/faces") / f"{p['faceKey']}.png"
     if not audio_p.exists() or not face_p.exists():
-        print(f"[{i}/{len(TALK_PAIRS)}] SKIP missing pair: {vid} ({p['faceKey']})")
         continue
-    # Sonic は WAV 16kHz 入力が安定するため一時変換
-    tmp_wav = OUT_TALK / f"_tmp_{vid}.wav"
-    raw_mp4 = OUT_TALK / f"_raw_{vid}.mp4"
+    tmp_wav = out_dir / f"_tmp_{vid}.wav"
+    raw_mp4 = out_dir / f"_raw_{vid}.mp4"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(audio_p), "-ar", "16000", "-ac", "1", str(tmp_wav)], check=True)
     try:
         pipe.process(str(face_p), str(tmp_wav), str(raw_mp4), min_resolution=512, inference_steps=20, dynamic_scale=1.0)
-        # 400x480 / 24fps / 無音 / faststart に整える（音声はゲーム本体の voice MP3 と完全同期再生！）
         subprocess.run([
             "ffmpeg", "-y", "-loglevel", "error", "-i", str(raw_mp4), "-an",
             "-vf", "scale=400:480:force_original_aspect_ratio=increase,crop=400:480,fps=24",
@@ -272,22 +295,27 @@ for i, p in enumerate(TALK_PAIRS, 1):
             "-movflags", "+faststart", str(out_mp4),
         ], check=True)
         ok += 1
-        if i % 10 == 0 or i == len(TALK_PAIRS):
-            print(f"[{i}/{len(TALK_PAIRS)}] OK ({ok} done) -> {vid} ({p['speaker']} / {p['faceKey']})")
+        if i % 10 == 0 or i == len(pairs):
+            print(f"[{i}/{len(pairs)}] OK ({ok} done) -> {vid} ({p['speaker']} / {p['faceKey']})", flush=True)
     except Exception as e:
-        print(f"[{i}/{len(TALK_PAIRS)}] ERR {vid}: {e}")
+        print(f"[{i}/{len(pairs)}] ERR {vid}: {e}", flush=True)
     finally:
         tmp_wav.unlink(missing_ok=True)
         raw_mp4.unlink(missing_ok=True)
 
-ZIP_TALK = "singularity_eve_talk_videos.zip"
-done = sorted(f for f in os.listdir(OUT_TALK) if f.endswith(".mp4") and not f.startswith("_"))
-with zipfile.ZipFile(ZIP_TALK, "w", zipfile.ZIP_DEFLATED) as zf:
+zip_path = "/content/singularity_eve_talk_videos.zip"
+done = sorted(f for f in os.listdir(out_dir) if f.endswith(".mp4") and not f.startswith("_"))
+with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
     for fn in done:
-        zf.write(OUT_TALK / fn, fn)
-print(f"TALK DONE! {ZIP_TALK}: {os.path.getsize(ZIP_TALK)/1e6:.1f} MB ({len(done)} videos)")
+        zf.write(out_dir / fn, fn)
+print(f"TALK DONE! {zip_path}: {os.path.getsize(zip_path)/1e6:.1f} MB ({len(done)} videos)", flush=True)
+'''
+Path("/content/run_sonic.py").write_text(worker, encoding="utf-8")
+env = os.environ.copy()
+env["PYTHONPATH"] = "/content/sonic_pkgs:/content/Sonic:" + env.get("PYTHONPATH", "")
+subprocess.run([sys.executable, "/content/run_sonic.py"], env=env, check=True)
 from google.colab import files
-files.download(ZIP_TALK)`),
+files.download("/content/singularity_eve_talk_videos.zip")`),
     },
     {
       cell_type: 'code', id: 'cell_v90_cinema', metadata: {}, execution_count: null, outputs: [],

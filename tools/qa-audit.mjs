@@ -875,19 +875,33 @@ for (const sd of spikeDefs) {
     if (!fs.existsSync('art-src/VOICE_TO_VIDEO_PIPELINE.md')) warn('REGRESSION v9.0: missing art-src/VOICE_TO_VIDEO_PIPELINE.md');
 
     // 3.15. v9.0 旧不良素材一掃・全26曲BGM・リップシンク動画パイプライン検品
-    if (!Array.isArray(artManifest.talk)) warn('REGRESSION v9.0: artManifest.talk array missing');
-    if (artManifest.mp4.length !== 0) warn(`REGRESSION v9.0: expected 0 legacy silent mp4s, got ${artManifest.mp4.length}`);
-    const bgmFiles = fs.existsSync('public/audio/bgm') ? fs.readdirSync('public/audio/bgm').filter(f => f.endsWith('.mp3')) : [];
-    if (bgmFiles.length !== 0) warn(`REGRESSION v9.0: expected 0 legacy MIDI bgm mp3s, got ${bgmFiles.length}`);
-    const voiceFiles = fs.existsSync('public/audio/voice') ? fs.readdirSync('public/audio/voice').filter(f => f.endsWith('.mp3')) : [];
-    if (voiceFiles.length !== 0) warn(`REGRESSION v9.0: expected 0 legacy orphan voice mp3s, got ${voiceFiles.length}`);
     const { CUES } = await import('../src/audio/music.js');
     const cueNames = Array.isArray(CUES) ? CUES : Object.keys(CUES);
+    const cueSet = new Set(cueNames);
+    const validVoiceIds = new Set(vLines.map(l => l.id));
+    const humanLines = vLines.filter(l => l.kind === 's' || l.kind === 'you');
+    const validHumanIds = new Set(humanLines.map(l => l.id));
+    if (!Array.isArray(artManifest.talk)) warn('REGRESSION v9.0: artManifest.talk array missing');
+    for (const k of (artManifest.mp4 || [])) {
+      if (!ART[k]) warn(`REGRESSION v9.0: unknown mp4 key in manifest.mp4: ${k}`);
+    }
+    for (const tid of (artManifest.talk || [])) {
+      if (!validHumanIds.has(tid)) warn(`REGRESSION v9.0: invalid/orphan talk video id: ${tid}`);
+    }
+    const bgmFiles = fs.existsSync('public/audio/bgm') ? fs.readdirSync('public/audio/bgm').filter(f => f.endsWith('.mp3')) : [];
+    for (const f of bgmFiles) {
+      const cue = f.slice(0, -4);
+      if (!cueSet.has(cue)) warn(`REGRESSION v9.0: unknown/legacy bgm mp3: ${f}`);
+    }
+    const voiceFiles = fs.existsSync('public/audio/voice') ? fs.readdirSync('public/audio/voice').filter(f => f.endsWith('.mp3')) : [];
+    for (const f of voiceFiles) {
+      const vid = f.slice(0, -4);
+      if (!validVoiceIds.has(vid)) warn(`REGRESSION v9.0: orphan/legacy voice mp3: ${f}`);
+    }
     const nbBuilder = fs.readFileSync('tools/build_colab_notebook.mjs', 'utf8');
     for (const c of cueNames) {
       if (!nbBuilder.includes(`"${c}":`)) warn(`REGRESSION v9.0: build_colab_notebook.mjs missing BGM prompt for cue: ${c}`);
     }
-    const humanLines = vLines.filter(l => l.kind === 's' || l.kind === 'you');
     for (const hl of humanLines) {
       if (!hl.faceKey || !webpSet.has(hl.faceKey)) {
         warn(`REGRESSION v9.0: voice line ${hl.id} (${hl.speaker}/${hl.ch}) invalid faceKey=${hl.faceKey}`);

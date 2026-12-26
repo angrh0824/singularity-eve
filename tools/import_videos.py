@@ -1,6 +1,6 @@
 """STAGE 3 で生成したリップシンク口パク動画・16:9シネマ動画を一括最適化し public/art/ に反映する。
 
-対応入力（~/Downloads またはカレント / art-src/ 配下を自動検出）:
+対応入力（--talk-zip / --cinema-zip、または ~/Downloads・カレント・art-src/ 配下を自動検出）:
   1) singularity_eve_talk_videos*.zip または art-src/talk-in/*.mp4
      -> public/art/talk/<voice_id>.mp4  (400x480 / 24fps / 無音 / faststart)
   2) singularity_eve_cinema_videos*.zip / singularity_eve_videos*.zip または art-src/videos-in/*.mp4
@@ -8,7 +8,7 @@
 
 使い方:
     python tools/import_videos.py
-    python tools/import_videos.py --crf 28
+    python tools/import_videos.py --talk-zip path/to/talk.zip --cinema-zip path/to/cinema.zip
 """
 import argparse
 import glob
@@ -26,17 +26,12 @@ SEARCH_DIRS = [
 ]
 
 
-def extract_matching_zips(patterns, dest_dir):
+def extract_zip_list(zips, dest_dir):
     os.makedirs(dest_dir, exist_ok=True)
-    zips = []
-    for d in SEARCH_DIRS:
-        if not os.path.isdir(d):
-            continue
-        for pat in patterns:
-            zips.extend(glob.glob(os.path.join(d, pat)))
-    zips = sorted(set(zips), key=os.path.getmtime, reverse=True)
     total = 0
     for zp in zips:
+        if not zp or not os.path.exists(zp):
+            continue
         n = 0
         with zipfile.ZipFile(zp, 'r') as zf:
             for info in zf.infolist():
@@ -52,8 +47,19 @@ def extract_matching_zips(patterns, dest_dir):
     return total
 
 
-def import_talk_videos(crf):
-    extract_matching_zips(['singularity_eve_talk_videos*.zip'], 'art-src/talk-in')
+def find_matching_zips(patterns):
+    zips = []
+    for d in SEARCH_DIRS:
+        if not os.path.isdir(d):
+            continue
+        for pat in patterns:
+            zips.extend(glob.glob(os.path.join(d, pat)))
+    return sorted(set(zips), key=os.path.getmtime, reverse=True)
+
+
+def import_talk_videos(crf, explicit_zip=None):
+    zips = [explicit_zip] if explicit_zip else find_matching_zips(['singularity_eve_talk_videos*.zip'])
+    extract_zip_list(zips, 'art-src/talk-in')
     src_files = sorted(glob.glob(os.path.join('art-src', 'talk-in', '*.mp4')))
     if not src_files:
         print('No talking videos (singularity_eve_talk_videos*.zip or art-src/talk-in/*.mp4) found.')
@@ -78,8 +84,9 @@ def import_talk_videos(crf):
     return count
 
 
-def import_cinema_videos(crf):
-    extract_matching_zips(['singularity_eve_cinema_videos*.zip', 'singularity_eve_videos*.zip'], 'art-src/videos-in')
+def import_cinema_videos(crf, explicit_zip=None):
+    zips = [explicit_zip] if explicit_zip else find_matching_zips(['singularity_eve_cinema_videos*.zip', 'singularity_eve_videos*.zip'])
+    extract_zip_list(zips, 'art-src/videos-in')
     os.makedirs('art-src/videos-in', exist_ok=True)
     for p in sorted(glob.glob(os.path.join('art-src', 'videos-in', '*.mp4'))):
         dst = os.path.join('art-src', os.path.basename(p))
@@ -113,10 +120,12 @@ def import_cinema_videos(crf):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--crf', type=int, default=28)
+    ap.add_argument('--talk-zip', default=None, help='Explicit path to talk videos ZIP')
+    ap.add_argument('--cinema-zip', default=None, help='Explicit path to cinema videos ZIP')
     args = ap.parse_args()
 
-    n_talk = import_talk_videos(args.crf)
-    n_cin = import_cinema_videos(args.crf)
+    n_talk = import_talk_videos(args.crf, args.talk_zip)
+    n_cin = import_cinema_videos(args.crf, args.cinema_zip)
     if n_talk > 0 or n_cin > 0:
         subprocess.run(['node', 'tools/update_art_manifest.mjs'], check=True)
         print(f'ALL DONE! talk={n_talk}, cinema={n_cin}. Run: npm run build')
