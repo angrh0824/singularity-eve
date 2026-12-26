@@ -628,6 +628,42 @@ for (const sd of spikeDefs) {
   for (const [cid, word] of checks) {
     if (!chapterText[cid]?.includes(word)) warn(`MISSING ARC BEAT v6.5: ${cid} missing ${word}`);
   }
+
+  // 3.10. v6.6 詰め込み破綻防止・引用完全一致・天体力学・深層SF概念検品
+  const QUOTE = '人間を愛する機械は、人間から舵を奪う';
+  const sfMystery = MYSTERIES.find(m => m.id === 'sf_margin');
+  if (!sfMystery?.fragA?.includes(QUOTE)) warn('REGRESSION v6.6: sf_margin fragA quote mismatch');
+  for (const cid of ['ch1', 'ch14', 'ch16']) {
+    if (!chapterText[cid]?.includes(QUOTE)) warn(`REGRESSION v6.6: ${cid} missing verbatim margin quote`);
+  }
+  {
+    const ch1 = CHAPTERS.ch1; setChapter(ch1); const s1 = ch1.fresh({}); setState(s1);
+    const gd1 = ch1.SC.gd1.lines(s1).map(l => l.t || '').join('');
+    if (!gd1.includes('巨大企業に飲み込まれる')) warn('REGRESSION v6.6: ch1 gd1 lost startup warning');
+    if (gd1.includes('医療ナノロボット') || gd1.includes('多惑星種族')) warn('REGRESSION v6.6: ch1 gd1 still crammed with 2030s buzzwords');
+  }
+  {
+    const ch15 = CHAPTERS.ch15; setChapter(ch15);
+    const s15i = ch15.fresh({ truth: 'deceptive', audit14: 'intime' }); setState(s15i);
+    const wt = ch15.SC.w_terminal.lines(s15i).map(l => l.t || '').join('');
+    if (wt.includes('単独で打ち上げていた')) warn('REGRESSION v6.6: ch15 deceptive+intime foolishly confesses');
+  }
+  {
+    const ch16 = CHAPTERS.ch16; setChapter(ch16);
+    const s16 = { world: { id: 'stars', ...WORLD.stars, worldline: 'commercial', why: '' }, carryIn: {} };
+    setState(s16);
+    const ep = ch16.SC.ep_stars.lines(s16).map(l => l.t || '').join('');
+    const hl = heroLines(s16).join('');
+    if (ep.includes('上空に') || hl.includes('上空に')) warn('REGRESSION v6.6: ch16 stars Dyson swarm orbital error (上空に)');
+  }
+  const DEEP_TERMS = [
+    '生物学的ブートローダー', 'マトリョーシカ・ブレイン', 'ケスラー・シンドローム',
+    'ニューラル・レース', '基底現実', 'エントロピー',
+  ];
+  for (const term of DEEP_TERMS) {
+    if (!TERMS[term]) warn(`MISSING DEEP TERM v6.6: ${term}`);
+    if (!allText.includes(term)) warn(`UNUSED DEEP TERM v6.6: ${term}`);
+  }
 }
 
 // 4. 結果出力
