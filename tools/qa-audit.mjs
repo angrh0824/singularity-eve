@@ -26,6 +26,7 @@ const { TERMS } = await import('../src/ui/terms.js');
 const { TRACE_MAP, MYSTERIES } = await import('../src/story/mysteries.js');
 const { SOLID } = await import('../src/game/maps.js');
 const { worldEnding } = await import('../src/story/finale.js');
+const { resolveAlignmentTruth, EDU_NOTES } = await import('../src/story/worldlines.js');
 
 const issues = [];
 const warn = m => issues.push(m);
@@ -494,9 +495,11 @@ for (const sd of spikeDefs) {
   if (!joinLines(CHAPTERS.ch12, 'final_cmd', c12p).includes('周蘭')) warn('REGRESSION v6.3: ch12 purged hotline missing 周蘭');
 
   // Ch14 honest shut0 & zl1 wording
-  const c14h = CHAPTERS.ch14.fresh({ truth: 'honest', xTruth: 'honest' });
+  const c14h = CHAPTERS.ch14.fresh({ truth: 'honest', xTruth: 'honest', chenFateHint: 'active' });
+  const c14p = CHAPTERS.ch14.fresh({ truth: 'honest', xTruth: 'honest', chenFateHint: 'purged' });
   if (joinLines(CHAPTERS.ch14, 'shut0', c14h).includes('本当に、私を手放す')) warn('REGRESSION v6.3: ch14 honest shut0 guilt-trips Leo');
-  if (!joinLines(CHAPTERS.ch14, 'zl1', c14h).includes('預かった')) warn('REGRESSION v6.3: ch14 zl1 still says 残した');
+  if (!joinLines(CHAPTERS.ch14, 'zl1', c14p).includes('お預かり')) warn('REGRESSION v6.3: ch14 purged zl1 missing お預かり');
+  if (joinLines(CHAPTERS.ch14, 'zl1', c14h).includes('預かった')) warn('REGRESSION v6.9: ch14 active zl1 still says 預かった');
 
   // Ch15 w_terminal 3-way branch
   const t15h = joinLines(CHAPTERS.ch15, 'w_terminal', CHAPTERS.ch15.fresh({ truth: 'honest', audit14: 'intime' }));
@@ -719,6 +722,80 @@ for (const sd of spikeDefs) {
   }
   if (!fs.readFileSync('src/ui/phone.js', 'utf8').includes('p(doom)')) warn('MISSING SAFETY BEAT v6.8: phone.js missing p(doom)');
   if (!fs.readFileSync('src/story/worldlines.js', 'utf8').includes('p(doom)')) warn('MISSING SAFETY BEAT v6.8: worldlines.js missing p(doom)');
+
+  // 3.13. v6.9 全世界線通し読破・IF解説・次回予告・姓名統一検品
+  if (resolveAlignmentTruth({ worldline: 'slow_rival', truthSeed: 0.001 }).truth !== 'honest') {
+    warn('REGRESSION v6.9: slow_rival rolled deceptive Vesper despite low truthSeed');
+  }
+  const storyFilesV69 = fs.readdirSync('src/story').filter(f => f.endsWith('.js'));
+  for (const f of storyFilesV69) {
+    const raw = fs.readFileSync(`src/story/${f}`, 'utf8');
+    if (raw.includes('レオ・ヴォス')) warn(`REGRESSION v6.9: legacy surname レオ・ヴォス found in src/story/${f}`);
+    if (/T\('マーラ'/.test(raw)) warn(`REGRESSION v6.9: ununified speaker T('マーラ' found in src/story/${f}`);
+  }
+  {
+    const if5 = EDU_NOTES.ch5.yourCounterfactual({ alignPath: 'ship_rlhf', capitalPath: 'darpa_classified' });
+    if (!if5.includes('閉鎖網') || if5.includes('史実と同じくRLHF調整版を夜間公開')) {
+      warn('REGRESSION v6.9: EDU_NOTES.ch5 mismatch for darpa_classified + ship_rlhf');
+    }
+    const if7 = EDU_NOTES.ch7.yourCounterfactual({ rsiPace: 'pact', capitalPath: 'bigtech_closed' });
+    if (!if7.includes('移行基金') || if7.includes('検証ゲート')) {
+      warn('REGRESSION v6.9: EDU_NOTES.ch7 missing pact branch');
+    }
+    if (EDU_NOTES.ch8.yourCounterfactual({ worldline: 'cold_war' }).includes('「世界線')) {
+      warn('REGRESSION v6.9: EDU_NOTES.ch8 double-nested Japanese quotes');
+    }
+    const if12Air = EDU_NOTES.ch12.yourCounterfactual({ ch12Choice: 'airgap' });
+    if (!if12Air.includes('海底ケーブル')) warn('REGRESSION v6.9: EDU_NOTES.ch12 missing airgap branch');
+    const if12Spr = EDU_NOTES.ch12.yourCounterfactual({ ch12Choice: 'spread' });
+    if (!if12Spr.includes('全面開放')) warn('REGRESSION v6.9: EDU_NOTES.ch12 missing spread branch');
+    const cl5 = CHAPTERS.ch5.mod.closing({ carryIn: { capitalPath: 'darpa_classified' } })[0] || '';
+    if (cl5.includes('シリコンバレー')) warn('REGRESSION v6.9: ch05.closing mentions Silicon Valley on darpa_classified');
+    const cl12 = CHAPTERS.ch12.mod.closing({ war: true })[0] || '';
+    if (cl12.includes('2030〜2045年')) warn('REGRESSION v6.9: ch12.closing previews Act 4 on war route');
+    const cl12s = CHAPTERS.ch12.mod.closing({ plan: 'S' })[0] || '';
+    if (cl12s.includes('2030〜2045年')) warn('REGRESSION v6.9: ch12.closing previews Act 4 on seal route');
+    const ch14 = CHAPTERS.ch14; setChapter(ch14);
+    const s14 = ch14.fresh({ chenFateHint: 'active' }); setState(s14);
+    const zl1Txt = ch14.SC.zl1.lines(s14).map(l => l.t || '').join('');
+    if (zl1Txt.includes('預かった')) warn('REGRESSION v6.9: ch14.SC.zl1 active Chen says 預かった');
+    const ch9 = CHAPTERS.ch9; setChapter(ch9);
+    const s9 = ch9.fresh({ worldline: 'slow_rival', truthSeed: 0.001 }); setState(s9);
+    const ok1Txt = ch9.SC.ok1.lines(s9).map(l => l.t || '').join('');
+    if (!ok1Txt.includes('メリディアンの流出モデル')) warn('REGRESSION v6.9: ch09.SC.ok1 slow_rival missing Meridian leaked model proof');
+  }
+  {
+    const metaSrc = fs.readFileSync('src/ui/vesper-meta.js', 'utf8');
+    const block = metaSrc.match(/const TAMPER_RULES = \[([\s\S]*?)\];/);
+    if (!block) {
+      warn('REGRESSION v6.9: could not locate TAMPER_RULES in vesper-meta.js');
+    } else {
+      const tamperCorpus = [allText];
+      for (const cid of ['ch14', 'ch15']) {
+        const ch = CHAPTERS[cid]; setChapter(ch);
+        for (const a14 of ['intime', 'late']) {
+          for (const tr of ['deceptive', 'honest']) {
+            for (const f14 of [[], ['consensus']]) {
+              const S = ch.fresh({ worldline: 'commercial', truth: tr, xTruth: tr, audit14: a14 });
+              if (cid === 'ch14') S.found14 = f14;
+              setState(S);
+              for (const sc of Object.values(ch.SC)) {
+                try {
+                  for (const L of (sc.lines ? sc.lines(S) : []).filter(Boolean)) tamperCorpus.push(String(L.t || ''));
+                } catch (e) {}
+              }
+            }
+          }
+        }
+      }
+      const tamperJoined = tamperCorpus.join('\n');
+      const matches = [...block[1].matchAll(/match:\s*'([^']+)'/g)].map(m => m[1]);
+      if (matches.length < 5) warn(`REGRESSION v6.9: unexpected TAMPER_RULES count=${matches.length}`);
+      for (const m of matches) {
+        if (!tamperJoined.includes(m)) warn(`REGRESSION v6.9: dead TAMPER_RULES match string: ${m}`);
+      }
+    }
+  }
 }
 
 // 4. 結果出力

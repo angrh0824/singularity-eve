@@ -333,7 +333,11 @@ export const ENDINGS = {
 export function pickEnding(S) {
   return S.alignPath === 'hold_for_interp' ? 'e5_interp' : S.alignPath === 'release_raw_open' ? 'e5_raw' : 'e5_rlhf';
 }
-export function closing() { return ['2025年1月。雪の降る北京から、シリコンバレーの常識を吹き飛ばす衝撃波が届く。']; }
+export function closing(S) {
+  return [capOf(S) === 'darpa_classified'
+    ? '2025年1月。雪の降る北京から、ワシントンの極秘独占を揺るがす衝撃波が届く。'
+    : '2025年1月。雪の降る北京から、シリコンバレーの常識を吹き飛ばす衝撃波が届く。'];
+}
 export function carryOut(S) {
   return {
     ...S.carryIn, alignPath: S.alignPath, found5: S.found5,

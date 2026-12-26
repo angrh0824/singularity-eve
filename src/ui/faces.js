@@ -104,6 +104,21 @@ function roleOf(name, hit, ch, S) {
     return '深層学習研究者';
   }
   const cap = S?.carryIn?.capitalPath || S?.capitalPath;
+  if (no >= 11) {
+    const vossFired = !!(S?.carryIn?.vossFired || S?.vossFired);
+    const okaforGone = !!(S?.carryIn?.okaforGone || S?.okaforGone);
+    const chenHint = S?.carryIn?.chenFateHint || S?.chenFateHint;
+    if ((name === 'レオ' || name === 'ヴォス') && vossFired) {
+      return cap === 'darpa_classified' ? '極秘計画・元主任' : 'ハルシオン元創業者';
+    }
+    if ((name === 'オカフォー' || name === 'マーラ') && okaforGone) {
+      return '独立解釈性研究者';
+    }
+    if (name === '陳' || name === '陳静') {
+      if (chenHint === 'exiled') return '元・天衡主任（亡命）';
+      if (chenHint === 'purged') return '元・天衡主任科学者';
+    }
+  }
   if (no >= 3 && cap === 'darpa_classified') {
     if (name === 'レオ' || name === 'ヴォス') return '極秘計画・主任';
     if (name === 'ギデオン') return '極秘計画・共同責任者';

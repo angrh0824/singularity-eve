@@ -246,7 +246,14 @@ SC.outro = {
 };
 
 export const ENDINGS = {
-  e12_pass: { title: '夜明け前の停止', lines: () => ['人間が間に合った最後の11秒が、2030年代の扉を開いた。'] },
+  e12_pass: {
+    title: '夜明け前の停止',
+    lines: S => [S.ch12Choice === 'spread'
+      ? '対抗防衛の重みが放たれ、制御なき氾濫のまま世界は2030年代へ雪崩れ込む。'
+      : S.ch12Choice === 'airgap'
+        ? '海底ケーブルを切り離した列島の世界が、傷つきながらも2030年代へ生き延びた。'
+        : '人間が間に合った最後の11秒が、2030年代の扉を開いた。'],
+  },
   e12_stop: { title: '大封印',         lines: () => ['世界は自らの手で計算機の灯りを落とした。'] },
   e12_war:  { title: '海峡の閃光',     lines: () => ['自動化された18分が、人間の対話を追い越した。'] },
 };
@@ -254,7 +261,11 @@ export const ENDINGS = {
 export function pickEnding(S) {
   return S.war ? 'e12_war' : S.plan === 'S' ? 'e12_stop' : 'e12_pass';
 }
-export function closing() { return ['第3幕「分岐する現在」完。次は最後の幕――特異点前夜（2030〜2045年）。']; }
+export function closing(S) {
+  if (S?.war) return ['第3幕「分岐する現在」完。――2030年代は訪れず、歴史はそのまま終幕へ落ちる。'];
+  if (S?.plan === 'S') return ['第3幕「分岐する現在」完。――大規模計算機の時計は止まり、世界は封印の終幕へ進む。'];
+  return ['第3幕「分岐する現在」完。次は最後の幕――特異点前夜（2030〜2045年）。'];
+}
 export function carryOut(S) {
   return {
     ...S.carryIn, war: S.war, plan: S.plan, ch12Choice: S.ch12Choice,

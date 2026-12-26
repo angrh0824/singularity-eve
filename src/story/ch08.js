@@ -230,7 +230,9 @@ export function carrySummary(S) {
 }
 export function actSummary(S) {
   const wl = wlMeta(S.worldline);
-  const mAlign = { ship_rlhf: 'RLHF公開', hold_for_interp: '解釈性優先', release_raw_open: '素の重み公開' };
+  const cap = S.carryIn?.capitalPath || 'bigtech_closed';
+  const rlhfLab = cap === 'darpa_classified' ? 'RLHF作戦網配備' : cap === 'open_consortium' ? 'RLHFミラー公開' : 'RLHF公開';
+  const mAlign = { ship_rlhf: rlhfLab, hold_for_interp: '解釈性優先', release_raw_open: '素の重み公開' };
   const mR1 = { open_r1: 'オープン公開', keep_readable: '自然言語CoT固定', latent_speed: '潜在推論解放' };
   return ['第2幕「狂騒と亀裂」確定世界線', [
     ['到達世界線', wl.name],
