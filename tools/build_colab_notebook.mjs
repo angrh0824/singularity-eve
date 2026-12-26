@@ -28,14 +28,18 @@ const mdCell = (id, src) => ({
   source: cellLines(src),
 });
 
-const mdIntro = `# SINGULARITY EVE (v7.0) — Google Colab Ultra オーディオ一括生成スタジオ
+const mdIntro = `# SINGULARITY EVE (v9.0) — STAGE 2: Google Colab Ultra オーディオ一括生成スタジオ（音声先行）
 このノートブックは **Google AI Ultra の Colab Compute Units (A100 / L4 / T4 GPU)** 上で完結します（**Google Cloud API の有料枠・$40クレジットは一切使いません**）。
 
 - **Cell 1**：ランタイム（GPU / CPU / VRAM / ffmpeg）確認
-- **Cell 2**：未配置のスタジオBGM **18曲** を \`MusicGen Stereo Medium\`（GPU時）または \`FluidSynth\` オーケストラ音源（CPU時フォールバック）で生成 → \`singularity_eve_bgm_18new.zip\` を自動ダウンロード
-- **Cell 3**：全16章・**${voiceLines.length}セリフ / 22話者**（シネマ場面ナレーター込み）を \`VOICEVOX Core 0.16.0\` で一括音声合成（台本JSON内蔵済み・アップロード不要）→ \`singularity_eve_voices_v80.zip\` を自動ダウンロード
+- **Cell 2**：スタジオBGM **全26曲（旧MIDI 8曲を含む全曲一新）** を \`MusicGen Stereo Medium\`（GPU時）または \`FluidSynth\` オーケストラ音源（CPU時フォールバック）で生成 → \`singularity_eve_bgm_all26.zip\` を自動ダウンロード
+- **Cell 3**：全16章・**${voiceLines.length}セリフ / 22話者**（シネマ場面ナレーター込み）を \`VOICEVOX Core 0.16.0\` で一括音声合成し、各MP3の正確な再生秒数を記録した \`voice_durations.json\` を同梱 → \`singularity_eve_voices_v90.zip\` を自動ダウンロード
 
-ダウンロードした2つのZIPはローカルの \`Downloads\` に置いたまま、以下1コマンドでゲームへ自動取り込みできます：
+**生成の順番（アイデンティティ維持のため必須）**：
+1. **まずこのノートブック（STAGE 2）** を回して \`singularity_eve_bgm_all26.zip\` と \`singularity_eve_voices_v90.zip\` を取得
+2. **次に \`tools/colab_ultra_video.ipynb\`（STAGE 3）** に \`singularity_eve_voices_v90.zip\` ＋ \`art-src/v90_visual_masters.zip\` を渡して、**声と画像の両方から口パク動画＆尺合わせシネマ動画**を生成！
+
+音声取り込みコマンド：
 \`\`\`powershell
 python tools/import_colab_audio.py
 npm run build
@@ -58,18 +62,26 @@ if not shutil.which("ffmpeg"):
     !apt-get -qq update && apt-get -qq install -y ffmpeg
     print("ffmpeg installed:", shutil.which("ffmpeg"))`;
 
-const cell2 = `# Cell 2: 未配置スタジオBGM 18曲を一括生成 -> singularity_eve_bgm_18new.zip
+const cell2 = `# Cell 2: スタジオBGM 全26曲を一括生成 -> singularity_eve_bgm_all26.zip
 # GPU(A100/L4/T4)時: facebook/musicgen-stereo-medium で28秒ステレオ映画スコア＋クロスフェードループ
-# CPU時フォールバック: FluidSynth + FluidR3_GM オーケストラ音源で18曲すべて高音質レンダリング
+# CPU時フォールバック: FluidSynth + FluidR3_GM オーケストラ音源で全26曲レンダリング
 import os, math, shutil, subprocess, zipfile
 import torch
 
-OUT_DIR = "bgm_18new"
+OUT_DIR = "bgm_all26"
 os.makedirs(OUT_DIR, exist_ok=True)
 if not shutil.which("ffmpeg"):
     !apt-get -qq update && apt-get -qq install -y ffmpeg
 
 BGM_PROMPTS = {
+    "theme":           "Iconic prestige hard-sci-fi main title theme, solemn felt piano motif joined by sweeping warm chamber strings and deep resonant analog sub bass, awe and quiet urgency of humanity before singularity, D minor, instrumental, no vocals",
+    "family":          "Tender intimate acoustic chamber cue, delicate fingerpicked piano and solo warm cello over soft string pad, bittersweet human memory across years, G major, instrumental, no vocals",
+    "tension":         "Modern cinematic thriller suspense underscore, taut muted low string ostinato, subtle ticking metallic pulse, brooding French horn swell, mounting dread, C minor, instrumental, no vocals",
+    "finale":          "Transcendent uplifting orchestral sci-fi finale, luminous soaring strings, crystalline harp harmonics, noble warm brass climax resolving gently into solo felt piano and cosmos pad, F major, instrumental, no vocals",
+    "loss":            "Sparse mournful elegy film score, lonely slow solo cello melody with airy distant piano echoes and soft rain-like string harmonics, dignified grief, A minor, instrumental, no vocals",
+    "audit":           "Crisp investigative tech thriller underscore, delicate glassy marimba pulse, deep muted synth bass, restrained pizzicato strings, late-night forensic discovery, E minor, instrumental, no vocals",
+    "beijing":         "Atmospheric nocturnal urban cinema score, haunting bowed erhu-inspired string timbre blending with subtle modern analog pads and distant winter wind ambience, Beijing night skyline, D minor, instrumental, no vocals",
+    "cosmos":          "Vast awe-inspiring deep space orchestral ambient score, shimmering high glass choir pads, slow evolving brass horizon chords, sparkling celesta stars, Kardashev scale cosmic wonder, C major, instrumental, no vocals",
     "warehouse":       "Warm nostalgic indie film score, gentle felt piano arpeggios and acoustic nylon guitar over soft analog synth pad, spring sunlight in an old brick warehouse studio, hopeful innovation, instrumental, no vocals",
     "cold_open":       "Dark brooding cinematic sci-fi suspense cue, low cello drone, distant rain texture, sparse haunting piano notes, underground bunker red emergency light tension, F# minor, instrumental, no vocals",
     "voss_sf":         "Sleek nocturnal Silicon Valley tech drama underscore, muted electric piano pulse, glassy warm synth bass, subtle ticking minimalism, twilight glass skyscraper overlooking bay, E minor, instrumental",
@@ -114,7 +126,7 @@ def crossfade_and_encode(wav_in, mp3_out, xfade=3.0):
     os.remove(tmp_wav)
 
 if torch.cuda.is_available():
-    print("GPU detected -> Using facebook/musicgen-stereo-medium for 18 cinematic tracks...")
+    print("GPU detected -> Using facebook/musicgen-stereo-medium for ALL 26 cinematic tracks...")
     !pip install -q transformers accelerate scipy soundfile
     import scipy.io.wavfile as wavfile
     import numpy as np
@@ -130,9 +142,9 @@ if torch.cuda.is_available():
     for i, (cue, prompt) in enumerate(BGM_PROMPTS.items(), 1):
         mp3_out = os.path.join(OUT_DIR, f"{cue}.mp3")
         if os.path.exists(mp3_out):
-            print(f"[{i}/18] SKIP {cue}")
+            print(f"[{i}/26] SKIP {cue}")
             continue
-        print(f"[{i}/18] Generating {cue}...")
+        print(f"[{i}/26] Generating {cue}...")
         inputs = processor(text=[prompt], padding=True, return_tensors="pt").to("cuda")
         # 50 tokens/sec -> 1400 tokens ≒ 28s
         with torch.inference_mode():
@@ -148,7 +160,7 @@ if torch.cuda.is_available():
         os.remove(tmp)
         print(f"  -> {mp3_out} ({os.path.getsize(mp3_out)//1024} KB)")
 else:
-    print("No GPU -> Using FluidSynth orchestral SoundFont fallback for all 18 tracks...")
+    print("No GPU -> Using FluidSynth orchestral SoundFont fallback for all 26 tracks...")
     !apt-get -qq install -y fluidsynth fluid-soundfont-gm
     !pip install -q midiutil soundfile numpy
     from midiutil import MIDIFile
@@ -160,6 +172,14 @@ else:
             return (int(n[2:]) + 1) * 12 + NOTES[n[:2]]
         return (int(n[1:]) + 1) * 12 + NOTES[n[0]]
     SPECS = {
+        "theme":           (68, 0, 48, 42, [("D2",["F3","A3","D4","E4"]),("Bb1",["F3","Bb3","D4"]),("G1",["D3","G3","Bb3"]),("A1",["E3","A3","C#4"])]),
+        "family":          (66, 0, 42, 48, [("G2",["B3","D4","G4"]),("E2",["G3","B3","E4"]),("C2",["G3","C4","E4"]),("D2",["F#3","A3","D4"])]),
+        "tension":         (110, 48, 60, 47, [("C1",["Eb2","G2","C3"]),("Ab1",["C3","Eb3","Ab3"]),("F1",["Ab2","C3","F3"]),("G1",["B2","D3","G3"])]),
+        "finale":          (74, 0, 48, 60, [("F2",["A3","C4","F4"]),("D2",["F3","A3","D4"]),("Bb1",["F3","Bb3","D4"]),("C2",["G3","C4","E4"])]),
+        "loss":            (54, 42, 0, 48, [("A1",["C3","E3","A3"]),("F1",["A2","C3","F3"]),("D1",["F2","A2","D3"]),("E1",["G#2","B2","E3"])]),
+        "audit":           (84, 12, 89, 45, [("E2",["G3","B3","E4"]),("C2",["G3","C4","E4"]),("A1",["E3","A3","C4"]),("B1",["F#3","A3","D#4"])]),
+        "beijing":         (60, 42, 89, 46, [("D2",["F3","A3","D4"]),("C2",["E3","G3","C4"]),("Bb1",["D3","F3","Bb3"]),("A1",["E3","A3","C#4"])]),
+        "cosmos":          (56, 8, 52, 89, [("C2",["G3","C4","E4"]),("F2",["A3","C4","F4"]),("A1",["E3","A3","C4"]),("G2",["B3","D4","G4"])]),
         "warehouse":       (78, 0, 48, 24, [("G2",["G3","B3","D4","A4"]),("E2",["G3","B3","E4","F#4"]),("C2",["G3","C4","E4","B4"]),("D2",["F#3","A3","D4","A4"])]),
         "cold_open":       (56, 0, 49, 42, [("F#1",["F#3","A3","C#4"]),("D1",["F#3","A3","D4"]),("B1",["D3","F#3","B3"]),("C#2",["F3","G#3","C#4"])]),
         "voss_sf":         (68, 4, 89, 32, [("E2",["G3","B3","E4"]),("C2",["G3","C4","E4"]),("A1",["E3","A3","C4"]),("B1",["F#3","A3","D#4"])]),
@@ -200,9 +220,9 @@ else:
         subprocess.run(["fluidsynth", "-ni", SF2, mid_p, "-F", wav_p, "-r", "44100", "-g", "0.9"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         crossfade_and_encode(wav_p, mp3_p, xfade=2.0)
         os.remove(mid_p); os.remove(wav_p)
-        print(f"[{i}/18] {mp3_p} ({os.path.getsize(mp3_p)//1024} KB)")
+        print(f"[{i}/26] {mp3_p} ({os.path.getsize(mp3_p)//1024} KB)")
 
-ZIP_BGM = "singularity_eve_bgm_18new.zip"
+ZIP_BGM = "singularity_eve_bgm_all26.zip"
 with zipfile.ZipFile(ZIP_BGM, "w", zipfile.ZIP_DEFLATED) as zf:
     for f in sorted(os.listdir(OUT_DIR)):
         if f.endswith(".mp3"):
@@ -216,7 +236,7 @@ const cell3 = `# Cell 3: 全16章・${voiceLines.length}セリフ / 22話者 フ
 import json, os, shutil, subprocess, sys, zipfile
 import torch
 
-VOICE_OUT = "voices_v70"
+VOICE_OUT = "voices_v90"
 os.makedirs(VOICE_OUT, exist_ok=True)
 if not shutil.which("ffmpeg"):
     !apt-get -qq update && apt-get -qq install -y ffmpeg
@@ -250,7 +270,7 @@ from pathlib import Path
 from voicevox_core.blocking import Onnxruntime, OpenJtalk, Synthesizer, VoiceModelFile
 
 vv_root = Path("vv_core")
-out_dir = Path("voices_v70")
+out_dir = Path("voices_v90")
 out_dir.mkdir(exist_ok=True)
 
 ort_candidates = sorted(glob.glob(str(vv_root / "**" / "libvoicevox_onnxruntime.so*"), recursive=True))
@@ -387,12 +407,32 @@ print("LD_LIBRARY_PATH:", env["LD_LIBRARY_PATH"])
 res = subprocess.run([sys.executable, "synth_vv.py"], env=env)
 assert res.returncode == 0, "Synthesis failed — check output above"
 
-ZIP_V = "singularity_eve_voices_v80.zip"
+# Stage 3 の音声駆動動画生成用に、全MP3の正確な長さ（秒）を計測して voice_durations.json として同梱
+durations = {}
+for fn in sorted(os.listdir(VOICE_OUT)):
+    if not fn.endswith(".mp3"):
+        continue
+    vid = fn[:-4]
+    p = os.path.join(VOICE_OUT, fn)
+    try:
+        out = subprocess.check_output([
+            "ffprobe", "-v", "error", "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1", p
+        ], text=True).strip()
+        durations[vid] = round(float(out), 3)
+    except Exception:
+        durations[vid] = 3.0
+with open(os.path.join(VOICE_OUT, "voice_durations.json"), "w", encoding="utf-8") as df:
+    json.dump(durations, df, indent=2)
+print(f"Recorded {len(durations)} durations -> voice_durations.json")
+
+ZIP_V = "singularity_eve_voices_v90.zip"
 mp3s = sorted([f for f in os.listdir(VOICE_OUT) if f.endswith(".mp3")])
 with zipfile.ZipFile(ZIP_V, "w", zipfile.ZIP_DEFLATED) as zf:
     for fn in mp3s:
         zf.write(os.path.join(VOICE_OUT, fn), fn)
-print(f"DONE! {ZIP_V}: {os.path.getsize(ZIP_V)/1e6:.2f} MB ({len(mp3s)} MP3 clips)")
+    zf.write(os.path.join(VOICE_OUT, "voice_durations.json"), "voice_durations.json")
+print(f"DONE! {ZIP_V}: {os.path.getsize(ZIP_V)/1e6:.2f} MB ({len(mp3s)} MP3 clips + voice_durations.json)")
 from google.colab import files
 files.download(ZIP_V)`;
 

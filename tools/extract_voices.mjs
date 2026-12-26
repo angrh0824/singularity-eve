@@ -23,21 +23,62 @@ const { CHAPTERS, ORDER } = await import('../src/story/chapters.js');
 const { setChapter } = await import('../src/story/registry.js');
 const { setState } = await import('../src/story/state.js');
 const { WORLD } = await import('../src/story/finale.js');
+const { ART } = await import('../src/story/art.js');
+const artManifest = JSON.parse(fs.readFileSync('public/art/manifest.json', 'utf8'));
+const webpSet = new Set(artManifest.webp || []);
+
+// src/ui/faces.js と完全一致するポートレート解決ルール（リップシンク動画生成で顔と声と時代を一致させるため）
+const SPEAKER_LOOK = {
+  'レオ': 'voss', 'ヴォス': 'voss',
+  'オカフォー': 'okafor', 'マーラ': 'okafor',
+  '陳': 'chen', '陳静': 'chen',
+  'ケイン': 'kane', 'ギデオン': 'gideon', 'ノア': 'noah',
+  'ラミレス': 'ramirez', 'ロウ': 'lowe', 'マーサー': 'mercer',
+  '李明': 'liming', '周蘭': 'zhoulan', '王浩': 'wanghao', '劉': 'cnrep',
+  '娘': 'daughter', '大統領': 'president', 'プライス': 'price', 'ンコシ': 'nkosi',
+  '分析官': 'analyst', '交渉官': 'diplomat', '抗議者': 'protester',
+};
+const PAINTED_EMO = {
+  okafor: ['tense', 'shock'], gideon: ['tense'], mercer: ['tense'],
+  voss: ['tense'], chen: ['tense'], kane: ['tense'], liming: ['tense'], zhoulan: ['shock'],
+};
+function resolveFaceKey(speaker, chTag, emo) {
+  const look = SPEAKER_LOOK[speaker];
+  if (!look || !webpSet.has(`face-${look}`)) return null;
+  const chNo = Number(String(chTag || '').replace(/\D+/g, '')) || 0;
+  if (look === 'daughter') return chNo >= 15 && webpSet.has('face-daughter') ? 'face-daughter' : null;
+  if (emo && PAINTED_EMO[look] && PAINTED_EMO[look].includes(emo) && webpSet.has(`face-${look}-${emo}`)) {
+    return `face-${look}-${emo}`;
+  }
+  if (chNo > 0 && chNo <= 2 && webpSet.has(`face-${look}-young`)) return `face-${look}-young`;
+  if (chNo >= 13 && webpSet.has(`face-${look}-older`)) return `face-${look}-older`;
+  if (look === 'chen' && chNo >= 5 && webpSet.has('face-chen-scarf')) return 'face-chen-scarf';
+  return `face-${look}`;
+}
+function resolveSceneArt(chId, sceneId, S) {
+  return Object.keys(ART).find(key => {
+    const a = ART[key];
+    return a.chapter === chId && a.scene === sceneId && (!a.when || a.when(S));
+  }) || null;
+}
 
 const OUT_PATH = process.argv[2] || 'tools/voice_script.json';
-const items = new Map(); // id -> { id, speaker, text, kind, emo, ch, manualVoice }
+const items = new Map(); // id -> { id, speaker, text, kind, emo, ch, manualVoice, faceKey, sceneKey }
 
-function addLine(speakerRaw, textRaw, { kind = 's', emo = null, ch = '', pov = '', manualVoice = null } = {}) {
+function addLine(speakerRaw, textRaw, { kind = 's', emo = null, ch = '', pov = '', manualVoice = null, sceneKey = null } = {}) {
   const text = normalizeVoiceText(textRaw);
   if (!text) return;
   const speaker = normalizeSpeaker(speakerRaw, pov);
   const id = voiceHash(speaker, text);
+  const faceKey = (kind === 's' || kind === 'you') ? resolveFaceKey(speaker, ch, emo) : null;
   if (!items.has(id)) {
-    items.set(id, { id, speaker, text, kind, emo: emo || null, ch, manualVoice: manualVoice || null });
+    items.set(id, { id, speaker, text, kind, emo: emo || null, ch, manualVoice: manualVoice || null, faceKey, sceneKey: sceneKey || null });
   } else {
     const cur = items.get(id);
     if (!cur.emo && emo) cur.emo = emo;
     if (!cur.manualVoice && manualVoice) cur.manualVoice = manualVoice;
+    if (!cur.faceKey && faceKey) cur.faceKey = faceKey;
+    if (!cur.sceneKey && sceneKey) cur.sceneKey = sceneKey;
   }
 }
 
@@ -98,11 +139,12 @@ function harvestScene(ch, S, id) {
   let lines = [];
   try { lines = sc.lines(S).filter(Boolean); } catch (e) { return; }
   const isCinema = sc.mode === 'cinema';
+  const sceneKey = isCinema ? resolveSceneArt(ch.id, id, S) : null;
   for (const L of lines) {
-    if (L.k === 's') addLine(L.s, L.t, { kind: 's', emo: L.emo, ch: ch.id, pov });
-    else if (L.k === 'ai') addLine(ai, L.t, { kind: 'ai', emo: L.glitch ? 'glitch' : null, ch: ch.id, pov, manualVoice: L.voice || null });
-    else if (L.k === 'you') addLine(pov, L.t, { kind: 'you', ch: ch.id, pov });
-    else if (isCinema && ['n', 'era', 'news'].includes(L.k) && L.t) addLine('ナレーター', L.t, { kind: 'narr', ch: ch.id, pov });
+    if (L.k === 's') addLine(L.s, L.t, { kind: 's', emo: L.emo, ch: ch.id, pov, sceneKey });
+    else if (L.k === 'ai') addLine(ai, L.t, { kind: 'ai', emo: L.glitch ? 'glitch' : null, ch: ch.id, pov, manualVoice: L.voice || null, sceneKey });
+    else if (L.k === 'you') addLine(pov, L.t, { kind: 'you', ch: ch.id, pov, sceneKey });
+    else if (isCinema && ['n', 'era', 'news'].includes(L.k) && L.t) addLine('ナレーター', L.t, { kind: 'narr', ch: ch.id, pov, sceneKey });
   }
 }
 

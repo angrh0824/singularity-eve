@@ -121,18 +121,26 @@ export function playVoice(id) {
   }
 }
 
+// セリフオブジェクトに対応するボイスIDを返す（手動 L.voice 優先、次に音声ハッシュ）
+export function lineVoiceId(L, { pov = '', ai = '', mode = '' } = {}) {
+  if (!L) return null;
+  if (L.voice) return L.voice;
+  const isAi = L.k === 'ai';
+  if (voiceModeState === 'ai' && !isAi) return null;
+  const isCinemaNarr = mode === 'cinema' && voiceModeState === 'all' && ['n', 'era', 'news'].includes(L.k);
+  if (!isCinemaNarr && !['s', 'ai', 'you'].includes(L.k)) return null;
+  if (!L.t || !String(L.t).trim()) return null;
+  const sp = isCinemaNarr ? 'ナレーター' : isAi ? normalizeSpeaker(ai || 'ヴェスパー') : normalizeSpeaker(L.k === 'you' ? pov : L.s, pov);
+  return voiceHash(sp, L.t);
+}
+
 // セリフオブジェクトに応じた自動ボイス再生（手動の L.voice を最優先、次に manifest 内のハッシュ一致ボイスを再生）
-export function playLineVoice(L, { pov = '', ai = '', mode = '' } = {}) {
+export function playLineVoice(L, opts = {}) {
   stopVoice();
   if (!enabled || voiceModeState === 'off' || !L) return false;
-  const isAi = L.k === 'ai';
-  if (L.voice) return playVoice(L.voice);
-  if (voiceModeState === 'ai' && !isAi) return false;
-  const isCinemaNarr = mode === 'cinema' && voiceModeState === 'all' && ['n', 'era', 'news'].includes(L.k);
-  if (!isCinemaNarr && !['s', 'ai', 'you'].includes(L.k)) return false;
-  if (!L.t || !String(L.t).trim()) return false;
-  const sp = isCinemaNarr ? 'ナレーター' : isAi ? normalizeSpeaker(ai || 'ヴェスパー') : normalizeSpeaker(L.k === 'you' ? pov : L.s, pov);
-  const id = voiceHash(sp, L.t);
+  const id = lineVoiceId(L, opts);
+  if (!id) return false;
+  if (L.voice) return playVoice(id);
   if (manifestSet && manifestSet.has(id)) return playVoice(id);
   if (!manifestSet) {
     loadVoiceManifest().then(set => {

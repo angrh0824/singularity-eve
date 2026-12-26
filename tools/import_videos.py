@@ -1,6 +1,12 @@
-"""Google Flow (Veo 3.1) または Colab LTX-Video からダウンロードした .mp4 を一括最適化し public/art/ に反映する。
+"""STAGE 3 で生成したリップシンク口パク動画・16:9シネマ動画を一括最適化し public/art/ に反映する。
 
-使い方（リポジトリの一番上で）:
+対応入力（~/Downloads またはカレント / art-src/ 配下を自動検出）:
+  1) singularity_eve_talk_videos*.zip または art-src/talk-in/*.mp4
+     -> public/art/talk/<voice_id>.mp4  (400x480 / 24fps / 無音 / faststart)
+  2) singularity_eve_cinema_videos*.zip / singularity_eve_videos*.zip または art-src/videos-in/*.mp4
+     -> public/art/<artKey>.mp4         (1280x720 / 24fps / 無音 / faststart via tools/art_video.py)
+
+使い方:
     python tools/import_videos.py
     python tools/import_videos.py --crf 28
 """
@@ -10,45 +16,77 @@ import os
 import subprocess
 import zipfile
 
+import imageio_ffmpeg
+
 SEARCH_DIRS = [
     os.path.expanduser('~/Downloads'),
     'art-src/videos-in',
+    'art-src/talk-in',
     '.',
 ]
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--crf', type=int, default=28)
-    args = ap.parse_args()
 
-    os.makedirs('art-src/videos-in', exist_ok=True)
-    # Colab の singularity_eve_videos*.zip があれば先に展開
+def extract_matching_zips(patterns, dest_dir):
+    os.makedirs(dest_dir, exist_ok=True)
     zips = []
     for d in SEARCH_DIRS:
-        if os.path.isdir(d):
-            zips.extend(glob.glob(os.path.join(d, 'singularity_eve_videos*.zip')))
+        if not os.path.isdir(d):
+            continue
+        for pat in patterns:
+            zips.extend(glob.glob(os.path.join(d, pat)))
     zips = sorted(set(zips), key=os.path.getmtime, reverse=True)
-    extracted = 0
+    total = 0
     for zp in zips:
+        n = 0
         with zipfile.ZipFile(zp, 'r') as zf:
             for info in zf.infolist():
                 if info.is_dir() or not info.filename.lower().endswith('.mp4'):
                     continue
                 base = os.path.basename(info.filename)
-                out = os.path.join('art-src', base)
+                out = os.path.join(dest_dir, base)
                 with zf.open(info) as src, open(out, 'wb') as dst:
                     dst.write(src.read())
-                extracted += 1
-        print(f'Extracted {extracted} MP4s from {zp} -> art-src/')
+                n += 1
+        print(f'Extracted {n} MP4s from {zp} -> {dest_dir}/')
+        total += n
+    return total
 
-    # art-src/videos-in/*.mp4 も art-src/ へ集約して変換対象を作成
+
+def import_talk_videos(crf):
+    extract_matching_zips(['singularity_eve_talk_videos*.zip'], 'art-src/talk-in')
+    src_files = sorted(glob.glob(os.path.join('art-src', 'talk-in', '*.mp4')))
+    if not src_files:
+        print('No talking videos (singularity_eve_talk_videos*.zip or art-src/talk-in/*.mp4) found.')
+        return 0
+    out_dir = os.path.join('public', 'art', 'talk')
+    os.makedirs(out_dir, exist_ok=True)
+    exe = imageio_ffmpeg.get_ffmpeg_exe()
+    count = 0
+    for src in src_files:
+        base = os.path.basename(src)
+        out = os.path.join(out_dir, base)
+        if os.path.exists(out) and os.path.getmtime(out) >= os.path.getmtime(src):
+            continue
+        subprocess.run([
+            exe, '-y', '-loglevel', 'error', '-i', src, '-an',
+            '-vf', 'scale=400:480:force_original_aspect_ratio=increase,crop=400:480,fps=24',
+            '-c:v', 'libx264', '-profile:v', 'main', '-pix_fmt', 'yuv420p', '-crf', str(crf),
+            '-preset', 'slow', '-movflags', '+faststart', out,
+        ], check=True)
+        count += 1
+    print(f'Imported {count} lip-sync talking videos -> public/art/talk/')
+    return count
+
+
+def import_cinema_videos(crf):
+    extract_matching_zips(['singularity_eve_cinema_videos*.zip', 'singularity_eve_videos*.zip'], 'art-src/videos-in')
+    os.makedirs('art-src/videos-in', exist_ok=True)
     for p in sorted(glob.glob(os.path.join('art-src', 'videos-in', '*.mp4'))):
         dst = os.path.join('art-src', os.path.basename(p))
         if not os.path.exists(dst) or os.path.getmtime(p) > os.path.getmtime(dst):
             with open(p, 'rb') as sf, open(dst, 'wb') as df:
                 df.write(sf.read())
 
-    # public/art/<key>.webp が存在し、art-src/<key>.mp4 が存在し、まだ public/art/<key>.mp4 がない（または古い）ものを変換
     picks = []
     for wp in sorted(glob.glob(os.path.join('public', 'art', '*.webp'))):
         key = os.path.splitext(os.path.basename(wp))[0]
@@ -61,15 +99,30 @@ def main():
                 picks.append(f'{key}={key}')
 
     if not picks:
-        print('No new art-src/<key>.mp4 videos to import.')
-        return
+        print('No new cinema videos (singularity_eve_cinema_videos*.zip or art-src/videos-in/*.mp4) found.')
+        return 0
 
-    print(f'Converting {len(picks)} videos via tools/art_video.py (crf={args.crf})...')
-    # Windowsコマンド長制限を避けるため12本ずつバッチ変換
+    print(f'Converting {len(picks)} cinema videos via tools/art_video.py (crf={crf})...')
     for i in range(0, len(picks), 12):
         batch = picks[i:i+12]
-        subprocess.run(['python', 'tools/art_video.py', *batch, '--crf', str(args.crf)], check=True)
-    print(f'DONE! Imported {len(picks)} videos into public/art/. Run: npm run build')
+        subprocess.run(['python', 'tools/art_video.py', *batch, '--crf', str(crf)], check=True)
+    print(f'Imported {len(picks)} cinema videos -> public/art/')
+    return len(picks)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--crf', type=int, default=28)
+    args = ap.parse_args()
+
+    n_talk = import_talk_videos(args.crf)
+    n_cin = import_cinema_videos(args.crf)
+    if n_talk > 0 or n_cin > 0:
+        subprocess.run(['node', 'tools/update_art_manifest.mjs'], check=True)
+        print(f'ALL DONE! talk={n_talk}, cinema={n_cin}. Run: npm run build')
+    else:
+        print('Nothing new to import.')
+
 
 if __name__ == '__main__':
     main()

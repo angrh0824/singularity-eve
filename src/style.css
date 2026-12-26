@@ -202,8 +202,8 @@ body.is-scanning .toasts { top: max(128px, calc(var(--hud-h, 0px) + 42px)); }
 .dlg-who .nm { font-family: var(--f-display); font-weight: 600; font-size: 15.5px; letter-spacing: 0.06em; color: #fff; }
 .dlg-who .rl { font-size: 10.5px; letter-spacing: 0.08em; color: var(--dim); padding: 1px 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.08); }
 .dlg-text { margin: 4px 0 0; font-size: 16.5px; line-height: 1.85; color: var(--paper); }
-/* 話し手の顔：映画的バストアップ枠 */
-.dlg-face { display: none; position: relative; width: 92px; height: 112px; margin-top: 2px; overflow: hidden; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.18); background: radial-gradient(120% 90% at 50% 20%, #26324a 0%, #0d1422 70%); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), inset 0 -18px 24px rgba(0, 0, 0, 0.35); }
+/* 話し手の顔：映画的バストアップ枠（リップシンク動画対応） */
+.dlg-face { display: none; position: relative; width: 104px; height: 126px; margin-top: 2px; overflow: hidden; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.18); background: radial-gradient(120% 90% at 50% 20%, #26324a 0%, #0d1422 70%); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), inset 0 -18px 24px rgba(0, 0, 0, 0.35); }
 .dlg-box.has-face .dlg-face { display: grid; place-items: end center; }
 .dlg-face img { display: block; width: 64px; height: 80px; image-rendering: pixelated; }
 .dlg-face.is-painted img { width: 100%; height: 100%; object-fit: cover; object-position: center 18%; image-rendering: auto; filter: contrast(1.04) saturate(0.98); }
@@ -299,11 +299,14 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 60; pointer-event
 .ln-n { font-size: 16px; line-height: 1.92; color: rgba(240, 236, 227, 0.93); }
 /* 主人公の心の声：明朝体＋主人公カラーの繊細な光帯 */
 .ln-th { font-family: var(--f-display); font-size: 16.5px; line-height: 1.9; color: var(--pov); padding: 4px 0 4px 14px; border-left: 2px solid var(--pov); background: linear-gradient(90deg, color-mix(in srgb, var(--pov) 10%, transparent), transparent 65%); border-radius: 0 8px 8px 0; }
-/* シネマ場面のライブ人物ポートレート＆AIオーブ */
-.ln-s.has-av, .ln-ai.has-av { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 13px; align-items: start; }
-.cin-av { width: 46px; height: 56px; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.18); background: radial-gradient(120% 90% at 50% 20%, #26324a 0%, #0d1422 72%); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45); display: grid; place-items: end center; margin-top: 2px; }
-.cin-av img { width: 34px; height: 42px; display: block; image-rendering: pixelated; }
+/* シネマ場面のライブ人物ポートレート＆AIオーブ（リップシンク動画対応） */
+.ln-s.has-av, .ln-ai.has-av { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 14px; align-items: start; }
+.cin-av { position: relative; width: 68px; height: 82px; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.18); background: radial-gradient(120% 90% at 50% 20%, #26324a 0%, #0d1422 72%); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45); display: grid; place-items: end center; margin-top: 2px; }
+.cin-av img { width: 48px; height: 60px; display: block; image-rendering: pixelated; }
 .cin-av.is-painted img { width: 100%; height: 100%; object-fit: cover; object-position: center 18%; image-rendering: auto; filter: contrast(1.04); }
+.dlg-face video.talk-vid, .cin-av video.talk-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 18%; opacity: 0; transition: opacity 0.2s ease; pointer-events: none; }
+.dlg-face video.talk-vid.is-live, .cin-av video.talk-vid.is-live { opacity: 1; }
+.dlg-face video.talk-vid.is-fading, .cin-av video.talk-vid.is-fading { opacity: 0; transition: opacity 0.42s ease; }
 .ln-s.you .cin-av { border-color: color-mix(in srgb, var(--pov) 65%, transparent); }
 .cin-av.is-ai { height: 46px; border-radius: 12px; place-items: center; border-color: rgba(76, 194, 238, 0.48); background: radial-gradient(circle, rgba(76, 194, 238, 0.22) 0%, #071220 72%); box-shadow: 0 0 18px rgba(76, 194, 238, 0.2); }
 .cin-sbody { min-width: 0; }
@@ -322,9 +325,9 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 60; pointer-event
 .ln-m .who { font-family: var(--f-mono); color: var(--sodium); font-size: 10.5px; letter-spacing: 0.14em; }
 .ln-m .txt { margin: 0; font-size: 15px; line-height: 1.85; color: var(--paper); }
 @media (max-width: 560px) {
-  .ln-s.has-av, .ln-ai.has-av { grid-template-columns: 40px minmax(0, 1fr); gap: 11px; }
-  .cin-av { width: 40px; height: 48px; border-radius: 8px; }
-  .cin-av.is-ai { height: 40px; }
+  .ln-s.has-av, .ln-ai.has-av { grid-template-columns: 48px minmax(0, 1fr); gap: 11px; }
+  .cin-av { width: 48px; height: 58px; border-radius: 8px; }
+  .cin-av.is-ai { height: 48px; }
   .ln-n, .ln-s .txt { font-size: 15.5px; }
 }
 .ln-news { border-top: 2px solid var(--paper); border-bottom: 1px solid rgba(255, 255, 255, 0.14); padding: 14px 16px 12px; border-radius: 4px; background: rgba(255, 255, 255, 0.03); }

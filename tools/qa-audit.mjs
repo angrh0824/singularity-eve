@@ -801,8 +801,8 @@ for (const sd of spikeDefs) {
   {
     const artManifest = JSON.parse(fs.readFileSync('public/art/manifest.json', 'utf8'));
     const webpSet = new Set(artManifest.webp);
-    if (artManifest.webp.length < 150) {
-      warn(`REGRESSION v8.0: public/art/manifest.json webp count=${artManifest.webp.length} (<150)`);
+    if (artManifest.webp.length !== 128) {
+      warn(`REGRESSION v9.0: public/art/manifest.json webp count=${artManifest.webp.length} (expected exact 128 active assets, zero orphans)`);
     }
     const artKeys = Object.keys(ART);
     if (artKeys.length !== 77) {
@@ -872,7 +872,28 @@ for (const sd of spikeDefs) {
     if (vLines.length < 700) warn(`REGRESSION v8.0: voice_script.json lines=${vLines.length} (<700)`);
     if (narrCount < 200) warn(`REGRESSION v8.0: voice_script.json ナレーター lines=${narrCount} (<200)`);
     if (!fs.existsSync('tools/colab_ultra_video.ipynb')) warn('REGRESSION v8.0: missing tools/colab_ultra_video.ipynb');
-    if (!fs.existsSync('art-src/FLOW_ALL_64_PROMPTS.md')) warn('REGRESSION v8.0: missing art-src/FLOW_ALL_64_PROMPTS.md');
+    if (!fs.existsSync('art-src/VOICE_TO_VIDEO_PIPELINE.md')) warn('REGRESSION v9.0: missing art-src/VOICE_TO_VIDEO_PIPELINE.md');
+
+    // 3.15. v9.0 旧不良素材一掃・全26曲BGM・リップシンク動画パイプライン検品
+    if (!Array.isArray(artManifest.talk)) warn('REGRESSION v9.0: artManifest.talk array missing');
+    if (artManifest.mp4.length !== 0) warn(`REGRESSION v9.0: expected 0 legacy silent mp4s, got ${artManifest.mp4.length}`);
+    const bgmFiles = fs.existsSync('public/audio/bgm') ? fs.readdirSync('public/audio/bgm').filter(f => f.endsWith('.mp3')) : [];
+    if (bgmFiles.length !== 0) warn(`REGRESSION v9.0: expected 0 legacy MIDI bgm mp3s, got ${bgmFiles.length}`);
+    const voiceFiles = fs.existsSync('public/audio/voice') ? fs.readdirSync('public/audio/voice').filter(f => f.endsWith('.mp3')) : [];
+    if (voiceFiles.length !== 0) warn(`REGRESSION v9.0: expected 0 legacy orphan voice mp3s, got ${voiceFiles.length}`);
+    const { CUES } = await import('../src/audio/music.js');
+    const cueNames = Array.isArray(CUES) ? CUES : Object.keys(CUES);
+    const nbBuilder = fs.readFileSync('tools/build_colab_notebook.mjs', 'utf8');
+    for (const c of cueNames) {
+      if (!nbBuilder.includes(`"${c}":`)) warn(`REGRESSION v9.0: build_colab_notebook.mjs missing BGM prompt for cue: ${c}`);
+    }
+    const humanLines = vLines.filter(l => l.kind === 's' || l.kind === 'you');
+    for (const hl of humanLines) {
+      if (!hl.faceKey || !webpSet.has(hl.faceKey)) {
+        warn(`REGRESSION v9.0: voice line ${hl.id} (${hl.speaker}/${hl.ch}) invalid faceKey=${hl.faceKey}`);
+        break;
+      }
+    }
   }
 }
 

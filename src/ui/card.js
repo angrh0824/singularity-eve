@@ -42,6 +42,7 @@ export function loadArtManifest() {
         artManifest = {
           webp: new Set(data.webp),
           mp4: new Set(Array.isArray(data.mp4) ? data.mp4 : []),
+          talk: new Set(Array.isArray(data.talk) ? data.talk : []),
         };
         for (const k of artManifest.webp) known.set(k, true);
       }
@@ -79,6 +80,8 @@ export function hasArtVideo(key) {
   if (artManifest) return artManifest.mp4.has(rKey);
   return !!(ART[rKey]?.video || ART[key]?.video);
 }
+
+export const hasTalkVideo = id => !!(id && artManifest && artManifest.talk && artManifest.talk.has(id));
 
 // その章の最初の一枚絵（S があれば世界線・進路の when 条件に合うプロローグ絵を優先）
 export function chapterArt(id, S = null) {

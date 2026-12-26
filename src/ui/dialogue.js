@@ -4,9 +4,9 @@ import { getState, record } from '../story/state.js';
 import { chapter } from '../story/registry.js';
 import { fmt, store, save, QS } from '../story/common.js';
 import { ART } from '../story/art.js';
-import { sfx, ambient, music, playLineVoice, stopVoice, isVoiceSpeaking, onVoiceIdle } from '../audio/sound.js';
+import { sfx, ambient, music, playLineVoice, lineVoiceId, stopVoice, isVoiceSpeaking, onVoiceIdle, soundOn, voiceOn } from '../audio/sound.js';
 import { speedFactor } from './settings.js';
-import { POV_KEY, artKnown, probeArt, chapterArt, resolveArtKey, hasArtVideo } from './card.js';
+import { POV_KEY, artKnown, probeArt, chapterArt, resolveArtKey, hasArtVideo, hasTalkVideo } from './card.js';
 import { runAnalysis } from './analysis.js';
 import { runTestimony } from './testimony.js';
 import { runShutdown } from './shutdown.js';
@@ -467,7 +467,42 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
 
   // 話し手の顔。同じ人が続くあいだは出し直さない。ヴェスパーと玄鳥は、声の輪で表す
   let faceKey;
-  function setFace(L) {
+  function clearTalkVideos(container) {
+    if (!container) return;
+    container.querySelectorAll('video.talk-vid').forEach(v => {
+      try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
+      v.remove();
+    });
+  }
+  function attachTalkVideo(container, vidId) {
+    if (!container) return;
+    clearTalkVideos(container);
+    if (REDUCE || !soundOn() || !voiceOn() || !vidId || !hasTalkVideo(vidId)) return;
+    const vid = document.createElement('video');
+    vid.muted = true;
+    vid.playsInline = true;
+    vid.setAttribute('playsinline', '');
+    vid.preload = 'auto';
+    vid.className = 'talk-vid';
+    let done = false;
+    const finish = () => {
+      if (done || !vid.isConnected) return;
+      done = true;
+      vid.classList.add('is-fading');
+      setTimeout(() => { if (vid.isConnected) vid.remove(); }, 450);
+    };
+    vid.addEventListener('loadeddata', () => {
+      if (!vid.isConnected) return;
+      vid.classList.add('is-live');
+      vid.play().catch(() => vid.remove());
+    }, { once: true });
+    vid.addEventListener('ended', finish, { once: true });
+    vid.addEventListener('error', () => vid.remove(), { once: true });
+    vid.src = `./art/talk/${vidId}.mp4`;
+    container.append(vid);
+  }
+
+  function setFace(L, vidId = null) {
     let key = null;
     let f = null;
     if (L.k === 'ai') key = 'ai';
@@ -477,13 +512,17 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
       if (f) key = f.url;
     }
     P.box.classList.toggle('has-face', !!key);
-    if (key === faceKey) return f;
-    faceKey = key;
-    P.face.innerHTML = '';
-    P.face.className = 'dlg-face' + (f && f.painted ? ' is-painted' : '');
-    if (key === 'ai') P.face.innerHTML = '<span class="orb"><i></i><i></i><i></i></span>';
-    else if (f) { const img = new Image(); img.alt = ''; img.src = f.url; P.face.append(img); }
-    if (key && !REDUCE) { P.face.classList.remove('swap'); void P.face.offsetWidth; P.face.classList.add('swap'); }
+    if (key !== faceKey) {
+      faceKey = key;
+      P.face.innerHTML = '';
+      P.face.className = 'dlg-face' + (f && f.painted ? ' is-painted' : '');
+      if (key === 'ai') P.face.innerHTML = '<span class="orb"><i></i><i></i><i></i></span>';
+      else if (f) { const img = new Image(); img.alt = ''; img.src = f.url; P.face.append(img); }
+      if (key && !REDUCE) { P.face.classList.remove('swap'); void P.face.offsetWidth; P.face.classList.add('swap'); }
+    } else {
+      clearTalkVideos(P.face);
+    }
+    if ((L.k === 's' || L.k === 'you') && vidId) attachTalkVideo(P.face, vidId);
     return f;
   }
 
@@ -498,11 +537,13 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     const rawText = L.k === 'news' ? `${L.t}　${L.sub || ''}` : L.t;
     const logEntry = maybeTamperBacklog(rawWho, rawText, chapter(), getState());
     pushLine(rawWho, logEntry.text, logEntry.tampered ? { tampered: true } : null);
-    const voiced = playLineVoice(L, { pov: povName(), ai: aiName(), mode });
+    const vOpts = { pov: povName(), ai: aiName(), mode };
+    const vidId = lineVoiceId(L, vOpts);
+    const voiced = playLineVoice(L, vOpts);
     if (L.glitch) { sfx('glitch'); triggerGlitchStage(); }
     interrogator.onLine(L, chapter(), getState(), cur, mode);
     const aiTel = L.k === 'ai' ? aiTelemetryTag(chapter(), waitSec) : '';
-    if (mode === 'cinema') return renderCinema(L, done, voiced, aiTel);
+    if (mode === 'cinema') return renderCinema(L, done, voiced, aiTel, vidId);
     if (onStageFocus) {
       if (L.cam) onStageFocus(L.cam);
       else if (L.k === 's' && L.s && L.s !== 'あなた') {
@@ -513,7 +554,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
       }
     }
     P.box.className = 'dlg-box k-' + L.k + (L.glitch ? ' is-glitch-line' : '');
-    const f = setFace(L);
+    const f = setFace(L, vidId);
     const who = WHO[L.k] ? WHO[L.k](L) : '';
     P.who.innerHTML = who
       ? `<span class="nm">${esc(who)}</span>${f && f.role && L.k === 's' ? `<span class="rl">${esc(f.role)}</span>` : ''}${aiTel ? `<span class="ai-tel">${esc(aiTel)}</span>` : ''}`
@@ -530,7 +571,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     typeInto(P.text, L.t, REDUCE ? 0 : speed, done, blip, L.glitch ? (L.raw || true) : false);
   }
 
-  function renderCinema(L, done, voiced, aiTel = '') {
+  function renderCinema(L, done, voiced, aiTel = '', vidId = null) {
     let el;
     let txt;
     let speed = 16;
@@ -546,6 +587,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
           img.alt = '';
           img.src = f.url;
           av.append(img);
+          if (vidId) attachTalkVideo(av, vidId);
           el.append(av);
         }
         const body = mk('div', 'cin-sbody');
