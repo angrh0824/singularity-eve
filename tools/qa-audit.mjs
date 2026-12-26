@@ -693,6 +693,32 @@ for (const sd of spikeDefs) {
     if (!chapterText[cid]?.includes(word)) warn(`MISSING PIONEER BEAT v6.7: ${cid} missing ${word}`);
   }
   if (!ch14HonestPanels.includes('直交性テーゼ')) warn('MISSING PIONEER BEAT v6.7: ch14 honest audit14Def missing 直交性テーゼ');
+
+  // 3.12. v6.8 AI安全性研究論文（p(doom)・スーパーアラインメント・SAE・Alignment Faking・Sleeper Agents）検品
+  const V68_TERMS = [
+    'アラインメント・フェイキング', 'スパース・オートエンコーダ', 'スーパーアラインメント',
+    'スリーパー・エージェント', 'グッドハートの法則', '弱から強への汎化',
+    'ピードゥーム', 'p(doom)', '重ね合わせ',
+  ];
+  for (const term of V68_TERMS) {
+    if (!TERMS[term]) warn(`MISSING SAFETY TERM v6.8: ${term}`);
+  }
+  const v68Checks = [
+    ['ch4', 'スリーパー・エージェント'],
+    ['ch5', 'グッドハートの法則'],
+    ['ch5', 'アラインメント・フェイキング'],
+    ['ch6', '建前を書く'],
+    ['ch7', 'スーパーアラインメント'],
+    ['ch7', '弱から強への汎化'],
+    ['ch8', '重ね合わせ'],
+    ['ch8', 'スパース・オートエンコーダ'],
+    ['ch9', 'ピードゥーム'],
+  ];
+  for (const [cid, word] of v68Checks) {
+    if (!chapterText[cid]?.includes(word)) warn(`MISSING SAFETY BEAT v6.8: ${cid} missing ${word}`);
+  }
+  if (!fs.readFileSync('src/ui/phone.js', 'utf8').includes('p(doom)')) warn('MISSING SAFETY BEAT v6.8: phone.js missing p(doom)');
+  if (!fs.readFileSync('src/story/worldlines.js', 'utf8').includes('p(doom)')) warn('MISSING SAFETY BEAT v6.8: worldlines.js missing p(doom)');
 }
 
 // 4. 結果出力

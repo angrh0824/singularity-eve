@@ -81,7 +81,7 @@ function buildFeed(ch, S) {
           : `${wlTag}超巨大モデルの自律研究が加速。ホワイトカラー求人の減少と安全監査の形骸化に懸念。`;
     pulse.push(
       { user: '@global_wire', name: 'World Desk', time: '2分前', body: wlMsg, likes: '42.6K', hot: true },
-      { user: '@open_audit', name: 'Open Audit', time: '14分前', body: no >= 13 ? '現実の1秒が計算機内では1年を超える時代。人間が運転席に座り続けられるのかが問われている。' : 'AIが人間語を離れ「ニューラリーズ」へ移行すれば、外からの監査は不可能になる。', likes: '29.1K' },
+      { user: '@open_audit', name: 'Open Audit', time: '14分前', body: no >= 13 ? '現実の1秒が計算機内では1年を超える時代。研究者アンケートの中央値でも p(doom) 論争が再燃している。' : 'AIが人間語を離れ「ニューラリーズ」へ移行すれば外部監査は不可能に。安全基準のゴールポスト移動と p(doom) 上昇に警鐘。', likes: '29.1K' },
     );
   }
 
