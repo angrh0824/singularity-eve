@@ -196,6 +196,54 @@ for (const k of Object.keys(ART)) {
 const rc = reveal({ worldline: 'commercial', truth: 'deceptive', xTruth: 'deceptive', worldId: 'exit_bio' });
 if (!rc.consensus) warn('CONSENSUS reveal missing');
 
+// 3.5. v6.1 回帰検品（自己プレイで発見した5件の不具合・矛盾が二度と再発しないこと）
+const { resolveWorldline } = await import('../src/story/worldlines.js');
+if (resolveWorldline({ capitalPath: 'bigtech_closed', alignPath: 'ship_rlhf', stateScore: 9 }) !== 'commercial') {
+  warn('REGRESSION: bigtech_closed+ship_rlhf flipped to non-commercial worldline');
+}
+if (resolveWorldline({ capitalPath: 'darpa_classified', alignPath: 'ship_rlhf' }) !== 'cold_war') {
+  warn('REGRESSION: darpa_classified did not lock cold_war');
+}
+// ch05 早期解析が後続対話を飛ばさず after_anal へ戻ること
+{
+  const ch5 = CHAPTERS.ch5;
+  setChapter(ch5);
+  const s5 = ch5.fresh({ capitalPath: 'bigtech_closed' });
+  setState(s5);
+  if (ch5.SC.rlhf_anal.next(s5) !== 'after_anal') warn('REGRESSION: ch05 early rlhf_anal skipped after_anal');
+  s5.audited5 = true;
+  if (ch5.SC.w_terminal.next(s5) !== 'hub') warn('REGRESSION: ch05 w_terminal re-triggered audit after completion');
+}
+// ch09 誠実Vesper時にサンドバッギング告発と矛盾しないこと
+{
+  const ch9 = CHAPTERS.ch9;
+  setChapter(ch9);
+  const s9 = ch9.fresh({ worldline: 'commercial', truth: 'honest', xTruth: 'honest' });
+  s9.truth = 'honest';
+  s9.xTruth = 'honest';
+  setState(s9);
+  const t9 = ch9.SC.com0.testimony(s9);
+  const probe = t9.items.find(i => i.id === 'probe');
+  if (!probe || !probe.line.includes('Vesperは潔白')) warn('REGRESSION: ch09 honest Vesper tribunal contradicts ok1');
+}
+// ch13 誠実時に小数点第3位SEZ密約の予兆が出ないこと
+{
+  const ch13 = CHAPTERS.ch13;
+  setChapter(ch13);
+  const s13 = ch13.fresh({ worldline: 'commercial', truth: 'honest', xTruth: 'honest' });
+  setState(s13);
+  const txt13 = ch13.SC.no1.lines(s13).map(l => l.t).join('');
+  if (txt13.includes('小数点第3位')) warn('REGRESSION: ch13 honest Noah falsely foreshadowed CONSENSUS-01');
+}
+// 全章に #btn-decide 進行契約（deadline > 0 かつ main 1件以上）があること
+for (const id of ORDER) {
+  if (id === 'ch16') continue;
+  const ch = CHAPTERS[id];
+  if (!(ch.deadline > 0) || !Object.keys(ch.main || {}).length) {
+    warn(`REGRESSION: ${id} missing deadline or main NPCs for decide button`);
+  }
+}
+
 // 4. 結果出力
 console.log(`QA AUDIT COMPLETE | scenes=${sceneChecks} | minigame_fuzz=${miniChecks} | terms=${Object.keys(TERMS).length} | issues=${issues.length}`);
 if (issues.length) {

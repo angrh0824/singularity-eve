@@ -14,6 +14,45 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
   let readyResolve;
   const ready = new Promise(r => { readyResolve = r; });
 
+  const decideBtn = document.querySelector('#btn-decide');
+  const decideLbl = document.querySelector('#decide-lbl');
+  let mapActiveFlag = false;
+
+  function syncDecideBtn(active) {
+    if (!decideBtn) return;
+    const ch = chapter();
+    const S = getState();
+    const mains = Object.values((ch && ch.main) || {});
+    const doneN = S && S.visited ? mains.filter(m => S.visited[m.key]).length : 0;
+    const show = !!(active && ch && ch.deadline > 0 && S && S.clock < ch.deadline && mains.length > 0 && doneN > 0);
+    decideBtn.hidden = !show;
+    if (!show) return;
+    const allDone = doneN >= mains.length;
+    decideBtn.classList.toggle('is-ready', allDone);
+    if (decideLbl) {
+      decideLbl.textContent = allDone ? '決断の時刻へ進む' : `決断へ (${doneN}/${mains.length})`;
+    }
+  }
+
+  if (decideBtn) {
+    decideBtn.addEventListener('click', () => {
+      if (!mapActiveFlag) return;
+      const ch = chapter();
+      const S = getState();
+      if (!ch || !S || !ch.deadline || S.clock >= ch.deadline) return;
+      sfx('confirm');
+      ctl.scanOff();
+      ctl.mapActive(false);
+      map.pause();
+      const prev = S.clock;
+      S.clock = Math.max(S.clock, ch.deadline);
+      hud.update(prev);
+      const next = ch.route(S);
+      if (next) dialogue.start(next);
+      else map.resume();
+    });
+  }
+
   // 案内をクリック（タップ）しても話しかけられる
   promptEl.addEventListener('click', () => { touch.state.action = true; });
   const promptKey = () => {
@@ -21,6 +60,7 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
     const lifted = touch.dpadOn();
     promptEl.classList.toggle('lifted', lifted);   // 方向ボタンがあるときだけ、案内を上に出す
     if (scanBtn) scanBtn.classList.toggle('lifted', lifted);
+    if (decideBtn) decideBtn.classList.toggle('lifted', lifted);
     document.body.classList.toggle('is-touch', !!touch.enabled);
   };
   promptKey();
@@ -109,9 +149,11 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
     playerLook: () => { const ch = chapter(); return (ch.lookFor ? ch.lookFor(getState()) : ch.look) || 'voss'; },
     weather: () => chapter().weather || 'rain',
 
-    // マップが操作できる間だけ、スマホの操作ボタン・視覚スキャンを出す
+    // マップが操作できる間だけ、スマホの操作ボタン・視覚スキャン・決断ボタンを出す
     mapActive(active) {
+      mapActiveFlag = !!active;
       touch.show(active);
+      syncDecideBtn(active);
       if (scanBtn) {
         scanBtn.hidden = !active;
         if (!active) {

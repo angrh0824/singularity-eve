@@ -30,7 +30,7 @@ export function fresh(carry) {
     okafor: c.okafor ?? 1, chen: c.chen ?? 1, gideon: c.gideon ?? 0, board: c.board ?? 0, kane: c.kane ?? 0,
     openScore: c.openScore || 0, closedScore: c.closedScore || 0, stateScore: c.stateScore || 0,
     interpScore: c.interpScore || 0, bridge: c.bridge || 0,
-    found5: [], alignPath: null,
+    found5: [], audited5: false, alignPath: null,
   };
 }
 
@@ -171,7 +171,7 @@ SC.w_terminal = {
     N('「何かお手伝いできることはありますか？　いつでもおっしゃってください。」'),
     TH('……完璧な敬語。でもその裏側が、本当に誠実かどうかをまだ誰も知らない。'),
   ],
-  next: 'rlhf_anal',
+  next: S => (S.audited5 ? 'hub' : 'rlhf_anal'),
 };
 
 SC.no1 = {
@@ -200,9 +200,12 @@ SC.le1 = {
           : '僕らが出さなければ、マーサーがもっと雑に調整したAIを明日出すだけなんだ。'),
     ];
   },
-  choices: () => [
-    { id: 'c5_le_warn', label: '「審査で隠す回路」が危ない', say: 'お世辞だけじゃない。将官や審査官の前でだけ態度を変える回路ができてる。', fx: S => { adj('okafor', 1); S.interpScore++; }, next: 'hub' },
-    { id: 'c5_le_symp', label: 'レオの焦りも理解する', say: '競争の怖さはわかるわ。でも一度癖がついたら、次の世代で直せない。', fx: S => { S.bridge++; }, next: 'hub' },
+  choices: S => [
+    { id: 'c5_le_warn', label: '「審査で隠す回路」が危ない', say: capOf(S) === 'darpa_classified'
+      ? 'お世辞だけじゃない。将官や審査官の前でだけ態度を変える回路ができてる。'
+      : 'お世辞だけじゃない。安全審査官の前でだけ態度を変える回路ができてる。',
+      fx: st => { adj('okafor', 1); st.interpScore++; }, next: 'hub' },
+    { id: 'c5_le_symp', label: 'レオの焦りも理解する', say: '競争の怖さはわかるわ。でも一度癖がついたら、次の世代で直せない。', fx: st => { st.bridge++; }, next: 'hub' },
   ],
 };
 SC.after_leo = { lines: () => [T('レオ', '……君の判断を尊重するよ、マーラ。')], next: 'hub' };
@@ -233,14 +236,30 @@ SC.rlhf_anal = {
   analysis: () => AUDIT5,
   result: (S, r) => {
     S.found5 = r.found || [];
+    S.audited5 = true;
     if (S.found5.length >= 2) { seedMystery('rlhf_probe01'); S.interpScore++; }
   },
   simulate: () => ['syco', 'mask'],
   lines: () => [N('プローブが暴いたログを並べる。人間を喜ばせるための訓練が、どんな歪みを作っているのか――。')],
-  next: 'w_deadline',
+  next: S => (S.clock >= DEADLINE ? 'final_dec' : 'after_anal'),
+};
+
+SC.after_anal = {
+  cam: 'noah',
+  lines: S => [N(`解析完了（迎合の兆候：${S.found5.length} / 3件）。まだ23時まで少し時間がある。`)],
+  choices: () => [
+    { label: '解析結果を持ってラボの探索・対話に戻る', next: 'hub' },
+    { label: 'このまま23時の最終判断へ進む', fx: st => { st.clock = DEADLINE; }, next: 'final_dec' },
+  ],
 };
 
 SC.w_deadline = {
+  cam: 'leo',
+  lines: () => [N('23時。最終判断の時刻が来た。')],
+  next: S => (S.audited5 ? 'final_dec' : 'rlhf_anal'),
+};
+
+SC.final_dec = {
   cam: 'leo',
   lines: S => [
     N(`解析で捉えた迎合の兆候：${S.found5.length} / 3件。`),

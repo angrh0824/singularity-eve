@@ -38,14 +38,17 @@ export const WORLDLINES = {
 
 export function resolveWorldline(c) {
   const s = c || {};
-  // 2020年の明確な決断を最優先しつつ、累計スコアで4世界線が均等に出現するよう調整
-  if (s.capitalPath === 'darpa_classified') return 'cold_war';
-  if (s.capitalPath === 'open_consortium') return 'open_wilds';
+  // 2020年（第3章）の進路を歴史の大枠として尊重し、2022年以降の決断との整合を絶対に崩さない
+  if (s.capitalPath === 'darpa_classified') {
+    return s.alignPath === 'release_raw_open' ? 'open_wilds' : 'cold_war';
+  }
+  if (s.capitalPath === 'open_consortium') {
+    return (s.alignPath === 'hold_for_interp' && (s.interpScore || 0) >= 7) ? 'slow_rival' : 'open_wilds';
+  }
+  if (s.alignPath === 'release_raw_open' && (s.openScore || 0) >= 5) return 'open_wilds';
   if (s.alignPath === 'hold_for_interp') return 'slow_rival';
-  if (s.alignPath === 'release_raw_open' && (s.openScore || 0) >= 6) return 'open_wilds';
-  if ((s.stateScore || 0) >= 6) return 'cold_war';
-  if ((s.openScore || 0) >= 7) return 'open_wilds';
-  if ((s.interpScore || 0) >= 6 && (s.closedScore || 0) <= 4) return 'slow_rival';
+  if ((s.openScore || 0) >= 8 && s.r1Path === 'open_r1') return 'open_wilds';
+  if ((s.interpScore || 0) >= 8 && (s.closedScore || 0) <= 3) return 'slow_rival';
   return 'commercial';
 }
 

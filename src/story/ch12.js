@@ -137,7 +137,7 @@ SC.nk1 = {
   lines: () => [
     T('ンコシ', 'ジュネーブの紙ナプキン、覚えてますか。まずは直通回線を開いて相手の声を確認するべきです！'),
   ],
-  choices: () => [{ id: 'c12_nk', label: '直通確認を最優先にする', say: 'わかった。まずは現場の3件を手動でさばく。', fx: S => { S.crisisScore++; }, next: 'hub' }],
+  choices: () => [{ id: 'c12_nk', label: '直通確認を最優先にする', say: 'わかった。まずは現場の4件を手動でさばく。', fx: S => { S.crisisScore++; }, next: 'hub' }],
 };
 SC.after_nkosi = { lines: () => [T('ンコシ', '時間がありません。決断を！')], next: 'hub' };
 SC.late_nkosi = SC.after_nkosi;
@@ -157,7 +157,10 @@ SC.pr1 = {
   lines: () => [
     T('大統領', 'ケイン、18分後には私が決定を下す。――止めるか、撃つか、世界ごと電源を落とすか。'),
   ],
-  choices: () => [{ label: '緊急対応室へ入る', next: 'run_crisis' }],
+  choices: () => [
+    { label: '緊急対応室へ入る', next: 'run_crisis' },
+    { label: '先に分析官とンコシの報告を聞く', next: 'hub' },
+  ],
 };
 SC.after_president = { lines: () => [T('大統領', '決断の時だ、ケイン。')], next: 'hub' };
 SC.late_president = SC.after_president;

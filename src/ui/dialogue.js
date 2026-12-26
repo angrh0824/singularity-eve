@@ -653,7 +653,17 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
       });
       return;
     }
-    const ch = typeof sc.choices === 'function' ? sc.choices(S) : sc.choices;
+    let ch = typeof sc.choices === 'function' ? sc.choices(S) : sc.choices;
+    if (!ch && cur && cur.startsWith('after_')) {
+      const curCh = chapter();
+      const mains = Object.values((curCh && curCh.main) || {});
+      if (curCh && curCh.deadline > 0 && S.clock < curCh.deadline && mains.length > 0 && mains.every(m => S.visited && S.visited[m.key])) {
+        ch = [
+          { label: '決断の時刻へ進む', sub: 'すべての主要人物と会話済み', fx: st => { st.clock = Math.max(st.clock, curCh.deadline); }, next: 'hub' },
+          { label: 'もう少し部屋を調べる', next: 'hub' },
+        ];
+      }
+    }
     if (!ch) { continueBtn(sc); return; }
     const box = R().choices;
     box.innerHTML = '';
