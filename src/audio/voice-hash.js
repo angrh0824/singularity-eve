@@ -25,10 +25,11 @@ export function normalizeSpeaker(raw, pov = '') {
   if (!s || s === 'あなた') {
     const p = String(pov || '').trim();
     if (p.includes('陳')) return '陳';
+    if (p.includes('オカフォー') || p.includes('マーラ')) return 'オカフォー';
     if (p.includes('ケイン')) return 'ケイン';
-    return 'ヴォス';
+    return 'レオ';
   }
-  if (s.startsWith('ヴェスパー') || s.includes('Vesper')) return 'ヴェスパー';
+  if (s.startsWith('ヴェスパー') || s.includes('Vesper') || s.includes('超知能') || s.includes('CONSENSUS-01')) return 'ヴェスパー';
   if (s.startsWith('玄鳥') || s.includes('シュアンニアオ')) return '玄鳥';
   if (s.startsWith('MESSAGE')) s = s.replace(/^MESSAGE[\s\u3000]+/, '').trim();
   return SPEAKER_ALIAS[s] || s;

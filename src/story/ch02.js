@@ -62,7 +62,7 @@ SC.intro = {
 };
 
 SC.w_logo = {
-  enter: () => seedMystery('kingfisher_paint'),
+  enter: S => { S.f.logo = true; seedMystery('kingfisher_paint'); },
   cam: 'logo',
   lines: () => [
     N('レンガの壁に直描きされた青いカワセミ。くちばしの先だけ少し青がはみ出している。'),

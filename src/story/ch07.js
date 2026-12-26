@@ -88,7 +88,7 @@ SC.w_toPlaza = SC.w_elevator;
 
 SC.w_monitors = {
   enter: () => payoffMystery('scaling_ruler'),
-  cam: 'monitors',
+  cam: 'whiteboard',
   lines: () => [
     N('壁の画面に映る自律研究スコア。2020年にホワイトボードに引いた赤い直線と、一寸たがわぬ角度で跳ね上がっている。'),
     NOTE('照合可能：対数グラフの赤い定規'),

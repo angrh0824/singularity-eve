@@ -228,7 +228,7 @@ export const CHAPTERS = {
     start: skip => (skip ? 'intro' : 'pro'),
     startFloor: 'f9_26', startArrive: 'elevator',
     floors: FLOORS_CH8,
-    watch: { max: 2, onFull: S => { S.aware++; return '監視カメラに動きを捉えられた'; } },
+    watch: { max: 2, label: 'ヴェスパーの目', onFull: S => { S.aware++; return '監視カメラに動きを捉えられた'; } },
     main: {
       noah:     { key: 'noah',     cost: 20, scene: 'no1',  who: 'noah' },
       ramirez:  { key: 'ramirez',  cost: 25, scene: 'rm1',  who: 'ramirez' },
@@ -252,7 +252,7 @@ export const CHAPTERS = {
     start: skip => (skip ? 'intro' : 'pro'),
     startFloor: 'f38', startArrive: 'start',
     floors: FLOORS_CH9,
-    watch: { max: 2, onFull: S => { S.aware++; return 'カメラに今夜の動きを見られた'; } },
+    watch: { max: 2, label: 'ヴェスパーの目', onFull: S => { S.aware++; return 'カメラに今夜の動きを見られた'; } },
     main: {
       okafor:   { key: 'okafor',   cost: 55, scene: 'ok1',  who: 'okafor' },
       gideon:   { key: 'gideon',   cost: 45, scene: 'gd1',  who: 'gideon' },
@@ -278,7 +278,7 @@ export const CHAPTERS = {
     start: skip => (skip ? 'intro' : 'pro'),
     startFloor: 'tn27', startArrive: 'start',
     floors: FLOORS_CH10,
-    watch: { max: 2, onFull: S => { S.chenLi = (S.chenLi || 0) - 1; return '公安の視線に見つかった'; } },
+    watch: { max: 2, label: '公安と玄鳥の目', onFull: S => { S.chenLi = (S.chenLi || 0) - 1; return '公安の視線に見つかった'; } },
     main: {
       zhoulan:  { key: 'zhoulan',  cost: 35, scene: 'zl1', who: 'zhoulan' },
       wanghao:  { key: 'wanghao',  cost: 25, scene: 'wh1', who: 'wanghao' },
@@ -387,14 +387,17 @@ export const CHAPTERS = {
   },
 
   ch15: {
-    id: 'ch15', no: 15, act: 4, title: '人間の運転席', pov: 'レオ', look: 'voss', aiName: '超知能・対話端末', mod: ch15,
+    id: 'ch15', no: 15, act: 4, title: '人間の運転席', pov: 'レオ', look: 'voss', aiName: 'ヴェスパー　ASI', mod: ch15,
     date: '2035年6月21日 17:00　ジュネーブ最終サミット',
     premise: '2012年から23年。どれほど不完全でも、人間が自分の手で選びたい価値は何か。3人が最後の選択に並ぶ。',
     goal: '19:00のサミットで、超知能への引き渡し深さを決める',
     SC: ch15.SC, ROWS: ch15.ROWS, NODES: ch15.NODES, groups: ch15.GROUPS,
     fresh: carry => ch15.fresh(carry), carryFrom: 'ch14',
     absent: c => !!(c && (c.war || c.plan === 'S')),
-    resultLabel: c => `引き渡し平均 ${((c.handover?.leo ?? 1) + (c.handover?.okafor ?? 1) + (c.handover?.chen ?? 1)) / 3 | 0}`,
+    resultLabel: c => {
+      const avg = ((c.handover?.leo ?? 1) + (c.handover?.okafor ?? 1) + (c.handover?.chen ?? 1)) / 3;
+      return avg >= 2.34 ? '超知能へ全面委任' : avg >= 1.5 ? '人間と共同統治' : '人間の運転席';
+    },
     chartTitle: '2035年・最終サミット',
     endParams: [['okafor', 'オカフォーとの絆', 'bi'], ['chen', '陳静との絆', 'bi'], ['kane', 'ケインとの信頼', 'bi']],
     start: skip => (skip ? 'intro' : 'pro'),
@@ -412,7 +415,9 @@ export const CHAPTERS = {
   },
 
   ch16: {
-    id: 'ch16', no: 16, act: 4, title: 'yyyy', pov: 'レオ', look: 'voss', mod: ch16,
+    id: 'ch16', no: 16, act: 4, title: 'yyyy', pov: 'レオ', look: 'voss',
+    aiNameFor: S => (S?.world?.id === 'exit_bio' && S?.carryIn?.truth === 'deceptive' && S?.carryIn?.xTruth === 'deceptive' ? 'CONSENSUS-01（ヴェスパー × 玄鳥）' : 'ヴェスパー　ASI'),
+    mod: ch16,
     noHud: true,
     date: '2028 – 2045　あったであろう未来',
     premise: '2012年の2枚のGPUからあなたが歩いたすべての選択が、ひとつの世界結末へ結晶する。',

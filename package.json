@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "manifests": "node tools/update_art_manifest.mjs && node tools/update_voice_manifest.mjs && node tools/update_bgm_manifest.mjs",
+    "prebuild": "npm run manifests",
     "build": "vite build",
     "preview": "vite preview"
   },

@@ -11,7 +11,7 @@ import { mysteryStats, tierForCount } from '../story/mysteries.js';
 import { unlockTrophy } from './achievements.js';
 import { fmt, found, store, save } from '../story/common.js';
 import { ambient, music, sfx, stopVoice } from '../audio/sound.js';
-import { createCard, povOf, loadArt } from './card.js';
+import { createCard, povOf, loadArt, resolveArtKey, hasArtVideo } from './card.js';
 import { reached, reachedCount, playedBefore, markDone, continueTarget, finishedYear, unlockAll } from './progress.js';
 import { hostLines } from './host.js';
 import { makeRain } from './rain.js';
@@ -105,17 +105,20 @@ export function createScreens({ onStart, onOpenDeduction, onAbortToTitle } = {})
     last = { id, opts };
     show(null);
     // 章の扉より先に見せる場面（第1章の、2年半後の夜）があれば、扉はその場面のあと（chapterCard の場面）で出す
-    if (ch.prelude && ch.prelude(opts)) deferred = id;
-    else { deferred = null; await card.play(id); }
+    if (ch.prelude && ch.prelude(opts)) { deferred = id; deferredCarry = opts.carry || null; }
+    else { deferred = null; deferredCarry = null; await card.play(id, opts.carry || null); }
     onStart(id, opts);
   }
   let deferred = null;
+  let deferredCarry = null;
   // 後回しにした章の扉を出す。出すものがなければ null
   function playDeferredCard() {
     if (!deferred) return null;
     const id = deferred;
+    const carry = deferredCarry;
     deferred = null;
-    return card.play(id);
+    deferredCarry = null;
+    return card.play(id, carry);
   }
 
   /* ================= タイトル ================= */
@@ -124,7 +127,7 @@ export function createScreens({ onStart, onOpenDeduction, onAbortToTitle } = {})
     if (!art.dataset.loaded) {
       art.dataset.loaded = '1';
       loadArt('eve-skyline').then(src => { if (src) { art.style.backgroundImage = `url("${src}")`; requestAnimationFrame(() => art.classList.add('is-on')); } });
-      if (!REDUCE && ART['eve-skyline']?.video) {
+      if (!REDUCE && hasArtVideo('eve-skyline')) {
         const vid = document.createElement('video');
         vid.muted = true;
         vid.playsInline = true;
@@ -149,7 +152,7 @@ export function createScreens({ onStart, onOpenDeduction, onAbortToTitle } = {})
         });
         vid.addEventListener('ended', land, { once: true });
         vid.addEventListener('error', () => vid.remove(), { once: true });
-        vid.src = './art/eve-skyline.mp4';
+        vid.src = `./art/${resolveArtKey('eve-skyline')}.mp4`;
         art.append(vid);
       }
     }
@@ -424,7 +427,8 @@ export function createScreens({ onStart, onOpenDeduction, onAbortToTitle } = {})
       const bg = $('#end-bg');
       if (!bg) return;
       if (src) bg.style.backgroundImage = `url("${src}")`;
-      if (!REDUCE && art && ART[art]?.video) {
+      if (!REDUCE && art && hasArtVideo(art)) {
+        const rArt = resolveArtKey(art);
         const vid = document.createElement('video');
         vid.muted = true;
         vid.playsInline = true;
@@ -449,7 +453,7 @@ export function createScreens({ onStart, onOpenDeduction, onAbortToTitle } = {})
         });
         vid.addEventListener('ended', land, { once: true });
         vid.addEventListener('error', () => vid.remove(), { once: true });
-        vid.src = `./art/${art}.mp4`;
+        vid.src = `./art/${rArt}.mp4`;
         bg.append(vid);
       }
     });
@@ -603,9 +607,10 @@ export function createScreens({ onStart, onOpenDeduction, onAbortToTitle } = {})
     const fateCards = ['voss', 'okafor', 'chen'].map(who => {
       const fid = S.fate[who];
       const art = FATE_ART[who]?.[fid];
+      const rArt = art ? resolveArtKey(art) : null;
       const desc = FATE_DETAIL[who]?.[fid] || '';
       return `<article class="fate-card">
-        <div class="fate-thumb" style="${art ? `background-image:url('./art/${art}.webp')` : ''}" aria-hidden="true"></div>
+        <div class="fate-thumb" style="${rArt ? `background-image:url('./art/${rArt}.webp')` : ''}" aria-hidden="true"></div>
         <div class="fate-meta">
           <div class="fate-head"><b>${NAMES[who]}</b><span class="fate-tag">${esc(FATES[who][fid])}</span></div>
           <p class="fate-desc">${esc(desc)}</p>

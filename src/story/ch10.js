@@ -199,5 +199,5 @@ export function carryOut(S) {
 }
 export function carrySummary(S) {
   const m = { purged: '開発区から追放（記録は周蘭が託された）', exiled: 'ジュネーブ亡命', active: '開発区に残留' };
-  return [`陳静の立場：${m[S.chenFateHint] || m.active}`, `〈玄鳥〉監査：${S.ch10Audit || '未完'}`];
+  return [`陳静の立場：${m[S.chenFateHint] || m.active}`, `〈玄鳥〉監査：${S.ch10Audit === 'caught' ? '異常通信を捕捉済' : '未完'}`];
 }

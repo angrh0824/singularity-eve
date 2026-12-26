@@ -6,7 +6,7 @@ import { fmt, store, save, QS } from '../story/common.js';
 import { ART } from '../story/art.js';
 import { sfx, ambient, music, playLineVoice, stopVoice, isVoiceSpeaking, onVoiceIdle } from '../audio/sound.js';
 import { speedFactor } from './settings.js';
-import { POV_KEY, artKnown, probeArt, chapterArt } from './card.js';
+import { POV_KEY, artKnown, probeArt, chapterArt, resolveArtKey, hasArtVideo } from './card.js';
 import { runAnalysis } from './analysis.js';
 import { runTestimony } from './testimony.js';
 import { runShutdown } from './shutdown.js';
@@ -42,12 +42,12 @@ function artPlaceholder(key) {
 // 動画がある場面は「冒頭の7秒シネマティック導入ショット」として1回だけ滑らかに再生し、
 // 終端の1.1秒前から高精細な静止画(.webp)へクロスフェード着地させる（8秒ごとのプチッ飛びループを根絶）。
 function backdropMedia(key, bg) {
+  const rKey = resolveArtKey(key);
   const img = new Image();
   img.alt = '';
-  img.src = `./art/${key}.webp`;
+  img.src = `./art/${rKey}.webp`;
   bg.append(img);
-  const mode = ART[key].video;
-  if (mode && !REDUCE) {
+  if (hasArtVideo(key) && !REDUCE) {
     const vid = document.createElement('video');
     vid.muted = true;
     vid.playsInline = true;
@@ -72,7 +72,7 @@ function backdropMedia(key, bg) {
     });
     vid.addEventListener('ended', land, { once: true });
     vid.addEventListener('error', () => vid.remove(), { once: true });
-    vid.src = `./art/${key}.mp4`;
+    vid.src = `./art/${rKey}.mp4`;
     bg.append(vid);
   }
 }
@@ -292,10 +292,10 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
 
     if (mode === 'cinema') {
       C.log.innerHTML = '';
-      // 「ここまでのこと」には、章の扉と同じ絵を敷いて、扉からそのまま物語に入る
+      // 「ここまでのこと」や専用絵のない outro には、その章の絵を敷いて暗転を避ける
       const dl = typeof sc.dateline === 'function' ? sc.dateline(S) : sc.dateline;
       const sceneArt = artFor(id, S);
-      const art = sceneArt || (typeof dl === 'string' && dl.startsWith('PROLOGUE') ? chapterArt(ch.id) : null);
+      const art = sceneArt || ((typeof dl === 'string' && dl.startsWith('PROLOGUE')) || id === 'outro' ? chapterArt(ch.id, S) : null);
       setBackdrop(art || null);
       if (sceneArt && DEV && artKnown(sceneArt) === false) C.log.append(artPlaceholder(sceneArt));
       const dateline = typeof sc.dateline === 'function' ? sc.dateline(S) : sc.dateline;

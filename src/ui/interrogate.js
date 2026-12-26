@@ -133,6 +133,7 @@ export function createInterrogator() {
   }
 
   function isDeceptive(ch, S) {
+    if (ch && ch.no === 5) return ((S && S.closedScore) || 0) >= ((S && S.interpScore) || 0);
     const tr = (S && S.truth) || (S && S.carryIn && S.carryIn.truth) || (S && S.xTruth) || (S && S.carryIn && S.carryIn.xTruth);
     if (ch && ch.look === 'chen') {
       const xt = (S && S.xTruth) || (S && S.carryIn && S.carryIn.xTruth);

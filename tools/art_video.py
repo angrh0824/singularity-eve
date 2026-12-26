@@ -44,6 +44,8 @@ def main():
             '-preset', 'slow', '-movflags', '+faststart', out,
         ], check=True)
         print(f'{path} -> {out}  {os.path.getsize(out) // 1024} KB')
+    if os.path.exists(os.path.join('tools', 'update_art_manifest.mjs')):
+        subprocess.run(['node', 'tools/update_art_manifest.mjs'], check=False)
 
 
 if __name__ == '__main__':

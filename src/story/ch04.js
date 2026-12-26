@@ -263,10 +263,14 @@ export function carrySummary(S) {
   return [`北京の戦略：${m[S.chinaPath] || m.algo_lean}`, '陳静は娘の赤いスカーフを携えている'];
 }
 export function actSummary(S) {
+  const m1 = { open: '全面公開', lab: '独立ラボ', vc: 'シード資金' };
+  const m2 = { arxiv: '完全公開', proprietary: 'カーネル非公開', charter: '憲章付き公開' };
+  const m3 = { bigtech_closed: '巨大資本・閉鎖', open_consortium: 'オープン連合', darpa_classified: '国防極秘' };
+  const m4 = { algo_lean: '効率設計（Sparse MoE）', shadow_smuggle: '迂回調達', pacific_backchannel: '秘密安全回線' };
   return ['第1幕「点火」の軌跡', [
-    ['2012年 AlexNet', S.carryIn?.ch1Choice || 'lab'],
-    ['2017年 Transformer', S.carryIn?.ch2Choice || 'arxiv'],
-    ['2020年 資本と国家', S.carryIn?.capitalPath || 'bigtech_closed'],
-    ['2022年 北京の戦略', S.chinaPath || 'algo_lean'],
+    ['2012年 AlexNet', m1[S.carryIn?.ch1Choice] || '独立ラボ'],
+    ['2017年 Transformer', m2[S.carryIn?.ch2Choice] || '完全公開'],
+    ['2020年 資本と国家', m3[S.carryIn?.capitalPath] || '巨大資本・閉鎖'],
+    ['2022年 北京の戦略', m4[S.chinaPath] || '効率設計（Sparse MoE）'],
   ]];
 }

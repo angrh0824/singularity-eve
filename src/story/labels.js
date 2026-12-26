@@ -63,4 +63,5 @@ export const LABELS = {
   diplomat: '交渉官と話す',
   cndiplomat: '随員と話す',
   gongan: '公安と話す',
+  president: '大統領と話す',
 };

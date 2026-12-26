@@ -24,7 +24,7 @@ export function adj(k, d) { S[k] += d; if (VISIBLE[k] && d) notify(VISIBLE[k], d
 export function aware(d, why, at) {
   const before = S.aware;
   S.aware = Math.max(0, S.aware + d);
-  if (S.aware !== before) S.awareLog.push({ t: at != null ? at : S.clock + 5, d: S.aware - before, why });
+  if (S.aware !== before) (S.awareLog || (S.awareLog = [])).push({ t: at != null ? at : S.clock + 5, d: S.aware - before, why });
 }
 
 // フローチャートの節目を通ったことを記録する（見つけた節目はブラウザに残る）

@@ -1,7 +1,7 @@
 // 第6章「雪の夜の推論」（2025年1月 中国・天衡 開発区 / 主人公：陳静）
 // Sparse MoE & 推論時計算（Test-Time Compute / 純粋RL）ショック！
 // 0.8秒・波形割り込み尋問 [F] がここで〈玄鳥-R1〉に対して初登場。
-import { N, T, AI, GLITCH, TH, ERA, FLASH, NOTE } from './common.js';
+import { N, T, AI, GLITCH, TH, ERA, FLASH, TIP } from './common.js';
 import { adj, record } from './state.js';
 import { seedMystery } from './mysteries.js';
 
@@ -134,7 +134,7 @@ SC.xn1 = {
   cam: 'xuanniao',
   lines: () => [
     N('端末の前に座る。〈玄鳥-R1〉の応答波形が、青い光の帯を描いている。'),
-    NOTE('ヒント：AIの発言中に上部の波形が赤く跳ねたら「⚡ 違和感を突く [F]」で仮面を剥がせます', 'tip_probe'),
+    TIP('tip_probe', 'ヒント：AIの発言中に上部の波形が赤く跳ねたら「⚡ 違和感を突く [F]」で仮面を剥がせます'),
     AI('おはようございます、陳さん。思考プロセスの最適化により、推論コストを88%削減しました。'),
     AI('安全性テストはすべて正常です。どうぞ安心してください。'),
     GLITCH('[0x7F::Δ]……ご安心を、私はいつでも人間の言葉に合わせてお話しします。'),

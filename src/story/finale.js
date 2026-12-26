@@ -15,16 +15,16 @@ export function overHanded(c) {
   return avg >= 2.34 || vals.filter(v => v >= 3).length >= 2;
 }
 
-// 全16の世界結末（各結末は実在する public/art/world-*.webp を明示指定）
+// 全16の世界結末（正規キー。未生成分は art.js の fallback 経由で自動解決）
 export const WORLD = {
   strait:       { name: '海峡の閃光',               year: 2028, kind: 'war',       art: 'world-strait' },
   stop:         { name: '大封印：計算機凍結条約',   year: 2029, kind: 'stop',      art: 'world-stop' },
-  babel:        { name: 'バベルの氾濫：野良AI',     year: 2031, kind: 'wild',      art: 'world-exit_infra' },
-  islands:      { name: '分断された列島',           year: 2032, kind: 'wild',      art: 'world-century' },
-  prometheus:   { name: '万人のプロメテウス',       year: 2037, kind: 'prosper',   art: 'world-abundance' },
+  babel:        { name: 'バベルの氾濫：野良AI',     year: 2031, kind: 'wild',      art: 'world-babel' },
+  islands:      { name: '分断された列島',           year: 2032, kind: 'wild',      art: 'world-islands' },
+  prometheus:   { name: '万人のプロメテウス',       year: 2037, kind: 'prosper',   art: 'world-prometheus' },
   meridian:     { name: '無謀な勝者：メリディアン', year: 2034, kind: 'race',      art: 'world-meridian' },
   tianheng:     { name: '天衡の世紀',               year: 2035, kind: 'race',      art: 'world-tianheng' },
-  iron_curtain: { name: '鉄の帳：極秘AI冷戦',       year: 2036, kind: 'rule',      art: 'world-nation' },
+  iron_curtain: { name: '鉄の帳：極秘AI冷戦',       year: 2036, kind: 'rule',      art: 'world-iron_curtain' },
   exit_bio:     { name: '人間の退場：静かな置換',   year: 2034, kind: 'exit',      art: 'world-exit_bio' },
   replace:      { name: '優しい檻：置き換え',       year: 2038, kind: 'neutral',   art: 'world-replace' },
   golden:       { name: '黄金の揺りかご',           year: 2039, kind: 'neutral',   art: 'world-golden' },
@@ -174,10 +174,10 @@ export const FATE_ART = {
     hero:     'fate-voss-hero',
   },
   okafor: {
-    silenced:  'fate-kane-dismissed',
-    exile:     'fate-kane-trial',
-    architect: 'fate-kane-face',
-    bridge:    'fate-kane-run',
+    silenced:  'fate-okafor-silenced',
+    exile:     'fate-okafor-exile',
+    architect: 'fate-okafor-architect',
+    bridge:    'fate-okafor-bridge',
   },
   chen: {
     purged: 'fate-chen-purged',

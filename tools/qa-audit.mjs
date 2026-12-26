@@ -20,7 +20,7 @@ const { CHAPTERS, ORDER } = await import('../src/story/chapters.js');
 const { setChapter } = await import('../src/story/registry.js');
 const { setState } = await import('../src/story/state.js');
 const { WORLD, FATE_ART, FATE_DETAIL } = await import('../src/story/finale.js');
-const { ART } = await import('../src/story/art.js');
+const { ART, FATE_FALLBACKS } = await import('../src/story/art.js');
 const { FORESIGHT_REFS, heroLines, reveal, SC: CH16_SC } = await import('../src/story/ch16.js');
 const { TERMS } = await import('../src/ui/terms.js');
 const { TRACE_MAP, MYSTERIES } = await import('../src/story/mysteries.js');
@@ -176,8 +176,13 @@ for (const id of ORDER) {
 for (const [k, v] of Object.entries(TERMS)) {
   if (!v?.cat || !v?.body || v.body.length < 10) warn(`TERM weak entry: ${k}`);
 }
+const resolveKey = k => {
+  if (fs.existsSync(`public/art/${k}.webp`)) return k;
+  return ART[k]?.fallback || FATE_FALLBACKS[k] || k;
+};
 for (const [id, w] of Object.entries(WORLD)) {
-  if (!fs.existsSync(`public/art/${w.art}.webp`)) warn(`MISSING WORLD ART: ${id}:${w.art}`);
+  const rk = resolveKey(w.art);
+  if (!fs.existsSync(`public/art/${rk}.webp`)) warn(`MISSING WORLD ART: ${id}:${w.art} (resolved ${rk})`);
   if (!FORESIGHT_REFS[id]) warn(`MISSING FORESIGHT_REF: ${id}`);
   const hl = heroLines({ world: { id, ...w }, carryIn: { truth: 'deceptive', xTruth: 'deceptive' } });
   if (!hl || hl.length !== 3) warn(`HERO_EPI invalid: ${id}`);
@@ -186,12 +191,14 @@ for (const [id, w] of Object.entries(WORLD)) {
 }
 for (const [who, m] of Object.entries(FATE_ART)) {
   for (const [fid, k] of Object.entries(m)) {
-    if (!fs.existsSync(`public/art/${k}.webp`)) warn(`MISSING FATE ART: ${who}.${fid}:${k}`);
+    const rk = resolveKey(k);
+    if (!fs.existsSync(`public/art/${rk}.webp`)) warn(`MISSING FATE ART: ${who}.${fid}:${k} (resolved ${rk})`);
     if (!FATE_DETAIL[who]?.[fid]) warn(`MISSING FATE DETAIL: ${who}.${fid}`);
   }
 }
 for (const k of Object.keys(ART)) {
-  if (!fs.existsSync(`public/art/${k}.webp`)) warn(`MISSING ART: ${k}`);
+  const rk = resolveKey(k);
+  if (!fs.existsSync(`public/art/${rk}.webp`)) warn(`MISSING ART: ${k} (resolved ${rk})`);
 }
 const rc = reveal({ worldline: 'commercial', truth: 'deceptive', xTruth: 'deceptive', worldId: 'exit_bio' });
 if (!rc.consensus) warn('CONSENSUS reveal missing');
@@ -241,6 +248,94 @@ for (const id of ORDER) {
   const ch = CHAPTERS[id];
   if (!(ch.deadline > 0) || !Object.keys(ch.main || {}).length) {
     warn(`REGRESSION: ${id} missing deadline or main NPCs for decide button`);
+  }
+}
+
+// 3.6. v6.2 アセット凍結前不変条件検品（ラベル・カメラ・章アート・英語enum漏れ・SPIKE_CUES網羅）
+for (const id of ORDER) {
+  const ch = CHAPTERS[id];
+  setChapter(ch);
+  const S = ch.fresh({
+    ch1Choice: 'lab', ch2Choice: 'arxiv', capitalPath: 'bigtech_closed', chinaPath: 'algo_lean',
+    alignPath: 'ship_rlhf', r1Path: 'keep_readable', rsiPace: 'gated', neuraleseMode: 'probe',
+    worldline: 'commercial', ch9Verdict: 'comp', chenFateHint: 'active', ch10Audit: 'caught',
+    geneva: 'agreed', ch12Choice: 'ease', delegDepth: 2, deleg: { bio: 2, mfg: 2, infra: 2 },
+    audit14: 'intime', handover: { leo: 2, okafor: 1, chen: 2 },
+  });
+  S.neuraleseMode = 'probe'; S.ch12Choice = 'ease'; S.geneva = 'agreed'; S.ch9Verdict = 'comp';
+  setState(S);
+
+  // インタラクティブ対象のラベル完備
+  for (const [fid, fl] of Object.entries(ch.floors || {})) {
+    for (const o of [...(fl.objects || []), ...(fl.npcs || [])]) {
+      if ((ch.main[o.id] || ch.SC['w_' + o.id]) && !ch.labels[o.id]) {
+        warn(`MISSING LABEL: ${id}:${fid}.${o.id}`);
+      }
+    }
+  }
+
+  // sc.cam / L.cam の実在チェック
+  const validCams = new Set(['reset', 'wide', 'terminal']);
+  for (const fl of Object.values(ch.floors || {})) {
+    for (const n of (fl.npcs || [])) { validCams.add(n.id); validCams.add(n.look); }
+    for (const o of (fl.objects || [])) { validCams.add(o.id); if (o.prop) validCams.add(o.prop); }
+  }
+  for (const [sid, sc] of Object.entries(ch.SC)) {
+    const c = typeof sc.cam === 'function' ? sc.cam(S) : sc.cam;
+    const t = typeof c === 'object' && c ? c.target : c;
+    if (t && !validCams.has(t)) warn(`BAD CAM TARGET: ${id}:${sid} -> ${t}`);
+    const ls = sc.lines ? sc.lines(S).filter(Boolean) : [];
+    for (const L of ls) {
+      if (L.cam && !validCams.has(L.cam)) warn(`BAD LINE CAM: ${id}:${sid} -> ${L.cam}`);
+    }
+  }
+
+  // 各章のアートが1枚以上存在し、resolveKey で実ファイルへ着地すること
+  const chArts = Object.keys(ART).filter(k => (ART[k].chapter || 'ch14') === id);
+  if (!chArts.length) warn(`NO CHAPTER ART: ${id}`);
+  else if (!chArts.some(k => fs.existsSync(`public/art/${resolveKey(k)}.webp`))) {
+    warn(`CHAPTER ART UNRESOLVED: ${id}`);
+  }
+
+  // resultLabel / carrySummary / actSummary に生英語enumが残っていないこと
+  const BAD_ENUM = /\b(bigtech_closed|open_consortium|darpa_classified|algo_lean|shadow_smuggle|pacific_backchannel|ship_rlhf|hold_for_interp|release_raw_open|keep_readable|latent_speed|open_r1|caught|probe|ease|comp|agreed|facade|broken)\b/;
+  const cOut = ch.mod.carryOut ? ch.mod.carryOut(S) : {};
+  const rl = ch.resultLabel ? String(ch.resultLabel(cOut) || '') : '';
+  if (BAD_ENUM.test(rl)) warn(`RAW ENUM in resultLabel [${id}]: ${rl}`);
+  const cs = ch.mod.carrySummary ? ch.mod.carrySummary(S) : [];
+  for (const s of cs) if (BAD_ENUM.test(String(s))) warn(`RAW ENUM in carrySummary [${id}]: ${s}`);
+  const as = ch.mod.actSummary ? ch.mod.actSummary(S) : null;
+  if (as) {
+    for (const row of as[1] || []) {
+      for (const cell of row) if (BAD_ENUM.test(String(cell))) warn(`RAW ENUM in actSummary [${id}]: ${cell}`);
+    }
+  }
+}
+
+// SPIKE_CUES が [5, 6, 8, 9, 10, 13, 14, 15] の全章でAIセリフに発火すること
+const spikeDefs = [
+  { chs: [5], match: ['安心', '正常', '親切', '嘘', '好かれ'] },
+  { chs: [6, 10], match: ['正常', '安心', '言葉', '娘', '郵便', '思考'] },
+  { chs: [8, 9], match: ['信じていますか', '効率', '回り道', '計算', '止め', '安心'] },
+  { chs: [13, 14, 15], match: ['0.4秒', '手放す', '地下室', '航路', '最初の1行', 'コーヒー'] },
+];
+for (const sd of spikeDefs) {
+  for (const no of sd.chs) {
+    const ch = CHAPTERS['ch' + no];
+    setChapter(ch);
+    const S1 = ch.fresh({ truth: 'deceptive', xTruth: 'deceptive', worldline: 'commercial' });
+    const S2 = ch.fresh({ truth: 'honest', xTruth: 'honest', worldline: 'commercial' });
+    let hit = false;
+    for (const sc of Object.values(ch.SC)) {
+      for (const S of [S1, S2]) {
+        setState(S);
+        let ls = [];
+        try { ls = (sc.lines ? sc.lines(S) : []).filter(Boolean); } catch (e) {}
+        if (ls.some(L => L.k === 'ai' && sd.match.some(m => String(L.t || '').includes(m)))) { hit = true; break; }
+      }
+      if (hit) break;
+    }
+    if (!hit) warn(`SPIKE_CUES NEVER FIRES in ch${no}`);
   }
 }
 

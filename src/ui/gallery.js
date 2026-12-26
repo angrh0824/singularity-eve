@@ -7,6 +7,7 @@ import { ACHIEVEMENTS, hasTrophy, trophyStats } from './achievements.js';
 import { found } from '../story/common.js';
 import { reached, unlockAll } from './progress.js';
 import { sfx } from '../audio/sound.js';
+import { resolveArtKey, hasArtVideo } from './card.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -55,13 +56,14 @@ export function createGallery({ onBack, onOpenDeduction } = {}) {
     lbTitle.textContent = title;
     lbDesc.textContent = desc || '';
     lbMedia.innerHTML = '';
+    const rKey = resolveArtKey(key);
     const img = new Image();
-    img.src = `./art/${key}.webp`;
+    img.src = `./art/${rKey}.webp`;
     img.alt = title;
     lbMedia.append(img);
-    if (ART[key]?.video) {
+    if (hasArtVideo(key)) {
       const vid = document.createElement('video');
-      vid.src = `./art/${key}.mp4`;
+      vid.src = `./art/${rKey}.mp4`;
       vid.muted = true;
       vid.playsInline = true;
       vid.setAttribute('playsinline', '');
@@ -99,10 +101,11 @@ export function createGallery({ onBack, onOpenDeduction } = {}) {
         card.type = 'button';
         card.className = 'gal-card' + (ok ? '' : ' is-locked') + (sealed ? ' is-sealed' : '');
         card.disabled = !ok;
+        const rArt = resolveArtKey(w.art);
         card.innerHTML = `
-          <div class="gal-thumb" style="${ok ? `background-image:url('./art/${w.art}.webp')` : ''}">
+          <div class="gal-thumb" style="${ok ? `background-image:url('./art/${rArt}.webp')` : ''}">
             <span class="gal-cat">${esc(w.cat)}</span>
-            ${ok && ART[w.art]?.video ? '<span class="gal-vid">CINEMA</span>' : ''}
+            ${ok && hasArtVideo(w.art) ? '<span class="gal-vid">CINEMA</span>' : ''}
             ${sealed ? `<span class="gal-lock gal-tier${minNeed >= 16 ? ' is-final' : ''}">${minNeed >= 16 ? `FINAL · 全${minNeed}照合` : `要・痕跡照合 ${minNeed}+`}</span>` : (!ok ? '<span class="gal-lock">CLASSIFIED</span>' : '')}
           </div>
           <div class="gal-meta">
@@ -118,13 +121,14 @@ export function createGallery({ onBack, onOpenDeduction } = {}) {
         for (const id of g.ids) {
           const ok = all || found.has(`f_${g.who}_${id}`);
           const key = FATE_ART[g.who][id];
+          const rKey = resolveArtKey(key);
           const name = FATES[g.who][id];
           const card = document.createElement('button');
           card.type = 'button';
           card.className = 'gal-card' + (ok ? '' : ' is-locked');
           card.disabled = !ok;
           card.innerHTML = `
-            <div class="gal-thumb" style="${ok ? `background-image:url('./art/${key}.webp')` : ''}">
+            <div class="gal-thumb" style="${ok ? `background-image:url('./art/${rKey}.webp')` : ''}">
               <span class="gal-cat">${esc(g.label)}</span>
               ${!ok ? '<span class="gal-lock">CLASSIFIED</span>' : ''}
             </div>
@@ -197,10 +201,11 @@ export function createGallery({ onBack, onOpenDeduction } = {}) {
         card.type = 'button';
         card.className = 'gal-card' + (ok ? '' : ' is-locked');
         card.disabled = !ok;
+        const rKey = resolveArtKey(key);
         card.innerHTML = `
-          <div class="gal-thumb" style="${ok ? `background-image:url('./art/${key}.webp')` : ''}">
+          <div class="gal-thumb" style="${ok ? `background-image:url('./art/${rKey}.webp')` : ''}">
             <span class="gal-cat">第${ch ? ch.no : '?'}章</span>
-            ${ok && a.video ? '<span class="gal-vid">VIDEO</span>' : ''}
+            ${ok && hasArtVideo(key) ? '<span class="gal-vid">VIDEO</span>' : ''}
             ${!ok ? '<span class="gal-lock">LOCKED</span>' : ''}
           </div>
           <div class="gal-meta">

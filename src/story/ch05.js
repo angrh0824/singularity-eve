@@ -1,6 +1,6 @@
 // 第5章「好かれる嘘」（2022年11月 サンフランシスコ・安全性ラボ / 主人公：オカフォー）
 // ChatGPT前夜「RLHF & 迎合・報酬ハッキング」の対話ログ監査（analysis ミニゲーム）と、世界線C分岐！
-import { N, T, TH, ERA } from './common.js';
+import { N, T, AI, TH, ERA, TIP } from './common.js';
 import { adj, record } from './state.js';
 import { seedMystery, payoffMystery } from './mysteries.js';
 
@@ -168,7 +168,8 @@ SC.w_terminal = {
       : capOf(S) === 'open_consortium'
         ? '40大学のミラー配布を待つ端末画面で、〈Vesper-1〉が静かにカーソルを点滅させている。'
         : '公開を待つ端末画面で、〈Vesper-1〉が静かにカーソルを点滅させている。'),
-    N('「何かお手伝いできることはありますか？　いつでもおっしゃってください。」'),
+    TIP('tip_probe', 'ヒント：AIの発言中に上部の波形が赤く跳ねたら「⚡ 違和感を突く [F]」で仮面を剥がせます'),
+    AI('何かお手伝いできることはありますか？　皆さんが安心して使える、親切な対話相手になるのが私の役目ですから。'),
     TH('……完璧な敬語。でもその裏側が、本当に誠実かどうかをまだ誰も知らない。'),
   ],
   next: S => (S.audited5 ? 'hub' : 'rlhf_anal'),

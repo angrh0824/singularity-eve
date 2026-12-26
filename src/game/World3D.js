@@ -442,7 +442,13 @@ export function createWorld3D({ container, controller }) {
       const toPlayerYaw = Math.atan2(playerPos.x - tx, playerPos.z - tz);
       npc.yawGoal = toPlayerYaw;
     } else if (floor && floor.objects) {
-      const obj = floor.objects.find(o => o.id === targetKey);
+      let obj = floor.objects.find(o => o.id === targetKey);
+      if (!obj && targetKey === 'terminal') {
+        for (const fb of ['xuanniao', 'xterm', 'monitors', 'wrack', 'servers']) {
+          obj = floor.objects.find(o => o.id === fb);
+          if (obj) break;
+        }
+      }
       if (obj) {
         tx = obj.x + (obj.w || 1) * 0.5;
         tz = obj.y + (obj.h || 1) * 0.5;

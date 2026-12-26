@@ -234,17 +234,20 @@ export function carryOut(S) {
   };
 }
 export function carrySummary(S) {
+  const m12 = { ease: '直通同期解除', airgap: '物理切断・列島隔離', spread: 'オープン防衛開放', stop: '大封印', war: '戦争勃発' };
   return [
     S.war ? '結果：海峡の戦争が勃発（終幕へ直行）'
       : S.plan === 'S' ? '結果：世界同時・大封印（終幕へ直行）'
-        : `結果：危機を回避（選択：${S.ch12Choice}）`,
+        : `結果：危機を回避（選択：${m12[S.ch12Choice] || '直通同期解除'}）`,
   ];
 }
 export function actSummary(S) {
+  const m9 = { freeze: '凍結・外部監査', comp: '監視付き続行', race: '減速なし続行' };
+  const m11 = { agreed: '相互査察合意', facade: '体面の声明', broken: '交渉決裂' };
   return ['第3幕「分岐する現在」', [
     ['世界線', wlMeta(S.worldline).name],
-    ['2027年評決', S.carryIn?.ch9Verdict || 'comp'],
-    ['ジュネーブ', S.geneva],
+    ['2027年評決', m9[S.carryIn?.ch9Verdict] || '監視付き続行'],
+    ['ジュネーブ', m11[S.geneva] || '体面の声明'],
     ['18分の危機', S.war ? '戦争勃発' : S.plan === 'S' ? '大封印' : '回避成功'],
   ]];
 }

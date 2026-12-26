@@ -195,14 +195,17 @@ export function carryOut(S) {
 }
 export function carrySummary(S) {
   const wl = wlMeta(S.worldline);
-  return [`確定した世界線：${wl.name}（${wl.tag}）`, `ニューラリーズ方針：${S.neuraleseMode}`];
+  const mN = { forbid: '全面禁止（人間語維持）', probe: 'プローブ監視付き限定許可', allow: '容認・速度優先' };
+  return [`確定した世界線：${wl.name}（${wl.tag}）`, `ニューラリーズ方針：${mN[S.neuraleseMode] || mN.probe}`];
 }
 export function actSummary(S) {
   const wl = wlMeta(S.worldline);
+  const mAlign = { ship_rlhf: 'RLHF公開', hold_for_interp: '解釈性優先', release_raw_open: '素の重み公開' };
+  const mR1 = { open_r1: 'オープン公開', keep_readable: '自然言語CoT固定', latent_speed: '潜在推論解放' };
   return ['第2幕「狂騒と亀裂」確定世界線', [
     ['到達世界線', wl.name],
     ['性格', wl.tag],
-    ['RLHFの道', S.carryIn?.alignPath || 'ship_rlhf'],
-    ['推論モデルR1', S.carryIn?.r1Path || 'keep_readable'],
+    ['RLHFの道', mAlign[S.carryIn?.alignPath] || 'RLHF公開'],
+    ['推論モデルR1', mR1[S.carryIn?.r1Path] || '自然言語CoT固定'],
   ]];
 }

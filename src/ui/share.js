@@ -2,6 +2,7 @@
 // 第14章「監督委員会の夜」および第32章「世界の結末」で、1200x630 PNGカードをCanvasで自動合成し、
 // ワンタップ保存・X投稿・ネタバレ伏せ切替を提供する。
 import { sfx } from '../audio/sound.js';
+import { resolveArtKey } from './card.js';
 
 const GAME_URL = 'https://angrh0824.github.io/singularity-eve/';
 const HASHTAGS = '#SINGULARITY_EVE #AGIピル';
@@ -122,7 +123,7 @@ export async function renderPosterCanvas(canvas, data, { spoilerFree = true } = 
   ctx.fillRect(0, 0, W, H);
 
   if (data.art) {
-    const img = await loadImg(`./art/${data.art}.webp`);
+    const img = await loadImg(`./art/${resolveArtKey(data.art)}.webp`);
     if (img) {
       const scale = Math.max(W / img.width, H / img.height);
       const dw = img.width * scale, dh = img.height * scale;

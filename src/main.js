@@ -53,7 +53,7 @@ setNotifier(hud.toast);
 
 // HUD・戦術ボタンをクリックしたあとにフォーカスを残さない（次のSpaceがボタンを再押下する事故を根絶）
 const blurOnClick = el => el && el.addEventListener('click', () => el.blur());
-document.querySelectorAll('#hud .hud-btn, #btn-scan, .auto-btn').forEach(blurOnClick);
+document.querySelectorAll('#hud .hud-btn, #btn-scan, #btn-decide, .auto-btn').forEach(blurOnClick);
 
 // HUDの戦術ボタン（推理ボード・暗号端末・視覚スキャン）
 document.querySelector('#btn-deduce').addEventListener('click', e => {
@@ -73,7 +73,7 @@ document.querySelector('#btn-scan').addEventListener('click', e => {
 window.addEventListener('phone-read', () => hud.syncBadges(false));
 
 // リアルタイム3D WebGL建築ジオラマエンジンを起動
-createWorld3D({ container: '#game', controller });
+const game = createWorld3D({ container: '#game', controller });
 
 // 音：最初のクリックかキー入力で鳴らせるようになる。タイトルと上の帯で切り替えられる
 window.addEventListener('pointerdown', unlockAudio, { capture: true });

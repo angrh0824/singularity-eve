@@ -1,6 +1,6 @@
 // 章の扉。章を始めるとき、画面全体に「第◯章　題名」を出してから物語に入る。幕の最初の章では、その前に幕の扉も出す。
-// クリックかキーで先へ進める。何もしなければ、少し待って自動で進む。
-import { ART } from '../story/art.js';
+// public/art/manifest.json を一度だけ読み、未生成スロットの fallback 解決と .mp4 有無判定をゼロ404で行う。
+import { ART, FATE_FALLBACKS } from '../story/art.js';
 import { ACTS, CHAPTERS, ORDER } from '../story/chapters.js';
 import { makeRain } from './rain.js';
 import { sfx } from '../audio/sound.js';
@@ -25,31 +25,112 @@ export function povOf(ch) {
   return { name: POV_FULL[ch.pov] || ch.pov, key: POV_KEY[ch.pov] || 'voss' };
 }
 
-// その章の最初の一枚絵（なければ null）
-export function chapterArt(id) {
-  const k = Object.keys(ART).find(key => (ART[key].chapter || 'ch14') === id && !ART[key].when);
-  return k || null;
-}
-// 画像が実際にあるかを確かめてから使う。一度確かめた結果は覚えておく（絵のない場面で、文章の位置が跳ねないように）
-const known = new Map();   // キー → true / false
+// ./art/manifest.json のキャッシュ（{ webp: Set, mp4: Set }）
+let artManifest = null;
+let artManifestLoading = null;
+const known = new Map();
 const pending = new Map();
-export const artKnown = key => known.get(key);
+
+export function loadArtManifest() {
+  if (artManifest) return Promise.resolve(artManifest);
+  if (artManifestLoading) return artManifestLoading;
+  if (typeof fetch !== 'function') return Promise.resolve(null);
+  artManifestLoading = fetch('./art/manifest.json')
+    .then(r => (r.ok ? r.json() : null))
+    .then(data => {
+      if (data && Array.isArray(data.webp)) {
+        artManifest = {
+          webp: new Set(data.webp),
+          mp4: new Set(Array.isArray(data.mp4) ? data.mp4 : []),
+        };
+        for (const k of artManifest.webp) known.set(k, true);
+      }
+      return artManifest;
+    })
+    .catch(() => null);
+  return artManifestLoading;
+}
+// 起動直後に並列読み込みしておく
+loadArtManifest();
+
+export const hasArtWebp = key => {
+  if (!key) return false;
+  if (artManifest) return artManifest.webp.has(key);
+  return false;
+};
+
+// 正規キーが実在すればそのまま返し、未生成なら ART / FATE_FALLBACKS の代替キーへ自動着地する
+export function resolveArtKey(key) {
+  if (!key) return null;
+  if (artManifest) {
+    if (artManifest.webp.has(key)) return key;
+    const fb = ART[key]?.fallback || FATE_FALLBACKS[key];
+    if (fb && artManifest.webp.has(fb)) return fb;
+    return fb || key;
+  }
+  const fb = ART[key]?.fallback || FATE_FALLBACKS[key];
+  if (fb && known.get(key) !== true) return fb;
+  return key;
+}
+
+export function hasArtVideo(key) {
+  if (!key) return false;
+  const rKey = resolveArtKey(key);
+  if (artManifest) return artManifest.mp4.has(rKey);
+  return !!(ART[rKey]?.video || ART[key]?.video);
+}
+
+// その章の最初の一枚絵（S があれば世界線・進路の when 条件に合うプロローグ絵を優先）
+export function chapterArt(id, S = null) {
+  const keys = Object.keys(ART);
+  const fits = k => {
+    try { return !ART[k].when || (S ? ART[k].when(S) : false); } catch (e) { return false; }
+  };
+  const proMatch = keys.find(k => (ART[k].chapter || 'ch14') === id && ART[k].scene === 'pro' && fits(k));
+  if (proMatch) return proMatch;
+  const uncond = keys.find(k => (ART[k].chapter || 'ch14') === id && !ART[k].when);
+  if (uncond) return uncond;
+  return keys.find(k => (ART[k].chapter || 'ch14') === id) || null;
+}
+
+// 画像が実際にあるかを確かめてから使う。manifest が読めていれば即座にゼロ404判定
+export const artKnown = key => {
+  if (!key) return false;
+  const rKey = resolveArtKey(key);
+  if (artManifest) return artManifest.webp.has(rKey);
+  return known.get(rKey);
+};
+
 export function probeArt(key) {
   if (!key) return Promise.resolve(false);
-  if (known.has(key)) return Promise.resolve(known.get(key));
-  if (pending.has(key)) return pending.get(key);
-  const p = new Promise(res => {
-    const img = new Image();
-    img.onload = () => { known.set(key, true); res(true); };
-    img.onerror = () => { known.set(key, false); res(false); };
-    img.src = `./art/${key}.webp`;
+  return loadArtManifest().then(m => {
+    const rKey = resolveArtKey(key);
+    if (m) {
+      const ok = m.webp.has(rKey);
+      known.set(rKey, ok);
+      return ok;
+    }
+    if (known.has(rKey)) return known.get(rKey);
+    if (pending.has(rKey)) return pending.get(rKey);
+    const p = new Promise(res => {
+      const img = new Image();
+      img.onload = () => { known.set(rKey, true); res(true); };
+      img.onerror = () => { known.set(rKey, false); res(false); };
+      img.src = `./art/${rKey}.webp`;
+    });
+    pending.set(rKey, p);
+    return p;
   });
-  pending.set(key, p);
-  return p;
 }
-export const loadArt = key => probeArt(key).then(ok => (ok ? `./art/${key}.webp` : null));
+
+export const loadArt = key => probeArt(key).then(ok => (ok ? `./art/${resolveArtKey(key)}.webp` : null));
+
 // 章を始めるとき、その章の絵をまとめて確かめておく（章の扉を見ているあいだに終わる）
-export const preloadChapterArt = id => Promise.all(Object.keys(ART).filter(k => (ART[k].chapter || 'ch14') === id || (ART[k].also || []).some(x => x.chapter === id)).map(probeArt));
+export const preloadChapterArt = id => Promise.all(
+  Object.keys(ART)
+    .filter(k => (ART[k].chapter || 'ch14') === id || (ART[k].also || []).some(x => x.chapter === id))
+    .map(probeArt)
+);
 
 const firstOfAct = id => { const ch = CHAPTERS[id]; return ORDER.find(k => CHAPTERS[k].act === ch.act) === id; };
 
@@ -88,11 +169,12 @@ export function createCard() {
     });
   }
 
-  async function play(id) {
+  async function play(id, carry = null) {
     const ch = CHAPTERS[id];
     const pov = povOf(ch);
+    const stateLike = carry ? { carryIn: carry, ...carry } : null;
     preloadChapterArt(id);
-    const art = await loadArt(chapterArt(id));
+    const art = await loadArt(chapterArt(id, stateLike));
     root.style.setProperty('--pov', `var(--${pov.key})`);
     bg.style.backgroundImage = art ? `url("${art}")` : 'none';
     bg.classList.toggle('has-art', !!art);

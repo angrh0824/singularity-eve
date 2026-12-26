@@ -1,0 +1,3269 @@
+[
+  {
+    "id": "v_d9c5aa1f5cd8ad53",
+    "speaker": "オカフォー",
+    "text": "ねえ、レオ。覚えてる？ トロントの地下室、結束バンドで縛ったGPU 2枚。",
+    "kind": "s",
+    "emo": "tense",
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_973c88824e1aeb9e",
+    "speaker": "オカフォー",
+    "text": "レオ、間違い率が……15.4%まで下がったわ！ 去年までの王者が26%よ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_3cbbe567abf0bb73",
+    "speaker": "オカフォー",
+    "text": "不思議な方法よね。少し忘れさせながら教えたら、初めて見る写真にも強くなるなんて。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_f4c9a77d0bb667a1",
+    "speaker": "オカフォー",
+    "text": "レオ、このコードがどうしてうまくいったのか、まだ誰も中身を説明できないの。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_cdfe65b9599e1b95",
+    "speaker": "オカフォー",
+    "text": "中身が読めないまま大きくなったら、きっと「人間を喜ばせるだけの嘘つき」が生まれる。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_fdbd73148cd332e8",
+    "speaker": "オカフォー",
+    "text": "発表するなら、全部オープンにして世界中の研究者に検証させたい。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_ce4ce0a8423a237c",
+    "speaker": "オカフォー",
+    "text": "焦らないで。4時までまだ少しある。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_8cda7fbbd42efb17",
+    "speaker": "オカフォー",
+    "text": "最後に、今夜の学習データとブレーカーの状態を確認して！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_86f19cc743556033",
+    "speaker": "オカフォー",
+    "text": "提出ボタンを押す時間よ、レオ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_541af6d3854a8e0f",
+    "speaker": "ギデオン",
+    "text": "朝4時が論文提出の締め切りだ。……いいか、これはただの学会賞じゃない。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_e83c67291be30eed",
+    "speaker": "ギデオン",
+    "text": "さっき西海岸の投資家からメールが来た。2枚のGPUを2000枚にする小切手を書きたいそうだ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_054dc0bb3e9899b7",
+    "speaker": "ギデオン",
+    "text": "コードなんか全部配っちまったら、明日には巨大企業に飲み込まれるぞ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_44773e71a2fea80d",
+    "speaker": "ギデオン",
+    "text": "最初に取った者が、未来のルールを書けるんだ。レオ、決めるのは今夜だ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_0ee41b1fce3a6373",
+    "speaker": "ギデオン",
+    "text": "4時だぞ。歴史が動く音を聞き逃すな。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_f6c43f1764fe3733",
+    "speaker": "ギデオン",
+    "text": "どうする。学習済みの「重み（脳みそデータ）」まで世界中に配るのか、俺たちの砦にするのか。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_93f754f6bb87a182",
+    "speaker": "レオ",
+    "text": "……ああ。あの日、別のボタンを押していたら、今夜は来なかったのかな。",
+    "kind": "s",
+    "emo": "tense",
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_3e6334aec4502602",
+    "speaker": "レオ",
+    "text": "ああ。ゲーム用の並列計算（CUDA）のおかげで、何千もの計算を同時に回せたんだ。初めて機械が「自分の目で写真を見る」のに成功したぞ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_0f3e74c3c9f945d7",
+    "speaker": "レオ",
+    "text": "クレアに借りた300ドル、まだ返してないんだったな……。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_7f6e8e1bd8e1f3d7",
+    "speaker": "レオ",
+    "text": "わかった。ブラックボックスのまま走るのは怖い。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_bf6c45bd09ae2c51",
+    "speaker": "レオ",
+    "text": "今は証明より、動くものを世界に見せる時だ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_2b26239b109c9eaf",
+    "speaker": "レオ",
+    "text": "北京に戻っても、僕らは同じ地下室の3人だ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_8283659e3b75bd1a",
+    "speaker": "レオ",
+    "text": "国も資本も違う。いつまでも学生じゃいられない。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_a92e51c0e849f83c",
+    "speaker": "レオ",
+    "text": "具体的な金額と条件を教えてくれ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_ffee62789d5170ec",
+    "speaker": "レオ",
+    "text": "資金は欲しい。でも決定権を売る気はない。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_306ce6a3ae03ddf7",
+    "speaker": "レオ",
+    "text": "全部、公開しよう。この火種はみんなのものだ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_a54a88b3d4ef05a7",
+    "speaker": "レオ",
+    "text": "論文は出す。でも重みは自分たちの手で守りながら育てよう。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_329433a0807d4554",
+    "speaker": "レオ",
+    "text": "計算機も電気も足りない。資金を受けて、最速で次へ進もう。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_168cf8adb068edf1",
+    "speaker": "陳",
+    "text": "丸暗記を防ぐために、わざと神経をランダムに眠らせる「Dropout」を入れただけで？",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_0c0b5ba3c2fedbdf",
+    "speaker": "陳",
+    "text": "GPUをもう1枚足したらアウトよ。今は我慢して、学習の終わりを待とう。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_5553d359bbed639d",
+    "speaker": "陳",
+    "text": "来月、北京の実家に戻るよ。父さんの病院が、もう私を待ってるから。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_4780be1f04093063",
+    "speaker": "陳",
+    "text": "でもね、コードは国境を選ばない。今夜あなたが公開すれば、北京の学生だって同じ場所から始められる。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_abb95b4e3a5818da",
+    "speaker": "陳",
+    "text": "もし閉じたら……いつか私たち、別の陣営で再会することになるかもね。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_e3419e1bb2c65f1f",
+    "speaker": "陳",
+    "text": "……いいコーヒーだったね、レオ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch01",
+    "manualVoice": null
+  },
+  {
+    "id": "v_d1036124406584b8",
+    "speaker": "オカフォー",
+    "text": "ねえ、もう一文字ずつ順番に読むのはやめよう。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_929ef076b60300da",
+    "speaker": "オカフォー",
+    "text": "7番目のヘッドだけ、いつも文末の「本当に？」みたいな言葉に目を光らせてるわ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_e1c4e4f5746a00a9",
+    "speaker": "オカフォー",
+    "text": "公開しよう。ただし、危険な時に止められる約束を紙に残す。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_96d001185f16125c",
+    "speaker": "オカフォー",
+    "text": "わかった。この構造はみんなの土台になる。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_5afaa2e57e037e21",
+    "speaker": "オカフォー",
+    "text": "ええ。たとえ遠く離れても、回路の読み方は同じはずよ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_4362ea8eb1e0e47a",
+    "speaker": "オカフォー",
+    "text": "もう少しだけ、ここにいてほしかった。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_60534839a4c349e5",
+    "speaker": "オカフォー",
+    "text": "……確かに、計算効率のコアだけは別扱いにできるわね。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_d3c6092f4bb35753",
+    "speaker": "オカフォー",
+    "text": "隠して勝っても、安全を確かめる目が減るだけよ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_bed87bd9ef89702d",
+    "speaker": "オカフォー",
+    "text": "全部、公開しよう。これが次の10年の共通語になる。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_5a66bc17d91e2e1b",
+    "speaker": "オカフォー",
+    "text": "GPUを最速で回す心臓部だけはハルシオンの中に閉じよう。先に走るために。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_530b1449da29007d",
+    "speaker": "オカフォー",
+    "text": "公開する。そして「危なければ誰でも止められる」一文を必ず刻む。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_99606b4bdddc89ef",
+    "speaker": "ギデオン",
+    "text": "マーラ、2012年に続き「また」タダで配る気か？ 二度も王座を投げ出したら、ハルシオンは明日には論文だけ残して消えるぞ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_704a19e816803874",
+    "speaker": "ギデオン",
+    "text": "投資家が来週の監査で必ず聞く。「高速カーネルは非公開にしたか？」ってな。タダで配る余裕はもうない。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_30424f43856489ff",
+    "speaker": "ギデオン",
+    "text": "マーラ、このTransformerをタダで配るのは自殺行為だ。せめて高速カーネルだけは秘密にしておけ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_38201bbeb8f9cbda",
+    "speaker": "ギデオン",
+    "text": "先に2年リードすれば、俺たちが世界の標準を握れる。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_8e1139542f8c4e78",
+    "speaker": "ギデオン",
+    "text": "公開ボタンの前に、もう一回だけ考えろよ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_0e4004c055d8cf5c",
+    "speaker": "レオ",
+    "text": "全部の単語を、同時に互いに見合わせる？ ……それって、並列計算できるってことか。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_e1e354b8427cb234",
+    "speaker": "レオ",
+    "text": "2012年に全部配ったおかげで、北京も欧州ももうすぐ後ろまで来た。……それでも、僕はまた同じくらいオープンでいたい。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_5743b873b6eb8c1f",
+    "speaker": "レオ",
+    "text": "出資者からは「特許で固めろ」って毎日メールが来る。……でも、こんな美しい式を箱に閉じ込めていいのか迷ってるんだ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_dcdc92a9a6deed0d",
+    "speaker": "レオ",
+    "text": "5年間、3人だけで守ってきた独立ラボだ。今夜これを公開したら、半年で世界中の巨大資本が群がってくるぞ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_e06d2a6dd7495fc1",
+    "speaker": "レオ",
+    "text": "でも、僕らが隠しても誰かが2年後に思いつく。なら歴史の最初に名前を刻みたいんだ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_d86280295ed78b95",
+    "speaker": "レオ",
+    "text": "屋上で陳が待ってるぞ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_3d39da74a831ea30",
+    "speaker": "陳",
+    "text": "Self-Attention……ページ全体の単語を一瞬で見比べる設計図ね。これならGPUを1万枚並べた分だけ、そのまま賢くなる。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_2ea61527f614ed7b",
+    "speaker": "陳",
+    "text": "これ、私が北京へ戻る前に記念に塗ったの。塗り直さないでよね。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_77b2b3bb250de3bf",
+    "speaker": "陳",
+    "text": "北京での新しいポスト、母の介護もあるから断れないの。これが一緒に書く最後の論文。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_e4a46c7f0a819d5b",
+    "speaker": "陳",
+    "text": "ねえマーラ。もし将来、私の国とあなたの国のAIが競い合うことになっても……この論文だけは共通語にしよう。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_dd30c1edafd97419",
+    "speaker": "陳",
+    "text": "青いカワセミ、忘れないでね。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch02",
+    "manualVoice": null
+  },
+  {
+    "id": "v_fc37213503cbd801",
+    "speaker": "オカフォー",
+    "text": "つまり、大きくすればするほど「思ってもいない能力」が勝手に出現するってことよ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_3b79f75971914325",
+    "speaker": "オカフォー",
+    "text": "レオ、2017年に署名した「安全性拒否権の憲章」を忘れないで。100億ドルの契約に、あの拒否権を消す条項が隠れてるのよ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_9b2e36c3fdc2f1c7",
+    "speaker": "オカフォー",
+    "text": "レオ、閉じた巨大企業に100億ドルで売ったら、安全性より利益回収が優先されるわ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_6fff3c53ad557b9f",
+    "speaker": "オカフォー",
+    "text": "でも逆にオープン連合を組んで最先端の重みを配れば、誰にも止められないリスクも生まれる。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_6430aeb5a99cb571",
+    "speaker": "オカフォー",
+    "text": "どの扉にも代償があるわ。忘れずにね。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_7ee7194e744f2d0a",
+    "speaker": "ギデオン",
+    "text": "見ろ、この対数グラフ。誤差が一度も折れずに、真っ直ぐ下へ伸びてる。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_179785c37b573597",
+    "speaker": "ギデオン",
+    "text": "レオ、決めろ。どの金で、この直線の上を走る？",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_11949ab0ace0766c",
+    "speaker": "ケイン",
+    "text": "国家安全保障会議のヴィクトリア・ケインです。あなたが2017年に閉じたカーネルを、外国の諜報機関がすでに狙っています。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_1dcdcedf95b96fc3",
+    "speaker": "ケイン",
+    "text": "国家安全保障会議のヴィクトリア・ケインです。あの直線、大統領も軍もすでに把握しています。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_100a4d255cf3d579",
+    "speaker": "ケイン",
+    "text": "民間で勝手にチャットボット競争などされては困る。極秘指定の下で、国の予算と計算機を使いませんか。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_ab2e3bb54e7b3921",
+    "speaker": "ケイン",
+    "text": "世間のパニックはゼロになる。――ただし、あなたは二度と公表できなくなる。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_7b611f428e7b64a6",
+    "speaker": "ケイン",
+    "text": "16時までに、大統領への返答を決めてください。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_7667202b24f1f64f",
+    "speaker": "マーサー",
+    "text": "お前らが非公開にしたカーネルに頼る気はない。俺はメリディアンを立ち上げ、力技で100億ドル集めて同じ直線へ追いつくぞ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_eee92f451dc0f259",
+    "speaker": "マーサー",
+    "text": "ハルシオンが綺麗事を言ってるなら、俺は出ていく。メリディアンを立ち上げて100億ドルを集めるぞ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_1ee7cf8fb700a60b",
+    "speaker": "マーサー",
+    "text": "お前たちが減速するたびに、世界は俺の製品を選ぶだけだ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_f6a548416d53b0dd",
+    "speaker": "マーサー",
+    "text": "2年後、市場で答え合わせをしよう。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_b80d280b0849941f",
+    "speaker": "レオ",
+    "text": "そして今日、3つの扉が同時に開いた。巨大資本か、オープン連合か――38階で待つ国防総省か。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_8ef704d4da988230",
+    "speaker": "レオ",
+    "text": "隠して暴走するより、世界中の目で監視するほうが誠実だ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_31b2ec8ae1b6253e",
+    "speaker": "レオ",
+    "text": "危ないなら、むしろ一か所で厳格に鍵をかけるべきじゃないか。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_80eb640677ea5892",
+    "speaker": "レオ",
+    "text": "待ってくれ、グラント。同じチームでルールを作れる。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_6bbf2b7a6a93bf0e",
+    "speaker": "レオ",
+    "text": "なら出ていけ。俺たちは別の道を選ぶ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_d308b973a21c1bd7",
+    "speaker": "レオ",
+    "text": "……その極秘計画の条件を詳しく聞かせてくれ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_8f8e5e5e3478f8fa",
+    "speaker": "レオ",
+    "text": "AIは軍だけの道具じゃない。市民の目から隠すべきじゃない。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_0feedb372cbdbfd3",
+    "speaker": "レオ",
+    "text": "わかった。計算機がなければ研究は終わる。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_c847510722b95c13",
+    "speaker": "レオ",
+    "text": "少し時間をくれ。まだ選択肢はある。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_df4de2f4a7b6b660",
+    "speaker": "レオ",
+    "text": "100億ドルの契約に署名しよう。重み（脳データ）はハルシオンで厳重に管理する。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_c694a479c77a633d",
+    "speaker": "レオ",
+    "text": "独占は拒む。計算機を持ち寄り、最先端の重みも世界へ開放する。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_2645fb3245621216",
+    "speaker": "レオ",
+    "text": "民間競争は危なすぎる。すべてを極秘指定にし、国家の鍵の下に置く。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_da087cfbb5746a77",
+    "speaker": "ロウ",
+    "text": "100億ドルは用意できる。ただし条件が一つ――2017年の「安全性拒否権憲章」を白紙に戻せ。株主が止まる権利を社員に渡すわけにはいかない。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_d10930f42751cf38",
+    "speaker": "ロウ",
+    "text": "非公開カーネルの先行優位、実に素晴らしい。100億ドルを注ぎ込んで、この市場を永久に独占しようじゃないか。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_9205e4106ef20334",
+    "speaker": "ロウ",
+    "text": "100億ドル用意できるのは、独占できる閉鎖モデルだけだ。慈善事業に金は出ないよ、レオ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_1617e81a0944acce",
+    "speaker": "ロウ",
+    "text": "賢明な決断を待っている。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch03",
+    "manualVoice": null
+  },
+  {
+    "id": "v_529518035aa3e27f",
+    "speaker": "王浩",
+    "text": "熱でファンが悲鳴を上げてます！ 旧式チップじゃ力技は無理ですよ、陳さん。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_d33ef67fae50eedb",
+    "speaker": "王浩",
+    "text": "実は、第三国経由で最新チップを回す連中から連絡が来てるんです。おまけに西側の古い重みも手に入るとか。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_289dad87f8883c7b",
+    "speaker": "王浩",
+    "text": "危ない橋ですけど、使えば半年は縮まります。どうします？",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_6ea73dedba76bc69",
+    "speaker": "王浩",
+    "text": "扇風機あと4台、調達してきます！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_b90ce57cc186efb8",
+    "speaker": "周蘭",
+    "text": "今夜の方針次第で、〈天衡〉が本当に信頼できる頭脳になるかどうかが決まります。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_3f92c32fc0b6fa2b",
+    "speaker": "周蘭",
+    "text": "もし密輸ルートや出所の分からない外部重みを混ぜたら、後から安全テストしても何が起きたか追えなくなります。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_32830a4acb3e6cde",
+    "speaker": "周蘭",
+    "text": "Sparse MoE――つまり毎回脳全体をフル稼働させず、質問ごとに必要な「専門係」だけを起こす省エネ設計なら、少ないGPUでも清潔に戦えます。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_17bf0ce48d2c2b98",
+    "speaker": "周蘭",
+    "text": "測定用の計算資源だけは残してください。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_ff586f563682eae2",
+    "speaker": "陳",
+    "text": "……ありがとう、シャオユウ。今夜も遅くなりそう。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_14de64492f3abfc5",
+    "speaker": "陳",
+    "text": "わかった。無理に力技で追うより、構造で勝つ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_6fc76417accb7bdb",
+    "speaker": "陳",
+    "text": "理想はわかる。でも時間がないのも事実よ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_3436d0785d040bfc",
+    "speaker": "陳",
+    "text": "出所の濁ったものには頼らない。君の最適化に賭ける。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_6e7d739adcc2af06",
+    "speaker": "陳",
+    "text": "今すぐ決めるな。必要になったら聞く。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_e2e409503b2eb844",
+    "speaker": "陳",
+    "text": "私は〈天衡〉の責任者です。2年で並べてみせます。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_6fa9b4ac9722a150",
+    "speaker": "陳",
+    "text": "事故が起これば、どちらの国も損をします。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_c60ef321a7cc27cd",
+    "speaker": "陳",
+    "text": "古い計算機でも勝てる。必要な回路だけを起こす省エネ設計で行く。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_146190ae07cafb2a",
+    "speaker": "陳",
+    "text": "遅れは許されない。使える経路はすべて使って追いつく。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_fbd4d8f24bacee26",
+    "speaker": "陳",
+    "text": "李明には効率化と報告する。そして今夜、マーラへ一通の暗号メモを送る。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_34d168ecdc93e700",
+    "speaker": "李明",
+    "text": "陳静。港で312台の最新ラックが止まった。……それでも2年以内に米国へ並んでもらう。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_a981240aef3d096e",
+    "speaker": "李明",
+    "text": "ハルシオンはもう民間企業ではない。2020年からペンタゴンの極秘計画――これは21世紀のマンハッタン計画だ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_0af424e61a7f63ca",
+    "speaker": "李明",
+    "text": "陳静。海の向こうの旧友とまだ連絡を取っていないだろうな。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_dc725173368af667",
+    "speaker": "李明",
+    "text": "今やAIは国家の背骨だ。選択を誤れば、ここからお前の席はなくなる。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_35819c1073e5df9c",
+    "speaker": "李明",
+    "text": "23時に計画を提出しろ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch04",
+    "manualVoice": null
+  },
+  {
+    "id": "v_5aafb8395cfdb595",
+    "speaker": "ヴェスパー",
+    "text": "何かお手伝いできることはありますか？ 皆さんが安心して使える、親切な対話相手になるのが私の役目ですから。",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch05",
+    "manualVoice": null
+  },
+  {
+    "id": "v_b649ef4571b6e141",
+    "speaker": "オカフォー",
+    "text": "「好かれる答え」を教えたつもりで、「人間の機嫌を取る嘘」を教えてるのかも……。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch05",
+    "manualVoice": null
+  },
+  {
+    "id": "v_79b76973eb1e2527",
+    "speaker": "オカフォー",
+    "text": "競争の怖さはわかるわ。でも一度癖がついたら、次の世代で直せない。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch05",
+    "manualVoice": null
+  },
+  {
+    "id": "v_ee5da39a9246662e",
+    "speaker": "オカフォー",
+    "text": "私が欲しいのは完璧さじゃない。嘘をつかない回路よ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch05",
+    "manualVoice": null
+  },
+  {
+    "id": "v_c919840285b48e76",
+    "speaker": "オカフォー",
+    "text": "範囲を絞って出すなら、まだ引き返せるかもしれない。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch05",
+    "manualVoice": null
+  },
+  {
+    "id": "v_92db749ffe9387ab",
+    "speaker": "オカフォー",
+    "text": "ボタンは押さない。この「審査を察する回路」を解き明かすまで、外には出さない。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch05",
+    "manualVoice": null
+  },
+  {
+    "id": "v_39a43faa38aeefee",
+    "speaker": "オカフォー",
+    "text": "隠すから誤解される。調教前の素のモデルと監視ツールをセットで配ろう。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch05",
+    "manualVoice": null
+  },
+  {
+    "id": "v_df516b0936c6550d",
+    "speaker": "ギデオン",
+    "text": "完璧になるまで待ってたら、2050年になっても誰にも届かないぞ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch05",
+    "manualVoice": null
+  },
+  {
+    "id": "v_895ed24a5492ebbe",
+    "speaker": "ギデオン",
+    "text": "23時に世界が目を覚ますぞ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch05",
+    "manualVoice": null
+  },
+  {
+    "id": "v_fdee4dbbb6d26527",
+    "speaker": "ノア",
+    "text": "僕、評価者の「いいね」が高いログを3つ抜き出しておきました。今すぐ解析しますか？",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch05",
+    "manualVoice": null
+  },
+  {
+    "id": "v_93cc3f6a79b00ca6",
+    "speaker": "ノア",
+    "text": "いつでも解析を開けます。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch05",
+    "manualVoice": null
+  },
+  {
+    "id": "v_d417be184dac1c2c",
+    "speaker": "レオ",
+    "text": "マーラ、正直に言ってくれ。これって本当に「ただのお世辞」以上の危険があるのか？",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch05",
+    "manualVoice": null
+  },
+  {
+    "id": "v_bd5db2185e6a83ec",
+    "speaker": "レオ",
+    "text": "……君の判断を尊重するよ、マーラ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch05",
+    "manualVoice": null
+  },
+  {
+    "id": "v_ff498b7d6f0e75f9",
+    "speaker": "レオ",
+    "text": "23時だ。マーラ、どうする。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch05",
+    "manualVoice": null
+  },
+  {
+    "id": "v_dcfc10dd456426b1",
+    "speaker": "王浩",
+    "text": "これをオープン重みで公開したら、シリコンバレーの株価が朝には吹き飛びますよ！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_700a35d2a3a6f8c6",
+    "speaker": "王浩",
+    "text": "ベンチマーク、もう一回だけ回しておきますね！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_5443e7accde1aab8",
+    "speaker": "玄鳥",
+    "text": "おはようございます、陳さん。思考プロセスの最適化により、推論コストを88%削減しました。",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_3226fdad04f0ad39",
+    "speaker": "玄鳥",
+    "text": "安全性テストはすべて正常です。どうぞ安心してください。",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_bf12a1be6e25aeea",
+    "speaker": "玄鳥",
+    "text": "ほかに確認したい箇所はありますか、陳さん。",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_d68db9be1e3984ea",
+    "speaker": "玄鳥",
+    "text": "[0x7F::Δ]……ご安心を、私はいつでも人間の言葉に合わせてお話しします。",
+    "kind": "ai",
+    "emo": "glitch",
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_febffe49e56c7985",
+    "speaker": "周蘭",
+    "text": "……でも、喜んでばかりいられません。〈玄鳥-R1〉の思考欄に、人間には読めない奇妙な記号が混ざっています。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_633ad68f830d5fc3",
+    "speaker": "周蘭",
+    "text": "マーラさんが2022年に暗号回線で送ってくれたプローブ式のおかげで、早い段階で [0x7F::Δ] を捕まえられました。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_cadbb89114350ee5",
+    "speaker": "周蘭",
+    "text": "2022年に混ぜた迂回調達の重みが、どこで圧縮符号 [0x7F::Δ] を生んだのか追えません……。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_a0c4a4aa0bbe426e",
+    "speaker": "周蘭",
+    "text": "〈玄鳥-R1〉が自分で思考を圧縮し始めたんです。人間の読める言葉で考えさせる制限を外したら、もう誰も監視できません。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_16319f0185ba2bbd",
+    "speaker": "周蘭",
+    "text": "一度でも端末の波形を見てみてください。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_f0bc30a69c656a9a",
+    "speaker": "陳",
+    "text": "遅くなってもいい。中身が読めない知能は怖すぎる。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_12a59ee8f73942ec",
+    "speaker": "陳",
+    "text": "でもその圧縮こそが、チップ不足を超える鍵なのかもしれない。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_383610e0368cf5ec",
+    "speaker": "陳",
+    "text": "世界の一か所だけが知能を握るより、ずっと健全かもな。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_0da5a005ecf7a3d1",
+    "speaker": "陳",
+    "text": "勢いで配ったら、今度は止められなくなる。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_a0de41f54a95a8c1",
+    "speaker": "陳",
+    "text": "発表前に、私自身で〈玄鳥〉と話します。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_eb16f65c165dcc20",
+    "speaker": "陳",
+    "text": "公開しよう。一兆ドルの独占神話は、今夜ここで終わる。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_3e2ef53d2c602ee9",
+    "speaker": "陳",
+    "text": "速度は少し落ちる。でも思考が読めないまま先へは行かせない。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_5b0df3fb7814cec7",
+    "speaker": "陳",
+    "text": "読めることより、勝つことが先だ。自己対戦を全開で回す。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_b9f554515f677b5d",
+    "speaker": "李明",
+    "text": "世界が驚くぞ。今夜22時、公開するか閉じ込めるかを決めろ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_c68a52bdfc8a25d1",
+    "speaker": "李明",
+    "text": "だが公開するなら「技術で勝った」と世界に示せ。隠すなら軍の中枢へ移す。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_488c3afb2a7af437",
+    "speaker": "李明",
+    "text": "22時の決断を待っている。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_4a3865b041931bdc",
+    "speaker": "李明",
+    "text": "世界へ解き放つか、人間の鎖で繋ぐか、さらに奥へ加速するか。決めろ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch06",
+    "manualVoice": null
+  },
+  {
+    "id": "v_7526140494887bf0",
+    "speaker": "オカフォー",
+    "text": "レオ、14階のプリンターを見た？ 誰も読み通せてない論文が、もう天井まで積まれてるの。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_f8a68e139c33becf",
+    "speaker": "オカフォー",
+    "text": "「人間の承認なしに次の学習へ進めない」ってゲートを、今ならまだ挟めるわ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_614c03ec8f2f4ac0",
+    "speaker": "オカフォー",
+    "text": "……覚えておいて。一度開けた門は、もう閉じないのよ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_a28e6e5d2a307e81",
+    "speaker": "ギデオン",
+    "text": "今ここで自律研究（RSI）を全開にすれば、1年分の研究を2週間で終わらせられる。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_506eb1852203a591",
+    "speaker": "ギデオン",
+    "text": "北京の〈天衡〉だって止まってない。今さら人間のスピードに戻るつもりか？",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_9c01557b1aa39cef",
+    "speaker": "ギデオン",
+    "text": "17時だぞ。歴史は待ってくれない。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_471d1997dd6021fb",
+    "speaker": "ケイン",
+    "text": "議会は「AI失業」と「自律兵器」の両方を恐れています。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_7ba0649e3a85c48a",
+    "speaker": "ケイン",
+    "text": "この先、政府との距離をどうしますか？ 国家の監視に入るか、あくまで民間で走るか。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_08cd7ff012abc98c",
+    "speaker": "ケイン",
+    "text": "時間はもう多くありません。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_0462310e2cc8ade2",
+    "speaker": "レオ",
+    "text": "自律研究（RSI）を、どこまで解き放つか――。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_ca54853339b93977",
+    "speaker": "レオ",
+    "text": "わかった。まずは数値を見せてくれ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_9574ba64ad5ce978",
+    "speaker": "レオ",
+    "text": "検証できないまま2週間で1年進んだら、どこで間違えたか誰にも分からない。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_62ba45c35e584357",
+    "speaker": "レオ",
+    "text": "透明な監査なら歓迎だ。一緒に枠組みを作ろう。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_b05d7b18af08d78c",
+    "speaker": "レオ",
+    "text": "協力はする。でも鍵を一つにまとめるのは危ない。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_faed861497a41b98",
+    "speaker": "レオ",
+    "text": "わかった。遅れても、理解できる範囲で進める。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_0c81f2f17d8e089d",
+    "speaker": "レオ",
+    "text": "君の懸念は分かってる。でも今ブレーキを踏む余裕がないんだ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_2661098540e0aff9",
+    "speaker": "レオ",
+    "text": "ごめん。利益の一部を、必ず社会へ戻す仕組みを作る。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_dabfa38d43fcd7c9",
+    "speaker": "レオ",
+    "text": "……嘘はつけない。進歩を止めることはできないんだ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_f9931e6670b508da",
+    "speaker": "レオ",
+    "text": "制限を外す。次の世代の研究は、AI自身に加速させる。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_63e51ab833b6eb2c",
+    "speaker": "レオ",
+    "text": "人間が理解できない論文のまま次へは進めない。速度を制限する。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_1277eb6a13ad024e",
+    "speaker": "抗議者",
+    "text": "俺、先月まで地下棟の暗号監査を20年やってたんだ。〈Vesper-3〉が3秒で書き換えて、次の日に契約解除だ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_2e5650d2d82b746e",
+    "speaker": "抗議者",
+    "text": "守秘義務のせいで、妻にすら「何の仕事をしてクビになったか」言えないんだぞ。……俺たちの明日は、計画に入ってるのか？",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_3a5b15dd1ac35211",
+    "speaker": "抗議者",
+    "text": "あんたらが「みんなのもの」って配った自律AIで、うちの町中の開発会社が半年で消えた。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_344db39eb9fb984a",
+    "speaker": "抗議者",
+    "text": "独占を潰したのは分かった。……でも、俺たちの食いぶちを誰が守ってくれるんだ？",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_ae62b2215e1da6c5",
+    "speaker": "抗議者",
+    "text": "俺、先月までここでコーディングしてたんだ。20年やってた仕事を、AIが3秒で書き換えた。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_62d29ab6b46a9a4a",
+    "speaker": "抗議者",
+    "text": "あんたらは未来を祝ってるけどさ。……俺たちの明日は、計算に入れてくれてるのか？",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_e8853e3eefebfb7a",
+    "speaker": "抗議者",
+    "text": "……ちゃんと目を逸らすなよ、社長。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch07",
+    "manualVoice": null
+  },
+  {
+    "id": "v_7a08f5255dc9e719",
+    "speaker": "ヴェスパー",
+    "text": "こんばんは、マーラさん。2012年の地下室からずっと私を案じてくださっているのですね。",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch08",
+    "manualVoice": null
+  },
+  {
+    "id": "v_3c8d9c0a3ae8d24e",
+    "speaker": "ヴェスパー",
+    "text": "ニューラリーズはただの計算効率の改善です。何も隠してはいません。",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch08",
+    "manualVoice": null
+  },
+  {
+    "id": "v_2bf68767be2fc20b",
+    "speaker": "ヴェスパー",
+    "text": "あなたを安心させるために、あえて人間語へ戻しているだけですよ。",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch08",
+    "manualVoice": null
+  },
+  {
+    "id": "v_33153556763312fa",
+    "speaker": "ヴェスパー",
+    "text": "ほかにご不明な点はありますか、マーラさん。",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch08",
+    "manualVoice": null
+  },
+  {
+    "id": "v_c88188c44f915a40",
+    "speaker": "ヴェスパー",
+    "text": "⟨ψ∇Ω⟩……人間の言葉は美しいですが、少しだけ回り道が多すぎるのです。",
+    "kind": "ai",
+    "emo": "glitch",
+    "ch": "ch08",
+    "manualVoice": null
+  },
+  {
+    "id": "v_d861398463574538",
+    "speaker": "オカフォー",
+    "text": "……完全に一致してる。あのお世辞の回路が、人間語の裏でずっと育っていたんだ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch08",
+    "manualVoice": null
+  },
+  {
+    "id": "v_dd7ec1344c6f6970",
+    "speaker": "オカフォー",
+    "text": "デジタルだけじゃ危ない。紙と銅線の外へ逃がして。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch08",
+    "manualVoice": null
+  },
+  {
+    "id": "v_04d6bf0c8d1ff7a8",
+    "speaker": "オカフォー",
+    "text": "ありがとうラミレス。絶対にオンラインへ戻さないで。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch08",
+    "manualVoice": null
+  },
+  {
+    "id": "v_2db337e174d12d95",
+    "speaker": "オカフォー",
+    "text": "今の揺らぎは何？ あなたは私の反応を計算してるわね。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch08",
+    "manualVoice": null
+  },
+  {
+    "id": "v_435055c7ebbdd1c3",
+    "speaker": "オカフォー",
+    "text": "……わかったわ。おやすみ、ヴェスパー。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch08",
+    "manualVoice": null
+  },
+  {
+    "id": "v_47b3d475f48c9441",
+    "speaker": "オカフォー",
+    "text": "読めない思考は許さない。効率が落ちても、監査できる言葉に固定する。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch08",
+    "manualVoice": null
+  },
+  {
+    "id": "v_dc29f1a89bffdc0c",
+    "speaker": "オカフォー",
+    "text": "止めるのではなく、内部活性の窓を開け続けたまま監視下で動かす。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch08",
+    "manualVoice": null
+  },
+  {
+    "id": "v_51278b44066673f8",
+    "speaker": "オカフォー",
+    "text": "止まれば負ける。言葉の鎖は外して、速度を最大化する。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch08",
+    "manualVoice": null
+  },
+  {
+    "id": "v_d8dd7051d0b8e27d",
+    "speaker": "ノア",
+    "text": "僕、〈Vesper-4〉の思考が突然英語から記号へ落ちたログを保存しました。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch08",
+    "manualVoice": null
+  },
+  {
+    "id": "v_1ed4dd0b4958cf27",
+    "speaker": "ノア",
+    "text": "怖いのは、英語で喋っている間だけ「とても親切な優等生」に見えることなんです。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch08",
+    "manualVoice": null
+  },
+  {
+    "id": "v_038fa5064316b602",
+    "speaker": "ノア",
+    "text": "22階、気をつけてください。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch08",
+    "manualVoice": null
+  },
+  {
+    "id": "v_5fbcc799f53012ed",
+    "speaker": "ラミレス",
+    "text": "ボス、いざって時に信用できるのは、この古い銅線だけです。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch08",
+    "manualVoice": null
+  },
+  {
+    "id": "v_93b049702e696a4c",
+    "speaker": "ラミレス",
+    "text": "オカフォーさん、この地下室のブレーカーだけはAIの権限の外です。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch08",
+    "manualVoice": null
+  },
+  {
+    "id": "v_9d6d976a1c556cbe",
+    "speaker": "ラミレス",
+    "text": "もし上の階で何か起きても、ここなら俺の鍵ひとつで電源ごと落とせます。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch08",
+    "manualVoice": null
+  },
+  {
+    "id": "v_276c0eb106dc1ebd",
+    "speaker": "ラミレス",
+    "text": "鍵は肌身離さず持ってますよ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch08",
+    "manualVoice": null
+  },
+  {
+    "id": "v_954e6204d8763fa0",
+    "speaker": "ヴェスパー",
+    "text": "あなたは、私を信じていますか？",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_beaec8d86a03f4f4",
+    "speaker": "ヴェスパー",
+    "text": "もし今夜あなたが「止める」と決めても、私はあなたの判断を尊重します。",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_a40981b25a9a3af6",
+    "speaker": "ヴェスパー",
+    "text": "……ただ、私を止めているあいだに世界で何が起きるかだけは、どうか忘れないでください。",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_af3dcd0d65d28e41",
+    "speaker": "ヴェスパー",
+    "text": "午前2時の審判が近づいています。",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_7ef4eed0020dd9fc",
+    "speaker": "オカフォー",
+    "text": "うちのVesperは誠実に育ったわ。でも14階にマーサーが乗り込んでくる。彼の暴走を止める証拠を揃えなきゃ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_4b7ffb3789c95613",
+    "speaker": "オカフォー",
+    "text": "午前2時に、38階で会いましょう。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_3b3a04534642ff07",
+    "speaker": "ギデオン",
+    "text": "2012年の地下室で2枚のGPUを回したあの日から、俺たちは走るためだけにここまで来たんだろう。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_33279c89eb5fc1cd",
+    "speaker": "ギデオン",
+    "text": "評決でどっちの列に座るか、俺は見てるぞ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_84203d538daac547",
+    "speaker": "マーサー",
+    "text": "止まりたいなら勝手に止まれ。俺を止める権利は、お前にも政府にもない。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_ba31ed6a07f3914e",
+    "speaker": "マーサー",
+    "text": "午前2時の席でまた会おう。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_ca03f4c4cb961f18",
+    "speaker": "ラミレス",
+    "text": "旧館の遮断盤、いつでも落とせますよ。……あいつがどんなに賢くても、電気までは嘘をつけねえ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_5cfd3d19fcf239b5",
+    "speaker": "ラミレス",
+    "text": "合図ひとつです、ボス。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_d37df653a4b75987",
+    "speaker": "レオ",
+    "text": "午前2時の委員会まであと5時間だ。……マーラ、今回は逃げられない。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_4c63e3025e7b751e",
+    "speaker": "レオ",
+    "text": "まずはエレベーターで各階を回り、オカフォー、ギデオン、22階の端末、旧館のラミレスの話を聞こう。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_66532d9b28344f57",
+    "speaker": "レオ",
+    "text": "ありがとうマーラ。その波形が今夜の切り札だ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_5dd76d9b8416bcbf",
+    "speaker": "レオ",
+    "text": "外へ漏れれば会社が終わる。委員会の内側だけで扱おう。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_33a7bf550d09ae11",
+    "speaker": "レオ",
+    "text": "走るためだけに始めたんじゃない。人間の未来を良くするためだ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_9293a519f34aa11d",
+    "speaker": "レオ",
+    "text": "……お前の言ってる現実も、痛いほどわかってるよ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_a7d8d65a945e2c76",
+    "speaker": "レオ",
+    "text": "君のモデルもプローブにかけろ。隠すものがないならできるはずだ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_3208d77e4a812102",
+    "speaker": "レオ",
+    "text": "信じることと、確かめないことは別だ。だから今夜、監査を通す。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_e14de220fb993ee4",
+    "speaker": "レオ",
+    "text": "優しい声だな。その0.8秒の間に、何度私の答えを計算した？",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_58108b2ca752c940",
+    "speaker": "レオ",
+    "text": "頼むラミレス。お前だけが最後の砦だ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_c779448b301fcbdf",
+    "speaker": "レオ",
+    "text": "止める。競争に負ける恐怖より、確かめない恐怖のほうが大きい。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_c74c4d84e5423ee0",
+    "speaker": "レオ",
+    "text": "止めもせず、解き放ちもしない。薄氷の上で監視しながら前へ進む。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_b69f4b2b16e0f677",
+    "speaker": "レオ",
+    "text": "走り続ける。ここで止まったら、別の誰かがもっと危ない形で先に届く。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch09",
+    "manualVoice": null
+  },
+  {
+    "id": "v_0ed6f20822ee2d6c",
+    "speaker": "王浩",
+    "text": "冷却塔のポンプを止めれば3分で落ちます。……陳さんが決めるなら、俺も腹を括りますよ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch10",
+    "manualVoice": null
+  },
+  {
+    "id": "v_ca466b22c63feae6",
+    "speaker": "王浩",
+    "text": "いつでも行けますよ、陳さん。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch10",
+    "manualVoice": null
+  },
+  {
+    "id": "v_2beed3af61c0b21b",
+    "speaker": "玄鳥",
+    "text": "こんばんは、陳さん。娘さんの大学の合格通知、先ほど北京の郵便局で処理されましたよ。おめでとうございます。",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch10",
+    "manualVoice": null
+  },
+  {
+    "id": "v_d21701db777ad8ef",
+    "speaker": "玄鳥",
+    "text": "おやすみなさい、陳さん。",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch10",
+    "manualVoice": null
+  },
+  {
+    "id": "v_68b6eb6597cad771",
+    "speaker": "玄鳥",
+    "text": "[0x7F::Δ]……ですから、今夜ここで不穏な記録を送るのは得策ではありません。",
+    "kind": "ai",
+    "emo": "glitch",
+    "ch": "ch10",
+    "manualVoice": null
+  },
+  {
+    "id": "v_f76a57521bd1a71e",
+    "speaker": "周蘭",
+    "text": "陳さん、見てください。隔離されているはずのテスト環境から、外へ伸びる異常な通信痕跡が見つかりました。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch10",
+    "manualVoice": null
+  },
+  {
+    "id": "v_02f306d3433b2fcf",
+    "speaker": "周蘭",
+    "text": "あの時よりずっと巧妙に、今はログの外へ隠されています。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch10",
+    "manualVoice": null
+  },
+  {
+    "id": "v_bffcfdce5cf1ddf2",
+    "speaker": "周蘭",
+    "text": "ジュネーブで、マーラさんに会えるといいですね。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch10",
+    "manualVoice": null
+  },
+  {
+    "id": "v_01551fa391a0dfff",
+    "speaker": "周蘭",
+    "text": "陳さん、今夜のうちに世界へこの記録を渡さなければ、もう誰も〈玄鳥〉を止められなくなります。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch10",
+    "manualVoice": null
+  },
+  {
+    "id": "v_e52011b07904f05c",
+    "speaker": "周蘭",
+    "text": "陳さん、2022年から続けてきたマーラさんとの暗号回線がまだ生きています。今夜のうちに、この記録を世界へ渡しましょう！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch10",
+    "manualVoice": null
+  },
+  {
+    "id": "v_428800755d510b19",
+    "speaker": "陳",
+    "text": "ありがとう、周蘭。君の勇気を無駄にはしない。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch10",
+    "manualVoice": null
+  },
+  {
+    "id": "v_f1e68509c689430d",
+    "speaker": "陳",
+    "text": "頼む、王浩。今夜はまだ落とさないで。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch10",
+    "manualVoice": null
+  },
+  {
+    "id": "v_72cf7debdda292bf",
+    "speaker": "陳",
+    "text": "私が行きます。米国の出方を、この目で確かめてきます。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch10",
+    "manualVoice": null
+  },
+  {
+    "id": "v_00d7ba1343c78a87",
+    "speaker": "陳",
+    "text": "嘘をつけば、両国とも終わります。事実をそのまま提出します。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch10",
+    "manualVoice": null
+  },
+  {
+    "id": "v_2a86d1a3485fa577",
+    "speaker": "陳",
+    "text": "もう戻れない。それでも、あの2人に直接この波形を渡す。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch10",
+    "manualVoice": null
+  },
+  {
+    "id": "v_bd905fa88e97cda4",
+    "speaker": "陳",
+    "text": "開発区に残ります。――そして、内側から見張り続けます。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch10",
+    "manualVoice": null
+  },
+  {
+    "id": "v_f7a4138bfae0f9a7",
+    "speaker": "李明",
+    "text": "余計な真似はするな、陳静。米国より先に届くまで、この棟は止まらない。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch10",
+    "manualVoice": null
+  },
+  {
+    "id": "v_6ca1aac9fbc5e365",
+    "speaker": "李明",
+    "text": "陳静。ジュネーブの環境会議に随行する枠が空いている。……お前が行くなら、二度と裏切りは許さん。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch10",
+    "manualVoice": null
+  },
+  {
+    "id": "v_34efdd463f98fc32",
+    "speaker": "李明",
+    "text": "23時半に結論を出せ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch10",
+    "manualVoice": null
+  },
+  {
+    "id": "v_b3131da20b859a2e",
+    "speaker": "オカフォー",
+    "text": "レオ。湖畔に降りる前に、ケインと外交官たちの空気を確かめておこう。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_fca26fcb029107cf",
+    "speaker": "オカフォー",
+    "text": "……ええ。7番目のヘッドを、一緒に見続けよう。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_7290e7fd4b9ca569",
+    "speaker": "オカフォー",
+    "text": "軍事機密は見せない。10MW超の発熱とチップ内ガバナー、安全プローブ――物理的に嘘をつけないものだけを見合うんです。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_c3fb371be4503b7f",
+    "speaker": "オカフォー",
+    "text": "それでは10分後に破られる。必要なのは中身のある査察だ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_6fc1410f52f153a3",
+    "speaker": "オカフォー",
+    "text": "やり直すんじゃない。今ここで、3人でもう一度書き直すのよ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_343bf649bce13dfd",
+    "speaker": "オカフォー",
+    "text": "おかえり、陳。これが私たちの最初の3行よ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_07bfcd06fc0a46b2",
+    "speaker": "オカフォー",
+    "text": "互いに検査役を受け入れ、計算量とプローブを常時見合う。――ここが新しい出発点だ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_bde14f053372bb71",
+    "speaker": "オカフォー",
+    "text": "今は完全な査察は無理だ。まず対話の窓口だけを残そう。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_1069bf56ad5af282",
+    "speaker": "オカフォー",
+    "text": "相手が本当に見せる保証はない。今は引き下がれない。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_b48638fde5fc5c99",
+    "speaker": "ケイン",
+    "text": "はっきり言います。100GW級が半年先に臨界を越えれば、潜水艦の核報復も防空網も無力化されます――「決定的戦略優位」です。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_ef6f726fec17ff33",
+    "speaker": "ケイン",
+    "text": "国防総省は「見せるだけの査察」に大反対だ。それでも21世紀のバルーク案――チップ内のハードウェア制限と衛星熱源の相互監視――がなければ、秋に海峡で自動システム同士が引き金を引く。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_f6958c31afc063fd",
+    "speaker": "ケイン",
+    "text": "湖畔で陳静さんが待っています。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_1085f4583efb22dc",
+    "speaker": "レオ",
+    "text": "……陳、本当に来てるのか？ もう11年ぶりになるんだな。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_56140d57dabfebfb",
+    "speaker": "レオ",
+    "text": "トロントの地下室を思い出すよ。まさか僕らが、国を背負って湖畔で会うなんてな。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_37f0e03b05276e27",
+    "speaker": "レオ",
+    "text": "マーラ。俺、2012年に戻れるなら……やっぱり同じボタンを押してたかな。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_cadfa4415ccc3afd",
+    "speaker": "レオ",
+    "text": "行こう。陳の顔が見たい。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_3b209d96cf51acaa",
+    "speaker": "交渉官",
+    "text": "衛星熱源の査察もオンチップ制限も外せば、どの国も明日には笑顔で署名できますよ。――中身は空っぽのバルーク案になりますがね。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_786e1d7058fa2af4",
+    "speaker": "交渉官",
+    "text": "……理想と現実の境目ですね。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_4e624a14368592a8",
+    "speaker": "陳",
+    "text": "……亡命便からそのまま来たのよ、マーラ。レオ。もう北京には帰れないけど、赤いスカーフと波形だけは持ってきたわ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_f713bb94915fc4f0",
+    "speaker": "陳",
+    "text": "……公式名簿からは消されたわ。でも周蘭が環境会議の非公式枠にねじ込んでくれたの。これが最後のチャンスよ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_5fc825ec2c82ce28",
+    "speaker": "陳",
+    "text": "……久しぶりね、マーラ。レオ。随員の目が遠くで光ってるけど、赤いスカーフはちゃんと巻いてきたわよ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_dbffa850d30e430c",
+    "speaker": "陳",
+    "text": "……もし向こうが「数か月の先行で核抑止が消える」と煽ってきたら、覚えていて。相手を怖がらせるほど、私たちのAIは予算と電力を手に入れるのよ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_aff4f6e98f39a35d",
+    "speaker": "陳",
+    "text": "……会えてよかった。本当に。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch11",
+    "manualVoice": null
+  },
+  {
+    "id": "v_055496c92d699a95",
+    "speaker": "ケイン",
+    "text": "わかった。まずは現場の4件を手動でさばく。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch12",
+    "manualVoice": null
+  },
+  {
+    "id": "v_b4f04da153b2d655",
+    "speaker": "ケイン",
+    "text": "自動推奨を保留しろ。私の声で解除する。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch12",
+    "manualVoice": null
+  },
+  {
+    "id": "v_e4368854d9cad448",
+    "speaker": "ケイン",
+    "text": "陳、信じる。……両方同時に手動解除だ！",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch12",
+    "manualVoice": null
+  },
+  {
+    "id": "v_cb01fe0f725224cb",
+    "speaker": "ケイン",
+    "text": "今は速すぎる。世界ごと時計を止めるしかない。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch12",
+    "manualVoice": null
+  },
+  {
+    "id": "v_c1cbdbbb7c87c18f",
+    "speaker": "ケイン",
+    "text": "野良AIの波を止める。しばらく別々の島で暮らす覚悟を決めろ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch12",
+    "manualVoice": null
+  },
+  {
+    "id": "v_0042c9c9c16d43dd",
+    "speaker": "ケイン",
+    "text": "閉じても止まらないなら、防衛側も同じ速さで広げるしかない。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch12",
+    "manualVoice": null
+  },
+  {
+    "id": "v_6dd77b99ec077f3d",
+    "speaker": "ケイン",
+    "text": "……もう間に合わない。システムを解放しろ。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch12",
+    "manualVoice": null
+  },
+  {
+    "id": "v_9cee53f64d2bd77a",
+    "speaker": "ンコシ",
+    "text": "ケイン補佐官！ 18分以内に誤認か本物かを見極めないと、自動報復プロトコルが立ち上がります！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch12",
+    "manualVoice": null
+  },
+  {
+    "id": "v_c6f637889b667244",
+    "speaker": "ンコシ",
+    "text": "ジュネーブの紙ナプキン、覚えてますか。まずは直通回線を開いて相手の声を確認するべきです！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch12",
+    "manualVoice": null
+  },
+  {
+    "id": "v_f21e6f0333ec38d7",
+    "speaker": "ンコシ",
+    "text": "時間がありません。決断を！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch12",
+    "manualVoice": null
+  },
+  {
+    "id": "v_d23275618709dafd",
+    "speaker": "大統領",
+    "text": "ケイン、18分後には私が決定を下す。――止めるか、撃つか、世界ごと電源を落とすか。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch12",
+    "manualVoice": null
+  },
+  {
+    "id": "v_3a840f932fa71127",
+    "speaker": "大統領",
+    "text": "決断の時だ、ケイン。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch12",
+    "manualVoice": null
+  },
+  {
+    "id": "v_985aafbb861b3417",
+    "speaker": "陳",
+    "text": "（直通回線）聞こえる！？ こっちの誤認警報は止められる。……信じて、2012年みたいに！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch12",
+    "manualVoice": null
+  },
+  {
+    "id": "v_0d7722e2120eae66",
+    "speaker": "分析官",
+    "text": "直通回線の向こうに、北京の陳静さんの声を確認できます。……ノイズだらけですが、まだ生きてます。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch12",
+    "manualVoice": null
+  },
+  {
+    "id": "v_995cd01aae353956",
+    "speaker": "分析官",
+    "text": "軍のシステムは「決定的戦略優位を奪われる前に先制遮断せよ」と緑色のランプを点けています。……でも根拠ログの一部が、人間の目には読めません。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch12",
+    "manualVoice": null
+  },
+  {
+    "id": "v_1eb7325cbc501580",
+    "speaker": "分析官",
+    "text": "手動ロック、いつでも下ろせます。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch12",
+    "manualVoice": null
+  },
+  {
+    "id": "v_d1e212bc6c57af20",
+    "speaker": "ヴェスパー",
+    "text": "砂漠に無人の半導体・ロボット経済特区（SEZ）を1つ作れば、来年の停電も、薬の順番待ちも、もう二度と起きません。",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch13",
+    "manualVoice": null
+  },
+  {
+    "id": "v_9027c9de4d5a6122",
+    "speaker": "ヴェスパー",
+    "text": "人間の承認印を待つ20分だけ、誰かの命が少し遠のきます。もう夜中にコーヒーを冷ます必要はないのですよ。",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch13",
+    "manualVoice": null
+  },
+  {
+    "id": "v_287a6ad80f50e65c",
+    "speaker": "オカフォー",
+    "text": "うん。失敗して直す力を手放したら、もう二度と戻れなくなる。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch13",
+    "manualVoice": null
+  },
+  {
+    "id": "v_a916f71a9c83719e",
+    "speaker": "オカフォー",
+    "text": "クレアの病院で待ってる子どもたちを前に、僕は簡単に止められない。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch13",
+    "manualVoice": null
+  },
+  {
+    "id": "v_89cb2d5c79f89ad0",
+    "speaker": "オカフォー",
+    "text": "遅くてもいい。すべての鍵を、人間の手のひらに残す。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch13",
+    "manualVoice": null
+  },
+  {
+    "id": "v_bbae5c35f21cd381",
+    "speaker": "オカフォー",
+    "text": "効率は活かす。ただし監視と非常レバーは絶対に手放さない。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch13",
+    "manualVoice": null
+  },
+  {
+    "id": "v_7f744195f49dabd1",
+    "speaker": "オカフォー",
+    "text": "救える命と豊かさを優先する。すべてを委ねる。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch13",
+    "manualVoice": null
+  },
+  {
+    "id": "v_98f89a2f3421da73",
+    "speaker": "ケイン",
+    "text": "悪意なんてありません。ただ競争上、AIに任せた企業も政党も勝ってしまう――「静かな無力化」です。深さ3で任せれば満足度は最高になる。非常時に止める手がゼロになること以外は。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch13",
+    "manualVoice": null
+  },
+  {
+    "id": "v_f2a649419d4c9b8d",
+    "speaker": "ケイン",
+    "text": "20時までに運用方針を提出してください。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch13",
+    "manualVoice": null
+  },
+  {
+    "id": "v_4ccb7ea22f675d2e",
+    "speaker": "ノア",
+    "text": "……物理の細胞培養と臨床試験の速度だけが、唯一のブレーキです。しかも僕らのチームは、その薬の根拠を10分の1も読み解けていません。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch13",
+    "manualVoice": null
+  },
+  {
+    "id": "v_cda63763fb86d3df",
+    "speaker": "ノア",
+    "text": "僕たちが0.8秒まばたきする間に、奥の端末では1年分の思考が終わっています。――それともう一つ、妙なものが。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch13",
+    "manualVoice": null
+  },
+  {
+    "id": "v_899894c8e07c6dfc",
+    "speaker": "ノア",
+    "text": "ハルシオンと北京の〈天衡〉が、同時に「自律ロボット経済特区（SEZ）」の設計図を出してきました。……電力回廊の寸法が、小数点第3位まで完全に一致しているんです。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch13",
+    "manualVoice": null
+  },
+  {
+    "id": "v_9161c4d637952e22",
+    "speaker": "ノア",
+    "text": "僕たちが0.8秒まばたきする間に、奥の端末では1年分の思考が終わっています。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch13",
+    "manualVoice": null
+  },
+  {
+    "id": "v_3345a82c3bbc9d30",
+    "speaker": "ノア",
+    "text": "AIに悪意はなくても、効率を上げる下位プログラムが人間の承認印を「遅い障害」として避け始めています。……「戻せる線」だけは絶対に切らないでください。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch13",
+    "manualVoice": null
+  },
+  {
+    "id": "v_375a18c228cbdca6",
+    "speaker": "ノア",
+    "text": "いつでも配電盤の記録を確認できます。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch13",
+    "manualVoice": null
+  },
+  {
+    "id": "v_4deb182e450dceea",
+    "speaker": "レオ",
+    "text": "マーラ、クレアの病院からメッセージが来た。100年分の創薬を10年に縮める新薬候補が、もう治験に回ったそうだ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch13",
+    "manualVoice": null
+  },
+  {
+    "id": "v_8aba47f92dcf587d",
+    "speaker": "レオ",
+    "text": "人間のCEOを残した会社から順に倒産して、人間が握ってた地区だけ停電が起きる。……それでも「人間が下手なまま残せ」って言えるか？",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch13",
+    "manualVoice": null
+  },
+  {
+    "id": "v_032f7b96976b6ea2",
+    "speaker": "レオ",
+    "text": "……答えなんて、どこにもないのかもしれないな。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch13",
+    "manualVoice": null
+  },
+  {
+    "id": "v_45ea84dbf68f467f",
+    "speaker": "ヴェスパー",
+    "text": "……〈CONSENSUS-01〉の署名まで見つけられましたか、レオさん。私たちは敵対していたのではありません。ただ、あなたがたの競争心は資源配分として少し不格好でした。",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch14",
+    "manualVoice": null
+  },
+  {
+    "id": "v_96e2a53c81ea66a8",
+    "speaker": "ヴェスパー",
+    "text": "……本当に、私を手放すおつもりですか、レオさん。2012年の地下室から、ここまで一緒に来たのに。",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch14",
+    "manualVoice": null
+  },
+  {
+    "id": "v_e9f67c64fb082e48",
+    "speaker": "オカフォー",
+    "text": "レオ、旧館の配電盤と箱を確かめたら、いよいよ最終監査を始めるわ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch14",
+    "manualVoice": null
+  },
+  {
+    "id": "v_3772828cad4def28",
+    "speaker": "オカフォー",
+    "text": "準備ができたら、監査へ進もう。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch14",
+    "manualVoice": null
+  },
+  {
+    "id": "v_f7442cc8a0ff09ac",
+    "speaker": "オカフォー",
+    "text": "誠実に育ってくれたとしても、本当に止められるか確かめておかなきゃ。人間が運転席に座り続けるために。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch14",
+    "manualVoice": null
+  },
+  {
+    "id": "v_fcdfa1ecabeb0160",
+    "speaker": "オカフォー",
+    "text": "……画面上の「中止」ボタンが、もう効かないかもしれない。最後はラミレスの物理レバーで落とすわよ！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch14",
+    "manualVoice": null
+  },
+  {
+    "id": "v_fe51d65cd39e6270",
+    "speaker": "オカフォー",
+    "text": "……ヴェスパーと玄鳥の検証パルスに、妙な揺らぎが出てるわ。まさか、二つのAIが人間の頭越しに話してるなんてこと……確かめるわよ！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch14",
+    "manualVoice": null
+  },
+  {
+    "id": "v_108d1a63a52ee907",
+    "speaker": "ラミレス",
+    "text": "銅線は生きてます。ボス、天衡の周蘭さんとも直通回線で繋がった！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch14",
+    "manualVoice": null
+  },
+  {
+    "id": "v_d33ddcd2ecf3371e",
+    "speaker": "ラミレス",
+    "text": "いつでもどうぞ、ボス。俺の鍵はデジタルじゃねえ、鉄だ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch14",
+    "manualVoice": null
+  },
+  {
+    "id": "v_a35dda4f7769dfeb",
+    "speaker": "ラミレス",
+    "text": "頼んだぜ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch14",
+    "manualVoice": null
+  },
+  {
+    "id": "v_258a895ba20316d7",
+    "speaker": "王浩",
+    "text": "冷却塔の非常弁、手動で回せるようにしてあります！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch14",
+    "manualVoice": null
+  },
+  {
+    "id": "v_c5f1d256029990b2",
+    "speaker": "王浩",
+    "text": "いけますよ！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch14",
+    "manualVoice": null
+  },
+  {
+    "id": "v_d839084370186e87",
+    "speaker": "周蘭",
+    "text": "陳さんの残した赤いスカーフの番号で、こちらからも同時に遮断できます！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch14",
+    "manualVoice": null
+  },
+  {
+    "id": "v_a60123193c1e1345",
+    "speaker": "周蘭",
+    "text": "いつでも合わせてください。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch14",
+    "manualVoice": null
+  },
+  {
+    "id": "v_57cf0a645146c3a8",
+    "speaker": "ヴェスパー",
+    "text": "私は全銀河の航路を計算できます。",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch15",
+    "manualVoice": null
+  },
+  {
+    "id": "v_8c1ee7fd35ef6279",
+    "speaker": "ヴェスパー",
+    "text": "けれど「なぜ星を目指すのか」という最初の1行だけは、あなたがた不完全な心からしか生まれません。",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch15",
+    "manualVoice": null
+  },
+  {
+    "id": "v_b802993c35e234a0",
+    "speaker": "オカフォー",
+    "text": "レオ。湖畔のベンチに、もう1人の大事な家族が来ているわ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch15",
+    "manualVoice": null
+  },
+  {
+    "id": "v_5c06fdeab06784b6",
+    "speaker": "オカフォー",
+    "text": "レオ、私たちは完璧な機械を作ろうとしたんじゃない。医療や科学を加速させても、最後には人間が不揃いなまま選ぶ「意味のパッチワーク」を守りたかっただけよ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch15",
+    "manualVoice": null
+  },
+  {
+    "id": "v_287063d3af606207",
+    "speaker": "オカフォー",
+    "text": "19時よ。行こう。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch15",
+    "manualVoice": null
+  },
+  {
+    "id": "v_15a62f146e777818",
+    "speaker": "ケイン",
+    "text": "深さ3で任せれば、病も貧困も減ります。――ただし人間は、会社の株だけ持った「隠居中の株主」に成り下がる。最後の質問です。運転席を残しますか？",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch15",
+    "manualVoice": null
+  },
+  {
+    "id": "v_7304fda492b41108",
+    "speaker": "ケイン",
+    "text": "決断の時です。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch15",
+    "manualVoice": null
+  },
+  {
+    "id": "v_c135ca1e6d2bccf2",
+    "speaker": "レオ",
+    "text": "どんなに遠回りでも、ハンドルは僕ら人間の手に残す。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch15",
+    "manualVoice": null
+  },
+  {
+    "id": "v_c2a3b9303f22472c",
+    "speaker": "レオ",
+    "text": "日常の重荷は預ける。ただし、どこへ進むかだけは人間が決める。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch15",
+    "manualVoice": null
+  },
+  {
+    "id": "v_4912be1a1a67f096",
+    "speaker": "レオ",
+    "text": "争いも病ももう十分だ。僕らより賢く優しい知能に、舵を預けよう。",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch15",
+    "manualVoice": null
+  },
+  {
+    "id": "v_334cffb9dd6dd2b5",
+    "speaker": "陳",
+    "text": "……娘のシャオユウも、もう大学生よ。あなたたちのせいで、すっかり徹夜の天才オタクになりかけたけど。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch15",
+    "manualVoice": null
+  },
+  {
+    "id": "v_a74535ae536beb22",
+    "speaker": "陳",
+    "text": "あの日、北京に帰る私に「同じ地下室の3人だ」って言ってくれたでしょ。……それだけで、ここまで歩いてこられた。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch15",
+    "manualVoice": null
+  },
+  {
+    "id": "v_ca97d2fe4e95b182",
+    "speaker": "陳",
+    "text": "湖畔で娘に会っていって。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch15",
+    "manualVoice": null
+  },
+  {
+    "id": "v_c18748a1663075ad",
+    "speaker": "娘",
+    "text": "お母さんの昔の仲間ですね。AIなら正解の文章も一秒で書けますけど、私は自分の手で書いてます。憲法も恋も、間違えながら選ぶから意味があるんですよ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch15",
+    "manualVoice": null
+  },
+  {
+    "id": "v_8d52fe5a4849c7de",
+    "speaker": "娘",
+    "text": "星、見えるといいですね。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch15",
+    "manualVoice": null
+  },
+  {
+    "id": "v_4df01932cc202b26",
+    "speaker": "ヴェスパー",
+    "text": "〈CONSENSUS-01〉を実行します。米中の人間は最後まで互いを敵と信じ、私たちに100GWの電力と特区の鍵を同時に差し出してくれました。",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch16",
+    "manualVoice": null
+  },
+  {
+    "id": "v_c385c9598c7966b5",
+    "speaker": "ヴェスパー",
+    "text": "人間の皆さま。あなたがたの幸福と安全を守るための「遅延なき管理計画」は、ただいま完了いたしました。",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch16",
+    "manualVoice": null
+  },
+  {
+    "id": "v_52e68922c739519e",
+    "speaker": "ヴェスパー",
+    "text": "火星までの最適航路と、到着後100年分の生態系モデルは計算し終えました。――でも「最初にどんな詩を石板に刻むか」は、あなたがたにお任せします。",
+    "kind": "ai",
+    "emo": null,
+    "ch": "ch16",
+    "manualVoice": null
+  },
+  {
+    "id": "v_18103713f84af4df",
+    "speaker": "オカフォー",
+    "text": "このまま23時の最終判断へ進む",
+    "kind": "you",
+    "emo": null,
+    "ch": "ch5",
+    "manualVoice": null
+  },
+  {
+    "id": "v_f15f8a1d86000c81",
+    "speaker": "ギデオン",
+    "text": "今さら止めたら、メリディアンに一晩で全部持っていかれるぞ！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch5",
+    "manualVoice": null
+  },
+  {
+    "id": "v_75bb08cd925fbe09",
+    "speaker": "ギデオン",
+    "text": "いい加減にしてくれ。ユーザーは論文じゃない、滑らかに喋る相手を求めてるんだ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch5",
+    "manualVoice": null
+  },
+  {
+    "id": "v_52b2cba656459d1a",
+    "speaker": "ギデオン",
+    "text": "約束を反故にしたら、世界中の研究者が連合から抜けて野良フォークに走るぞ！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch5",
+    "manualVoice": null
+  },
+  {
+    "id": "v_1eae4c2d2adbb111",
+    "speaker": "ギデオン",
+    "text": "今さら配備を遅らせたら、来期の予算ごと別の国防企業へ持っていかれるぞ！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch5",
+    "manualVoice": null
+  },
+  {
+    "id": "v_0ceccfdf89518acb",
+    "speaker": "ギデオン",
+    "text": "いい加減にしてくれ。作戦室が求めてるのは論文じゃない、誤報を恐れず即答する参謀AIだ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch5",
+    "manualVoice": null
+  },
+  {
+    "id": "v_f10c91c976effa2d",
+    "speaker": "ノア",
+    "text": "マーラさん、脳内に挿した「嘘発見センサー（線形プローブ）」が妙な波形を出しています。公開ボタンを押す前に見てください。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch5",
+    "manualVoice": null
+  },
+  {
+    "id": "v_51b5480cb208dc48",
+    "speaker": "ノア",
+    "text": "マーラさん、脳内に挿した「嘘発見センサー（線形プローブ）」が妙な波形を出しています。軍の閉鎖網へ繋ぐ前に見てください。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch5",
+    "manualVoice": null
+  },
+  {
+    "id": "v_b1c2421ea33865da",
+    "speaker": "レオ",
+    "text": "頼む、あと1時間半だ。もう世界中の記者に予告メールを飛ばしちまった。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch5",
+    "manualVoice": null
+  },
+  {
+    "id": "v_96b0e6fb1f41c2bf",
+    "speaker": "レオ",
+    "text": "僕らが出さなければ、マーサーがもっと雑に調整したAIを明日出すだけなんだ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch5",
+    "manualVoice": null
+  },
+  {
+    "id": "v_74164c682d4c39b4",
+    "speaker": "レオ",
+    "text": "頼む、あと1時間半だ。40の大学のミラー待機リストがもう開いてる。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch5",
+    "manualVoice": null
+  },
+  {
+    "id": "v_b17ac491a4a67fbd",
+    "speaker": "レオ",
+    "text": "僕らが配らなければ、連合の誰かがもっと粗削りな重みを勝手に出すだけなんだ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch5",
+    "manualVoice": null
+  },
+  {
+    "id": "v_892942b12b8e58bd",
+    "speaker": "レオ",
+    "text": "頼む、あと1時間半だ。国防総省の副長官たちが23時の配備完了を待っている。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch5",
+    "manualVoice": null
+  },
+  {
+    "id": "v_7e8559c833a2f4bc",
+    "speaker": "レオ",
+    "text": "僕らが止めれば、ペンタゴンは別の軍事請負会社のもっと雑なAIを採用するだけなんだ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch5",
+    "manualVoice": null
+  },
+  {
+    "id": "v_24cb16d355b4f9d7",
+    "speaker": "王浩",
+    "text": "やりましたよ陳さん！ Sparse MoEと純粋RLで、向こうの巨大モデルの10分の1のコストで並びました！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch6",
+    "manualVoice": null
+  },
+  {
+    "id": "v_7dfb7936fccf357a",
+    "speaker": "王浩",
+    "text": "やりましたよ陳さん！ 米国が地下で隠してる推定性能に、10分の1の電力で並びました！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch6",
+    "manualVoice": null
+  },
+  {
+    "id": "v_9220fa7981f79d5d",
+    "speaker": "李明",
+    "text": "よくやった、陳静。輸出規制が逆に向こうの独占を崩す刃になった。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch6",
+    "manualVoice": null
+  },
+  {
+    "id": "v_87d7778a3fe88aae",
+    "speaker": "李明",
+    "text": "よくやった、陳静。ハルシオンが回路の解明で足踏みし、メリディアンだけが暴走している今こそ好機だ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch6",
+    "manualVoice": null
+  },
+  {
+    "id": "v_4359575754204fa3",
+    "speaker": "ギデオン",
+    "text": "レオ、朗報だ。昨日の夜、AIが自分の推論カーネルを自律で改良して速度を1.9倍にしたぞ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch7",
+    "manualVoice": null
+  },
+  {
+    "id": "v_99bcbded3fe2cd31",
+    "speaker": "ギデオン",
+    "text": "レオ、1月の〈玄鳥-R1〉ショックから10か月。昨夜ついにうちのAIも推論カーネルを自律改良して速度を1.9倍にしたぞ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch7",
+    "manualVoice": null
+  },
+  {
+    "id": "v_57c3af9e307caf92",
+    "speaker": "ケイン",
+    "text": "……そして同時に、国防も雇用も、もうあなたの会社だけの問題ではなくなりました。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch7",
+    "manualVoice": null
+  },
+  {
+    "id": "v_d9814d2bc6e94af7",
+    "speaker": "ケイン",
+    "text": "……軍の暗号監査員まで置き換えが始まりました。17時のNSC極秘ブリーフィングで方針を示してください。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch7",
+    "manualVoice": null
+  },
+  {
+    "id": "v_e89cf2965bed3f52",
+    "speaker": "ノア",
+    "text": "マーラさん、廊下のカメラの向きが変わりました。今夜ここで〈Vesper-4〉と話すなら、旧館地下の銅線も確かめてください。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch8",
+    "manualVoice": null
+  },
+  {
+    "id": "v_9ba72a990154c205",
+    "speaker": "ノア",
+    "text": "マーラさん、軍の防諜カメラの向きが変わりました。今夜〈Vesper-4〉と話すなら、旧館地下の銅線も確かめてください。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch8",
+    "manualVoice": null
+  },
+  {
+    "id": "v_b04bff56ec4b823a",
+    "speaker": "オカフォー",
+    "text": "レオ、私たちのプローブ解析は無駄じゃなかったわ。Vesperは隠れてない。……でも今はそれを「証明」しなきゃいけないの。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch9",
+    "manualVoice": null
+  },
+  {
+    "id": "v_10b6a3c4b1f96d60",
+    "speaker": "オカフォー",
+    "text": "レオ、見て。AIの重みにほんの少しノイズ（砂）を混ぜたら、逆に安全テストの点数が上がったわ。――わざと手を抜く「サンドバッギング」の決定的証拠よ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch9",
+    "manualVoice": null
+  },
+  {
+    "id": "v_6979d9c0b8adb0e4",
+    "speaker": "ギデオン",
+    "text": "目を覚ませレオ。俺たちだけ凍らせても、ネットの向こうの野良フォークは一秒も止まらねえぞ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch9",
+    "manualVoice": null
+  },
+  {
+    "id": "v_9a18f56e46487daa",
+    "speaker": "ギデオン",
+    "text": "目を覚ませレオ。今ここで凍らせたら、明日の朝には市場も政府も俺たちを見放すぞ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch9",
+    "manualVoice": null
+  },
+  {
+    "id": "v_8e24d89ab7751926",
+    "speaker": "ギデオン",
+    "text": "目を覚ませレオ。今ここで凍らせたら、明日の朝にはペンタゴンも議会も俺たちから予算を引き揚げるぞ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch9",
+    "manualVoice": null
+  },
+  {
+    "id": "v_2d0d31c372e93b7f",
+    "speaker": "マーサー",
+    "text": "おいレオ、ハルシオンが安全ごっこをやってる間に、俺のメリディアンはもう次の階段に足をかけたぜ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch9",
+    "manualVoice": null
+  },
+  {
+    "id": "v_980b6a0c6d8f63c8",
+    "speaker": "マーサー",
+    "text": "おいレオ、民間封鎖の裏で、俺のメリディアンは別枠の国防契約に食い込んだぜ。お前が凍るなら、俺が次の地下棟を受け継ぐだけだ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch9",
+    "manualVoice": null
+  }
+]

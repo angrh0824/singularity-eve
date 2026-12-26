@@ -109,7 +109,7 @@ SC.w_fusebox = {
 
 SC.w_desk = {
   enter: () => seedMystery('fab_rubber_stamp'),
-  cam: 'desk',
+  cam: 'okaforDesk',
   lines: () => [
     N('自動化された工場の机の隅に、インクの乾いた木製の承認印が転がっていた。'),
     TH('機械には絶対に偽造できない、ただ一つの人間の証。'),
