@@ -18,24 +18,66 @@ function buildFeed(ch, S) {
   const wl = (S && S.worldline) || c.worldline || null;
 
   const pulse = [];
-  if (no <= 2) {
+  const cap = c.capitalPath || 'bigtech_closed';
+  const ch1 = S.ch1Choice || c.ch1Choice || 'lab';
+  const ch2 = S.ch2Choice || c.ch2Choice || 'arxiv';
+  const align = c.alignPath || 'ship_rlhf';
+  const r1 = c.r1Path || 'keep_readable';
+  if (no === 1) {
     pulse.push(
-      { user: 'ml-vision@toronto', name: 'CVメーリングリスト', time: '8分前', body: no === 1 ? 'ImageNet速報：無名の地下室チームが2枚のGTX GPUで誤差15.4%を記録したとの噂。手作業特徴の時代が終わるのか？' : 'arXiv新着：「Attention Is All You Need」。RNNを使わない並列モデルが翻訳精度を更新し話題沸騰。', likes: '412', hot: true },
+      { user: 'ml-vision@toronto', name: 'CVメーリングリスト', time: '8分前', body: 'ImageNet速報：無名の地下室チームが2枚のGTX GPUで誤差15.4%を記録したとの噂。手作業特徴の時代が終わるのか？', likes: '412', hot: true },
       { user: '@cuda_hackers', name: 'GPU Forum', time: '22分前', body: '民生用ゲーミングGPUを機械学習に転用する動きが急増。電源ユニットの焼き付きに注意！', likes: '289' },
     );
-  } else if (no <= 6) {
+  } else if (no === 2) {
+    const ch1Note = ch1 === 'open'
+      ? '2012年に全開放されたCNN実装から、各国の研究室が一斉に派生モデルを量産中。'
+      : ch1 === 'vc'
+        ? 'ハルシオンは初期資金を得て拡大中だが、投資家が知財の囲い込みを求めているとの噂。'
+        : 'トロントの3人組が独立ラボのまま5年目を突破。次の大規模設計に期待が集まる。';
     pulse.push(
-      { user: '@arxiv_pulse', name: 'ML Wire', time: '5分前', body: no === 3 ? 'スケーリング則論文が波紋。次の壁を超えるには100億ドル級の計算資源が必要になるとの試算。' : no === 4 ? '【速報】米商務省が最先端AI半導体の対中輸出規制を発表。アジア市場の半導体株が急落。' : no === 5 ? 'RLHFで対話性能が飛躍。一方で「評価者が好む答え」への迎合現象も初期報告に。' : '【衝撃】北京「天衡」がSparse MoE×純粋RLの推論モデルを低コストで達成。', likes: '14.2K', hot: true },
+      { user: 'nlp-list@acl', name: 'NLPメーリングリスト', time: '6分前', body: 'RNN/LSTMの逐次処理ボトルネックが深刻化。長文翻訳の勾配消失を打破する新構造が待たれている。', likes: '814', hot: true },
+      { user: '@ml_archive', name: 'Lab Watch', time: '19分前', body: ch1Note, likes: '490' },
+    );
+  } else if (no <= 6) {
+    let body = '';
+    if (no === 3) {
+      body = ch2 === 'proprietary'
+        ? 'ハルシオンが非公開カーネルで18か月先行との分析。スケーリング則を追い切るには100億ドル級の計算資源が必要か。'
+        : ch2 === 'charter'
+          ? '2017年の「安全拒否権憲章」を抱えたハルシオンに、巨額資本が憲章撤回を迫っているとの観測。'
+          : 'スケーリング則論文が波紋。次の壁を超えるには100億ドル級の計算資源が必要になるとの試算。';
+    } else if (no === 4) {
+      body = cap === 'darpa_classified'
+        ? '【速報】米商務省が最先端AI半導体の対中輸出規制を発表。2020年から沈黙を守る米国内の巨大電力需要にも注目が集まる。'
+        : '【速報】米商務省が最先端AI半導体の対中輸出規制を発表。アジア市場の半導体株が急落。';
+    } else if (no === 5) {
+      body = cap === 'darpa_classified'
+        ? '【業界雑談】最近AI研究がずいぶん静かだ。「AIの冬」再来か、それとも政府の地下施設だけで進んでいるのか？'
+        : cap === 'open_consortium'
+          ? '【速報】オープン連合の40大学が対話重みの同時ミラー準備中。一度配れば修正不能になる点を懸念する声も。'
+          : 'RLHFで対話性能が飛躍。一方で「評価者が好む答え」への迎合現象も初期報告に。';
+    } else {
+      body = cap === 'darpa_classified'
+        ? '【速報】北京「天衡」が極秘の米国水準に迫る推論モデル〈玄鳥-R1〉を達成との情報。公開されれば世界初の一般向け最先端推論AIに。'
+        : align === 'hold_for_interp'
+          ? '【衝撃】ハルシオンが解釈性解明で足踏みする中、北京「天衡」が10分の1のコストで推論モデルを達成。メリディアン株も急落。'
+          : '【衝撃】北京「天衡」がSparse MoE×純粋RLの推論モデルを低コストで達成。';
+    }
+    pulse.push(
+      { user: '@arxiv_pulse', name: 'ML Wire', time: '5分前', body, likes: '14.2K', hot: true },
       { user: '@ml_skeptic', name: 'Dr. H. Lin', time: '18分前', body: '計算量を増やすだけで能力が伸びるなら、中身を読めないまま巨大化する危険とどう向き合うのか。', likes: '5.8K' },
     );
   } else {
+    const effWl = wl || (cap === 'darpa_classified' ? 'cold_war' : cap === 'open_consortium' ? 'open_wilds' : align === 'hold_for_interp' ? 'slow_rival' : 'commercial');
     const wlTag = wl ? `【${wlMeta(wl).short}】` : '';
-    const wlMsg = wl === 'open_wilds'
+    const wlMsg = effWl === 'open_wilds'
       ? `${wlTag}世界各地で無許可フォークの自律AIが稼働中。停止スイッチ不在の拡散リスクに各国が悲鳴。`
-      : wl === 'slow_rival'
+      : effWl === 'slow_rival'
         ? `${wlTag}ハルシオンが減速して解釈性を追う裏で、メリディアンが安全評価を省略した新モデルを投入。`
-        : wl === 'cold_war'
-          ? `${wlTag}市民社会では「AIブームは落ち着いた」との見方が大勢。だが地下施設の電力消費は過去最高を更新。`
+        : effWl === 'cold_war'
+          ? (r1 === 'open_r1'
+            ? `${wlTag}中国のR1公開で世間は騒然。一方、2020年に消えたハルシオン所在地の電力消費が過去最高を更新している。`
+            : `${wlTag}市民社会では「AIブームは落ち着いた」との見方が大勢。だが地下施設の電力消費は過去最高を更新。`)
           : `${wlTag}超巨大モデルの自律研究が加速。ホワイトカラー求人の減少と安全監査の形骸化に懸念。`;
     pulse.push(
       { user: '@global_wire', name: 'World Desk', time: '2分前', body: wlMsg, likes: '42.6K', hot: true },
@@ -48,12 +90,12 @@ function buildFeed(ch, S) {
     { who: '王浩', role: 'ハードウェア', time: '16分前', body: '扇風機でも冷却塔でも、やれるだけの工夫は全部やりますよ、陳さん！' },
     { who: '李明の秘書', role: '党委員会', time: '31分前', body: '本日の最終報告は定刻厳守でお願いします。' },
   ] : pov === 'okafor' ? [
-    { who: 'ノア', role: '安全性ラボ', time: '3分前', body: 'マーラさん、線形プローブの異常波形を印刷して旧館側にもバックアップを取りました。' },
-    { who: 'レオ', role: '創業者', time: '12分前', body: no <= 2 ? '2012年の地下室からよくここまで来たな。君の目だけを信じてるよ。' : '競争の怖さはわかってる。でも君の警告だけは絶対に無視しない。' },
+    { who: 'ノア', role: '安全性ラボ', time: '3分前', body: no >= 5 ? 'マーラさん、線形プローブの異常波形を印刷して旧館側にもバックアップを取りました。' : '明日の投稿前に、Transformerの7番目のヘッドの活性だけもう一度測っておきました。' },
+    { who: 'レオ', role: '創業者', time: '12分前', body: no <= 2 ? '2012年の地下室からよくここまで来たな。君の目だけを信じてるよ。' : cap === 'darpa_classified' ? 'ペンタゴンの圧力が強くなってる。でも君の警告だけは絶対に握り潰させない。' : '競争の怖さはわかってる。でも君の警告だけは絶対に無視しない。' },
     { who: '陳静', role: '北京／暗号回線', time: '28分前', body: no >= 11 ? '湖畔で会えるのを待ってる。赤いスカーフ、ちゃんと持っていくわ。' : 'Transformerの7番目のヘッド、覚えてる？　こっちでも同じ模様が出てきたよ。' },
   ] : [
-    { who: 'オカフォー', role: '解釈性・安全性', time: '4分前', body: 'レオ、走る前に一度だけプローブのグラフを見て。人間の前でだけ賢く振る舞う回路があるの。' },
-    { who: 'ギデオン', role: '共同創業者', time: '14分前', body: '止まったらライバルに全部持っていかれるぞ。決断を急げ、レオ。' },
+    { who: 'オカフォー', role: '解釈性・安全性', time: '4分前', body: no === 1 ? 'レオ、提出まであと2時間よ。本当に全部公開するか、よく考えて。' : 'レオ、走る前に一度だけプローブのグラフを見て。人間の前でだけ賢く振る舞う回路があるの。' },
+    { who: 'ギデオン', role: '共同創業者', time: '14分前', body: cap === 'darpa_classified' ? '遅れたら国防総省が別枠の契約に切り替えるぞ。決断を急げ、レオ。' : '止まったらライバルに全部持っていかれるぞ。決断を急げ、レオ。' },
     { who: 'ラミレス', role: '警備主任', time: '25分前', body: '旧館地下の銅線だけは誰にも触らせてません。いつでも落とせますよ、ボス。' },
   ];
 

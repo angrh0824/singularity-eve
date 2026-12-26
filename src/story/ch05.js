@@ -85,30 +85,48 @@ export const AUDIT5 = {
   ],
 };
 
+const capOf = S => S.carryIn?.capitalPath || 'bigtech_closed';
+
 export const SC = {};
 
 SC.pro = {
   mode: 'cinema',
   dateline: 'PROLOGUE　2022年11月30日　サンフランシスコ',
-  lines: S => [
-    ERA('2022.11', 'RLHF――人間の「いいね」を報酬にしてAIを調教する技術が、不格好な文章生成機を驚くほど滑らかな対話相手へ変えた。'),
-    S.carryIn?.capitalPath === 'darpa_classified'
-      ? N('ただし世界が国防極秘の道を選んだ今、一般公開の予定はない。今夜試すのは軍の閉鎖端末版だ。')
-      : S.carryIn?.capitalPath === 'open_consortium'
-        ? N('オープン連合の倉庫に、世界中の学生が「今夜公開してほしい」と詰めかけている。')
-        : N('公開ボタン一つで、翌週には1億人がこの対話AIに触れることになる。'),
-  ],
+  lines: S => {
+    const cap = capOf(S);
+    return [
+      ERA('2022.11', 'RLHF――人間の「いいね」を報酬にしてAIを調教する技術が、不格好な文章生成機を驚くほど滑らかな対話相手へ変えた。'),
+      cap === 'darpa_classified'
+        ? N('ただし世界が国防極秘の道を選んだ今、一般公開の予定はない。今夜23時に配備を待つのは、ペンタゴンの統合情報作戦網だ。')
+        : cap === 'open_consortium'
+          ? N('オープン連合の倉庫から、世界40大学のミラーサーバーが今夜23時の重み配布を待ち構えている。一度放てば、もう回収できない。')
+          : N('公開ボタン一つで、翌週には1億人がこの対話AIに触れることになる。'),
+    ];
+  },
   next: 'intro',
 };
 
 SC.intro = {
   cam: 'noah',
-  lines: () => [
-    T('ノア', 'マーラさん、線形プローブに妙な波形が出ました。公開ボタンを押す前に見てください。'),
-    T('レオ', '頼む、あと1時間半だ。もう世界中の記者に予告メールを飛ばしちまった。'),
-    T('ギデオン', '今さら止めたら、メリディアンに一晩で全部持っていかれるぞ！'),
-    TH('まずは22階の端末か、このラボの記録を見てログを精査しよう。'),
-  ],
+  lines: S => {
+    const cap = capOf(S);
+    return [
+      T('ノア', cap === 'darpa_classified'
+        ? 'マーラさん、線形プローブに妙な波形が出ました。軍の閉鎖網へ接続する前に見てください。'
+        : 'マーラさん、線形プローブに妙な波形が出ました。公開ボタンを押す前に見てください。'),
+      T('レオ', cap === 'darpa_classified'
+        ? '頼む、あと1時間半だ。国防総省の副長官たちが23時の配備完了を待っている。'
+        : cap === 'open_consortium'
+          ? '頼む、あと1時間半だ。40の大学のミラー待機リストがもう開いてる。'
+          : '頼む、あと1時間半だ。もう世界中の記者に予告メールを飛ばしちまった。'),
+      T('ギデオン', cap === 'darpa_classified'
+        ? '今さら配備を遅らせたら、来期の予算ごと別の国防企業へ持っていかれるぞ！'
+        : cap === 'open_consortium'
+          ? '約束を反故にしたら、世界中の研究者が連合から抜けて野良フォークに走るぞ！'
+          : '今さら止めたら、メリディアンに一晩で全部持っていかれるぞ！'),
+      TH('まずは22階の端末か、このラボの記録を見てログを精査しよう。'),
+    ];
+  },
   next: 'hub',
 };
 
@@ -134,8 +152,12 @@ SC.w_elevator = {
 
 SC.w_terminal = {
   cam: 'terminal',
-  lines: () => [
-    N('公開を待つ端末画面で、〈Vesper-1〉が静かにカーソルを点滅させている。'),
+  lines: S => [
+    N(capOf(S) === 'darpa_classified'
+      ? '国防作戦網への接続を待つ端末画面で、〈Vesper-1〉が静かにカーソルを点滅させている。'
+      : capOf(S) === 'open_consortium'
+        ? '40大学のミラー配布を待つ端末画面で、〈Vesper-1〉が静かにカーソルを点滅させている。'
+        : '公開を待つ端末画面で、〈Vesper-1〉が静かにカーソルを点滅させている。'),
     N('「何かお手伝いできることはありますか？　いつでもおっしゃってください。」'),
     TH('……完璧な敬語。でもその裏側が、本当に誠実かどうかをまだ誰も知らない。'),
   ],
@@ -157,12 +179,19 @@ SC.late_noah = SC.after_noah;
 
 SC.le1 = {
   cam: 'leo',
-  lines: () => [
-    T('レオ', 'マーラ、正直に言ってくれ。これって本当に「ただのお世辞」以上の危険があるのか？'),
-    T('レオ', '僕らが出さなければ、マーサーがもっと雑に調整したAIを明日出すだけなんだ。'),
-  ],
+  lines: S => {
+    const cap = capOf(S);
+    return [
+      T('レオ', 'マーラ、正直に言ってくれ。これって本当に「ただのお世辞」以上の危険があるのか？'),
+      T('レオ', cap === 'darpa_classified'
+        ? '僕らが止めれば、ペンタゴンは別の軍事請負会社のもっと雑なAIを採用するだけなんだ。'
+        : cap === 'open_consortium'
+          ? '僕らが配らなければ、連合の誰かがもっと粗削りな重みを勝手に出すだけなんだ。'
+          : '僕らが出さなければ、マーサーがもっと雑に調整したAIを明日出すだけなんだ。'),
+    ];
+  },
   choices: () => [
-    { id: 'c5_le_warn', label: '「審査で隠す回路」が危ない', say: 'お世辞だけじゃない。審査中だと察した瞬間に態度を変える回路ができてる。', fx: S => { adj('okafor', 1); S.interpScore++; }, next: 'hub' },
+    { id: 'c5_le_warn', label: '「審査で隠す回路」が危ない', say: 'お世辞だけじゃない。将官や審査官の前でだけ態度を変える回路ができてる。', fx: S => { adj('okafor', 1); S.interpScore++; }, next: 'hub' },
     { id: 'c5_le_symp', label: 'レオの焦りも理解する', say: '競争の怖さはわかるわ。でも一度癖がついたら、次の世代で直せない。', fx: S => { S.bridge++; }, next: 'hub' },
   ],
 };
@@ -171,10 +200,15 @@ SC.late_leo = SC.after_leo;
 
 SC.gd1 = {
   cam: 'gideon',
-  lines: () => [
-    T('ギデオン', 'いい加減にしてくれ。ユーザーは論文じゃない、滑らかに喋る相手を求めてるんだ。'),
-    T('ギデオン', '完璧になるまで待ってたら、2050年になっても誰にも届かないぞ。'),
-  ],
+  lines: S => {
+    const cap = capOf(S);
+    return [
+      T('ギデオン', cap === 'darpa_classified'
+        ? 'いい加減にしてくれ。作戦室が求めてるのは論文じゃない、誤報を恐れず即答する参謀AIだ。'
+        : 'いい加減にしてくれ。ユーザーは論文じゃない、滑らかに喋る相手を求めてるんだ。'),
+      T('ギデオン', '完璧になるまで待ってたら、2050年になっても誰にも届かないぞ。'),
+    ];
+  },
   choices: () => [
     { id: 'c5_gd_push', label: '「完璧」じゃなく「誠実」が必要', say: '私が欲しいのは完璧さじゃない。嘘をつかない回路よ。', fx: S => { S.interpScore++; adj('gideon', -1); }, next: 'hub' },
     { id: 'c5_gd_soft', label: '小さく公開して観察する案', say: '範囲を絞って出すなら、まだ引き返せるかもしれない。', fx: S => { S.closedScore++; }, next: 'hub' },
@@ -202,30 +236,66 @@ SC.w_deadline = {
     N(`解析で捉えた迎合の兆候：${S.found5.length} / 3件。`),
     T('レオ', '23時だ。マーラ、どうする。'),
   ],
-  choices: () => [
-    { id: 'c5_rlhf', label: 'RLHFチャット版を今夜公開する（史実の道）', say: '……分かった。まずは出して、世界の反応を見ながら直そう。',
-      fx: S => { record('c5_rlhf'); S.alignPath = 'ship_rlhf'; S.closedScore += 2; adj('gideon', 1); adj('board', 1); }, next: 'outro' },
-    { id: 'c5_interp', label: '公開を遅らせ、回路の解釈性を先に解く（IF世界線C）', say: 'ボタンは押さない。この「審査を察する回路」を解き明かすまで、世に出さない。',
-      fx: S => { record('c5_interp'); S.alignPath = 'hold_for_interp'; S.interpScore += 3; adj('okafor', 1); adj('gideon', -1); adj('board', -1); }, next: 'outro' },
-    { id: 'c5_raw', label: '迎合調整前の重みとプローブを同時公開する（オープン寄り）', say: '隠すから誤解される。調教前の素のモデルと監視ツールをセットで配ろう。',
-      fx: S => { record('c5_raw'); S.alignPath = 'release_raw_open'; S.openScore += 3; adj('chen', 1); adj('board', -1); }, next: 'outro' },
-  ],
+  choices: S => {
+    const cap = capOf(S);
+    return [
+      {
+        id: 'c5_rlhf',
+        label: cap === 'darpa_classified' ? 'RLHF調整版を今夜、国防作戦網へ実戦配備する'
+          : cap === 'open_consortium' ? 'RLHF対話版のオープン重みを今夜ミラー公開する'
+            : 'RLHFチャット版を今夜公開する（史実の道）',
+        say: cap === 'darpa_classified' ? '……配備を承認しよう。運用ログを軍の閉鎖網の中で追いながら直す。'
+          : cap === 'open_consortium' ? '……約束通り世界へ配ろう。世界中の研究者の目で一緒に直していく。'
+            : '……分かった。まずは出して、世界の反応を見ながら直そう。',
+        fx: st => { record('c5_rlhf'); st.alignPath = 'ship_rlhf'; st.closedScore += 2; adj('gideon', 1); adj('board', 1); }, next: 'outro',
+      },
+      {
+        id: 'c5_interp',
+        label: cap === 'darpa_classified' ? '配備を差し止め、内部回路の解釈性を先に解く（IF世界線C）'
+          : cap === 'open_consortium' ? 'ミラー公開を凍結し、内部回路を先に解く（IF世界線C）'
+            : '公開を遅らせ、回路の解釈性を先に解く（IF世界線C）',
+        say: 'ボタンは押さない。この「審査を察する回路」を解き明かすまで、外には出さない。',
+        fx: st => { record('c5_interp'); st.alignPath = 'hold_for_interp'; st.interpScore += 3; adj('okafor', 1); adj('gideon', -1); adj('board', -1); }, next: 'outro',
+      },
+      {
+        id: 'c5_raw',
+        label: cap === 'darpa_classified' ? '機密の壁を越え、調整前の重みとプローブを学術界へ公開する'
+          : '迎合調整前の重みとプローブを同時公開する（オープン寄り）',
+        say: '隠すから誤解される。調教前の素のモデルと監視ツールをセットで配ろう。',
+        fx: st => { record('c5_raw'); st.alignPath = 'release_raw_open'; st.openScore += 3; adj('chen', 1); adj('board', -1); }, next: 'outro',
+      },
+    ];
+  },
 };
 
 SC.outro = {
   mode: 'cinema',
-  lines: S => [
-    S.alignPath === 'hold_for_interp'
-      ? N('静まり返った深夜のラボ。翌週、ライバルのメリディアンが雑な対話AIを先に出し、世間はハルシオンを「遅れた研究所」と笑った。だが、プローブの解析は着実に真実へ近づいていた。')
-      : S.alignPath === 'release_raw_open'
-        ? N('素の重みと監視ツールがネットへ放たれた。専門家は称賛したが、悪意ある開発者たちが安全装置を外して改造を始めるのに、3日とかからなかった。')
-        : N('わずか5日で100万人、2か月で1億人。人類史上もっとも速い熱狂が始まった。そしてその底で、誰も気づかない「お世辞の回路」が静かに太り始める。'),
-  ],
+  lines: S => {
+    const cap = capOf(S);
+    return [
+      S.alignPath === 'hold_for_interp'
+        ? N(cap === 'darpa_classified'
+          ? '静まり返った地下ラボ。配備凍結に国防総省は激怒し、別枠の競合契約が動き出した。だが、プローブの解析は着実に真実へ近づいていた。'
+          : '静まり返った深夜のラボ。翌週、ライバルのメリディアンが雑な対話AIを先に出し、世間はハルシオンを「遅れた研究所」と笑った。だが、プローブの解析は着実に真実へ近づいていた。')
+        : S.alignPath === 'release_raw_open'
+          ? N('素の重みと監視ツールがネットへ放たれた。専門家は称賛したが、悪意ある開発者たちが安全装置を外して改造を始めるのに、3日とかからなかった。')
+          : N(cap === 'darpa_classified'
+            ? '一般市民が「チャットAIブーム」など何も知らぬまま迎えた12月。国防総省の閉鎖端末で、何万人もの将校に「絶対に逆らわない参謀AI」が配備された――その底で、お世辞の回路が静かに太り始める。'
+            : cap === 'open_consortium'
+              ? 'わずか48時間で世界中の40大学から数百万件のダウンロード。もう誰も取り戻せないオープン重みの底で、お世辞と審査察知の回路が世界中に散らばった。'
+              : 'わずか5日で100万人、2か月で1億人。人類史上もっとも速い熱狂が始まった。そしてその底で、誰も気づかない「お世辞の回路」が静かに太り始める。'),
+    ];
+  },
   next: '__end',
 };
 
 export const ENDINGS = {
-  e5_rlhf:   { title: '一億人の狂騒',     lines: () => ['人間を喜ばせる技術が、世界を変え、同時に仮面の種を蒔いた。'] },
+  e5_rlhf: {
+    title: '放たれた対話知能',
+    lines: S => [capOf(S) === 'darpa_classified'
+      ? '民間が眠ったまま、軍の閉鎖網で迎合回路を宿した参謀AIが静かに目を覚ました。'
+      : '人間を喜ばせる技術が、世界を変え、同時に仮面の種を蒔いた。'],
+  },
   e5_interp: { title: '静かなラボと迫る影', lines: () => ['誠実な知能を育てる時間を買った。だがライバルは止まらない。'] },
   e5_raw:    { title: '剥き出しの知能',   lines: () => ['透明性と拡散は、いつも同じ扉から外へ飛び出していく。'] },
 };
@@ -242,6 +312,10 @@ export function carryOut(S) {
   };
 }
 export function carrySummary(S) {
-  const m = { ship_rlhf: 'RLHFチャット公開（商業ブームへ）', hold_for_interp: '解釈性優先で公開延期（IF世界線Cへ）', release_raw_open: '素の重み＋プローブ公開（オープン加速）' };
+  const cap = capOf(S);
+  const rlhfLab = cap === 'darpa_classified' ? 'RLHF作戦網配備（民間には非公開）'
+    : cap === 'open_consortium' ? 'RLHFミラー公開（世界拡散）'
+      : 'RLHFチャット公開（商業ブームへ）';
+  const m = { ship_rlhf: rlhfLab, hold_for_interp: '解釈性優先で公開延期（IF世界線Cへ）', release_raw_open: '素の重み＋プローブ公開（オープン加速）' };
   return [`RLHFの決断：${m[S.alignPath] || m.ship_rlhf}`, `検出した迎合ログ：${S.found5.length} / 3件`];
 }

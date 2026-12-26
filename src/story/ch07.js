@@ -34,36 +34,52 @@ export function fresh(carry) {
   };
 }
 
+const capOf = S => S.carryIn?.capitalPath || 'bigtech_closed';
+
 export const SC = {};
 
 SC.pro = {
   mode: 'cinema',
   dateline: 'PROLOGUE　2025年11月14日　サンフランシスコ',
-  lines: S => [
-    ERA('2025.11', 'AIが単発の質問に答える時代が終わり、何時間も自律してコードを書き、次のAIを設計する「エージェント」が現場に入った。'),
-    S.carryIn?.capitalPath === 'darpa_classified'
-      ? N('世間はまだ気づいていない。だが政府の極秘施設では、研究員の半分がもう画面を見つめるだけの監視役に変わっていた。')
-      : N('14階の研究フロアに座る人間の机は半分が空席になり、1階の外にはプラカードを持った元エンジニアたちが集まり始めた。'),
-  ],
+  lines: S => {
+    const cap = capOf(S);
+    return [
+      ERA('2025.11', 'AIが単発の質問に答える時代が終わり、何時間も自律してコードを書き、次のAIを設計する「エージェント」が現場に入った。'),
+      cap === 'darpa_classified'
+        ? N('世間はまだ気づいていない。だが政府の極秘施設では、研究員の半分がもう画面を見つめるだけの監視役に変わり、検問ゲートには職を追われた元技師が立っている。')
+        : cap === 'open_consortium'
+          ? N('1月の〈玄鳥-R1〉公開に続き、無数のオープン自律エージェントが職場を席巻。1階の外には、仕事を奪われたエンジニアたちが詰めかけている。')
+          : N('14階の研究フロアに座る人間の机は半分が空席になり、1階の外にはプラカードを持った元エンジニアたちが集まり始めた。'),
+    ];
+  },
   next: 'intro',
 };
 
 SC.intro = {
   cam: 'gideon',
-  lines: () => [
-    T('ギデオン', 'レオ、朗報だ。昨日の夜、AIが自分の推論カーネルを自律で改良して速度を1.9倍にしたぞ。'),
-    T('ケイン', '……そして同時に、国防も雇用も、もうあなたの会社だけの問題ではなくなりました。'),
-    TH('14階のマーラ、1階広場の声、それにケイン。17時の記者会見までに決める。'),
-  ],
+  lines: S => {
+    const cap = capOf(S);
+    return [
+      T('ギデオン', S.carryIn?.r1Path === 'open_r1'
+        ? 'レオ、1月の〈玄鳥-R1〉ショックから10か月。昨夜ついにうちのAIも推論カーネルを自律改良して速度を1.9倍にしたぞ。'
+        : 'レオ、朗報だ。昨日の夜、AIが自分の推論カーネルを自律で改良して速度を1.9倍にしたぞ。'),
+      T('ケイン', cap === 'darpa_classified'
+        ? '……軍の暗号監査員まで置き換えが始まりました。17時のNSC極秘ブリーフィングで方針を示してください。'
+        : '……そして同時に、国防も雇用も、もうあなたの会社だけの問題ではなくなりました。'),
+      TH(cap === 'darpa_classified'
+        ? '14階のマーラ、検問ゲートの声、それにケイン。17時のNSC報告までに決める。'
+        : '14階のマーラ、1階広場の声、それにケイン。17時の記者会見までに決める。'),
+    ];
+  },
   next: 'hub',
 };
 
 SC.w_elevator = {
-  lines: () => [N('38階・14階・広場をつなぐエレベーター。')],
-  choices: [
-    { label: '38階（CEOフロア）へ', fx: S => { S.travel = { to: 'f38_25', arrive: 'elevator' }; }, next: 'hub' },
-    { label: '14階（研究フロア）へ', fx: S => { S.travel = { to: 'f14_25', arrive: 'elevator' }; }, next: 'hub' },
-    { label: '1階・外の広場へ', fx: S => { S.travel = { to: 'plaza25', arrive: 'door' }; }, next: 'hub' },
+  lines: () => [N('38階・14階・1階をつなぐエレベーター。')],
+  choices: S => [
+    { label: capOf(S) === 'darpa_classified' ? '38階（対策司令フロア）へ' : '38階（CEOフロア）へ', fx: st => { st.travel = { to: 'f38_25', arrive: 'elevator' }; }, next: 'hub' },
+    { label: '14階（研究フロア）へ', fx: st => { st.travel = { to: 'f14_25', arrive: 'elevator' }; }, next: 'hub' },
+    { label: capOf(S) === 'darpa_classified' ? '1階・施設検問ゲート前へ' : '1階・外の広場へ', fx: st => { st.travel = { to: 'plaza25', arrive: 'door' }; }, next: 'hub' },
     { label: '今はやめる', next: 'hub' },
   ],
 };
@@ -136,10 +152,23 @@ SC.late_okafor = SC.after_okafor;
 
 SC.pr1 = {
   cam: 'protester',
-  lines: () => [
-    T('抗議者', '俺、先月までここでコーディングしてたんだ。20年やってた仕事を、AIが3秒で書き換えた。'),
-    T('抗議者', 'あんたらは未来を祝ってるけどさ。……俺たちの明日は、計算に入れてくれてるのか？'),
-  ],
+  lines: S => {
+    const cap = capOf(S);
+    return cap === 'darpa_classified'
+      ? [
+          T('抗議者', '俺、先月まで地下棟の暗号監査を20年やってたんだ。〈Vesper-3〉が3秒で書き換えて、次の日に契約解除だ。'),
+          T('抗議者', '守秘義務のせいで、妻にすら「何の仕事をしてクビになったか」言えないんだぞ。……俺たちの明日は、計画に入ってるのか？'),
+        ]
+      : cap === 'open_consortium'
+        ? [
+            T('抗議者', 'あんたらが「みんなのもの」って配った自律AIで、うちの町中の開発会社が半年で消えた。'),
+            T('抗議者', '独占を潰したのは分かった。……でも、俺たちの食いぶちを誰が守ってくれるんだ？'),
+          ]
+        : [
+            T('抗議者', '俺、先月までここでコーディングしてたんだ。20年やってた仕事を、AIが3秒で書き換えた。'),
+            T('抗議者', 'あんたらは未来を祝ってるけどさ。……俺たちの明日は、計算に入れてくれてるのか？'),
+          ];
+  },
   choices: () => [
     { id: 'c7_pr_fund', label: '移行基金と説明責任を約束する', say: 'ごめん。利益の一部を、必ず社会へ戻す仕組みを作る。', fx: S => { adj('public', 2); S.bridge++; }, next: 'hub' },
     { id: 'c7_pr_hard', label: '今は止まれないと正直に言う', say: '……嘘はつけない。進歩を止めることはできないんだ。', fx: S => { adj('public', -1); }, next: 'hub' },
@@ -150,18 +179,25 @@ SC.late_protester = SC.after_protester;
 
 SC.w_deadline = {
   cam: 'gideon',
-  lines: () => [
-    N('午後5時。記者会見のマイクが光る。'),
+  lines: S => [
+    N(capOf(S) === 'darpa_classified' ? '午後5時。NSC極秘ブリーフィングの回線が繋がった。' : '午後5時。記者会見のマイクが光る。'),
     T('レオ', '自律研究（RSI）を、どこまで解き放つか――。'),
   ],
-  choices: () => [
-    { id: 'c7_fast', label: '自律自己改善（RSI）を全開で回す', say: '制限を外す。次の世代の研究は、AI自身に加速させる。',
-      fx: S => { record('c7_fast'); S.rsiPace = 'fast'; S.closedScore += 1; adj('board', 2); adj('gideon', 1); adj('public', -1); }, next: 'outro' },
-    { id: 'c7_gate', label: '人間の検証ゲートを挟み、速度を絞る', say: '人間が理解できない論文のまま次へは進めない。速度を制限する。',
-      fx: S => { record('c7_gate'); S.rsiPace = 'gated'; S.interpScore += 2; adj('okafor', 1); adj('board', -1); }, next: 'outro' },
-    { id: 'c7_pact', label: '収益の一部を市民移行基金へ回し、対話付きで進める', say: '前進する。その代わり、社会の足元を支える基金を今ここで発足させる。',
-      fx: S => { record('c7_pact'); S.rsiPace = 'pact'; S.bridge += 2; adj('public', 2); adj('kane', 1); }, next: 'outro' },
-  ],
+  choices: S => {
+    const cap = capOf(S);
+    return [
+      { id: 'c7_fast', label: '自律自己改善（RSI）を全開で回す', say: '制限を外す。次の世代の研究は、AI自身に加速させる。',
+        fx: st => { record('c7_fast'); st.rsiPace = 'fast'; st.closedScore += 1; adj('board', 2); adj('gideon', 1); adj('public', -1); }, next: 'outro' },
+      { id: 'c7_gate', label: '人間の検証ゲートを挟み、速度を絞る', say: '人間が理解できない論文のまま次へは進めない。速度を制限する。',
+        fx: st => { record('c7_gate'); st.rsiPace = 'gated'; st.interpScore += 2; adj('okafor', 1); adj('board', -1); }, next: 'outro' },
+      {
+        id: 'c7_pact',
+        label: cap === 'darpa_classified' ? '政府予算に技術者・市民の移行基金を組み込ませる' : '収益の一部を市民移行基金へ回し、対話付きで進める',
+        say: cap === 'darpa_classified' ? '前進する。その代わり、職を失う現場の人間を支える基金を必ず国会を通さず確保しろ。' : '前進する。その代わり、社会の足元を支える基金を今ここで発足させる。',
+        fx: st => { record('c7_pact'); st.rsiPace = 'pact'; st.bridge += 2; adj('public', 2); adj('kane', 1); }, next: 'outro',
+      },
+    ];
+  },
 };
 
 SC.outro = {
@@ -170,7 +206,9 @@ SC.outro = {
     N('無人プリンターがまた新しい紙束を吐き出す。その数行目には、まだ誰も見たことのない記号の揺らぎが潜んでいた。'),
     S.rsiPace === 'fast'
       ? N('加速のスイッチを押した翌週、ハルシオンの研究速度は人間の20倍へ達した。――もう誰にも、止まる場所が見えない。')
-      : N('広場の人々の視線を背に受けながら、レオはエレベーターの扉が閉まるまで頭を下げ続けていた。'),
+      : N(capOf(S) === 'darpa_classified'
+        ? '検問ゲートに立つ元技師の視線を背に受けながら、レオは地下へ降りるエレベーターが閉まるまで頭を下げ続けていた。'
+        : '広場の人々の視線を背に受けながら、レオはエレベーターの扉が閉まるまで頭を下げ続けていた。'),
   ],
   next: '__end',
 };

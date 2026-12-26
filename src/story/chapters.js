@@ -147,7 +147,11 @@ export const CHAPTERS = {
     goal: '23:00までに、ログ解析を終えて公開か解釈性かを決める',
     SC: ch05.SC, ROWS: ch05.ROWS, NODES: ch05.NODES, groups: ch05.GROUPS,
     fresh: carry => ch05.fresh(carry), carryFrom: 'ch4',
-    resultLabel: c => ({ ship_rlhf: 'RLHF公開', hold_for_interp: '解釈性優先', release_raw_open: '素の重み公開' }[c.alignPath] || ''),
+    resultLabel: c => {
+      if (c.alignPath === 'hold_for_interp') return '解釈性優先';
+      if (c.alignPath === 'release_raw_open') return '素の重み公開';
+      return c.capitalPath === 'darpa_classified' ? 'RLHF作戦網配備' : c.capitalPath === 'open_consortium' ? 'RLHFミラー公開' : 'RLHF公開';
+    },
     chartTitle: 'RLHF公開前夜',
     endParams: [['okafor', 'オカフォーとの絆', 'bi'], ['gideon', 'ギデオンの信頼', 'bi'], ['board', '投資家・理事会の支持', 'bi']],
     start: skip => (skip ? 'intro' : 'pro'),
@@ -159,7 +163,7 @@ export const CHAPTERS = {
       gideon: { key: 'gideon', cost: 25, scene: 'gd1', who: 'gideon' },
     },
     labels: LABELS, deadline: ch05.DEADLINE, route: mkRoute(ch05.DEADLINE),
-    time: mkTime(ch05.START, ch05.DEADLINE, '21:00', '23:00 公開判断', '判断'),
+    time: mkTime(ch05.START, ch05.DEADLINE, '21:00', '23:00 最終判断', '判断'),
     light: 'night', ambientFor: f => (f === 'f22_22' ? 'f22' : 'f9'), sounds: {}, sceneAmbient: { pro: 'f9' }, cinemaAmbient: 'committee',
   },
 
@@ -190,8 +194,8 @@ export const CHAPTERS = {
   ch7: {
     id: 'ch7', no: 7, act: 2, title: '消える机', pov: 'レオ', look: 'voss', aiName: 'ヴェスパー　Vesper-3', mod: ch07,
     date: '2025年11月14日 15:00　サンフランシスコ・本社＆広場',
-    premise: '自律エージェントが次のAIの研究を始めた秋。研究フロアの空席と、広場の抗議者を前に、レオは速度の決断を迫られる。',
-    goal: '17:00の会見までに、自律自己改善（RSI）の速度を決める',
+    premise: '自律エージェントが次のAIの研究を始めた秋。研究フロアの空席と、外に立つ元技師の声を前に、レオは速度の決断を迫られる。',
+    goal: '17:00までに、自律自己改善（RSI）の速度を決める',
     SC: ch07.SC, ROWS: ch07.ROWS, NODES: ch07.NODES, groups: ch07.GROUPS,
     fresh: carry => ch07.fresh(carry), carryFrom: 'ch6',
     resultLabel: c => ({ fast: 'RSI全開', gated: '人間検証ゲート', pact: '市民移行基金' }[c.rsiPace] || ''),
@@ -207,7 +211,7 @@ export const CHAPTERS = {
       protester: { key: 'protester', cost: 20, scene: 'pr1', who: 'protester' },
     },
     labels: LABELS, deadline: ch07.DEADLINE, route: mkRoute(ch07.DEADLINE),
-    time: mkTime(ch07.START, ch07.DEADLINE, '15:00', '17:00 記者会見', '会見'),
+    time: mkTime(ch07.START, ch07.DEADLINE, '15:00', '17:00 最終表明', '表明'),
     light: 'day', ambientFor: f => (f === 'plaza25' ? 'f1day' : 'f38day'), sounds: {}, sceneAmbient: { pro: 'f38day' }, cinemaAmbient: 'committee',
   },
 
