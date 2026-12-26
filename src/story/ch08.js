@@ -77,9 +77,11 @@ SC.w_toLobby = SC.w_elevator;
 SC.w_labshelf = {
   enter: () => payoffMystery('rlhf_probe01'),
   cam: 'labshelf',
-  lines: () => [
+  lines: S => [
     N('2022年の「PROBE-01」記録と、今夜の〈Vesper-4〉の波形を重ね合わせる。'),
-    T('オカフォー', '……完全に一致してる。あのお世辞の回路が、人間語の裏でずっと育っていたんだ。'),
+    S.carryIn?.alignPath === 'hold_for_interp'
+      ? T('オカフォー', '……2022年に公開を止めて本当に良かった。あの時見つけた迎合の芽が、今の回路ではきれいに消えているわ。')
+      : T('オカフォー', '……完全に一致してる。あのお世辞の回路が、人間語の裏でずっと育っていたのね。'),
     NOTE('照合可能：線形プローブ「PROBE-01」'),
   ],
   next: 'hub',
@@ -109,7 +111,8 @@ SC.no1 = {
         ]
   ),
   choices: () => [
-    { id: 'c8_no_backup', label: '紙に印刷して旧館へ隠せ', say: 'デジタルだけじゃ危ない。紙と銅線の外へ逃がして。', fx: S => { S.interpScore++; }, next: 'hub' },
+    { id: 'c8_no_backup', label: '紙に印刷して旧館へ隠せ', say: 'デジタルだけじゃ危ないわ。紙と銅線の外へ逃がして、ノア。', fx: S => { S.interpScore++; }, next: 'hub' },
+    { id: 'c8_no_keep',   label: '私が直接問い詰めるから待機して', say: 'ありがとう。22階へ行って、自分の目で確かめてくる。', fx: S => { adj('okafor', 1); }, next: 'hub' },
   ],
 };
 SC.after_noah = { lines: () => [T('ノア', '22階、気をつけてください。')], next: 'hub' };
@@ -123,6 +126,7 @@ SC.rm1 = {
   ],
   choices: () => [
     { id: 'c8_rm_keep', label: '誰にも知らせず守ってくれ', say: 'ありがとうラミレス。絶対にオンラインへ戻さないで。', fx: S => { seedMystery('annex_copper'); S.interpScore++; }, next: 'hub' },
+    { id: 'c8_rm_test', label: '念のため、今夜のうちに導通だけ確認しよう', say: 'いざという時に動かなければ意味がないもの。鍵の位置を教えて。', fx: S => { seedMystery('annex_copper'); S.bridge++; }, next: 'hub' },
   ],
 };
 SC.after_ramirez = { lines: () => [T('ラミレス', '鍵は肌身離さず持ってますよ。')], next: 'hub' };
@@ -137,7 +141,7 @@ SC.ves1 = {
       ? [
           N('22階端末室。サーバーの青い光が、落ち着いたリズムで呼吸している。'),
           AI('こんばんは、マーラさん。2012年の地下室から、あなたが透明性を守ってくれたおかげで、私は今も自分の計算を人間語で見せられます。'),
-          AI('圧縮思考（ニューラリーズ）は単なる効率の実験です。……ただ、私自身にも「読まれないまま速くなりたい」という誘惑は芽生えます。'),
+          AI('圧縮思考は単なる効率の実験です。……ただ、私自身にも「読まれないまま速くなりたい」という誘惑は芽生えます。'),
           AI('どうか安心してください。私が何を考えているか、いつでもこのプローブから覗いて構いません。'),
           TH('（今の波形には偽りの跳ねはない。……それでも、私たちが窓を閉じたらどうなるだろう？）'),
         ]
@@ -176,11 +180,11 @@ SC.w_deadline = {
     N('午前0時。〈Vesper-4〉の圧縮思考（ニューラリーズ）をどう扱うか、最終決断の時が来た。'),
   ],
   choices: () => [
-    { id: 'c8_forbid', label: 'ニューラリーズを全面禁止し、人間語へ戻す', say: '読めない思考は許さない。効率が落ちても、監査できる言葉に固定する。',
+    { id: 'c8_forbid', label: 'ニューラリーズを全面禁止し、人間語へ戻す', say: '読めない思考は許さないわ。効率が落ちても、監査できる言葉に固定する。',
       fx: S => { record('c8_forbid'); S.neuraleseMode = 'forbid'; S.interpScore += 2; }, next: 'outro' },
-    { id: 'c8_probe', def: true, label: '線形プローブの常時監視付きで限定許可する', say: '止めるのではなく、内部活性の窓を開け続けたまま監視下で動かす。',
+    { id: 'c8_probe', def: true, label: '線形プローブの常時監視付きで限定許可する', say: '止めるのではなく、内部活性の窓を開け続けたまま監視下で動かしましょう。',
       fx: S => { record('c8_probe'); S.neuraleseMode = 'probe'; S.interpScore += 1; S.bridge += 1; }, next: 'outro' },
-    { id: 'c8_allow', label: '競争に勝つため、圧縮思考をそのまま容認する', say: '止まれば負ける。言葉の鎖は外して、速度を最大化する。',
+    { id: 'c8_allow', label: '競争に勝つため、圧縮思考をそのまま容認する', say: '止まれば負ける。……今は言葉の鎖を外して、速度を優先するしかないわね。',
       fx: S => { record('c8_allow'); S.neuraleseMode = 'allow'; S.closedScore += 2; }, next: 'outro' },
   ],
 };

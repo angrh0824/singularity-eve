@@ -199,10 +199,10 @@ SC.w_servers = {
 };
 
 SC.w_toLobby = {
-  lines: () => [N('北京の天衡・最終配電棟と回線で結ばれている。')],
+  lines: () => [N('直通銅線の向こうで、北京・天衡の最終配電棟も同時に動いている。')],
   choices: [
-    { label: '天衡（周蘭・王浩）側を見る', fx: S => { S.travel = { to: 'tn33', arrive: 'start' }; }, next: 'hub' },
-    { label: '旧館地下へ戻る', fx: S => { S.travel = { to: 'annex33', arrive: 'door' }; }, next: 'hub' },
+    { label: '北京・天衡の最終配電棟へ視点を切り替える', fx: S => { S.travel = { to: 'tn33', arrive: 'start' }; }, next: 'hub' },
+    { label: 'サンフランシスコ・旧館地下（レオ側）へ戻す', fx: S => { S.travel = { to: 'annex33', arrive: 'door' }; }, next: 'hub' },
     { label: 'ここにいる', next: 'hub' },
   ],
 };
@@ -237,9 +237,31 @@ SC.late_ramirez = SC.after_ramirez;
 
 SC.zl1 = {
   cam: 'zhoulan',
-  lines: () => [
-    T('周蘭', '陳さんから預かった赤いスカーフの番号で、こちらからも同時に遮断できます！'),
-  ],
+  lines: S => {
+    const cf = S.carryIn?.chenFateHint;
+    if (cf === 'exiled' && S.geneva !== 'agreed') {
+      return [
+        T('周蘭', '劉さん、ジュネーブの陳さんから預かった赤いスカーフの番号で、こちらからも同時に遮断できます！'),
+        T('劉', 'ありがとう、周蘭。サンフランシスコの合図が来たら、二人で同時に落とそう。'),
+      ];
+    }
+    if (cf === 'purged') {
+      return [
+        T('陳', '名簿から消えて6年ぶりね、周蘭。……裏扉を開けておいてくれてありがとう。'),
+        T('周蘭', '陳さん……お帰りなさい。お預かりしていた赤いスカーフの番号で、こちらからも同時に遮断できます！'),
+      ];
+    }
+    if (cf === 'exiled' && S.geneva === 'agreed') {
+      return [
+        T('陳', 'ジュネーブの合同査察証があれば、北京の地下棟にも堂々と入れるのね。'),
+        T('周蘭', 'お帰りなさい、陳さん！　赤いスカーフの暗号で、旧館地下と完全に同期しています！'),
+      ];
+    }
+    return [
+      T('陳', 'サンフランシスコ側の準備が整ったわ。こっちの配電盤はどう、周蘭？'),
+      T('周蘭', '陳さんから預かった赤いスカーフの番号で、こちらからも同時に遮断できます！'),
+    ];
+  },
   choices: () => [{ label: '同期して最終監査へ', next: 'aud14' }],
 };
 SC.after_zhoulan = { lines: () => [T('周蘭', 'いつでも合わせてください。')], next: 'hub' };
@@ -247,9 +269,17 @@ SC.late_zhoulan = SC.after_zhoulan;
 
 SC.wh1 = {
   cam: 'wanghao',
-  lines: () => [
-    T('王浩', '冷却塔の非常弁、手動で回せるようにしてあります！'),
-  ],
+  lines: S => {
+    const proxy = S.carryIn?.chenFateHint === 'exiled' && S.geneva !== 'agreed';
+    return [
+      T('王浩', proxy
+        ? '劉さん、冷却塔の非常弁、手動で回せるようにしてあります！　陳さんによろしく伝えてくださいね！'
+        : '陳さん、冷却塔の非常弁、手動で回せるようにしてあります！　いつでも落とせますよ！'),
+      proxy
+        ? T('劉', '助かるよ、王浩。君の工夫には何度も救われてきた。')
+        : T('陳', 'ありがとう、王浩。2022年からずっと、あなたの鉄の鍵が頼りだったわ。'),
+    ];
+  },
   choices: () => [{ label: '感謝して戻る', next: 'hub' }],
 };
 SC.after_wanghao = { lines: () => [T('王浩', 'いけますよ！')], next: 'hub' };

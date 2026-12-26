@@ -99,11 +99,11 @@ SC.zl1 = {
   cam: 'zhoulan',
   lines: () => [
     T('周蘭', 'もし密輸ルートや出所の分からない外部重みを混ぜたら、後から安全テストしても何が起きたか追えなくなります。'),
-    T('周蘭', 'Sparse MoE――つまり毎回脳全体をフル稼働させず、質問ごとに必要な「専門係」だけを起こす省エネ設計なら、少ないGPUでも清潔に戦えます。'),
+    T('周蘭', '脳全体を毎回フル稼働させず、質問ごとに必要な専門回路だけを起こす「Sparse MoE」なら、旧式チップのままでも清潔に戦えます。'),
   ],
   choices: () => [
-    { id: 'c4_zl_yes', label: '清潔な効率設計で行きたい', say: 'わかった。無理に力技で追うより、構造で勝つ。', fx: S => { adj('zhou', 1); S.interpScore++; }, next: 'hub' },
-    { id: 'c4_zl_fast', label: '李明は結果を急いでいる', say: '理想はわかる。でも時間がないのも事実よ。', fx: S => { adj('zhou', -1); adj('chenLi', 1); }, next: 'hub' },
+    { id: 'c4_zl_yes', label: '清潔な効率設計で行きたい', say: 'わかったわ。無理に力技で追うより、構造の美しさで勝つ。', fx: S => { adj('zhou', 1); S.interpScore++; }, next: 'hub' },
+    { id: 'c4_zl_fast', label: '李明は結果を急いでいる', say: '理想はわかるわ。でも時間がないのも事実よ。', fx: S => { adj('zhou', -1); adj('chenLi', 1); }, next: 'hub' },
   ],
 };
 SC.after_zhoulan = { lines: () => [T('周蘭', '測定用の計算資源だけは残してください。')], next: 'hub' };
@@ -116,8 +116,8 @@ SC.wh1 = {
     T('王浩', '危ない橋ですけど、使えば半年は縮まります。どうします？'),
   ],
   choices: () => [
-    { id: 'c4_wh_no',  label: 'そんな危ない橋は渡らない', say: '出所の濁ったものには頼らない。君の最適化に賭ける。', fx: S => { adj('zhou', 1); }, next: 'hub' },
-    { id: 'c4_wh_ask', label: '一応、経路だけは覚えておけ', say: '今すぐ決めるな。必要になったら聞く。', fx: S => { adj('chenLi', 1); S.stateScore++; }, next: 'hub' },
+    { id: 'c4_wh_no',  label: 'そんな危ない橋は渡らない', say: '出所の濁ったものには頼らないわ。あなたの最適化に賭ける。', fx: S => { adj('zhou', 1); }, next: 'hub' },
+    { id: 'c4_wh_ask', label: '一応、経路だけは覚えておけ', say: '今はまだ手を出さないで。どうしても必要になったら、私から聞くから。', fx: S => { adj('chenLi', 1); S.stateScore++; }, next: 'hub' },
   ],
 };
 SC.after_wanghao = { lines: () => [T('王浩', '扇風機あと4台、調達してきます！')], next: 'hub' };
@@ -221,11 +221,11 @@ SC.final_dec = {
     N(`緊急処置：${S.crs4Ok} / 3件成功。23時――李明の視線が背中に刺さる。`),
   ],
   choices: () => [
-    { id: 'c4_lean', label: 'Sparse MoEと効率設計で自力突破する', say: '古い計算機でも勝てる。必要な回路だけを起こす省エネ設計で行く。',
+    { id: 'c4_lean', label: 'Sparse MoEと効率設計で自力突破する', say: '古い計算機でも勝てるわ。必要な回路だけを起こす省エネ設計で行きましょう。',
       fx: S => { record('c4_lean'); S.chinaPath = 'algo_lean'; adj('zhou', 1); S.interpScore++; }, next: 'outro' },
-    { id: 'c4_smug', label: '迂回調達と外部重みで最短距離を追う', say: '遅れは許されない。使える経路はすべて使って追いつく。',
+    { id: 'c4_smug', label: '迂回調達と外部重みで最短距離を追う', say: '遅れは許されないわ。使える経路はすべて使ってでも、2年で追いつく。',
       fx: S => { record('c4_smug'); S.chinaPath = 'shadow_smuggle'; adj('chenLi', 2); adj('zhou', -1); S.stateScore++; }, next: 'outro' },
-    { id: 'c4_bridge', label: '表向きは効率化、裏でマーラと安全回線を開く', say: '李明には効率化と報告する。そして今夜、マーラへ一通の暗号メモを送る。',
+    { id: 'c4_bridge', label: '表向きは効率化、裏でマーラと安全回線を開く', say: '李明には効率化でいくと報告するわ。……そして今夜、マーラへ一通だけ暗号メモを送る。',
       fx: S => { record('c4_bridge'); S.chinaPath = 'pacific_backchannel'; S.bridge += 2; adj('okafor', 1); adj('zhou', 1); adj('chenLi', -1); }, next: 'outro' },
   ],
 };

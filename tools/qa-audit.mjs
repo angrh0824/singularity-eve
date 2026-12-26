@@ -513,6 +513,61 @@ for (const sd of spikeDefs) {
   if (cwHand.id !== 'handover') warn(`REGRESSION v6.3: cold_war handover got ${cwHand.id}`);
 }
 
+// 3.8. v6.4 文学原稿・話者視点・TTS品質回帰検品
+{
+  const BAD_GLOSS = /[(（](?:CUDA|脳データ|線形プローブ|ニューラリーズ|SEZ|直通回線|ジュネーブ中継回線|旧銅線直通)[)）]/;
+  for (const id of ORDER) {
+    const ch = CHAPTERS[id];
+    setChapter(ch);
+    for (const wl of WLS) {
+      const S = ch.fresh({ worldline: wl, capitalPath: wl === 'cold_war' ? 'darpa_classified' : 'bigtech_closed', alignPath: wl === 'slow_rival' ? 'hold_for_interp' : 'ship_rlhf', truth: wl === 'slow_rival' ? 'honest' : 'deceptive', xTruth: 'deceptive', chenFateHint: 'exiled' });
+      setState(S);
+      for (const [sid, sc] of Object.entries(ch.SC)) {
+        const ls = (sc.lines ? sc.lines(S) : []).filter(Boolean);
+        for (const L of ls) {
+          if (['s', 'ai', 'you'].includes(L.k) && BAD_GLOSS.test(String(L.t || ''))) {
+            warn(`REGRESSION v6.4: spoken gloss in ${id}:${sid}: ${L.t}`);
+          }
+          if (['s', 'ai', 'you'].includes(L.k) && String(L.t || '').includes('陈')) {
+            warn(`REGRESSION v6.4: simplified Chinese 陳 typo in ${id}:${sid}: ${L.t}`);
+          }
+        }
+        const cs = typeof sc.choices === 'function' ? sc.choices(S) : sc.choices;
+        if (Array.isArray(cs)) {
+          for (const c of cs) {
+            if (c.say && BAD_GLOSS.test(String(c.say))) warn(`REGRESSION v6.4: choice say gloss in ${id}:${sid}.${c.id}: ${c.say}`);
+          }
+        }
+      }
+    }
+  }
+  if (fs.readFileSync('src/story/ch07.js', 'utf8').includes('国会')) warn('REGRESSION v6.4: ch07 still says 国会');
+  {
+    const ch2 = CHAPTERS.ch2; setChapter(ch2); const s2 = ch2.fresh({}); setState(s2);
+    if (ch2.SC.w_logo.lines(s2).some(l => l.s === '陳')) warn('REGRESSION v6.4: ch02 w_logo ghost-voice 陳');
+  }
+  {
+    const ch8 = CHAPTERS.ch8; setChapter(ch8); const s8 = ch8.fresh({ alignPath: 'hold_for_interp' }); setState(s8);
+    const txt8 = ch8.SC.w_labshelf.lines(s8).map(l => l.t || '').join('');
+    if (txt8.includes('あのお世辞の回路が')) warn('REGRESSION v6.4: ch08 honest w_labshelf contradicts route');
+  }
+  const ch12Src = fs.readFileSync('src/story/ch12.js', 'utf8');
+  if (ch12Src.includes('聞こえる、レオ！')) warn('REGRESSION v6.4: ch12 Chen still calls Kane レオ');
+  const phoneSrc = fs.readFileSync('src/ui/phone.js', 'utf8');
+  if (!phoneSrc.includes("pov === 'kane'") || !phoneSrc.includes('ダニエル')) warn('REGRESSION v6.4: phone.js missing Kane branch');
+  if (CHAPTERS.ch14.lookFor({ floor: 'tn33', carryIn: {} }) === 'voss') warn('REGRESSION v6.4: ch14 tn33 still uses voss POV');
+  {
+    const ch15 = CHAPTERS.ch15; setChapter(ch15); const s15 = ch15.fresh({ worldline: 'commercial', chenFateHint: 'active' }); setState(s15);
+    for (const sid of ['ok1', 'ch1', 'da1', 'kn1']) {
+      const ls = ch15.SC[sid].lines(s15).filter(Boolean);
+      const cs = ch15.SC[sid].choices(s15);
+      if (ls.length < 2 || cs.length < 2) warn(`REGRESSION v6.4: ch15 ${sid} too thin (${ls.length}L/${cs.length}C)`);
+    }
+    const podSpeakers = new Set(ch15.SC.w_deadline.lines(s15).map(l => l.s).filter(Boolean));
+    if (!podSpeakers.has('オカフォー') || !podSpeakers.has('陳')) warn('REGRESSION v6.4: ch15 w_deadline missing Mara/Chen lines');
+  }
+}
+
 // 4. 結果出力
 console.log(`QA AUDIT COMPLETE | scenes=${sceneChecks} | minigame_fuzz=${miniChecks} | terms=${Object.keys(TERMS).length} | issues=${issues.length}`);
 if (issues.length) {

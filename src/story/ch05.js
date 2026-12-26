@@ -122,8 +122,8 @@ SC.intro = {
     const cap = capOf(S);
     return [
       T('ノア', cap === 'darpa_classified'
-        ? 'マーラさん、脳内に挿した「嘘発見センサー（線形プローブ）」が妙な波形を出しています。軍の閉鎖網へ繋ぐ前に見てください。'
-        : 'マーラさん、脳内に挿した「嘘発見センサー（線形プローブ）」が妙な波形を出しています。公開ボタンを押す前に見てください。'),
+        ? 'マーラさん、内部回路に挿した嘘発見センサー――線形プローブが妙な波形を出しています。軍の閉鎖網へ繋ぐ前に見てください。'
+        : 'マーラさん、内部回路に挿した嘘発見センサー――線形プローブが妙な波形を出しています。公開ボタンを押す前に見てください。'),
       T('レオ', cap === 'darpa_classified'
         ? '頼む、あと1時間半だ。国防総省の副長官たちが23時の配備完了を待っている。'
         : cap === 'open_consortium'
@@ -225,7 +225,7 @@ SC.gd1 = {
   },
   choices: () => [
     { id: 'c5_gd_push', label: '「完璧」じゃなく「誠実」が必要', say: '私が欲しいのは完璧さじゃない。嘘をつかない回路よ。', fx: S => { S.interpScore++; adj('gideon', -1); }, next: 'hub' },
-    { id: 'c5_gd_soft', label: '小さく公開して観察する案', say: '範囲を絞って出すなら、まだ引き返せるかもしれない。', fx: S => { S.closedScore++; }, next: 'hub' },
+    { id: 'c5_gd_soft', label: '小さく公開して観察する案', say: '範囲を絞って出すなら、まだ引き返せるかもしれないわね。', fx: S => { S.closedScore++; }, next: 'hub' },
   ],
 };
 SC.after_gideon = { lines: () => [T('ギデオン', '23時に世界が目を覚ますぞ。')], next: 'hub' };
@@ -274,9 +274,9 @@ SC.final_dec = {
         label: cap === 'darpa_classified' ? 'RLHF調整版を今夜、国防作戦網へ実戦配備する'
           : cap === 'open_consortium' ? 'RLHF対話版のオープン重みを今夜ミラー公開する'
             : 'RLHFチャット版を今夜公開する（史実の道）',
-        say: cap === 'darpa_classified' ? '……配備を承認しよう。運用ログを軍の閉鎖網の中で追いながら直す。'
-          : cap === 'open_consortium' ? '……約束通り世界へ配ろう。世界中の研究者の目で一緒に直していく。'
-            : '……分かった。まずは出して、世界の反応を見ながら直そう。',
+        say: cap === 'darpa_classified' ? '……配備を承認するわ。運用ログを閉鎖網の中で追いながら、必ず私の手で直す。'
+          : cap === 'open_consortium' ? '……約束通り世界へ配りましょう。世界中の研究者の目で、一緒に直していくのよ。'
+            : '……わかったわ。まずは世に出して、実際の対話ログを追いながら直しましょう。',
         fx: st => { record('c5_rlhf'); st.alignPath = 'ship_rlhf'; st.closedScore += 2; adj('gideon', 1); adj('board', 1); }, next: 'outro',
       },
       {
@@ -284,14 +284,14 @@ SC.final_dec = {
         label: cap === 'darpa_classified' ? '配備を差し止め、内部回路の解釈性を先に解く（IF世界線C）'
           : cap === 'open_consortium' ? 'ミラー公開を凍結し、内部回路を先に解く（IF世界線C）'
             : '公開を遅らせ、回路の解釈性を先に解く（IF世界線C）',
-        say: 'ボタンは押さない。この「審査を察する回路」を解き明かすまで、外には出さない。',
+        say: 'ボタンは押さないわ。この「審査を察する回路」を解き明かすまで、外には出さない。',
         fx: st => { record('c5_interp'); st.alignPath = 'hold_for_interp'; st.interpScore += 3; adj('okafor', 1); adj('gideon', -1); adj('board', -1); }, next: 'outro',
       },
       {
         id: 'c5_raw',
         label: cap === 'darpa_classified' ? '機密の壁を越え、調整前の重みとプローブを学術界へ公開する'
           : '迎合調整前の重みとプローブを同時公開する（オープン寄り）',
-        say: '隠すから誤解される。調教前の素のモデルと監視ツールをセットで配ろう。',
+        say: '隠すから歪むのよ。調整前の素の重みと、私のプローブをセットで公開しましょう。',
         fx: st => { record('c5_raw'); st.alignPath = 'release_raw_open'; st.openScore += 3; adj('chen', 1); adj('board', -1); }, next: 'outro',
       },
     ];

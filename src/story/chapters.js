@@ -362,7 +362,16 @@ export const CHAPTERS = {
   },
 
   ch14: {
-    id: 'ch14', no: 14, act: 4, title: '赤いレバー', pov: 'レオ', look: 'voss', aiName: 'ヴェスパー　ASI', mod: ch14,
+    id: 'ch14', no: 14, act: 4, title: '赤いレバー', pov: 'レオ', look: 'voss',
+    povFor: S => {
+      if (S?.floor !== 'tn33') return 'レオ';
+      return (S?.carryIn?.chenFateHint === 'exiled' && S?.geneva !== 'agreed') ? '劉' : '陳';
+    },
+    lookFor: S => {
+      if (S?.floor !== 'tn33') return 'voss';
+      return (S?.carryIn?.chenFateHint === 'exiled' && S?.geneva !== 'agreed') ? 'cnrep' : 'chen';
+    },
+    aiName: 'ヴェスパー　ASI', mod: ch14,
     date: '2033年11月29日 23:00　旧館地下・最終遮断室',
     premise: '2012年の冒頭で見た雨の夜。UIの停止ボタンすら危うい瞬間、アナログ銅回線の赤いレバーを引けるか。',
     goal: '最終監査を終え、物理レバーで制御権を取り戻す',

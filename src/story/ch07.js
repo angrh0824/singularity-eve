@@ -199,8 +199,8 @@ SC.w_deadline = {
         fx: st => { record('c7_gate'); st.rsiPace = 'gated'; st.interpScore += 2; adj('okafor', 1); adj('board', -1); }, next: 'outro' },
       {
         id: 'c7_pact',
-        label: cap === 'darpa_classified' ? '政府予算に技術者・市民の移行基金を組み込ませる' : '収益の一部を市民移行基金へ回し、対話付きで進める',
-        say: cap === 'darpa_classified' ? '前進する。その代わり、職を失う現場の人間を支える基金を必ず国会を通さず確保しろ。' : '前進する。その代わり、社会の足元を支える基金を今ここで発足させる。',
+        label: cap === 'darpa_classified' ? '極秘予算に現場技師・市民の移行補償枠を組み込ませる' : '収益の一部を市民移行基金へ回し、対話付きで進める',
+        say: cap === 'darpa_classified' ? '前進する。その代わり、職を追われた契約技師たちを支える補償枠を、極秘予算の中に必ず組み込んでくれ。' : '前進する。その代わり、社会の足元を支える基金を今ここで発足させる。',
         fx: st => { record('c7_pact'); st.rsiPace = 'pact'; st.bridge += 2; adj('public', 2); adj('kane', 1); }, next: 'outro',
       },
     ];

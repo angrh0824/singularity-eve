@@ -66,7 +66,7 @@ SC.w_logo = {
   cam: 'logo',
   lines: () => [
     N('レンガの壁に直描きされた青いカワセミ。くちばしの先だけ少し青がはみ出している。'),
-    T('陳', 'これ、私が北京へ戻る前に記念に塗ったの。塗り直さないでよね。'),
+    TH('先週、陳が帰国前の記念にってペンキだらけの手で塗っていた。「絶対塗り直さないでよね」って笑ってたっけ。'),
   ],
   next: 'hub',
 };
@@ -116,8 +116,8 @@ SC.le1 = {
     T('レオ', 'でも、僕らが隠しても誰かが2年後に思いつく。なら歴史の最初に名前を刻みたいんだ。'),
   ],
   choices: () => [
-    { id: 'c2_le_charter', label: '安全拒否権の約束を付けよう', say: '公開しよう。ただし、危険な時に止められる約束を紙に残す。', fx: S => { S.interpScore++; adj('gideon', -1); }, next: 'hub' },
-    { id: 'c2_le_fast',    label: '歴史に名前を刻むべきだ', say: 'わかった。この構造はみんなの土台になる。', fx: S => { S.openScore++; adj('chen', 1); }, next: 'hub' },
+    { id: 'c2_le_charter', label: '安全拒否権の約束を付けよう', say: '公開しましょう。ただし、危険な時に誰でも止められる約束を紙に残すの。', fx: S => { S.interpScore++; adj('gideon', -1); }, next: 'hub' },
+    { id: 'c2_le_fast',    label: '歴史に名前を刻むべきだ', say: 'わかったわ。この構造はみんなの土台になるもの。', fx: S => { S.openScore++; adj('chen', 1); }, next: 'hub' },
   ],
 };
 SC.after_leo = { lines: () => [T('レオ', '屋上で陳が待ってるぞ。')], next: 'hub' };
@@ -126,8 +126,9 @@ SC.late_leo = SC.after_leo;
 SC.ch1 = {
   cam: 'chen',
   lines: () => [
-    T('陳', '北京の新設ラボの主任オファー、母の介護もあるからもう断れないの。これが一緒に書く最後の論文。'),
-    T('陳', '小さいシャオユウも連れて、来週には発つわ。ねえマーラ、もし将来、私の国とあなたの国のAIが競い合うことになっても……この論文だけは共通語にしよう。'),
+    T('陳', '北京の新設ラボの主任オファー、母の介護もあるからもう断れないの。これが3人で一緒に書く最後の論文。'),
+    T('オカフォー', '……5年前の地下室では、ずっと同じ白板の前で歳を取ると思ってたのにね。'),
+    T('陳', '私もよ。小さいシャオユウを連れて来週には発つわ。……ねえマーラ、もし将来、私の国とあなたの国のAIが競い合う日が来ても、今夜の論文だけは共通語にしよう。'),
   ],
   choices: () => [
     { id: 'c2_ch_yes', label: '絶対に共通語のままにしよう', say: 'ええ。たとえ遠く離れても、回路の読み方は同じはずよ。', fx: S => { adj('chen', 1); S.bridge++; }, next: 'hub' },
@@ -148,7 +149,7 @@ SC.gd1 = {
     T('ギデオン', '先に2年リードすれば、俺たちが世界の標準を握れる。'),
   ],
   choices: () => [
-    { id: 'c2_gd_consider', label: '優位を保つ案も一理ある', say: '……確かに、計算効率のコアだけは別扱いにできるわね。', fx: S => { adj('gideon', 1); S.closedScore++; }, next: 'hub' },
+    { id: 'c2_gd_consider', label: '優位を保つ案も一理ある', say: '……確かに、計算効率のコアだけは別扱いにできるかもしれないわね。', fx: S => { adj('gideon', 1); S.closedScore++; }, next: 'hub' },
     { id: 'c2_gd_reject',   label: '科学は閉じた箱では育たない', say: '隠して勝っても、安全を確かめる目が減るだけよ。', fx: S => { adj('gideon', -1); S.openScore++; S.interpScore++; }, next: 'hub' },
   ],
 };
@@ -162,12 +163,12 @@ SC.w_deadline = {
     N('午前0時。世界中の研究者が無料で読める論文サイト「arXiv」の投稿画面が開いている。論文タイトルは――「Attention Is All You Need」。'),
   ],
   choices: S => [
-    { id: 'c2_arxiv', def: true, label: 'Transformer論文と実装を完全公開する', say: '全部、公開しよう。これが次の10年の共通語になる。',
+    { id: 'c2_arxiv', def: true, label: 'Transformer論文と実装を完全公開する', say: '全部、公開しましょう。これが次の10年の共通語になるわ。',
       sub: S.f.logo ? '◆ カワセミの印も共有コードへ残る' : undefined,
       fx: st => { record('c2_arxiv'); st.ch2Choice = 'arxiv'; st.openScore += 2; adj('chen', 1); adj('gideon', -1); }, next: 'outro' },
-    { id: 'c2_prop', label: '論文の概要だけ出し、高速カーネルは非公開にする', say: 'GPUを最速で回す心臓部だけはハルシオンの中に閉じよう。先に走るために。',
+    { id: 'c2_prop', label: '論文の概要だけ出し、高速カーネルは非公開にする', say: '心臓部の高速カーネルだけはハルシオンに閉じましょう。……今はまだ、追い抜かれるわけにいかない。',
       fx: st => { record('c2_prop'); st.ch2Choice = 'proprietary'; st.closedScore += 2; adj('gideon', 1); adj('board', 1); adj('chen', -1); }, next: 'outro' },
-    { id: 'c2_charter', label: '完全公開＋安全性拒否権の設立憲章を署名する', say: '公開する。そして「危なければ誰でも止められる」一文を必ず刻む。',
+    { id: 'c2_charter', label: '完全公開＋安全性拒否権の設立憲章を署名する', say: '公開するわ。そして「危なければ誰でも止められる」一文を必ず憲章に刻む。',
       sub: S.interpScore >= 1 ? '◆ 解釈性の土台あり：憲章が実効性を持つ' : undefined,
       fx: st => { record('c2_charter'); st.ch2Choice = 'charter'; st.interpScore += 2; st.bridge += 1; adj('okafor', 1); adj('chen', 1); }, next: 'outro' },
   ],

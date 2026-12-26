@@ -89,7 +89,11 @@ function buildFeed(ch, S) {
   const okaforGone = !!(S.okaforGone || c.okaforGone);
   const chenHint = S.chenFateHint || c.chenFateHint || null;
 
-  const internal = pov === 'chen' ? [
+  const internal = pov === 'kane' ? [
+    { who: 'ンコシ', role: '科学技術政策局', time: '1分前', body: '補佐官、地上レーダーの生値ログは別系統へ退避しました。いつでも照合できます。' },
+    { who: 'メルカド', role: '国防次官', time: '3分前', body: '先制遮断の承認がまだですか！　100GWの臨界まで時間がない。' },
+    { who: 'オカフォー', role: '検証ブリッジ', time: '5分前', body: 'サンフランシスコ側も待機完了です。衛星の異常アラート、絶対に鵜呑みにしないで。' },
+  ] : pov === 'chen' ? [
     { who: '周蘭', role: '安全性測定', time: '4分前', body: no >= 6 ? '陳さん、思考ログの隅に同じ圧縮符号 [0x7F::Δ] が残っています。端末の波形を見てください。' : 'Sparse MoEの検証ログをまとめました。清潔な設計なら後から追えます。' },
     { who: '王浩', role: 'ハードウェア', time: '16分前', body: '扇風機でも冷却塔でも、やれるだけの工夫は全部やりますよ、陳さん！' },
     { who: '李明の秘書', role: '党委員会', time: '31分前', body: '本日の最終報告は定刻厳守でお願いします。' },
@@ -126,7 +130,13 @@ function buildFeed(ch, S) {
     { who: 'ラミレス', role: '警備主任', time: '25分前', body: '旧館地下の銅線だけは誰にも触らせてません。いつでも落とせますよ、ボス。' },
   ];
 
-  const direct = pov === 'chen' ? {
+  const direct = pov === 'kane' ? {
+    who: 'ダニエル（弟・第7艦隊イージス艦）', sub: '個人暗号回線',
+    msgs: [
+      { from: 'them', time: '03:14', text: '姉さん、艦隊の防空レーダーが急に実戦警報へ切り替わった。これ、誤報だよな？' },
+    ],
+    replies: ['誤報の可能性が高い。命令があるまで絶対に動かないで', '今こちらで食い止めている。必ず無事でいて'],
+  } : pov === 'chen' ? {
     who: '娘（シャオユウ）', sub: '個人回線',
     msgs: [
       { from: 'them', time: '19:00', text: 'お母さん、赤いスカーフちゃんと巻いてる？' },

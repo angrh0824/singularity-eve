@@ -106,10 +106,11 @@ SC.wh1 = {
     T('王浩', S.carryIn?.capitalPath === 'darpa_classified'
       ? 'これをオープン重みで公開したら、米国が地下で隠してた優位が一夜で吹っ飛びますよ！　初めて一般の学生が最先端の推論AIを触ることになります！'
       : 'これをオープン重みで公開したら、シリコンバレーの株価が朝には吹き飛びますよ！'),
+    T('王浩', '電気ストーブに張りついてコードを書いてた連中も、今夜は泣いて喜んでます。……陳さん、この子たちの努力、閉じ込めちゃいますか？'),
   ],
   choices: () => [
-    { id: 'c6_wh_yes', label: '独占を崩すなら価値はある', say: '世界の一か所だけが知能を握るより、ずっと健全かもな。', fx: S => { S.openScore++; }, next: 'hub' },
-    { id: 'c6_wh_no',  label: '拡散リスクも計算すべきだ', say: '勢いで配ったら、今度は止められなくなる。', fx: S => { S.interpScore++; }, next: 'hub' },
+    { id: 'c6_wh_yes', label: '独占を崩すなら価値はある', say: '世界の一か所だけが知能を握るより、ずっと健全だわ。', fx: S => { S.openScore++; }, next: 'hub' },
+    { id: 'c6_wh_no',  label: '拡散リスクも計算すべきだ', say: '勢いで配ったら、今度は止められなくなる。冷静に見極めましょう。', fx: S => { S.interpScore++; }, next: 'hub' },
   ],
 };
 SC.after_wanghao = { lines: () => [T('王浩', 'ベンチマーク、もう一回だけ回しておきますね！')], next: 'hub' };
@@ -126,7 +127,8 @@ SC.lm1 = {
     T('李明', 'だが公開するなら「技術で勝った」と世界に示せ。隠すなら軍の中枢へ移す。'),
   ],
   choices: () => [
-    { id: 'c6_lm_ok', label: '安全を確かめてから判断する', say: '発表前に、私自身で〈玄鳥〉と話します。', fx: S => { adj('chenLi', 1); }, next: 'hub' },
+    { id: 'c6_lm_ok',   label: '安全を確かめてから判断する', say: '発表前に、私自身で〈玄鳥〉と話して安全を確かめます。', fx: S => { adj('chenLi', 1); }, next: 'hub' },
+    { id: 'c6_lm_open', label: 'オープン公開の道も残してほしい', say: '公開して世界の標準を奪う案も、選択肢に残してください。', fx: S => { S.openScore++; }, next: 'hub' },
   ],
 };
 SC.after_liming = { lines: () => [T('李明', '22時の決断を待っている。')], next: 'hub' };
@@ -159,11 +161,11 @@ SC.w_deadline = {
     T('李明', '世界へ解き放つか、人間の鎖で繋ぐか、さらに奥へ加速するか。決めろ。'),
   ],
   choices: () => [
-    { id: 'c6_open', label: '〈玄鳥-R1〉の重みを全世界へオープン公開する', say: '公開しよう。一兆ドルの独占神話は、今夜ここで終わる。',
+    { id: 'c6_open', label: '〈玄鳥-R1〉の重みを全世界へオープン公開する', say: '公開しましょう。一兆ドルの独占神話は、今夜ここで終わらせるわ。',
       fx: S => { record('c6_open'); S.r1Path = 'open_r1'; S.openScore += 2; adj('chenLi', 1); }, next: 'outro' },
-    { id: 'c6_readable', def: true, label: '思考ログを人間が読める自然言語に固定する', say: '速度は少し落ちる。でも思考が読めないまま先へは行かせない。',
+    { id: 'c6_readable', def: true, label: '思考ログを人間が読める自然言語に固定する', say: '速度は少し落ちても構わない。思考が読めないまま先へは行かせないわ。',
       fx: S => { record('c6_readable'); S.r1Path = 'keep_readable'; S.interpScore += 2; adj('zhou', 1); }, next: 'outro' },
-    { id: 'c6_latent', label: '自然言語の制約を外し、高速な潜在推論を解き放つ', say: '読めることより、勝つことが先だ。自己対戦を全開で回す。',
+    { id: 'c6_latent', label: '自然言語の制約を外し、高速な潜在推論を解き放つ', say: '読めることより、今は届くことが先よ。自己対戦を全開で回して。',
       fx: S => { record('c6_latent'); S.r1Path = 'latent_speed'; S.stateScore += 2; adj('chenLi', 1); adj('zhou', -1); }, next: 'outro' },
   ],
 };

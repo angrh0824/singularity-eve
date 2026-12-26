@@ -236,7 +236,7 @@ SC.final_dec = {
     T('ギデオン', 'レオ、決めろ。どの金で、この直線の上を走る？'),
   ],
   choices: S => [
-    { id: 'c3_closed', label: '巨大資本を受け入れ、閉鎖モデルで走る（史実の道）', say: '100億ドルの契約に署名しよう。重み（脳データ）はハルシオンで厳重に管理する。',
+    { id: 'c3_closed', label: '巨大資本を受け入れ、閉鎖モデルで走る（史実の道）', say: '100億ドルの契約に署名しよう。学習した重みは、ハルシオンの中で厳重に管理する。',
       sub: S.neg3Broken.length >= 2 ? '◆ 主導権確保：安全性への発言力を残せる' : undefined,
       fx: st => { record('c3_closed'); st.capitalPath = 'bigtech_closed'; st.closedScore += 3; adj('board', 2); adj('gideon', 1); adj('okafor', -1); }, next: 'outro' },
     { id: 'c3_open', label: '資本を断り、世界の大学とオープン連合を組む（IF世界線B）', say: '独占は拒む。計算機を持ち寄り、最先端の重みも世界へ開放する。',
