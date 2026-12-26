@@ -33,7 +33,7 @@ const mdIntro = `# SINGULARITY EVE (v7.0) — Google Colab Ultra オーディオ
 
 - **Cell 1**：ランタイム（GPU / CPU / VRAM / ffmpeg）確認
 - **Cell 2**：未配置のスタジオBGM **18曲** を \`MusicGen Stereo Medium\`（GPU時）または \`FluidSynth\` オーケストラ音源（CPU時フォールバック）で生成 → \`singularity_eve_bgm_18new.zip\` を自動ダウンロード
-- **Cell 3**：全16章・**${voiceLines.length}セリフ / 21話者** を \`VOICEVOX Core 0.16.0\` で一括音声合成（台本JSON内蔵済み・アップロード不要）→ \`singularity_eve_voices_v70.zip\` を自動ダウンロード
+- **Cell 3**：全16章・**${voiceLines.length}セリフ / 22話者**（シネマ場面ナレーター込み）を \`VOICEVOX Core 0.16.0\` で一括音声合成（台本JSON内蔵済み・アップロード不要）→ \`singularity_eve_voices_v80.zip\` を自動ダウンロード
 
 ダウンロードした2つのZIPはローカルの \`Downloads\` に置いたまま、以下1コマンドでゲームへ自動取り込みできます：
 \`\`\`powershell
@@ -211,7 +211,7 @@ print(f"DONE! {ZIP_BGM}: {os.path.getsize(ZIP_BGM)//1024} KB ({len([x for x in o
 from google.colab import files
 files.download(ZIP_BGM)`;
 
-const cell3 = `# Cell 3: 全16章・${voiceLines.length}セリフ / 21話者 フルボイス一括合成 (VOICEVOX Core 0.16.0)
+const cell3 = `# Cell 3: 全16章・${voiceLines.length}セリフ / 22話者 フルボイス一括合成 (VOICEVOX Core 0.16.0)
 # tools/voice_script.json を内蔵済みのためアップロード不要！
 import json, os, shutil, subprocess, sys, zipfile
 import torch
@@ -320,6 +320,7 @@ CAST_PREFS = {
     "交渉官":     (["剣崎雌雄:ノーマル", "青山龍星:しっとり", "No.7:アナウンス"], 0.96, -0.02, 0.94),
     "大統領":     (["麒ヶ島宗麟:ノーマル", "青山龍星:ノーマル", "ちび式じい:ノーマル"], 0.90, -0.09, 0.98),
     "劉":         (["雀松朱司:ノーマル", "剣崎雌雄:ノーマル", "玄野武宏:ノーマル"], 0.98, -0.01, 1.00),
+    "ナレーター": (["青山龍星:しっとり", "剣崎雌雄:ノーマル", "麒ヶ島宗麟:ノーマル"], 0.95, -0.04, 0.94),
 }
 
 with open("voice_script_embedded.json", "r", encoding="utf-8") as f:
@@ -386,7 +387,7 @@ print("LD_LIBRARY_PATH:", env["LD_LIBRARY_PATH"])
 res = subprocess.run([sys.executable, "synth_vv.py"], env=env)
 assert res.returncode == 0, "Synthesis failed — check output above"
 
-ZIP_V = "singularity_eve_voices_v70.zip"
+ZIP_V = "singularity_eve_voices_v80.zip"
 mp3s = sorted([f for f in os.listdir(VOICE_OUT) if f.endswith(".mp3")])
 with zipfile.ZipFile(ZIP_V, "w", zipfile.ZIP_DEFLATED) as zf:
     for fn in mp3s:

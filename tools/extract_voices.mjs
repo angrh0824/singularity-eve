@@ -97,10 +97,12 @@ function harvestScene(ch, S, id) {
   const ai = (ch.aiNameFor ? ch.aiNameFor(S) : ch.aiName) || 'ヴェスパー';
   let lines = [];
   try { lines = sc.lines(S).filter(Boolean); } catch (e) { return; }
+  const isCinema = sc.mode === 'cinema';
   for (const L of lines) {
     if (L.k === 's') addLine(L.s, L.t, { kind: 's', emo: L.emo, ch: ch.id, pov });
     else if (L.k === 'ai') addLine(ai, L.t, { kind: 'ai', emo: L.glitch ? 'glitch' : null, ch: ch.id, pov, manualVoice: L.voice || null });
     else if (L.k === 'you') addLine(pov, L.t, { kind: 'you', ch: ch.id, pov });
+    else if (isCinema && ['n', 'era', 'news'].includes(L.k) && L.t) addLine('ナレーター', L.t, { kind: 'narr', ch: ch.id, pov });
   }
 }
 

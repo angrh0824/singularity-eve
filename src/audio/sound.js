@@ -122,15 +122,16 @@ export function playVoice(id) {
 }
 
 // セリフオブジェクトに応じた自動ボイス再生（手動の L.voice を最優先、次に manifest 内のハッシュ一致ボイスを再生）
-export function playLineVoice(L, { pov = '', ai = '' } = {}) {
+export function playLineVoice(L, { pov = '', ai = '', mode = '' } = {}) {
   stopVoice();
   if (!enabled || voiceModeState === 'off' || !L) return false;
   const isAi = L.k === 'ai';
   if (L.voice) return playVoice(L.voice);
   if (voiceModeState === 'ai' && !isAi) return false;
-  if (!['s', 'ai', 'you'].includes(L.k)) return false;
+  const isCinemaNarr = mode === 'cinema' && voiceModeState === 'all' && ['n', 'era', 'news'].includes(L.k);
+  if (!isCinemaNarr && !['s', 'ai', 'you'].includes(L.k)) return false;
   if (!L.t || !String(L.t).trim()) return false;
-  const sp = isAi ? normalizeSpeaker(ai || 'ヴェスパー') : normalizeSpeaker(L.k === 'you' ? pov : L.s, pov);
+  const sp = isCinemaNarr ? 'ナレーター' : isAi ? normalizeSpeaker(ai || 'ヴェスパー') : normalizeSpeaker(L.k === 'you' ? pov : L.s, pov);
   const id = voiceHash(sp, L.t);
   if (manifestSet && manifestSet.has(id)) return playVoice(id);
   if (!manifestSet) {

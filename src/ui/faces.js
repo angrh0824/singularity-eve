@@ -55,7 +55,7 @@ const CN = { '研究員': 'cnres1', '研究者': 'cnres2' };
 const US = { '研究員': 'res1', '研究者': 'res2' };
 
 // manifest.json 読み込み前の同期デフォルト集合
-const PAINTED = new Set(['voss', 'kane', 'chen', 'okafor', 'gideon', 'liming', 'zhoulan', 'mercer', 'wanghao', 'noah', 'price', 'nkosi', 'lowe', 'ramirez', 'daughter', 'president']);
+const PAINTED = new Set(['voss', 'kane', 'chen', 'okafor', 'gideon', 'liming', 'zhoulan', 'mercer', 'wanghao', 'noah', 'price', 'nkosi', 'lowe', 'ramirez', 'daughter', 'president', 'diplomat', 'analyst', 'protester', 'cnrep']);
 export const PAINTED_EMO = {
   okafor: ['tense', 'shock'],
   gideon: ['tense'],

@@ -796,6 +796,84 @@ for (const sd of spikeDefs) {
       }
     }
   }
+
+  // 3.14. v8.0 フルシネマ77カット＆ナレーション統合検品
+  {
+    const artManifest = JSON.parse(fs.readFileSync('public/art/manifest.json', 'utf8'));
+    const webpSet = new Set(artManifest.webp);
+    if (artManifest.webp.length < 150) {
+      warn(`REGRESSION v8.0: public/art/manifest.json webp count=${artManifest.webp.length} (<150)`);
+    }
+    const artKeys = Object.keys(ART);
+    if (artKeys.length !== 77) {
+      warn(`REGRESSION v8.0: expected 77 ART cinema shots, got ${artKeys.length}`);
+    }
+    for (const k of artKeys) {
+      if (!webpSet.has(k)) warn(`REGRESSION v8.0: ART key missing from manifest.webp: ${k}`);
+    }
+    if (Object.keys(FATE_FALLBACKS).length !== 0) {
+      warn(`REGRESSION v8.0: FATE_FALLBACKS should be empty, got ${Object.keys(FATE_FALLBACKS).length}`);
+    }
+    const artMatches = (chapterId, sceneId, S) => Object.entries(ART).filter(([, v]) =>
+      v.chapter === chapterId && v.scene === sceneId && (!v.when || v.when(S))
+    );
+    for (const id of ORDER) {
+      const ch = CHAPTERS[id];
+      setChapter(ch);
+      for (const [sid, sc] of Object.entries(ch.SC)) {
+        if (sc.mode !== 'cinema' || sc.custom) continue;
+        // ep_* scenes and standard cinema scenes must resolve at least one ART entry across representative states
+        const testStates = [];
+        for (const wl of WLS) {
+          for (const ch1 of ['open', 'vc', 'lab']) {
+            for (const cap of CAPS) {
+              for (const al of ALIGNS) {
+                if (id === 'ch1' || id === 'ch3' || id === 'ch5' || id === 'ch7' || id === 'ch9') {
+                  testStates.push(ch.fresh({ worldline: wl, ch1Choice: ch1, capitalPath: cap, alignPath: al, r1Path: 'open_r1', chenFateHint: 'exiled', geneva: 'agreed', delegDepth: 3 }));
+                }
+              }
+            }
+          }
+        }
+        testStates.push(
+          ch.fresh({ worldline: 'commercial', ch1Choice: 'open', capitalPath: 'bigtech_closed', alignPath: 'ship_rlhf', r1Path: 'open_r1', chenFateHint: 'exiled', geneva: 'agreed', delegDepth: 3 }),
+          ch.fresh({ worldline: 'cold_war', ch1Choice: 'vc', capitalPath: 'darpa_classified', alignPath: 'hold_for_interp', r1Path: 'closed', chenFateHint: 'purged', geneva: 'broken', delegDepth: 2 }),
+          ch.fresh({ worldline: 'open_wilds', ch1Choice: 'lab', capitalPath: 'open_consortium', alignPath: 'release_raw_open', r1Path: 'closed', chenFateHint: 'purged', geneva: 'broken', delegDepth: 2 }),
+        );
+        // Also check ch12 war / seal flags
+        if (id === 'ch12') {
+          const sw = ch.fresh({ worldline: 'commercial' }); sw.war = true; testStates.push(sw);
+          const ss = ch.fresh({ worldline: 'commercial' }); ss.war = false; ss.plan = 'S'; testStates.push(ss);
+          const sa = ch.fresh({ worldline: 'commercial' }); sa.war = false; sa.plan = 'A'; testStates.push(sa);
+        }
+        for (const st of testStates) {
+          const matched = artMatches(id, sid, st);
+          if (matched.length === 0) {
+            warn(`REGRESSION v8.0: no ART match for cinema scene ${id}.${sid} (wl=${st.worldline}, cap=${st.capitalPath}, align=${st.alignPath}, ch1=${st.ch1Choice})`);
+            break;
+          }
+          if (matched.length > 1) {
+            warn(`REGRESSION v8.0: ambiguous ART match (${matched.map(x => x[0]).join(', ')}) for ${id}.${sid}`);
+            break;
+          }
+        }
+      }
+    }
+    const ch16Src = fs.readFileSync('src/story/ch16.js', 'utf8');
+    const shotKeys = [...ch16Src.matchAll(/SHOT\('([^']+)'\)/g)].map(m => m[1]);
+    if (shotKeys.length < 6) warn(`REGRESSION v8.0: expected >=6 SHOT() cuts in ch16.js, got ${shotKeys.length}`);
+    for (const sk of shotKeys) {
+      if (!ART[sk]) warn(`REGRESSION v8.0: SHOT('${sk}') missing from ART`);
+      if (!webpSet.has(sk)) warn(`REGRESSION v8.0: SHOT('${sk}') missing from manifest.webp`);
+    }
+    const vs = JSON.parse(fs.readFileSync('tools/voice_script.json', 'utf8'));
+    const vLines = Array.isArray(vs) ? vs : (vs.lines || []);
+    const narrCount = vLines.filter(l => l.speaker === 'ナレーター').length;
+    if (vLines.length < 700) warn(`REGRESSION v8.0: voice_script.json lines=${vLines.length} (<700)`);
+    if (narrCount < 200) warn(`REGRESSION v8.0: voice_script.json ナレーター lines=${narrCount} (<200)`);
+    if (!fs.existsSync('tools/colab_ultra_video.ipynb')) warn('REGRESSION v8.0: missing tools/colab_ultra_video.ipynb');
+    if (!fs.existsSync('art-src/FLOW_ALL_64_PROMPTS.md')) warn('REGRESSION v8.0: missing art-src/FLOW_ALL_64_PROMPTS.md');
+  }
 }
 
 // 4. 結果出力

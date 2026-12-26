@@ -28,6 +28,7 @@ export const TIP = (id, t) => ({ k: 'sys', t, once: id });   // 一度見たら�
 export const NOTE = t => ({ k: 'note', t });           // 分かったこと・選べるようになったこと。会話の窓は使わず、右上に小さく出す
 export const ERA = (d, t) => ({ k: 'era', d, t });     // プロローグの年表
 export const TH = t => ({ k: 'th', t });               // 主人公の心の声（声には出さない）
+export const SHOT = art => ({ k: 'shot', art });       // シネマ場面のカメラカット切替（動画・背景を途中切替）
 export const CAM = (line, cam) => ({ ...line, cam }); // 3D監督カメラの対象を個別指定
 // 安全性チームの責任者のせりふ。オカフォーが離脱した道ではノアが話す
 export const LT = (S, t) => (S.okaforGone ? T('ノア', t.replace(/レオ/g, 'レオさん').replace(/私/g, '僕')) : T('オカフォー', t));

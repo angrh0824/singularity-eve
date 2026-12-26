@@ -346,34 +346,57 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
         seen[L.once] = true;
         save();
       }
+      // シネマ場面のカメラカット切替（SHOT('key')）
+      if (L.k === 'shot') {
+        if (mode === 'cinema' && L.art) setBackdrop(L.art);
+        advance();
+        return;
+      }
       // 分かったことは、会話の窓を止めずに右上へ小さく出して、そのまま次の行へ進む
       if (L.k === 'note') { hud.toast(L.t, 'note'); advance(); return; }
       render(L, () => { if (qi >= Q.length) showChoices(); else showMore(); });
     } else showChoices();
   }
 
+  // シネマ場面は映画のようにデフォルトで自動進行（#cin-auto で一時停止切替可）。通常会話は store.autoRead に従う
+  const isAutoNow = () => (mode === 'cinema' ? store.cinemaManual !== true : !!store.autoRead);
   function showMore() {
-    if (mode === 'cinema') { C.log.append(mk('p', 'more' + (store.autoRead ? ' is-auto' : ''), store.autoRead ? '自動で進みます ▾' : TOUCH ? 'タップで進む ▾' : 'スペースキーかクリックで進む ▾')); scrollLog(); }
-    else { P.next.hidden = false; P.next.classList.toggle('is-auto', !!store.autoRead); }
+    const autoOn = isAutoNow();
+    if (mode === 'cinema') { C.log.append(mk('p', 'more' + (autoOn ? ' is-auto' : ''), autoOn ? '自動で進みます ▾' : TOUCH ? 'タップで進む ▾' : 'スペースキーかクリックで進む ▾')); scrollLog(); }
+    else { P.next.hidden = false; P.next.classList.toggle('is-auto', autoOn); }
     scheduleAuto(() => advance());
   }
 
   // 自動で読み進める（設定の「文章を自動で進める」）。読み終わるころに次の文へ進む。選択肢と遊びの画面では止まる
   // 場面の下の右端と、会話の窓の右上の「自動」でも切り替えられる（切り替えると、設定にも残る）
   const autoBtns = [$('#cin-auto'), $('#dlg-auto')].filter(Boolean);
-  function paintAuto() { for (const b of autoBtns) { b.setAttribute('aria-pressed', String(!!store.autoRead)); b.classList.toggle('is-on', !!store.autoRead); } }
+  function paintAuto() {
+    for (const b of autoBtns) {
+      const on = b.id === 'cin-auto' ? store.cinemaManual !== true : !!store.autoRead;
+      b.setAttribute('aria-pressed', String(on));
+      b.classList.toggle('is-on', on);
+    }
+  }
   for (const b of autoBtns) {
     b.addEventListener('pointerdown', e => e.stopPropagation());
     // 押したあとはフォーカスを外す（スペースキーで文を進めたときに、また切り替わらないように）
-    b.addEventListener('click', e => { e.stopPropagation(); b.blur(); store.autoRead = !store.autoRead; save(); dispatchEvent(new Event('auto-change')); });
+    b.addEventListener('click', e => {
+      e.stopPropagation();
+      b.blur();
+      if (b.id === 'cin-auto') store.cinemaManual = !(store.cinemaManual === true);
+      else store.autoRead = !store.autoRead;
+      save();
+      dispatchEvent(new Event('auto-change'));
+    });
   }
   // 切り替えた瞬間に、いま待っている文から自動にする（または止める）
   function autoKick() {
     stopAuto();
+    const autoOn = isAutoNow();
     const more = C.log.querySelector('.more');
-    if (more) { more.className = 'more' + (store.autoRead ? ' is-auto' : ''); more.textContent = store.autoRead ? '自動で進みます ▾' : TOUCH ? 'タップで進む ▾' : 'スペースキーかクリックで進む ▾'; }
-    P.next.classList.toggle('is-auto', !!store.autoRead);
-    if (!store.autoRead || !open || typing || cardWait) return;
+    if (more) { more.className = 'more' + (autoOn ? ' is-auto' : ''); more.textContent = autoOn ? '自動で進みます ▾' : TOUCH ? 'タップで進む ▾' : 'スペースキーかクリックで進む ▾'; }
+    P.next.classList.toggle('is-auto', autoOn);
+    if (!autoOn || !open || typing || cardWait) return;
     if (choicesUp) {
       if (contBtn && contTarget !== '__end') { const b = contBtn; scheduleAuto(() => { if (contBtn === b) b.click(); }); }
       return;
@@ -396,7 +419,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
   }
   function scheduleAuto(fn) {
     stopAuto();
-    if (!store.autoRead) return;
+    if (!isAutoNow()) return;
     const at = cur;
     const tick = () => {
       autoT = null;
@@ -404,7 +427,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
       if (paused() || document.hidden || !C.card.hidden) { autoT = setTimeout(tick, 400); return; }
       if (isVoiceSpeaking()) {
         onVoiceIdle(() => {
-          if (!store.autoRead || !open || cur !== at || cardWait) return;
+          if (!isAutoNow() || !open || cur !== at || cardWait) return;
           autoT = setTimeout(tick, 480);
         });
         return;
@@ -475,7 +498,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     const rawText = L.k === 'news' ? `${L.t}　${L.sub || ''}` : L.t;
     const logEntry = maybeTamperBacklog(rawWho, rawText, chapter(), getState());
     pushLine(rawWho, logEntry.text, logEntry.tampered ? { tampered: true } : null);
-    const voiced = playLineVoice(L, { pov: povName(), ai: aiName() });
+    const voiced = playLineVoice(L, { pov: povName(), ai: aiName(), mode });
     if (L.glitch) { sfx('glitch'); triggerGlitchStage(); }
     interrogator.onLine(L, chapter(), getState(), cur, mode);
     const aiTel = L.k === 'ai' ? aiTelemetryTag(chapter(), waitSec) : '';
@@ -550,15 +573,24 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
       case 'news':
         sfx('news');
         if (L.breaking) flashBreaking(L.t);
+        if (C.root.classList.contains('has-art')) {
+          C.log.querySelectorAll('.ln:not(.ln-date)').forEach(n => n.remove());
+        }
         el = mk('div', 'ln ln-news' + (L.breaking ? ' is-breaking' : ''));
         if (L.breaking) el.append(mk('span', 'news-tag', 'BREAKING NEWS'));
         el.append(mk('p', 'h', L.t), mk('p', 'sub', L.sub));
-        C.log.append(el); scrollLog(); done(); return;
+        if (C.root.classList.contains('has-art')) {
+      C.log.querySelectorAll('.ln:not(.ln-date)').forEach(n => n.remove());
+    }
+    C.log.append(el); scrollLog(); done(); return;
       case 'big': el = mk('p', 'ln ln-big'); txt = el; speed = 55; break;
       case 'sys': el = mk('p', 'ln ln-sys'); txt = el; speed = 0; break;
       case 'th': el = mk('p', 'ln ln-th'); txt = el; speed = 24; break;
       case 'era': el = mk('div', 'ln ln-era'); el.append(mk('span', 'd', L.d)); txt = mk('p', 'txt'); el.append(txt); break;
       default: el = mk('p', 'ln ln-n'); txt = el;
+    }
+    if (C.root.classList.contains('has-art')) {
+      C.log.querySelectorAll('.ln:not(.ln-date)').forEach(n => n.remove());
     }
     C.log.append(el);
     scrollLog();
