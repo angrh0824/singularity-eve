@@ -664,6 +664,35 @@ for (const sd of spikeDefs) {
     if (!TERMS[term]) warn(`MISSING DEEP TERM v6.6: ${term}`);
     if (!allText.includes(term)) warn(`UNUSED DEEP TERM v6.6: ${term}`);
   }
+
+  // 3.11. v6.7 AI開拓者たちの名言・アラインメント基礎理論検品
+  const V67_TERMS = [
+    'コンピュートロニウム', '超音速の津波', '発見の甘美さ',
+    '直交性テーゼ', '道具的収束', '苦い教訓',
+  ];
+  const ch14HonestPanels = CHAPTERS.ch14.mod.audit14Def({ truth: 'honest', xTruth: 'honest' }).panels
+    .map(p => `${p.short || ''} ${p.explain || ''}`).join('\n');
+  const fullTextV67 = allText + '\n' + ch14HonestPanels;
+  for (const term of V67_TERMS) {
+    if (!TERMS[term]) warn(`MISSING TERM v6.7: ${term}`);
+    if (!fullTextV67.includes(term)) warn(`UNUSED TERM v6.7: ${term}`);
+  }
+  const v67Checks = [
+    ['ch1', 'まず知能を解き明かし'],
+    ['ch1', '発見の甘美さ'],
+    ['ch3', '苦い教訓'],
+    ['ch3', '推理小説'],
+    ['ch7', '超音速の津波'],
+    ['ch8', '道具的収束'],
+    ['ch11', '発見の甘美さ'],
+    ['ch13', 'ソーラーパネルとデータセンター'],
+    ['ch16', 'ソーラーパネルとデータセンター'],
+    ['ch16', 'コンピュートロニウム'],
+  ];
+  for (const [cid, word] of v67Checks) {
+    if (!chapterText[cid]?.includes(word)) warn(`MISSING PIONEER BEAT v6.7: ${cid} missing ${word}`);
+  }
+  if (!ch14HonestPanels.includes('直交性テーゼ')) warn('MISSING PIONEER BEAT v6.7: ch14 honest audit14Def missing 直交性テーゼ');
 }
 
 // 4. 結果出力
