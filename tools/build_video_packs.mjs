@@ -274,11 +274,13 @@ out_dir = Path("/content/talk_out")
 out_dir.mkdir(exist_ok=True)
 # RIFE 25->50fps補間はゲーム側24fps出力では不要なためオフにして処理時間を半減！
 pipe = Sonic(0, enable_interpolate_frame=False)
+pipe.config.decode_chunk_size = 25
+pipe.config.frame_num = 200
 ok = 0
 for i, p in enumerate(pairs, 1):
     vid = p["id"]
     out_mp4 = out_dir / f"{vid}.mp4"
-    if out_mp4.exists() and out_mp4.stat().st_size > 20000:
+    if out_mp4.exists() and out_mp4.stat().st_size > 4000:
         ok += 1
         continue
     audio_p = Path("voices_in") / f"{vid}.mp3"
@@ -289,7 +291,7 @@ for i, p in enumerate(pairs, 1):
     raw_mp4 = out_dir / f"_raw_{vid}.mp4"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(audio_p), "-ar", "16000", "-ac", "1", str(tmp_wav)], check=True)
     try:
-        pipe.process(str(face_p), str(tmp_wav), str(raw_mp4), min_resolution=512, inference_steps=20, dynamic_scale=1.0)
+        pipe.process(str(face_p), str(tmp_wav), str(raw_mp4), min_resolution=256, inference_steps=10, dynamic_scale=1.0)
         subprocess.run([
             "ffmpeg", "-y", "-loglevel", "error", "-i", str(raw_mp4), "-an",
             "-vf", "scale=400:480:force_original_aspect_ratio=increase,crop=400:480,fps=24",
