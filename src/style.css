@@ -276,8 +276,10 @@ body.is-scanning .toasts { top: max(128px, calc(var(--hud-h, 0px) + 42px)); }
 .cin-bg video.cin-amb { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover; filter: blur(34px) brightness(0.42) saturate(1.18); opacity: 0; transition: opacity 0.35s ease; pointer-events: none; z-index: 0; }
 .cin-bg video.cin-amb.is-live { opacity: 1; }
 .cin-bg video.cin-amb.is-prev { z-index: 0; }
-.cin-vid.is-cut { transition: opacity 0.28s ease; z-index: 2; }
+.cin-bg.is-has-cut > img { opacity: 0 !important; transition: opacity 0.22s ease; }
+.cin-vid.is-cut { transition: opacity 0.26s ease; z-index: 2; }
 .cin-vid.is-cut.is-prev { z-index: 1; }
+.cin-vid.is-cut.is-poster-ready { opacity: 1; }
 .cin-vid.is-live { opacity: 1; }
 .cin-vid.is-fading { opacity: 0; }
 @media (min-aspect-ratio: 1 / 1) {

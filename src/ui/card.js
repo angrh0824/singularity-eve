@@ -25,7 +25,9 @@ export function povOf(ch) {
   return { name: POV_FULL[ch.pov] || ch.pov, key: POV_KEY[ch.pov] || 'voss' };
 }
 
-// ./art/manifest.json のキャッシュ（{ webp: Set, mp4: Set }）
+export const ASSET_VER = 'v91';
+
+// ./art/manifest.json のキャッシュ（{ webp: Set, mp4: Set, talk: Set, cuts: Set, cutWebp: Set }）
 let artManifest = null;
 let artManifestLoading = null;
 const known = new Map();
@@ -35,7 +37,7 @@ export function loadArtManifest() {
   if (artManifest) return Promise.resolve(artManifest);
   if (artManifestLoading) return artManifestLoading;
   if (typeof fetch !== 'function') return Promise.resolve(null);
-  artManifestLoading = fetch('./art/manifest.json')
+  artManifestLoading = fetch(`./art/manifest.json?v=${ASSET_VER}`, { cache: 'no-cache' })
     .then(r => (r.ok ? r.json() : null))
     .then(data => {
       if (data && Array.isArray(data.webp)) {
@@ -84,6 +86,7 @@ export function hasArtVideo(key) {
 }
 
 export const hasCutVideo = id => !!(id && artManifest && artManifest.cuts && artManifest.cuts.has(id));
+export const hasCutPoster = id => !!(id && artManifest && artManifest.cutWebp && artManifest.cutWebp.has(id));
 export const hasTalkVideo = id => !!(id && artManifest && artManifest.talk && artManifest.talk.has(id));
 
 // その章の最初の一枚絵（S があれば世界線・進路の when 条件に合うプロローグ絵を優先）

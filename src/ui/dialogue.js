@@ -6,7 +6,7 @@ import { fmt, store, save, QS } from '../story/common.js';
 import { ART } from '../story/art.js';
 import { sfx, ambient, music, playLineVoice, lineVoiceId, stopVoice, isVoiceSpeaking, onVoiceIdle, soundOn, voiceOn } from '../audio/sound.js';
 import { speedFactor } from './settings.js';
-import { POV_KEY, artKnown, probeArt, chapterArt, resolveArtKey, hasArtVideo, hasTalkVideo, hasCutVideo } from './card.js';
+import { POV_KEY, ASSET_VER, artKnown, probeArt, chapterArt, resolveArtKey, hasArtVideo, hasTalkVideo, hasCutVideo, hasCutPoster } from './card.js';
 import { runAnalysis } from './analysis.js';
 import { runTestimony } from './testimony.js';
 import { runShutdown } from './shutdown.js';
@@ -141,14 +141,16 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
   let curCutId = null;
   let preloadCutEl = null;
   function preloadCut(id) {
-    if (!id || !hasCutVideo(id) || REDUCE) return;
+    if (!id || !hasCutVideo(id)) return;
     if (preloadCutEl && preloadCutEl.dataset.vid === id) return;
     if (preloadCutEl) { try { preloadCutEl.removeAttribute('src'); preloadCutEl.load(); } catch (e) {} }
     const v = document.createElement('video');
+    v.defaultMuted = true;
     v.muted = true;
+    v.setAttribute('muted', '');
     v.preload = 'auto';
     v.dataset.vid = id;
-    v.src = `./art/cuts/${id}.mp4`;
+    v.src = `./art/cuts/${id}.mp4?v=${ASSET_VER}`;
     preloadCutEl = v;
   }
   // 話し手ごとのカット動画プレイリスト（例：['v_xxx', 'v_xxx_2']）とシネマ9:16縦動画のアンビエント背景
@@ -160,14 +162,14 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     curCutBaseId = null;
     cutPlaylist = [];
     cutIdx = 0;
-    C.bg.classList.remove('is-vertical');
+    C.bg.classList.remove('is-vertical', 'is-has-cut');
     C.bg.querySelectorAll('video.cin-vid, video.cin-amb').forEach(v => {
       try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
       v.remove();
     });
   }
   function loadCutSegment(segId, baseId, nextVidId) {
-    if (!segId || !hasCutVideo(segId) || REDUCE) return false;
+    if (!segId || !hasCutVideo(segId)) return false;
     if (curCutId === segId) return true;
     curCutId = segId;
     const prevVids = [...C.bg.querySelectorAll('video.cin-vid')];
@@ -175,51 +177,82 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     prevVids.forEach(v => { v.classList.add('is-prev'); });
     prevAmbs.forEach(v => { v.classList.add('is-prev'); });
 
-    const amb = document.createElement('video');
-    amb.muted = true;
-    amb.playsInline = true;
-    amb.setAttribute('playsinline', '');
-    amb.loop = false;
-    amb.preload = 'auto';
-    amb.className = 'cin-amb';
+    const useAmb = matchMedia('(min-aspect-ratio: 1 / 1)').matches;
+    const hasPoster = hasCutPoster(segId);
+    const src = `./art/cuts/${segId}.mp4?v=${ASSET_VER}`;
+    const posterUrl = hasPoster ? `./art/cuts/${segId}.webp?v=${ASSET_VER}` : '';
+
+    C.bg.classList.add('is-has-cut');
+    if (hasPoster) C.bg.classList.add('is-vertical');
+
+    let amb = null;
+    if (useAmb) {
+      amb = document.createElement('video');
+      amb.defaultMuted = true;
+      amb.muted = true;
+      amb.setAttribute('muted', '');
+      amb.playsInline = true;
+      amb.setAttribute('playsinline', '');
+      amb.setAttribute('webkit-playsinline', '');
+      amb.loop = false;
+      amb.preload = 'auto';
+      amb.className = 'cin-amb';
+      if (posterUrl) amb.poster = posterUrl;
+      amb.src = src;
+    }
 
     const vid = document.createElement('video');
+    vid.defaultMuted = true;
     vid.muted = true;
+    vid.setAttribute('muted', '');
     vid.playsInline = true;
     vid.setAttribute('playsinline', '');
+    vid.setAttribute('webkit-playsinline', '');
     vid.loop = false;
     vid.preload = 'auto';
-    vid.className = 'cin-vid is-cut';
+    vid.className = 'cin-vid is-cut' + (hasPoster && !prevVids.length ? ' is-poster-ready' : '');
+    if (posterUrl) vid.poster = posterUrl;
 
-    let swapped = false;
-    const reveal = () => {
-      if (swapped || !vid.isConnected || curCutId !== segId) return;
-      swapped = true;
-      const isVert = vid.videoHeight > vid.videoWidth;
-      C.bg.classList.toggle('is-vertical', isVert);
-      requestAnimationFrame(() => {
-        vid.classList.add('is-live');
-        if (isVert) amb.classList.add('is-live');
-        else amb.remove();
-        vid.play().catch(() => {});
-        if (isVert) amb.play().catch(() => {});
-        setTimeout(() => {
-          prevVids.forEach(pv => {
-            if (pv.isConnected) {
-              try { pv.pause(); pv.removeAttribute('src'); pv.load(); } catch (e) {}
-              pv.remove();
-            }
-          });
-          prevAmbs.forEach(pa => {
-            if (pa.isConnected) {
-              try { pa.pause(); pa.removeAttribute('src'); pa.load(); } catch (e) {}
-              pa.remove();
-            }
-          });
-        }, 320);
-      });
+    let revealed = false;
+    let cleaned = false;
+    const cleanupPrev = () => {
+      if (cleaned) return;
+      cleaned = true;
+      setTimeout(() => {
+        prevVids.forEach(pv => {
+          if (pv.isConnected) {
+            try { pv.pause(); pv.removeAttribute('src'); pv.load(); } catch (e) {}
+            pv.remove();
+          }
+        });
+        prevAmbs.forEach(pa => {
+          if (pa.isConnected) {
+            try { pa.pause(); pa.removeAttribute('src'); pa.load(); } catch (e) {}
+            pa.remove();
+          }
+        });
+      }, 320);
     };
+    const reveal = () => {
+      if (!vid.isConnected || curCutId !== segId) return;
+      if (!revealed) {
+        revealed = true;
+        const isVert = vid.videoHeight && vid.videoWidth ? vid.videoHeight > vid.videoWidth : hasPoster;
+        C.bg.classList.toggle('is-vertical', isVert);
+        requestAnimationFrame(() => {
+          vid.classList.add('is-live');
+          if (amb) {
+            if (isVert) amb.classList.add('is-live');
+            else amb.remove();
+          }
+        });
+      }
+      if (vid.readyState >= 2) cleanupPrev();
+    };
+    vid.addEventListener('loadedmetadata', reveal, { once: true });
     vid.addEventListener('loadeddata', reveal, { once: true });
+    vid.addEventListener('canplay', reveal, { once: true });
+    vid.addEventListener('playing', reveal, { once: true });
     vid.addEventListener('ended', () => {
       if (curCutBaseId !== baseId) return;
       if (cutIdx + 1 < cutPlaylist.length) {
@@ -232,21 +265,29 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     }, { once: true });
     vid.addEventListener('error', () => {
       if (vid.isConnected) vid.remove();
-      if (amb.isConnected) amb.remove();
+      if (amb && amb.isConnected) amb.remove();
       if (curCutId === segId) curCutId = null;
     }, { once: true });
 
-    const src = `./art/cuts/${segId}.mp4`;
-    amb.src = src;
     vid.src = src;
-    C.bg.append(amb, vid);
+    if (amb) C.bg.append(amb);
+    C.bg.append(vid);
     C.root.classList.add('has-art');
     C.bg.classList.add('is-on');
+    if (hasPoster) setTimeout(() => { if (curCutId === segId && vid.isConnected) cleanupPrev(); }, 600);
+    // iOS Safari は要素挿入直後に play() を呼ばないと loadeddata すら発火しないことがあるため即再生開始
+    try { vid.load(); } catch (e) {}
+    vid.play().catch(() => {});
+    if (amb) {
+      try { amb.load(); } catch (e) {}
+      amb.play().catch(() => {});
+    }
+    if (vid.readyState >= 1) reveal();
     return true;
   }
   // セリフ単位の連続シネマカット動画再生（1行に複数クリップがある場合も _2, _3 を自動連続再生）
   function playCinemaCut(vidId, nextVidId) {
-    if (!vidId || !hasCutVideo(vidId) || REDUCE) {
+    if (!vidId || !hasCutVideo(vidId)) {
       if (nextVidId) preloadCut(nextVidId);
       return false;
     }
@@ -271,7 +312,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     curCutBaseId = null;
     cutPlaylist = [];
     cutIdx = 0;
-    C.bg.classList.remove('is-on', 'is-vertical');
+    C.bg.classList.remove('is-on', 'is-vertical', 'is-has-cut');
     C.bg.innerHTML = '';
     C.root.classList.toggle('has-art', !!key);
     if (!key) return;

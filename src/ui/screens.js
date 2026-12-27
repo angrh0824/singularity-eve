@@ -207,11 +207,11 @@ export function createScreens({ onStart, onOpenDeduction, onAbortToTitle } = {})
       heroItems.push({ ico: 'play', badge: 'CONTINUE', label: '続きから', sub: `第${n.no}章　${n.title}${monthOf(n) ? `　―　${monthOf(n)}` : ''}`, primary: true, go: () => start(next.id, { skip: false, carry: next.carry }) });
     }
     if (!any) {
-      heroItems.push({ ico: 'play', badge: 'START CHRONICLE', label: '物語をはじめる', sub: `第1章　${first.title}　―　${monthOf(first)}`, primary: true, go: () => start(ORDER[0], { skip: false, carry: null }) });
+      heroItems.push({ ico: 'play', badge: 'START CHRONICLE', label: '物語をはじめる', sub: `第1章　${first.title}（9:16実写シネマ対応）`, primary: true, go: () => start(ORDER[0], { skip: false, carry: null }) });
     } else if (!next) {
-      heroItems.push({ ico: 'play', badge: 'NEW RUN', label: fin ? 'もう一度、2012年から' : 'はじめから', sub: fin ? '見つけた結末と痕跡は残ります' : `第1章　${first.title}`, primary: true, go: () => start(ORDER[0], { skip: false, carry: null }) });
+      heroItems.push({ ico: 'play', badge: 'NEW RUN', label: fin ? 'もう一度、2012年から' : 'はじめから', sub: fin ? '第1章（9:16実写シネマ対応）' : `第1章　${first.title}（9:16実写シネマ対応）`, primary: true, go: () => start(ORDER[0], { skip: false, carry: null }) });
     } else {
-      subItems.push({ ico: 'restart', label: fin ? '2012年からやり直す' : 'はじめから', sub: '第1章から新規開始', go: () => start(ORDER[0], { skip: false, carry: null }) });
+      subItems.push({ ico: 'restart', label: fin ? '2012年からやり直す' : 'はじめから', sub: '第1章（9:16実写シネマ対応）', go: () => start(ORDER[0], { skip: false, carry: null }) });
     }
 
     if (any || unlockAll()) subItems.push({ ico: 'chapters', label: '章を選ぶ', sub: `${reachedCount()} / ${ORDER.length} 章`, go: () => openChapters() });
