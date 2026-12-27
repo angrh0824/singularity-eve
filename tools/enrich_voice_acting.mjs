@@ -43,6 +43,9 @@ function toTtsText(text) {
     [/Type\s+I\b/g, 'タイプ・ワン'],
     [/Type\s+II\b/g, 'タイプ・ツー'],
     [/GTX\s*580/g, 'ジーティーエックス580'],
+    [/薄氷/g, 'はくひょう'],
+    [/玄鳥/g, 'げんちょう'],
+    [/王浩/g, 'おうこう'],
   ];
   for (const [re, rep] of replacements) {
     s = s.replace(re, rep);

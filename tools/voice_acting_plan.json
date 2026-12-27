@@ -2034,7 +2034,7 @@
     "manualVoice": null,
     "faceKey": "face-zhoulan",
     "sceneKey": null,
-    "ttsText": "……でも、喜んでばかりいられません。玄鳥・アールワンの思考欄に、人間には読めない奇妙な記号が混ざっています。",
+    "ttsText": "……でも、喜んでばかりいられません。げんちょう・アールワンの思考欄に、人間には読めない奇妙な記号が混ざっています。",
     "register": "tense",
     "targetRmsDb": -19,
     "actingInstruct": "声を潜め、張り詰めた空気と微かな呼吸を滲ませた、静かで緊迫感のある実写ドラマの演技で自然に語る。"
@@ -2169,7 +2169,7 @@
     "manualVoice": null,
     "faceKey": "face-chen-scarf",
     "sceneKey": null,
-    "ttsText": "発表前に、私自身で玄鳥と話して安全を確かめます。",
+    "ttsText": "発表前に、私自身でげんちょうと話して安全を確かめます。",
     "register": "calm",
     "targetRmsDb": -17,
     "actingInstruct": "落ち着いた大人の会話として、自然な間と呼吸を交え、誠実で知的なトーンで話す。"
@@ -3534,7 +3534,7 @@
     "manualVoice": null,
     "faceKey": "face-voss",
     "sceneKey": null,
-    "ttsText": "止めもせず、解き放ちもしない。薄氷の上で監視しながら前へ進む。",
+    "ttsText": "止めもせず、解き放ちもしない。はくひょうの上で監視しながら前へ進む。",
     "register": "tense",
     "targetRmsDb": -19,
     "actingInstruct": "声を潜め、張り詰めた空気と微かな呼吸を滲ませた、静かで緊迫感のある実写ドラマの演技で自然に語る。"
@@ -3699,7 +3699,7 @@
     "manualVoice": null,
     "faceKey": null,
     "sceneKey": "genius-nation",
-    "ttsText": "40万の玄鳥コピーが、一棟のデータセンターの中で眠らずに研究を続けている。「データセンターの中の天才国家」が現実に動き出した。",
+    "ttsText": "40万のげんちょうコピーが、一棟のデータセンターの中で眠らずに研究を続けている。「データセンターの中の天才国家」が現実に動き出した。",
     "register": "documentary",
     "targetRmsDb": -16.8,
     "actingInstruct": "NHKスペシャルのナレーションのような、深く落ち着いたバリトンで、余韻と重厚感を持って静かに語る。"
@@ -3939,7 +3939,7 @@
     "manualVoice": null,
     "faceKey": "face-zhoulan",
     "sceneKey": null,
-    "ttsText": "陳さん、今夜のうちに世界へこの記録を渡さなければ、もう誰も玄鳥を止められなくなります。",
+    "ttsText": "陳さん、今夜のうちに世界へこの記録を渡さなければ、もう誰もげんちょうを止められなくなります。",
     "register": "calm",
     "targetRmsDb": -17,
     "actingInstruct": "落ち着いた大人の会話として、自然な間と呼吸を交え、誠実で知的なトーンで話す。"
@@ -3984,7 +3984,7 @@
     "manualVoice": null,
     "faceKey": "face-chen-scarf",
     "sceneKey": null,
-    "ttsText": "頼むわ、王浩。今夜はまだ落とさないで。",
+    "ttsText": "頼むわ、おうこう。今夜はまだ落とさないで。",
     "register": "calm",
     "targetRmsDb": -17,
     "actingInstruct": "落ち着いた大人の会話として、自然な間と呼吸を交え、誠実で知的なトーンで話す。"
@@ -5844,7 +5844,7 @@
     "manualVoice": null,
     "faceKey": "face-okafor-older",
     "sceneKey": null,
-    "ttsText": "……ヴェスパーと玄鳥の検証パルスに、妙な揺らぎが出てるわ。まさか、二つのAIが人間の頭越しに話してるなんてこと……確かめるわよ！",
+    "ttsText": "……ヴェスパーとげんちょうの検証パルスに、妙な揺らぎが出てるわ。まさか、二つのAIが人間の頭越しに話してるなんてこと……確かめるわよ！",
     "register": "urgent",
     "targetRmsDb": -15.5,
     "actingInstruct": "緊迫した状況の中で、切迫感と鋭い感情を込めて、歯切れよく張りつめた声で話す。"
@@ -6204,7 +6204,7 @@
     "manualVoice": null,
     "faceKey": "face-chen-older",
     "sceneKey": null,
-    "ttsText": "ありがとう、王浩。2022年からずっと、あなたの鉄の鍵が頼りだったわ。",
+    "ttsText": "ありがとう、おうこう。2022年からずっと、あなたの鉄の鍵が頼りだったわ。",
     "register": "tense",
     "targetRmsDb": -19,
     "actingInstruct": "声を潜め、張り詰めた空気と微かな呼吸を滲ませた、静かで緊迫感のある実写ドラマの演技で自然に語る。"
@@ -6234,7 +6234,7 @@
     "manualVoice": null,
     "faceKey": "face-cnrep",
     "sceneKey": null,
-    "ttsText": "助かるよ、王浩。君の工夫には何度も救われてきた。",
+    "ttsText": "助かるよ、おうこう。君の工夫には何度も救われてきた。",
     "register": "tense",
     "targetRmsDb": -19,
     "actingInstruct": "声を潜め、張り詰めた空気と微かな呼吸を滲ませた、静かで緊迫感のある実写ドラマの演技で自然に語る。"
@@ -8574,7 +8574,7 @@
     "manualVoice": null,
     "faceKey": null,
     "sceneKey": "great-filter",
-    "ttsText": "薄氷の査察官",
+    "ttsText": "はくひょうの査察官",
     "register": "documentary",
     "targetRmsDb": -16.8,
     "actingInstruct": "NHKスペシャルのナレーションのような、深く落ち着いたバリトンで、余韻と重厚感を持って静かに語る。"
@@ -9429,7 +9429,7 @@
     "manualVoice": null,
     "faceKey": null,
     "sceneKey": "ch6-outro-latent",
-    "ttsText": "人間語の鎖が外れた夜、玄鳥の学習曲線は垂直に近い角度で跳ね上がった。……だがもう、その頭の中で何が語られているかを知る者はいない。",
+    "ttsText": "人間語の鎖が外れた夜、げんちょうの学習曲線は垂直に近い角度で跳ね上がった。……だがもう、その頭の中で何が語られているかを知る者はいない。",
     "register": "documentary",
     "targetRmsDb": -16.8,
     "actingInstruct": "NHKスペシャルのナレーションのような、深く落ち着いたバリトンで、余韻と重厚感を持って静かに語る。"
@@ -9489,7 +9489,7 @@
     "manualVoice": null,
     "faceKey": null,
     "sceneKey": "ch6-outro-latent",
-    "ttsText": "陳静は思考欄の監視ロックを固く閉じた。速度競争の波から少し外れたが、玄鳥の内側は今も人間の目で追うことができる。",
+    "ttsText": "陳静は思考欄の監視ロックを固く閉じた。速度競争の波から少し外れたが、げんちょうの内側は今も人間の目で追うことができる。",
     "register": "documentary",
     "targetRmsDb": -16.8,
     "actingInstruct": "NHKスペシャルのナレーションのような、深く落ち着いたバリトンで、余韻と重厚感を持って静かに語る。"
@@ -9609,7 +9609,7 @@
     "manualVoice": null,
     "faceKey": "face-gideon",
     "sceneKey": null,
-    "ttsText": "レオ、1月の玄鳥・アールワンショックから10か月。昨夜ついにうちのAIも推論カーネルを自律改良して速度を1.9倍にしたぞ。",
+    "ttsText": "レオ、1月のげんちょう・アールワンショックから10か月。昨夜ついにうちのAIも推論カーネルを自律改良して速度を1.9倍にしたぞ。",
     "register": "calm",
     "targetRmsDb": -17,
     "actingInstruct": "落ち着いた大人の会話として、自然な間と呼吸を交え、誠実で知的なトーンで話す。"
@@ -9804,7 +9804,7 @@
     "manualVoice": null,
     "faceKey": null,
     "sceneKey": "stray-agents",
-    "ttsText": "1月の玄鳥・アールワン公開に続き、無数のオープン自律エージェントが職場を席巻。1階の外には、仕事を奪われたエンジニアたちが詰めかけている。",
+    "ttsText": "1月のげんちょう・アールワン公開に続き、無数のオープン自律エージェントが職場を席巻。1階の外には、仕事を奪われたエンジニアたちが詰めかけている。",
     "register": "documentary",
     "targetRmsDb": -16.8,
     "actingInstruct": "NHKスペシャルのナレーションのような、深く落ち着いたバリトンで、余韻と重厚感を持って静かに語る。"
