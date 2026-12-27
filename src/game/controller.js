@@ -6,7 +6,7 @@ import { chapter } from '../story/registry.js';
 import { useChapter } from '../story/chapters.js';
 import { getState, setState } from '../story/state.js';
 import { TRACE_MAP, mysteryState } from '../story/mysteries.js';
-import { sfx, ambient } from '../audio/sound.js';
+import { sfx, ambient, loadVoiceManifest } from '../audio/sound.js';
 import { unlockTrophy } from '../ui/achievements.js';
 import { loadArtManifest } from '../ui/card.js';
 
@@ -210,7 +210,7 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
 
     // 章を始める。skip でプロローグを飛ばし、carry で前の章の結果を受け取る
     async newGame(id, { skip = false, carry = null } = {}) {
-      await Promise.all([ready, loadArtManifest()]);
+      await Promise.all([ready, loadArtManifest(), loadVoiceManifest()]);
       const ch = useChapter(id);
       document.body.dataset.act = String(ch.act || 1);
       setState(ch.fresh(carry));

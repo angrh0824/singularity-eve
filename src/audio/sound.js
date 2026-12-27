@@ -52,11 +52,13 @@ export function onVoiceIdle(fn) {
   voiceEndWaiters.push(fn);
 }
 
+const VOICE_VER = 'v92';
+
 // ./audio/voice/manifest.json を一度だけ読み込む（存在しない音声に対する404ノイズをゼロにする）
 export function loadVoiceManifest() {
   if (manifestSet) return Promise.resolve(manifestSet);
   if (manifestLoading) return manifestLoading;
-  manifestLoading = fetch('./audio/voice/manifest.json')
+  manifestLoading = fetch(`./audio/voice/manifest.json?v=${VOICE_VER}`, { cache: 'no-cache' })
     .then(r => (r.ok ? r.json() : null))
     .then(arr => {
       manifestSet = new Set(Array.isArray(arr) ? arr : []);
@@ -98,7 +100,7 @@ export function playVoice(id) {
   stopVoice();
   if (!enabled || voiceModeState === 'off' || !id) return false;
   try {
-    const a = new Audio(`./audio/voice/${id}.mp3`);
+    const a = new Audio(`./audio/voice/${id}.mp3?v=${VOICE_VER}`);
     a.volume = 0.88;
     curVoice = a;
     voiceSpeaking = true;

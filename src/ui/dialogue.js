@@ -163,19 +163,79 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     cutPlaylist = [];
     cutIdx = 0;
     C.bg.classList.remove('is-vertical', 'is-has-cut');
-    C.bg.querySelectorAll('video.cin-vid, video.cin-amb').forEach(v => {
-      try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
+    C.bg.querySelectorAll('video.cin-vid, video.cin-amb, img.cin-still, img.cin-amb').forEach(v => {
+      if (v.tagName === 'VIDEO') { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} }
       v.remove();
     });
+  }
+  function preloadCutMedia(id) {
+    if (!id) return;
+    if (hasCutVideo(id)) {
+      preloadCut(id);
+    } else if (hasCutPoster(id)) {
+      const im = new Image();
+      im.src = `./art/cuts/${id}.webp?v=${ASSET_VER}`;
+    }
+  }
+  function cleanupCutLayer(prevEls) {
+    setTimeout(() => {
+      prevEls.forEach(el => {
+        if (el.isConnected) {
+          if (el.tagName === 'VIDEO') { try { el.pause(); el.removeAttribute('src'); el.load(); } catch (e) {} }
+          el.remove();
+        }
+      });
+    }, 320);
+  }
+  // ナレーション行用の高精細9:16静止画カット（人物の無言フリーズを根絶し、映画的な静止画＋微細な呼吸ズームで魅せる）
+  function loadCutStill(segId, nextVidId) {
+    if (!segId || !hasCutPoster(segId)) return false;
+    if (curCutId === segId) return true;
+    curCutId = segId;
+    if (nextVidId) preloadCutMedia(nextVidId);
+    const prevEls = [...C.bg.querySelectorAll('video.cin-vid, video.cin-amb, img.cin-still, img.cin-amb')];
+    prevEls.forEach(el => el.classList.add('is-prev'));
+
+    const useAmb = matchMedia('(min-aspect-ratio: 1 / 1)').matches;
+    const url = `./art/cuts/${segId}.webp?v=${ASSET_VER}`;
+
+    C.bg.classList.add('is-has-cut', 'is-vertical', 'is-on');
+    C.root.classList.add('has-art');
+
+    if (useAmb) {
+      const amb = document.createElement('img');
+      amb.alt = '';
+      amb.className = 'cin-amb is-live';
+      amb.src = url;
+      C.bg.append(amb);
+    }
+
+    const im = document.createElement('img');
+    im.alt = '';
+    im.className = 'cin-still is-cut';
+    let shown = false;
+    const show = () => {
+      if (shown || !im.isConnected || curCutId !== segId) return;
+      shown = true;
+      requestAnimationFrame(() => im.classList.add('is-live'));
+      cleanupCutLayer(prevEls);
+    };
+    im.addEventListener('load', show, { once: true });
+    im.addEventListener('error', () => {
+      if (im.isConnected) im.remove();
+      if (curCutId === segId) curCutId = null;
+    }, { once: true });
+    im.src = url;
+    C.bg.append(im);
+    if (im.complete && im.naturalWidth > 0) show();
+    return true;
   }
   function loadCutSegment(segId, baseId, nextVidId) {
     if (!segId || !hasCutVideo(segId)) return false;
     if (curCutId === segId) return true;
     curCutId = segId;
-    const prevVids = [...C.bg.querySelectorAll('video.cin-vid')];
-    const prevAmbs = [...C.bg.querySelectorAll('video.cin-amb')];
-    prevVids.forEach(v => { v.classList.add('is-prev'); });
-    prevAmbs.forEach(v => { v.classList.add('is-prev'); });
+    const prevEls = [...C.bg.querySelectorAll('video.cin-vid, video.cin-amb, img.cin-still, img.cin-amb')];
+    prevEls.forEach(v => { v.classList.add('is-prev'); });
 
     const useAmb = matchMedia('(min-aspect-ratio: 1 / 1)').matches;
     const hasPoster = hasCutPoster(segId);
@@ -210,7 +270,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     vid.setAttribute('webkit-playsinline', '');
     vid.loop = false;
     vid.preload = 'auto';
-    vid.className = 'cin-vid is-cut' + (hasPoster && !prevVids.length ? ' is-poster-ready' : '');
+    vid.className = 'cin-vid is-cut' + (hasPoster && !prevEls.length ? ' is-poster-ready' : '');
     if (posterUrl) vid.poster = posterUrl;
 
     let revealed = false;
@@ -218,20 +278,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     const cleanupPrev = () => {
       if (cleaned) return;
       cleaned = true;
-      setTimeout(() => {
-        prevVids.forEach(pv => {
-          if (pv.isConnected) {
-            try { pv.pause(); pv.removeAttribute('src'); pv.load(); } catch (e) {}
-            pv.remove();
-          }
-        });
-        prevAmbs.forEach(pa => {
-          if (pa.isConnected) {
-            try { pa.pause(); pa.removeAttribute('src'); pa.load(); } catch (e) {}
-            pa.remove();
-          }
-        });
-      }, 320);
+      cleanupCutLayer(prevEls);
     };
     const reveal = () => {
       if (!vid.isConnected || curCutId !== segId) return;
@@ -285,24 +332,34 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     if (vid.readyState >= 1) reveal();
     return true;
   }
-  // セリフ単位の連続シネマカット動画再生（1行に複数クリップがある場合も _2, _3 を自動連続再生）
+  // セリフ単位の連続シネマカット再生（キャラ発話＝9:16単一ショット動画、ナレーション＝高精細9:16静止画）
   function playCinemaCut(vidId, nextVidId) {
-    if (!vidId || !hasCutVideo(vidId)) {
-      if (nextVidId) preloadCut(nextVidId);
+    if (!vidId) {
+      if (nextVidId) preloadCutMedia(nextVidId);
       return false;
     }
-    if (curCutBaseId === vidId) return true;
-    const list = [vidId];
-    for (let k = 2; k <= 4; k++) {
-      const sub = `${vidId}_${k}`;
-      if (hasCutVideo(sub)) list.push(sub);
-      else break;
+    if (hasCutVideo(vidId)) {
+      if (curCutBaseId === vidId) return true;
+      const list = [vidId];
+      for (let k = 2; k <= 4; k++) {
+        const sub = `${vidId}_${k}`;
+        if (hasCutVideo(sub)) list.push(sub);
+        else break;
+      }
+      curCutBaseId = vidId;
+      cutPlaylist = list;
+      cutIdx = 0;
+      preloadCutMedia(list[1] || nextVidId);
+      return loadCutSegment(list[0], vidId, nextVidId);
     }
-    curCutBaseId = vidId;
-    cutPlaylist = list;
-    cutIdx = 0;
-    preloadCut(list[1] || nextVidId);
-    return loadCutSegment(list[0], vidId, nextVidId);
+    if (hasCutPoster(vidId)) {
+      curCutBaseId = vidId;
+      cutPlaylist = [];
+      cutIdx = 0;
+      return loadCutStill(vidId, nextVidId);
+    }
+    if (nextVidId) preloadCutMedia(nextVidId);
+    return false;
   }
   function setBackdrop(key, opts = {}) {
     if (key && artKnown(key) === false) key = null;
@@ -474,7 +531,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
       const art = sceneArt || ((typeof dl === 'string' && dl.startsWith('PROLOGUE')) || id === 'outro' ? chapterArt(ch.id, S) : null);
       const firstLine = Q.find(x => x && !['note', 'shot'].includes(x.k));
       const firstVidId = firstLine ? lineVoiceId(firstLine, { pov: povName(), ai: aiName(), mode: 'cinema' }) : null;
-      setBackdrop(art || null, { skipVideo: !!(firstVidId && hasCutVideo(firstVidId)) });
+      setBackdrop(art || null, { skipVideo: !!(firstVidId && (hasCutVideo(firstVidId) || hasCutPoster(firstVidId))) });
       if (sceneArt && DEV && artKnown(sceneArt) === false) C.log.append(artPlaceholder(sceneArt));
       const dateline = typeof sc.dateline === 'function' ? sc.dateline(S) : sc.dateline;
       const dtext = dateline || `${fmt(S.clock)}　${place}`;
