@@ -310,9 +310,15 @@ import torch
 assert torch.cuda.is_available(), "GPUランタイムに切り替えてから実行してください！"
 
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", "diffusers>=0.32.0", "transformers", "accelerate", "sentencepiece", "imageio", "imageio-ffmpeg"], check=True)
+if not os.path.isdir("/content/ltx_pkgs/google/protobuf"):
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--target", "/content/ltx_pkgs", "--no-deps", "protobuf>=7.36.1"], check=True)
 Path("/content/cinema_items.json").write_text(r'''${cinemaItemsJson}''', encoding="utf-8")
 
 cin_py = r'''
+import sys
+sys.path.insert(0, "/content/ltx_pkgs")
+import google
+google.__path__.insert(0, "/content/ltx_pkgs/google")
 import json, os, zipfile, torch
 from diffusers import LTXImageToVideoPipeline
 from diffusers.utils import export_to_video, load_image
@@ -395,7 +401,7 @@ if not os.path.isdir("/content/Sonic"):
     subprocess.run(["git", "clone", "--depth", "1", "-q", "https://github.com/jixiaozhong/Sonic.git", "/content/Sonic"], check=True)
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "omegaconf", "librosa", "einops", "soundfile", "imageio", "imageio-ffmpeg", "huggingface_hub[cli]", "opencv-python-headless"], check=True)
 if not os.path.isdir("/content/sonic_pkgs/diffusers"):
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--target", "/content/sonic_pkgs", "--no-deps", "diffusers==0.29.0", "transformers==4.43.2", "huggingface_hub==0.25.2", "tokenizers==0.19.1"], check=True)
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--target", "/content/sonic_pkgs", "--no-deps", "diffusers==0.29.2", "transformers==4.45.2", "huggingface_hub==0.25.2", "tokenizers==0.20.3"], check=True)
 
 from huggingface_hub import snapshot_download
 ckpt = Path("/content/Sonic/checkpoints")
@@ -407,7 +413,9 @@ if not (ckpt / "whisper-tiny").exists():
     snapshot_download(repo_id="openai/whisper-tiny", local_dir=str(ckpt / "whisper-tiny"))
 
 sonic_py = r'''
-import json, os, subprocess, sys, zipfile
+import os
+os.environ["TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD"] = "1"
+import json, subprocess, sys, zipfile
 from pathlib import Path
 sys.path.insert(0, "/content/sonic_pkgs")
 sys.path.insert(0, "/content/Sonic")

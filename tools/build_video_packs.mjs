@@ -246,7 +246,7 @@ if not os.path.isdir("/content/Sonic"):
     !git clone --depth 1 -q https://github.com/jixiaozhong/Sonic.git /content/Sonic
 !pip install -q omegaconf librosa einops soundfile imageio imageio-ffmpeg "huggingface_hub[cli]" opencv-python-headless
 if not os.path.isdir("/content/sonic_pkgs/diffusers"):
-    !pip install -q --target /content/sonic_pkgs --no-deps "diffusers==0.29.0" "transformers==4.43.2" "huggingface_hub==0.25.2" "tokenizers==0.19.1"
+    !pip install -q --target /content/sonic_pkgs --no-deps "diffusers==0.29.2" "transformers==4.45.2" "huggingface_hub==0.25.2" "tokenizers==0.20.3"
 
 from huggingface_hub import snapshot_download
 CKPT_DIR = Path("/content/Sonic/checkpoints")
@@ -261,7 +261,9 @@ if not (CKPT_DIR / "whisper-tiny").exists():
     snapshot_download(repo_id="openai/whisper-tiny", local_dir=str(CKPT_DIR / "whisper-tiny"))
 
 worker = r'''
-import json, os, subprocess, sys, zipfile
+import os
+os.environ["TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD"] = "1"
+import json, subprocess, sys, zipfile
 from pathlib import Path
 sys.path.insert(0, "/content/sonic_pkgs")
 sys.path.insert(0, "/content/Sonic")
@@ -321,8 +323,14 @@ files.download("/content/singularity_eve_talk_videos.zip")`),
       cell_type: 'code', id: 'cell_v90_cinema', metadata: {}, execution_count: null, outputs: [],
       source: cellLines(`# Cell 3: 音声尺同期 16:9 シネマカット生成（全77カット・LTX-Video I2V）
 # voice_durations.json から各場面の音声合計秒数を読み、最大8秒の範囲で自然な動画尺を自動調整！
-import json, os, zipfile, torch
+import json, os, subprocess, sys, zipfile, torch
 !pip install -q "diffusers>=0.32.0" transformers accelerate sentencepiece imageio imageio-ffmpeg
+if not os.path.isdir("/content/ltx_pkgs/google/protobuf"):
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--target", "/content/ltx_pkgs", "--no-deps", "protobuf>=7.36.1"], check=True)
+import sys as _sys
+_sys.path.insert(0, "/content/ltx_pkgs")
+import google
+google.__path__.insert(0, "/content/ltx_pkgs/google")
 
 from diffusers import LTXImageToVideoPipeline
 from diffusers.utils import export_to_video, load_image
