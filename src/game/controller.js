@@ -53,8 +53,20 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
     });
   }
 
-  // 案内をクリック（タップ）しても話しかけられる
-  promptEl.addEventListener('click', () => { touch.state.action = true; });
+  // 案内・スキャン・決断ボタンのタップが背後の3D床へ貫通しないようにする
+  for (const btn of [promptEl, scanBtn, decideBtn]) {
+    if (!btn) continue;
+    ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend'].forEach(ev => {
+      btn.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+    });
+  }
+  // 案内をクリック（タップ）しても即座に話しかけられる
+  promptEl.addEventListener('click', () => {
+    if (map && !map.paused && !ctl.uiBlocked() && !ctl.talking()) {
+      if (map.interactNow && map.interactNow()) return;
+    }
+    touch.state.action = true;
+  });
   const promptKey = () => {
     promptEl.querySelector('.p-key').textContent = touch.dpadOn() ? '決定' : touch.enabled ? 'タップ' : 'スペース';
     const lifted = touch.dpadOn();
@@ -262,8 +274,8 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
       map.pause();
       sfx('open');
       const main = ch.main[target.id];
-      // 人と話すときと、章の大事な物を調べるときは、カメラが寄る（小物を調べるときは寄らない）
-      if (target.npc) map.focus(target.npc.x, target.npc.y);
+      // 人と話すときと、章の大事な物を調べるときは、カメラが寄る（南側のNPCは横斜め3/4から映して後頭部を防ぐ）
+      if (target.npc) map.stageFocus(target.id);
       else if (main && target.obj) map.focus(target.obj.x + ((target.obj.w || 1) - 1) / 2, target.obj.y + ((target.obj.h || 1) - 1) / 2);
       if (main) {
         if (S.visited[main.key]) return dialogue.start('after_' + main.who);

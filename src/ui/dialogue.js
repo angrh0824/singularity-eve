@@ -151,21 +151,38 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     v.src = `./art/cuts/${id}.mp4`;
     preloadCutEl = v;
   }
+  // 話し手ごとのカット動画プレイリスト（例：['v_xxx', 'v_xxx_2']）とシネマ9:16縦動画のアンビエント背景
+  let curCutBaseId = null;
+  let cutPlaylist = [];
+  let cutIdx = 0;
   function clearCutVideos() {
     curCutId = null;
-    C.bg.querySelectorAll('video.cin-vid').forEach(v => {
+    curCutBaseId = null;
+    cutPlaylist = [];
+    cutIdx = 0;
+    C.bg.classList.remove('is-vertical');
+    C.bg.querySelectorAll('video.cin-vid, video.cin-amb').forEach(v => {
       try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
       v.remove();
     });
   }
-  // セリフ単位の連続シネマカット動画再生（前カットの最終フレームを保持したまま次カットへ滑らかに連結）
-  function playCinemaCut(vidId, nextVidId) {
-    if (nextVidId) preloadCut(nextVidId);
-    if (!vidId || !hasCutVideo(vidId) || REDUCE) return false;
-    if (curCutId === vidId) return true;
-    curCutId = vidId;
+  function loadCutSegment(segId, baseId, nextVidId) {
+    if (!segId || !hasCutVideo(segId) || REDUCE) return false;
+    if (curCutId === segId) return true;
+    curCutId = segId;
     const prevVids = [...C.bg.querySelectorAll('video.cin-vid')];
+    const prevAmbs = [...C.bg.querySelectorAll('video.cin-amb')];
     prevVids.forEach(v => { v.classList.add('is-prev'); });
+    prevAmbs.forEach(v => { v.classList.add('is-prev'); });
+
+    const amb = document.createElement('video');
+    amb.muted = true;
+    amb.playsInline = true;
+    amb.setAttribute('playsinline', '');
+    amb.loop = false;
+    amb.preload = 'auto';
+    amb.className = 'cin-amb';
+
     const vid = document.createElement('video');
     vid.muted = true;
     vid.playsInline = true;
@@ -173,13 +190,19 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     vid.loop = false;
     vid.preload = 'auto';
     vid.className = 'cin-vid is-cut';
+
     let swapped = false;
     const reveal = () => {
-      if (swapped || !vid.isConnected || curCutId !== vidId) return;
+      if (swapped || !vid.isConnected || curCutId !== segId) return;
       swapped = true;
+      const isVert = vid.videoHeight > vid.videoWidth;
+      C.bg.classList.toggle('is-vertical', isVert);
       requestAnimationFrame(() => {
         vid.classList.add('is-live');
+        if (isVert) amb.classList.add('is-live');
+        else amb.remove();
         vid.play().catch(() => {});
+        if (isVert) amb.play().catch(() => {});
         setTimeout(() => {
           prevVids.forEach(pv => {
             if (pv.isConnected) {
@@ -187,26 +210,68 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
               pv.remove();
             }
           });
+          prevAmbs.forEach(pa => {
+            if (pa.isConnected) {
+              try { pa.pause(); pa.removeAttribute('src'); pa.load(); } catch (e) {}
+              pa.remove();
+            }
+          });
         }, 320);
       });
     };
     vid.addEventListener('loadeddata', reveal, { once: true });
+    vid.addEventListener('ended', () => {
+      if (curCutBaseId !== baseId) return;
+      if (cutIdx + 1 < cutPlaylist.length) {
+        cutIdx++;
+        const nextSeg = cutPlaylist[cutIdx];
+        const after = cutPlaylist[cutIdx + 1] || nextVidId;
+        if (after) preloadCut(after);
+        loadCutSegment(nextSeg, baseId, nextVidId);
+      }
+    }, { once: true });
     vid.addEventListener('error', () => {
       if (vid.isConnected) vid.remove();
-      if (curCutId === vidId) curCutId = null;
+      if (amb.isConnected) amb.remove();
+      if (curCutId === segId) curCutId = null;
     }, { once: true });
-    vid.src = `./art/cuts/${vidId}.mp4`;
-    C.bg.append(vid);
+
+    const src = `./art/cuts/${segId}.mp4`;
+    amb.src = src;
+    vid.src = src;
+    C.bg.append(amb, vid);
     C.root.classList.add('has-art');
     C.bg.classList.add('is-on');
     return true;
+  }
+  // セリフ単位の連続シネマカット動画再生（1行に複数クリップがある場合も _2, _3 を自動連続再生）
+  function playCinemaCut(vidId, nextVidId) {
+    if (!vidId || !hasCutVideo(vidId) || REDUCE) {
+      if (nextVidId) preloadCut(nextVidId);
+      return false;
+    }
+    if (curCutBaseId === vidId) return true;
+    const list = [vidId];
+    for (let k = 2; k <= 4; k++) {
+      const sub = `${vidId}_${k}`;
+      if (hasCutVideo(sub)) list.push(sub);
+      else break;
+    }
+    curCutBaseId = vidId;
+    cutPlaylist = list;
+    cutIdx = 0;
+    preloadCut(list[1] || nextVidId);
+    return loadCutSegment(list[0], vidId, nextVidId);
   }
   function setBackdrop(key, opts = {}) {
     if (key && artKnown(key) === false) key = null;
     if (key === bgKey && !opts.force) return;
     bgKey = key;
     curCutId = null;
-    C.bg.classList.remove('is-on');
+    curCutBaseId = null;
+    cutPlaylist = [];
+    cutIdx = 0;
+    C.bg.classList.remove('is-on', 'is-vertical');
     C.bg.innerHTML = '';
     C.root.classList.toggle('has-art', !!key);
     if (!key) return;
@@ -235,6 +300,8 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     if (stopChoiceMeta) { stopChoiceMeta(); stopChoiceMeta = null; }
     endCard(true);
     clearCutVideos();
+    const curS = getState();
+    if (curS) curS._scene = null;
     open = false;
     typing = null;
     P.root.hidden = true;
@@ -313,8 +380,8 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     stopAuto();
     termPop.hide();
     const S = getState();
-    if (id === 'hub') { close(); music(null); onHub(); return; }
-    if (id === '__end') { close(); onEnd(); return; }
+    if (id === 'hub') { S.echo = null; close(); music(null); if (!chapter().noHud) { sceneHid = false; hud.show(); } onHub(); return; }
+    if (id === '__end') { S.echo = null; close(); onEnd(); return; }
     const sc = SC()[id];
     if (!sc) { console.error('scene not found:', id); close(); onHub(); return; }
     // 章の扉を後回しにした章では、この場面の前で扉を出す（扉が消えると、この場面が始まる）
@@ -332,9 +399,12 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     if (stopChoiceMeta) { stopChoiceMeta(); stopChoiceMeta = null; }
     if (!open) openedAt = performance.now();
     cur = id;
+    S._scene = id;
     if (sc.enter) sc.enter(S);
-    // 場面ごとに上の帯を隠す（第1章の冒頭の、2年半後の夜など。時計や目的は、まだ関係がない）
-    if (sc.noHud) { if (!sceneHid) { sceneHid = true; hud.hide(); } } else if (sceneHid) { sceneHid = false; if (!chapter().noHud) hud.show(); }
+    // 全シネマ場面および noHud の場面では、探索用の上の帯（#hud）を自動で隠して没入感を最大化する
+    const wantHideHud = (sc.mode || 'panel') === 'cinema' || !!sc.noHud || !!chapter().noHud;
+    if (wantHideHud) { sceneHid = true; hud.hide(); }
+    else if (sceneHid) { sceneHid = false; hud.show(); }
     setMode(sc.mode || 'panel');
     setPov();
     open = true;
@@ -426,10 +496,12 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
   }
 
   // シネマ場面は映画のようにデフォルトで自動進行（#cin-auto で一時停止切替可）。通常会話は store.autoRead に従う
+  const isMobileUi = () => TOUCH || window.innerWidth <= 820;
+  const tapHintText = () => (isMobileUi() ? 'タップで進む ▾' : 'スペースキーかクリックで進む ▾');
   const isAutoNow = () => (mode === 'cinema' ? store.cinemaManual !== true : !!store.autoRead);
   function showMore() {
     const autoOn = isAutoNow();
-    if (mode === 'cinema') { C.log.append(mk('p', 'more' + (autoOn ? ' is-auto' : ''), autoOn ? '自動で進みます ▾' : TOUCH ? 'タップで進む ▾' : 'スペースキーかクリックで進む ▾')); scrollLog(); }
+    if (mode === 'cinema') { C.log.append(mk('p', 'more' + (autoOn ? ' is-auto' : ''), autoOn ? '自動で進みます ▾' : tapHintText())); scrollLog(); }
     else { P.next.hidden = false; P.next.classList.toggle('is-auto', autoOn); }
     scheduleAuto(() => advance());
   }
@@ -461,7 +533,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     stopAuto();
     const autoOn = isAutoNow();
     const more = C.log.querySelector('.more');
-    if (more) { more.className = 'more' + (autoOn ? ' is-auto' : ''); more.textContent = autoOn ? '自動で進みます ▾' : TOUCH ? 'タップで進む ▾' : 'スペースキーかクリックで進む ▾'; }
+    if (more) { more.className = 'more' + (autoOn ? ' is-auto' : ''); more.textContent = autoOn ? '自動で進みます ▾' : tapHintText(); }
     P.next.classList.toggle('is-auto', autoOn);
     if (!autoOn || !open || typing || cardWait) return;
     if (choicesUp) {
@@ -658,8 +730,9 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
         const isYou = L.s === 'あなた';
         const pov = povLook();
         const f = isYou ? faceOf(null, pov, pov, L.emo) : faceOf(L.s, pov, null, L.emo);
-        el = mk('div', 'ln ln-s' + (isYou ? ' you' : '') + (f ? ' has-av' : ''));
-        if (f) {
+        const hideAv = C.root.classList.contains('has-art');
+        el = mk('div', 'ln ln-s' + (isYou ? ' you' : '') + (f && !hideAv ? ' has-av' : ''));
+        if (f && !hideAv) {
           const av = mk('span', 'cin-av' + (f.painted ? ' is-painted' : ''));
           const img = new Image();
           img.alt = '';
@@ -877,12 +950,17 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     if (c._btn && c._btn.isConnected) { c._btn.classList.add('is-picked'); box.classList.add('is-locked'); }
     const S = getState();
     S.last = c.id || null;
-    S.echo = c.noEcho ? null : (c.say || c.label);
     if (c.id) record(c.id);
     if (c.fx) c.fx(S);
     hud.night();
     const sc = SC()[cur];
     const nx = c.next || (typeof sc.next === 'function' ? sc.next(S) : sc.next);
+    if (nx === 'hub' || nx === '__end') {
+      if (!c.noEcho && (c.say || c.label)) pushLine(povName(), c.say || c.label);
+      S.echo = null;
+    } else {
+      S.echo = c.noEcho ? null : (c.say || c.label);
+    }
     setTimeout(() => { busy = false; box.classList.remove('is-locked'); go(nx); }, REDUCE || !c._btn ? 140 : 460);
   }
 

@@ -17,7 +17,10 @@ const talk = fs.existsSync(talkDir)
 const cuts = fs.existsSync(cutsDir)
   ? fs.readdirSync(cutsDir).filter(f => f.endsWith('.mp4')).map(f => f.slice(0, -4)).sort()
   : [];
+const cutWebp = fs.existsSync(cutsDir)
+  ? fs.readdirSync(cutsDir).filter(f => f.endsWith('.webp')).map(f => f.slice(0, -5)).sort()
+  : [];
 
 const outPath = path.join(dir, 'manifest.json');
-fs.writeFileSync(outPath, JSON.stringify({ webp, mp4, talk, cuts }, null, 2) + '\n', 'utf8');
-console.log(`Updated ${outPath}: ${webp.length} webp, ${mp4.length} mp4, ${talk.length} talk, ${cuts.length} cuts indexed.`);
+fs.writeFileSync(outPath, JSON.stringify({ webp, mp4, talk, cuts, cutWebp }, null, 2) + '\n', 'utf8');
+console.log(`Updated ${outPath}: ${webp.length} webp, ${mp4.length} mp4, ${talk.length} talk, ${cuts.length} cuts, ${cutWebp.length} cutWebp indexed.`);

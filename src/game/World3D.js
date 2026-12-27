@@ -459,7 +459,14 @@ export function createWorld3D({ container, controller }) {
     if (!REDUCE) {
       focused = true;
       focusTarget = new THREE.Vector3((playerPos.x + tx) * 0.5, 0, (playerPos.z + tz) * 0.5);
-      camYawGoal = customYaw != null ? customYaw : (tx < COLS * 0.42 ? 0.17 : tx > COLS * 0.58 ? -0.17 : 0);
+      // NPCがプレイヤーより南側にいる場合（北向き＝カメラに背を向ける構図）、斜め横へ回り込んで両者の顔を映す
+      if (customYaw != null) {
+        camYawGoal = customYaw;
+      } else if (npc && tz > playerPos.z + 0.25) {
+        camYawGoal = tx <= COLS * 0.5 ? 0.85 : -0.85;
+      } else {
+        camYawGoal = tx < COLS * 0.42 ? 0.17 : tx > COLS * 0.58 ? -0.17 : 0;
+      }
     }
   }
 
@@ -1889,15 +1896,24 @@ export function createWorld3D({ container, controller }) {
       arTags.push({ kind: 'npc', ref: n, el: elTag, tr, cost, offsetY: 2.02, alwaysNear: true });
     }
 
+    // 同一IDの複数領域オブジェクト（例：GPUラック2列）は1つのARタグへ統合して重複表示を防ぐ
+    const objGroups = new Map();
     for (const o of (floor.objects || [])) {
       if (o.when && !o.when(S)) continue;
       if (!controller.interactive({ kind: 'object', id: o.id, obj: o })) continue;
+      const cx = o.x + (o.w || 1) / 2;
+      const cz = o.y + (o.h || 1) / 2;
+      const g = objGroups.get(o.id);
+      if (g) { g.sumX += cx; g.sumZ += cz; g.count++; }
+      else objGroups.set(o.id, { o, sumX: cx, sumZ: cz, count: 1 });
+    }
+    for (const { o, sumX, sumZ, count } of objGroups.values()) {
       const tr = controller.traceTag ? controller.traceTag(o.id) : null;
       const cost = controller.cost({ kind: 'object', id: o.id, obj: o });
       const nm = (controller.labelOf && controller.labelOf(o.id)) || '';
       if (!nm && !tr && !cost) continue;
-      const cx = o.x + (o.w || 1) / 2;
-      const cz = o.y + (o.h || 1) / 2;
+      const cx = sumX / count;
+      const cz = sumZ / count;
       const pill = tr === 'ready' ? '<span class="w3d-pill is-gold">★ 照合</span>'
         : tr === 'trace' ? '<span class="w3d-pill is-cyan">◈ 痕跡</span>'
         : cost ? `<span class="w3d-pill is-amber">${cost}分</span>` : '';
@@ -2874,6 +2890,7 @@ export function createWorld3D({ container, controller }) {
     unfocus,
     stageFocus,
     setScan,
+    interactNow: () => (!paused && !controller.uiBlocked() && !controller.talking() ? tryInteract() : false),
     pause() {
       paused = true;
       playerVel.set(0, 0);

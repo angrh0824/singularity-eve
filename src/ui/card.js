@@ -44,6 +44,7 @@ export function loadArtManifest() {
           mp4: new Set(Array.isArray(data.mp4) ? data.mp4 : []),
           talk: new Set(Array.isArray(data.talk) ? data.talk : []),
           cuts: new Set(Array.isArray(data.cuts) ? data.cuts : []),
+          cutWebp: new Set(Array.isArray(data.cutWebp) ? data.cutWebp : []),
         };
         for (const k of artManifest.webp) known.set(k, true);
       }

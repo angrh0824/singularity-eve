@@ -22,7 +22,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 let W, H, L, R, T, B, narrow = false;
 function setSize(n) {
   narrow = n;
-  [W, H, L, R, T, B] = n ? [360, 340, 30, 10, 14, 44] : [640, 330, 56, 18, 14, 46];
+  [W, H, L, R, T, B] = n ? [360, 320, 38, 12, 16, 46] : [640, 330, 56, 18, 14, 46];
 }
 setSize(false);
 const gx = x => L + (W - L - R) * x / 100;
@@ -40,8 +40,8 @@ function lineChart(p) {
   const pad = narrow ? 12 : 18;
   const xs = i => L + pad + (W - L - R - pad * 2) * i / (n - 1);
   const bw = Math.min(44, (xs(1) - xs(0)) * 0.8);
-  const rTap = narrow ? 14 : 18;
-  const bands = (p.bands || []).map(i => `<rect class="band" data-band="${i}" x="${xs(i) - bw / 2}" y="${T}" width="${bw}" height="${H - T - B}"/>`).join('');
+  const rTap = narrow ? 24 : 20;
+  const bands = (p.bands || []).map(i => `<rect class="band${p.hits.includes(i) ? ' tap' : ''}" data-band="${i}" ${p.hits.includes(i) ? 'data-hit="1"' : ''} x="${xs(i) - bw / 2}" y="${T}" width="${bw}" height="${H - T - B}"/>`).join('');
   const pts = p.series.map(s => s.values.map((v, i) => [xs(i), gy(v)]));
   const lines = p.series.map((s, si) => `<path class="ln s-${s.kind}" d="${pts[si].map(([x, y], i) => `${i ? 'L' : 'M'}${x},${y}`).join(' ')}"/>`
     + pts[si].map(([x, y]) => `<circle class="dot s-${s.kind}" cx="${x}" cy="${y}" r="5"/>`).join('')).join('');
@@ -50,7 +50,7 @@ function lineChart(p) {
     const hit = si === 0 && p.hits.includes(i);
     return `<circle class="tap" ${hit ? 'data-hit="1"' : 'data-miss="1"'} cx="${x}" cy="${y}" r="${rTap}"/>`;
   }).join('')).reverse().join('');
-  const xl = p.xLabels.map((t, i) => narrow && i % 2 ? '' : `<text class="tick" x="${xs(i)}" y="${H - B + 16}" text-anchor="middle">${esc(t)}</text>`).join('');
+  const xl = p.xLabels.map((t, i) => narrow && n > 6 && i % 2 ? '' : `<text class="tick" x="${xs(i)}" y="${H - B + 16}" text-anchor="middle">${esc(t)}</text>`).join('');
   return axes(p.xLabel, p.yLabel) + bands + lines + taps + xl;
 }
 function barChart(p) {

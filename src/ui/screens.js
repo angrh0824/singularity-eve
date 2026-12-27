@@ -215,8 +215,8 @@ export function createScreens({ onStart, onOpenDeduction, onAbortToTitle } = {})
     }
 
     if (any || unlockAll()) subItems.push({ ico: 'chapters', label: '章を選ぶ', sub: `${reachedCount()} / ${ORDER.length} 章`, go: () => openChapters() });
-    subItems.push({ ico: 'gallery', label: '結末図鑑・痕跡', sub: `結末 ${est.wCount}/${est.wTotal} · 運命 ${est.fCount}/${est.fTotal}`, go: () => { gallery.open(); show('gallery'); } });
-    subItems.push({ ico: 'gloss', label: 'AI史・用語', sub: '実在論文＆IF世界線ガイド', go: openGloss });
+    subItems.push({ ico: 'gallery', label: '結末図鑑・痕跡', sub: `結末 ${est.wCount}/${est.wTotal} · 運命 ${est.fCount}/${est.fTotal}`, subHtml: `<span class="nw">結末 ${est.wCount}/${est.wTotal}</span> · <span class="nw">運命 ${est.fCount}/${est.fTotal}</span>`, go: () => { gallery.open(); show('gallery'); } });
+    subItems.push({ ico: 'gloss', label: 'AI史・用語', sub: '実在論文・IF解説', go: openGloss });
     subItems.push({ ico: 'settings', label: '設定・操作', sub: '音量・自動送り・実況モード', go: openSettings });
 
     let idx = 0;
@@ -224,7 +224,7 @@ export function createScreens({ onStart, onOpenDeduction, onAbortToTitle } = {})
       const b = mk('button', cls);
       b.type = 'button';
       b.style.setProperty('--i', idx++);
-      b.innerHTML = `<span class="t-ico">${MENU_ICO[it.ico] || ''}</span><span class="t-txt">${it.badge ? `<span class="t-badge">${esc(it.badge)}</span>` : ''}<span class="t-label">${esc(it.label)}</span>${it.sub ? `<span class="t-sub">${esc(it.sub)}</span>` : ''}</span>${(it.primary || it.accent) ? '<span class="t-arr" aria-hidden="true">›</span>' : ''}`;
+      b.innerHTML = `<span class="t-ico">${MENU_ICO[it.ico] || ''}</span><span class="t-txt">${it.badge ? `<span class="t-badge">${esc(it.badge)}</span>` : ''}<span class="t-label">${esc(it.label)}</span>${it.sub ? `<span class="t-sub">${it.subHtml || esc(it.sub)}</span>` : ''}</span>${(it.primary || it.accent) ? '<span class="t-arr" aria-hidden="true">›</span>' : ''}`;
       b.addEventListener('click', () => { sfx('confirm'); it.go(); });
       return b;
     };

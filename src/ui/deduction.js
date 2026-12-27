@@ -152,7 +152,8 @@ export function createDeductionBoard({ onChange } = {}) {
 
     colA.innerHTML = `<h3 class="ded-col-h">記録の断片 A（発端）</h3>`;
     if (!openA.length) {
-      colA.innerHTML += `<p class="ded-empty">${solved.length >= MYSTERIES.length ? 'すべて照合済み' : '未照合の発端断片はまだありません。マップの視覚スキャン（Tab）で部屋を調べてみよう。'}</p>`;
+      const scanHint = (matchMedia('(pointer: coarse)').matches || window.innerWidth <= 820) ? '視覚スキャン' : '視覚スキャン（Tab）';
+      colA.innerHTML += `<p class="ded-empty">${solved.length >= MYSTERIES.length ? 'すべて照合済み' : `未照合の発端断片はまだありません。マップの${scanHint}で部屋を調べてみよう。`}</p>`;
     } else {
       for (const m of openA) {
         const b = document.createElement('button');

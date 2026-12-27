@@ -97,6 +97,10 @@ function roleOf(name, hit, ch, S) {
   const base = hit ? hit[1] : '';
   if (!ch || !name) return base;
   const no = ch.no || 0;
+  if (no === 1 && S?._scene === 'cold') {
+    if (name === 'オカフォー' || name === 'マーラ') return '独立解釈性研究者';
+    if (name === 'レオ' || name === 'ヴォス') return 'ハルシオン創業者';
+  }
   if (no === 1 && ['レオ', 'ヴォス', 'オカフォー', 'マーラ', '陳', '陳静', 'ギデオン'].includes(name)) {
     return 'トロント大・大学院生';
   }
