@@ -248,17 +248,21 @@ with open("voice_script_embedded.json", "w", encoding="utf-8") as f:
 print(f"Loaded {len(VOICE_LINES)} lines embedded in notebook.")
 
 # 2. VOICEVOX Core 0.16.0 本体・辞書・全VVMモデルを取得
+import glob
 USE_CUDA = torch.cuda.is_available()
 if not os.path.exists("vv_core/download"):
     os.makedirs("vv_core", exist_ok=True)
     !curl -sSL -o vv_core/download https://github.com/VOICEVOX/voicevox_core/releases/download/0.16.0/download-linux-x64
     !chmod +x vv_core/download
-    if USE_CUDA:
-        print("Downloading VOICEVOX Core 0.16.0 (CUDA + models)...")
-        !./vv_core/download -o ./vv_core --devices cuda
-    else:
-        print("Downloading VOICEVOX Core 0.16.0 (CPU + models)...")
-        !./vv_core/download -o ./vv_core --devices cpu
+if not glob.glob("vv_core/**/open_jtalk_dic_utf_8*", recursive=True):
+    dev = "cuda" if USE_CUDA else "cpu"
+    print(f"Downloading VOICEVOX Core 0.16.0 ({dev} + models)...")
+    r = subprocess.run(["./vv_core/download", "-o", "./vv_core", "--exclude", "c-api", "--devices", dev], input="y\\n", text=True)
+    if r.returncode != 0 and dev == "cuda":
+        print("CUDA download failed; falling back to CPU...")
+        subprocess.run(["./vv_core/download", "-o", "./vv_core", "--exclude", "c-api", "--devices", "cpu"], input="y\\n", text=True, check=True)
+    elif r.returncode != 0:
+        raise RuntimeError(f"VOICEVOX downloader failed: {r.returncode}")
 
 # 3. Python バインディングをインストール
 !pip install -q https://github.com/VOICEVOX/voicevox_core/releases/download/0.16.0/voicevox_core-0.16.0-cp310-abi3-manylinux_2_34_x86_64.whl

@@ -87,7 +87,7 @@ vs = json.load(open("/content/repo/tools/voice_script.json", encoding="utf-8"))
 print(f"MASTERS_READY | voices={len(vs)} | faces={face_n} | cinema_and_fates={cin_n}")`;
 
 const cell2 = `# Cell 2: STAGE 2A — 全706ボイス + voice_durations.json (VOICEVOX Core 0.16.0 / 子プロセス実行)
-import os, subprocess, sys, zipfile
+import glob, os, subprocess, sys, zipfile
 from pathlib import Path
 import torch
 
@@ -99,9 +99,15 @@ if not os.path.exists("/content/vv_core/download"):
     os.makedirs("/content/vv_core", exist_ok=True)
     subprocess.run(["curl", "-sSL", "-o", "/content/vv_core/download", "https://github.com/VOICEVOX/voicevox_core/releases/download/0.16.0/download-linux-x64"], check=True)
     subprocess.run(["chmod", "+x", "/content/vv_core/download"], check=True)
+if not glob.glob("/content/vv_core/**/open_jtalk_dic_utf_8*", recursive=True):
     dev = "cuda" if USE_CUDA else "cpu"
     print(f"Downloading VOICEVOX Core 0.16.0 ({dev})...")
-    subprocess.run(["/content/vv_core/download", "-o", "/content/vv_core", "--devices", dev], check=True)
+    r = subprocess.run(["/content/vv_core/download", "-o", "/content/vv_core", "--exclude", "c-api", "--devices", dev], input="y\\n", text=True)
+    if r.returncode != 0 and dev == "cuda":
+        print("CUDA download failed; falling back to CPU ONNX Runtime...")
+        subprocess.run(["/content/vv_core/download", "-o", "/content/vv_core", "--exclude", "c-api", "--devices", "cpu"], input="y\\n", text=True, check=True)
+    elif r.returncode != 0:
+        raise RuntimeError(f"VOICEVOX downloader failed with exit code {r.returncode}")
 
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "https://github.com/VOICEVOX/voicevox_core/releases/download/0.16.0/voicevox_core-0.16.0-cp310-abi3-manylinux_2_34_x86_64.whl"], check=True)
 
