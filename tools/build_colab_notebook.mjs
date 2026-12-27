@@ -247,22 +247,24 @@ with open("voice_script_embedded.json", "w", encoding="utf-8") as f:
     json.dump(VOICE_LINES, f, ensure_ascii=False)
 print(f"Loaded {len(VOICE_LINES)} lines embedded in notebook.")
 
-# 2. VOICEVOX Core 0.16.0 本体・辞書・全VVMモデルを取得
-import glob
-USE_CUDA = torch.cuda.is_available()
-if not os.path.exists("vv_core/download"):
-    os.makedirs("vv_core", exist_ok=True)
-    !curl -sSL -o vv_core/download https://github.com/VOICEVOX/voicevox_core/releases/download/0.16.0/download-linux-x64
-    !chmod +x vv_core/download
+# 2. VOICEVOX Core 0.16.0 本体・辞書・全VVMモデルを直接取得（Rustダウンローダー／API制限回避）
+import concurrent.futures, glob, io, tarfile, urllib.request
 if not glob.glob("vv_core/**/open_jtalk_dic_utf_8*", recursive=True):
-    dev = "cuda" if USE_CUDA else "cpu"
-    print(f"Downloading VOICEVOX Core 0.16.0 ({dev} + models)...")
-    r = subprocess.run(["./vv_core/download", "-o", "./vv_core", "--exclude", "c-api", "--devices", dev], input="y\\n", text=True)
-    if r.returncode != 0 and dev == "cuda":
-        print("CUDA download failed; falling back to CPU...")
-        subprocess.run(["./vv_core/download", "-o", "./vv_core", "--exclude", "c-api", "--devices", "cpu"], input="y\\n", text=True, check=True)
-    elif r.returncode != 0:
-        raise RuntimeError(f"VOICEVOX downloader failed: {r.returncode}")
+    print("Downloading VOICEVOX ORT 1.17.3, OpenJTalk dict, and 24 VVM models...")
+    os.makedirs("vv_core/vvms", exist_ok=True)
+    for u in [
+        "https://github.com/VOICEVOX/onnxruntime-builder/releases/download/voicevox_onnxruntime-1.17.3/voicevox_onnxruntime-linux-x64-1.17.3.tgz",
+        "https://github.com/r9y9/open_jtalk/releases/download/v1.11.1/open_jtalk_dic_utf_8-1.11.tar.gz",
+    ]:
+        with tarfile.open(fileobj=io.BytesIO(urllib.request.urlopen(u).read()), mode="r:gz") as tf:
+            tf.extractall("vv_core")
+    def dl_vvm(i):
+        p = f"vv_core/vvms/{i}.vvm"
+        if not os.path.exists(p):
+            urllib.request.urlretrieve(f"https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.16.3/{i}.vvm", p)
+    with concurrent.futures.ThreadPoolExecutor(8) as ex:
+        list(ex.map(dl_vvm, range(24)))
+    open("vv_core/download", "a").close()
 
 # 3. Python バインディングをインストール
 !pip install -q https://github.com/VOICEVOX/voicevox_core/releases/download/0.16.0/voicevox_core-0.16.0-cp310-abi3-manylinux_2_34_x86_64.whl

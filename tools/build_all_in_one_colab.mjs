@@ -87,27 +87,29 @@ vs = json.load(open("/content/repo/tools/voice_script.json", encoding="utf-8"))
 print(f"MASTERS_READY | voices={len(vs)} | faces={face_n} | cinema_and_fates={cin_n}")`;
 
 const cell2 = `# Cell 2: STAGE 2A — 全706ボイス + voice_durations.json (VOICEVOX Core 0.16.0 / 子プロセス実行)
-import glob, os, subprocess, sys, zipfile
+import concurrent.futures, glob, io, os, subprocess, sys, tarfile, urllib.request, zipfile
 from pathlib import Path
 import torch
 
 VOICE_OUT = Path("/content/voices_v90")
 VOICE_OUT.mkdir(exist_ok=True)
 
-USE_CUDA = torch.cuda.is_available()
-if not os.path.exists("/content/vv_core/download"):
-    os.makedirs("/content/vv_core", exist_ok=True)
-    subprocess.run(["curl", "-sSL", "-o", "/content/vv_core/download", "https://github.com/VOICEVOX/voicevox_core/releases/download/0.16.0/download-linux-x64"], check=True)
-    subprocess.run(["chmod", "+x", "/content/vv_core/download"], check=True)
 if not glob.glob("/content/vv_core/**/open_jtalk_dic_utf_8*", recursive=True):
-    dev = "cuda" if USE_CUDA else "cpu"
-    print(f"Downloading VOICEVOX Core 0.16.0 ({dev})...")
-    r = subprocess.run(["/content/vv_core/download", "-o", "/content/vv_core", "--exclude", "c-api", "--devices", dev], input="y\\n", text=True)
-    if r.returncode != 0 and dev == "cuda":
-        print("CUDA download failed; falling back to CPU ONNX Runtime...")
-        subprocess.run(["/content/vv_core/download", "-o", "/content/vv_core", "--exclude", "c-api", "--devices", "cpu"], input="y\\n", text=True, check=True)
-    elif r.returncode != 0:
-        raise RuntimeError(f"VOICEVOX downloader failed with exit code {r.returncode}")
+    print("Downloading VOICEVOX ONNX Runtime 1.17.3, OpenJTalk dict, and 24 VVM models directly...")
+    os.makedirs("/content/vv_core/vvms", exist_ok=True)
+    for u in [
+        "https://github.com/VOICEVOX/onnxruntime-builder/releases/download/voicevox_onnxruntime-1.17.3/voicevox_onnxruntime-linux-x64-1.17.3.tgz",
+        "https://github.com/r9y9/open_jtalk/releases/download/v1.11.1/open_jtalk_dic_utf_8-1.11.tar.gz",
+    ]:
+        with tarfile.open(fileobj=io.BytesIO(urllib.request.urlopen(u).read()), mode="r:gz") as tf:
+            tf.extractall("/content/vv_core")
+    def dl_vvm(i):
+        p = f"/content/vv_core/vvms/{i}.vvm"
+        if not os.path.exists(p):
+            urllib.request.urlretrieve(f"https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.16.3/{i}.vvm", p)
+    with concurrent.futures.ThreadPoolExecutor(8) as ex:
+        list(ex.map(dl_vvm, range(24)))
+    open("/content/vv_core/download", "a").close()
 
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "https://github.com/VOICEVOX/voicevox_core/releases/download/0.16.0/voicevox_core-0.16.0-cp310-abi3-manylinux_2_34_x86_64.whl"], check=True)
 
