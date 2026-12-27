@@ -6,7 +6,7 @@ import { fmt, store, save, QS } from '../story/common.js';
 import { ART } from '../story/art.js';
 import { sfx, ambient, music, playLineVoice, lineVoiceId, stopVoice, isVoiceSpeaking, onVoiceIdle, soundOn, voiceOn } from '../audio/sound.js';
 import { speedFactor } from './settings.js';
-import { POV_KEY, artKnown, probeArt, chapterArt, resolveArtKey, hasArtVideo, hasTalkVideo } from './card.js';
+import { POV_KEY, artKnown, probeArt, chapterArt, resolveArtKey, hasArtVideo, hasTalkVideo, hasCutVideo } from './card.js';
 import { runAnalysis } from './analysis.js';
 import { runTestimony } from './testimony.js';
 import { runShutdown } from './shutdown.js';
@@ -41,13 +41,13 @@ function artPlaceholder(key) {
 }
 // 動画がある場面は「冒頭の7秒シネマティック導入ショット」として1回だけ滑らかに再生し、
 // 終端の1.1秒前から高精細な静止画(.webp)へクロスフェード着地させる（8秒ごとのプチッ飛びループを根絶）。
-function backdropMedia(key, bg) {
+function backdropMedia(key, bg, { skipVideo = false } = {}) {
   const rKey = resolveArtKey(key);
   const img = new Image();
   img.alt = '';
   img.src = `./art/${rKey}.webp`;
   bg.append(img);
-  if (hasArtVideo(key) && !REDUCE) {
+  if (hasArtVideo(key) && !skipVideo && !REDUCE) {
     const vid = document.createElement('video');
     vid.muted = true;
     vid.playsInline = true;
@@ -138,15 +138,79 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
 
   // 画面全体の場面の背景。同じ絵が続くときは、そのまま残す（文章は半透明の板の上に置くので、絵は暗くしない）
   let bgKey = null;
-  function setBackdrop(key) {
+  let curCutId = null;
+  let preloadCutEl = null;
+  function preloadCut(id) {
+    if (!id || !hasCutVideo(id) || REDUCE) return;
+    if (preloadCutEl && preloadCutEl.dataset.vid === id) return;
+    if (preloadCutEl) { try { preloadCutEl.removeAttribute('src'); preloadCutEl.load(); } catch (e) {} }
+    const v = document.createElement('video');
+    v.muted = true;
+    v.preload = 'auto';
+    v.dataset.vid = id;
+    v.src = `./art/cuts/${id}.mp4`;
+    preloadCutEl = v;
+  }
+  function clearCutVideos() {
+    curCutId = null;
+    C.bg.querySelectorAll('video.cin-vid').forEach(v => {
+      try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
+      v.remove();
+    });
+  }
+  // セリフ単位の連続シネマカット動画再生（前カットの最終フレームを保持したまま次カットへ滑らかに連結）
+  function playCinemaCut(vidId, nextVidId) {
+    if (nextVidId) preloadCut(nextVidId);
+    if (!vidId || !hasCutVideo(vidId) || REDUCE) return false;
+    if (curCutId === vidId) return true;
+    curCutId = vidId;
+    const prevVids = [...C.bg.querySelectorAll('video.cin-vid')];
+    prevVids.forEach(v => { v.classList.add('is-prev'); });
+    const vid = document.createElement('video');
+    vid.muted = true;
+    vid.playsInline = true;
+    vid.setAttribute('playsinline', '');
+    vid.loop = false;
+    vid.preload = 'auto';
+    vid.className = 'cin-vid is-cut';
+    let swapped = false;
+    const reveal = () => {
+      if (swapped || !vid.isConnected || curCutId !== vidId) return;
+      swapped = true;
+      requestAnimationFrame(() => {
+        vid.classList.add('is-live');
+        vid.play().catch(() => {});
+        setTimeout(() => {
+          prevVids.forEach(pv => {
+            if (pv.isConnected) {
+              try { pv.pause(); pv.removeAttribute('src'); pv.load(); } catch (e) {}
+              pv.remove();
+            }
+          });
+        }, 320);
+      });
+    };
+    vid.addEventListener('loadeddata', reveal, { once: true });
+    vid.addEventListener('error', () => {
+      if (vid.isConnected) vid.remove();
+      if (curCutId === vidId) curCutId = null;
+    }, { once: true });
+    vid.src = `./art/cuts/${vidId}.mp4`;
+    C.bg.append(vid);
+    C.root.classList.add('has-art');
+    C.bg.classList.add('is-on');
+    return true;
+  }
+  function setBackdrop(key, opts = {}) {
     if (key && artKnown(key) === false) key = null;
-    if (key === bgKey) return;
+    if (key === bgKey && !opts.force) return;
     bgKey = key;
+    curCutId = null;
     C.bg.classList.remove('is-on');
     C.bg.innerHTML = '';
     C.root.classList.toggle('has-art', !!key);
     if (!key) return;
-    backdropMedia(key, C.bg);
+    backdropMedia(key, C.bg, opts);
     const on = () => { if (bgKey === key) requestAnimationFrame(() => C.bg.classList.add('is-on')); };
     if (artKnown(key)) on();
     else probeArt(key).then(ok => { if (ok) on(); else if (bgKey === key) setBackdrop(null); });
@@ -170,6 +234,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     termPop.hide();
     if (stopChoiceMeta) { stopChoiceMeta(); stopChoiceMeta = null; }
     endCard(true);
+    clearCutVideos();
     open = false;
     typing = null;
     P.root.hidden = true;
@@ -296,7 +361,9 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
       const dl = typeof sc.dateline === 'function' ? sc.dateline(S) : sc.dateline;
       const sceneArt = artFor(id, S);
       const art = sceneArt || ((typeof dl === 'string' && dl.startsWith('PROLOGUE')) || id === 'outro' ? chapterArt(ch.id, S) : null);
-      setBackdrop(art || null);
+      const firstLine = Q.find(x => x && !['note', 'shot'].includes(x.k));
+      const firstVidId = firstLine ? lineVoiceId(firstLine, { pov: povName(), ai: aiName(), mode: 'cinema' }) : null;
+      setBackdrop(art || null, { skipVideo: !!(firstVidId && hasCutVideo(firstVidId)) });
       if (sceneArt && DEV && artKnown(sceneArt) === false) C.log.append(artPlaceholder(sceneArt));
       const dateline = typeof sc.dateline === 'function' ? sc.dateline(S) : sc.dateline;
       const dtext = dateline || `${fmt(S.clock)}　${place}`;
@@ -540,10 +607,21 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     const vOpts = { pov: povName(), ai: aiName(), mode };
     const vidId = lineVoiceId(L, vOpts);
     const voiced = playLineVoice(L, vOpts);
+    let cutActive = false;
+    if (mode === 'cinema') {
+      let nextVidId = null;
+      for (let j = qi; j < Q.length; j++) {
+        if (Q[j] && !['note', 'shot'].includes(Q[j].k)) {
+          nextVidId = lineVoiceId(Q[j], vOpts);
+          break;
+        }
+      }
+      cutActive = playCinemaCut(vidId, nextVidId);
+    }
     if (L.glitch) { sfx('glitch'); triggerGlitchStage(); }
     interrogator.onLine(L, chapter(), getState(), cur, mode);
     const aiTel = L.k === 'ai' ? aiTelemetryTag(chapter(), waitSec) : '';
-    if (mode === 'cinema') return renderCinema(L, done, voiced, aiTel, vidId);
+    if (mode === 'cinema') return renderCinema(L, done, voiced, aiTel, cutActive ? null : vidId);
     if (onStageFocus) {
       if (L.cam) onStageFocus(L.cam);
       else if (L.k === 's' && L.s && L.s !== 'あなた') {
