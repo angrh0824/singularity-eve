@@ -301,14 +301,14 @@ body.is-scanning .toasts { top: max(128px, calc(var(--hud-h, 0px) + 42px)); }
 /* 2D探索と実写シネマの質感を1本の映画へ統合する微細フィルムグレイン */
 body::after { content: ""; position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0.032; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .cin-bg::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(180deg, rgba(5, 8, 15, 0.36) 0%, rgba(5, 8, 15, 0.02) 16%, rgba(5, 8, 15, 0.04) 58%, rgba(5, 8, 15, 0.72) 82%, rgba(5, 8, 15, 0.92) 100%); }
-.cin-scroll { position: relative; z-index: 4; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 18px var(--gutter) 12px; cursor: pointer; -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 14%); mask-image: linear-gradient(to bottom, transparent 0%, #000 14%); }
+.cin-scroll { position: relative; z-index: 4; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: 18px var(--gutter) 12px; cursor: pointer; -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 14%); mask-image: linear-gradient(to bottom, transparent 0%, #000 14%); }
 .cinema.has-art .cin-scroll { display: flex; flex-direction: column; justify-content: flex-end; -webkit-mask-image: none; mask-image: none; }
-.log-in { max-width: 42rem; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+.log-in { box-sizing: border-box; max-width: 42rem; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
 /* 映像を隠さない映画シアター型ロアサード字幕ステージ */
 .cinema.has-art .log-in { width: 100%; margin-top: auto; padding: 10px 8px 10px; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; gap: 9px; }
 .cinema.has-art .ln-date { opacity: 0.78; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.95); }
 .cinema.has-art .ln-n, .cinema.has-art .ln-s .txt, .cinema.has-art .ln-th { text-shadow: 0 2px 14px rgba(3, 6, 12, 0.95), 0 1px 3px rgba(0, 0, 0, 0.9); }
-.cin-dock { position: relative; z-index: 4; padding: 10px var(--gutter) calc(14px + env(safe-area-inset-bottom, 0px)); max-height: 46vh; overflow-y: auto; background: linear-gradient(rgba(5, 8, 15, 0), rgba(5, 8, 15, 0.88) 26px); }
+.cin-dock { position: relative; z-index: 4; padding: 10px var(--gutter) calc(14px + env(safe-area-inset-bottom, 0px)); max-height: 46vh; overflow-y: auto; overflow-x: hidden; background: linear-gradient(rgba(5, 8, 15, 0), rgba(5, 8, 15, 0.88) 26px); }
 .dock-in { max-width: 42rem; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
 @media (max-aspect-ratio: 4 / 5) {
   /* 9:16 縦動画は100%フルスクリーン、旧16:9静止画のみ上下切れ防止のソフトグラデーション */
