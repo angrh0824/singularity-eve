@@ -148,9 +148,16 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     v.defaultMuted = true;
     v.muted = true;
     v.setAttribute('muted', '');
+    v.playsInline = true;
+    v.setAttribute('playsinline', '');
+    v.setAttribute('webkit-playsinline', '');
+    v.loop = false;
     v.preload = 'auto';
+    v.className = 'cin-vid is-cut';
+    if (hasCutPoster(id)) v.poster = `./art/cuts/${id}.webp?v=${ASSET_VER}`;
     v.dataset.vid = id;
     v.src = `./art/cuts/${id}.mp4?v=${ASSET_VER}`;
+    try { v.load(); } catch (e) {}
     preloadCutEl = v;
   }
   // 話し手ごとのカット動画プレイリスト（例：['v_xxx', 'v_xxx_2']）とシネマ9:16縦動画のアンビエント背景
@@ -162,6 +169,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     curCutBaseId = null;
     cutPlaylist = [];
     cutIdx = 0;
+    if (preloadCutEl) { try { preloadCutEl.pause(); preloadCutEl.removeAttribute('src'); preloadCutEl.load(); } catch (e) {} preloadCutEl = null; }
     C.bg.classList.remove('is-vertical', 'is-has-cut');
     C.bg.querySelectorAll('video.cin-vid, video.cin-amb, img.cin-still, img.cin-amb').forEach(v => {
       if (v.tagName === 'VIDEO') { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} }
@@ -236,6 +244,8 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     curCutId = segId;
     const prevEls = [...C.bg.querySelectorAll('video.cin-vid, video.cin-amb, img.cin-still, img.cin-amb')];
     prevEls.forEach(v => { v.classList.add('is-prev'); });
+    const prevVid = prevEls.find(el => el.tagName === 'VIDEO' && el.classList.contains('cin-vid'));
+    const atSeam = !!(prevVid && (prevVid.ended || (prevVid.duration && (prevVid.duration - prevVid.currentTime) < 0.35)));
 
     const useAmb = matchMedia('(min-aspect-ratio: 1 / 1)').matches;
     const hasPoster = hasCutPoster(segId);
@@ -256,12 +266,14 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
       amb.setAttribute('webkit-playsinline', '');
       amb.loop = false;
       amb.preload = 'auto';
-      amb.className = 'cin-amb';
+      amb.className = 'cin-amb' + (atSeam ? ' is-chain' : '');
       if (posterUrl) amb.poster = posterUrl;
       amb.src = src;
     }
 
-    const vid = document.createElement('video');
+    const adopted = !!(preloadCutEl && preloadCutEl.dataset.vid === segId);
+    const vid = adopted ? preloadCutEl : document.createElement('video');
+    if (adopted) preloadCutEl = null;
     vid.defaultMuted = true;
     vid.muted = true;
     vid.setAttribute('muted', '');
@@ -270,20 +282,24 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     vid.setAttribute('webkit-playsinline', '');
     vid.loop = false;
     vid.preload = 'auto';
-    vid.className = 'cin-vid is-cut' + (hasPoster && !prevEls.length ? ' is-poster-ready' : '');
-    if (posterUrl) vid.poster = posterUrl;
+    vid.className = 'cin-vid is-cut' + (hasPoster && !prevEls.length ? ' is-poster-ready' : '') + (atSeam ? ' is-chain' : '');
+    if (posterUrl && !vid.poster) vid.poster = posterUrl;
 
     let revealed = false;
     let cleaned = false;
+    let seamTimer = null;
     const cleanupPrev = () => {
       if (cleaned) return;
       cleaned = true;
+      if (seamTimer) { clearTimeout(seamTimer); seamTimer = null; }
       cleanupCutLayer(prevEls);
     };
-    const reveal = () => {
+    const reveal = (force = false) => {
       if (!vid.isConnected || curCutId !== segId) return;
+      if (atSeam && !force && vid.readyState < 2) return;
       if (!revealed) {
         revealed = true;
+        if (seamTimer) { clearTimeout(seamTimer); seamTimer = null; }
         const isVert = vid.videoHeight && vid.videoWidth ? vid.videoHeight > vid.videoWidth : hasPoster;
         C.bg.classList.toggle('is-vertical', isVert);
         requestAnimationFrame(() => {
@@ -294,12 +310,12 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
           }
         });
       }
-      if (vid.readyState >= 2) cleanupPrev();
+      if (vid.readyState >= 2 || force) cleanupPrev();
     };
-    vid.addEventListener('loadedmetadata', reveal, { once: true });
-    vid.addEventListener('loadeddata', reveal, { once: true });
-    vid.addEventListener('canplay', reveal, { once: true });
-    vid.addEventListener('playing', reveal, { once: true });
+    vid.addEventListener('loadedmetadata', () => reveal(false), { once: true });
+    vid.addEventListener('loadeddata', () => reveal(false), { once: true });
+    vid.addEventListener('canplay', () => reveal(false), { once: true });
+    vid.addEventListener('playing', () => reveal(false), { once: true });
     vid.addEventListener('ended', () => {
       if (curCutBaseId !== baseId) return;
       if (cutIdx + 1 < cutPlaylist.length) {
@@ -311,25 +327,27 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
       }
     }, { once: true });
     vid.addEventListener('error', () => {
+      if (seamTimer) { clearTimeout(seamTimer); seamTimer = null; }
       if (vid.isConnected) vid.remove();
       if (amb && amb.isConnected) amb.remove();
       if (curCutId === segId) curCutId = null;
     }, { once: true });
 
-    vid.src = src;
+    if (!adopted) vid.src = src;
     if (amb) C.bg.append(amb);
     C.bg.append(vid);
     C.root.classList.add('has-art');
     C.bg.classList.add('is-on');
-    if (hasPoster) setTimeout(() => { if (curCutId === segId && vid.isConnected) cleanupPrev(); }, 600);
-    // iOS Safari は要素挿入直後に play() を呼ばないと loadeddata すら発火しないことがあるため即再生開始
-    try { vid.load(); } catch (e) {}
+    if (atSeam) seamTimer = setTimeout(() => { if (curCutId === segId && vid.isConnected) reveal(true); }, 320);
+    else if (hasPoster) setTimeout(() => { if (curCutId === segId && vid.isConnected) cleanupPrev(); }, 600);
+    // preloaded要素にはload()を呼ばない（デコード済み先頭フレームを破棄してしまうため）
+    if (!adopted) { try { vid.load(); } catch (e) {} }
     vid.play().catch(() => {});
     if (amb) {
       try { amb.load(); } catch (e) {}
       amb.play().catch(() => {});
     }
-    if (vid.readyState >= 1) reveal();
+    if (vid.readyState >= (atSeam ? 2 : 1)) reveal(false);
     return true;
   }
   // セリフ単位の連続シネマカット再生（キャラ発話＝9:16単一ショット動画、ナレーション＝高精細9:16静止画）
@@ -668,6 +686,24 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
           autoT = setTimeout(tick, 480);
         });
         return;
+      }
+      if (mode === 'cinema') {
+        const activeVid = C.bg.querySelector('video.cin-vid.is-cut.is-live:not(.is-prev)');
+        if (activeVid && !activeVid.paused && !activeVid.ended && activeVid.duration) {
+          const remMs = Math.max(0, (activeVid.duration - activeVid.currentTime) * 1000);
+          if (remMs > 40 && remMs < 17000) {
+            let fired = false;
+            const finishSeam = () => {
+              if (fired) return;
+              fired = true;
+              if (!isAutoNow() || !open || cur !== at || cardWait) return;
+              autoT = setTimeout(fn, 60);
+            };
+            activeVid.addEventListener('ended', finishSeam, { once: true });
+            autoT = setTimeout(finishSeam, Math.ceil(remMs) + 350);
+            return;
+          }
+        }
       }
       fn();
     };

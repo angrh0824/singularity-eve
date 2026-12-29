@@ -281,6 +281,7 @@ body.is-scanning .toasts { top: max(128px, calc(var(--hud-h, 0px) + 42px)); }
 .cin-bg img.cin-still.is-cut { animation: stillBreathe 24s ease-out forwards; }
 .cin-vid.is-cut.is-prev, .cin-bg img.cin-still.is-cut.is-prev { z-index: 1; }
 .cin-vid.is-cut.is-poster-ready { opacity: 1; }
+.cin-vid.is-cut.is-chain, .cin-bg video.cin-amb.is-chain { transition: none; }
 .cin-vid.is-live, .cin-bg img.cin-still.is-live { opacity: 1; }
 .cin-vid.is-fading { opacity: 0; }
 @keyframes stillBreathe { from { transform: scale(1); } to { transform: scale(1.035); } }
