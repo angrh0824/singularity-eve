@@ -4,7 +4,7 @@ import { getState, record } from '../story/state.js';
 import { chapter } from '../story/registry.js';
 import { fmt, store, save, QS } from '../story/common.js';
 import { ART } from '../story/art.js';
-import { sfx, ambient, music, playLineVoice, lineVoiceId, stopVoice, isVoiceSpeaking, onVoiceIdle, soundOn, voiceOn } from '../audio/sound.js';
+import { sfx, ambient, music, playLineVoice, lineVoiceId, stopVoice, isVoiceSpeaking, onVoiceIdle, soundOn, voiceOn, duckMusicForBeat } from '../audio/sound.js';
 import { speedFactor } from './settings.js';
 import { POV_KEY, ASSET_VER, artKnown, probeArt, chapterArt, resolveArtKey, hasArtVideo, hasTalkVideo, hasCutVideo, hasCutPoster } from './card.js';
 import { runAnalysis } from './analysis.js';
@@ -169,6 +169,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     curCutBaseId = null;
     cutPlaylist = [];
     cutIdx = 0;
+    duckMusicForBeat(false);
     if (preloadCutEl) { try { preloadCutEl.pause(); preloadCutEl.removeAttribute('src'); preloadCutEl.load(); } catch (e) {} preloadCutEl = null; }
     C.bg.classList.remove('is-vertical', 'is-has-cut');
     C.bg.querySelectorAll('video.cin-vid, video.cin-amb, img.cin-still, img.cin-amb').forEach(v => {
@@ -238,7 +239,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     if (im.complete && im.naturalWidth > 0) show();
     return true;
   }
-  function loadCutSegment(segId, baseId, nextVidId) {
+  function loadCutSegment(segId, baseId, nextVidId, { audio = false } = {}) {
     if (!segId || !hasCutVideo(segId)) return false;
     if (curCutId === segId) return true;
     curCutId = segId;
@@ -251,6 +252,8 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     const hasPoster = hasCutPoster(segId);
     const src = `./art/cuts/${segId}.mp4?v=${ASSET_VER}`;
     const posterUrl = hasPoster ? `./art/cuts/${segId}.webp?v=${ASSET_VER}` : '';
+    const wantAudio = !!(audio && soundOn());
+    duckMusicForBeat(wantAudio);
 
     C.bg.classList.add('is-has-cut');
     if (hasPoster) C.bg.classList.add('is-vertical');
@@ -274,9 +277,16 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     const adopted = !!(preloadCutEl && preloadCutEl.dataset.vid === segId);
     const vid = adopted ? preloadCutEl : document.createElement('video');
     if (adopted) preloadCutEl = null;
-    vid.defaultMuted = true;
-    vid.muted = true;
-    vid.setAttribute('muted', '');
+    if (wantAudio) {
+      vid.defaultMuted = false;
+      vid.muted = false;
+      vid.removeAttribute('muted');
+      vid.volume = 0.88;
+    } else {
+      vid.defaultMuted = true;
+      vid.muted = true;
+      vid.setAttribute('muted', '');
+    }
     vid.playsInline = true;
     vid.setAttribute('playsinline', '');
     vid.setAttribute('webkit-playsinline', '');
@@ -317,16 +327,18 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     vid.addEventListener('canplay', () => reveal(false), { once: true });
     vid.addEventListener('playing', () => reveal(false), { once: true });
     vid.addEventListener('ended', () => {
+      if (wantAudio && curCutId === segId) duckMusicForBeat(false);
       if (curCutBaseId !== baseId) return;
       if (cutIdx + 1 < cutPlaylist.length) {
         cutIdx++;
         const nextSeg = cutPlaylist[cutIdx];
         const after = cutPlaylist[cutIdx + 1] || nextVidId;
         if (after) preloadCut(after);
-        loadCutSegment(nextSeg, baseId, nextVidId);
+        loadCutSegment(nextSeg, baseId, nextVidId, { audio });
       }
     }, { once: true });
     vid.addEventListener('error', () => {
+      if (wantAudio && curCutId === segId) duckMusicForBeat(false);
       if (seamTimer) { clearTimeout(seamTimer); seamTimer = null; }
       if (vid.isConnected) vid.remove();
       if (amb && amb.isConnected) amb.remove();
@@ -342,7 +354,15 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     else if (hasPoster) setTimeout(() => { if (curCutId === segId && vid.isConnected) cleanupPrev(); }, 600);
     // preloaded要素にはload()を呼ばない（デコード済み先頭フレームを破棄してしまうため）
     if (!adopted) { try { vid.load(); } catch (e) {} }
-    vid.play().catch(() => {});
+    vid.play().catch(() => {
+      if (wantAudio) {
+        vid.defaultMuted = true;
+        vid.muted = true;
+        vid.setAttribute('muted', '');
+        duckMusicForBeat(false);
+        vid.play().catch(() => {});
+      }
+    });
     if (amb) {
       try { amb.load(); } catch (e) {}
       amb.play().catch(() => {});
@@ -350,8 +370,8 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     if (vid.readyState >= (atSeam ? 2 : 1)) reveal(false);
     return true;
   }
-  // セリフ単位の連続シネマカット再生（キャラ発話＝9:16単一ショット動画、ナレーション＝高精細9:16静止画）
-  function playCinemaCut(vidId, nextVidId) {
+  // セリフ・無言情景単位の連続シネマカット再生（audio: true のBEATカットは環境音つきで再生）
+  function playCinemaCut(vidId, nextVidId, opts = {}) {
     if (!vidId) {
       if (nextVidId) preloadCutMedia(nextVidId);
       return false;
@@ -368,7 +388,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
       cutPlaylist = list;
       cutIdx = 0;
       preloadCutMedia(list[1] || nextVidId);
-      return loadCutSegment(list[0], vidId, nextVidId);
+      return loadCutSegment(list[0], vidId, nextVidId, opts);
     }
     if (hasCutPoster(vidId)) {
       curCutBaseId = vidId;
@@ -416,6 +436,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     if (stopChoiceMeta) { stopChoiceMeta(); stopChoiceMeta = null; }
     endCard(true);
     clearCutVideos();
+    C.root.classList.remove('is-beat');
     const curS = getState();
     if (curS) curS._scene = null;
     open = false;
@@ -548,7 +569,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
       const sceneArt = artFor(id, S);
       const art = sceneArt || ((typeof dl === 'string' && dl.startsWith('PROLOGUE')) || id === 'outro' ? chapterArt(ch.id, S) : null);
       const firstLine = Q.find(x => x && !['note', 'shot'].includes(x.k));
-      const firstVidId = firstLine ? lineVoiceId(firstLine, { pov: povName(), ai: aiName(), mode: 'cinema' }) : null;
+      const firstVidId = firstLine ? (firstLine.k === 'beat' ? firstLine.cut : lineVoiceId(firstLine, { pov: povName(), ai: aiName(), mode: 'cinema' })) : null;
       setBackdrop(art || null, { skipVideo: !!(firstVidId && (hasCutVideo(firstVidId) || hasCutPoster(firstVidId))) });
       if (sceneArt && DEV && artKnown(sceneArt) === false) C.log.append(artPlaceholder(sceneArt));
       const dateline = typeof sc.dateline === 'function' ? sc.dateline(S) : sc.dateline;
@@ -617,7 +638,12 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
   const isAutoNow = () => (mode === 'cinema' ? store.cinemaManual !== true : !!store.autoRead);
   function showMore() {
     const autoOn = isAutoNow();
-    if (mode === 'cinema') { C.log.append(mk('p', 'more' + (autoOn ? ' is-auto' : ''), autoOn ? '自動で進みます ▾' : tapHintText())); scrollLog(); }
+    if (mode === 'cinema') {
+      if (lastKind !== 'beat' || !autoOn) {
+        C.log.append(mk('p', 'more' + (autoOn ? ' is-auto' : ''), autoOn ? '自動で進みます ▾' : tapHintText()));
+        scrollLog();
+      }
+    }
     else { P.next.hidden = false; P.next.classList.toggle('is-auto', autoOn); }
     scheduleAuto(() => advance());
   }
@@ -664,8 +690,10 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
   let autoT = null;
   let lastLen = 0;
   let lastKind = 'n';
+  let lastBeatDur = 4500;
   function stopAuto() { clearTimeout(autoT); autoT = null; }
   function autoDelay() {
+    if (lastKind === 'beat') return hasCutVideo(curCutId) ? 350 : (lastBeatDur || 4200);
     const per = lastKind === 'th' ? 110 : lastKind === 'big' ? 120 : lastKind === 'sys' ? 70 : 88;
     const base = lastKind === 'big' ? 1700 : 950;
     const f = speedFactor();
@@ -676,6 +704,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     stopAuto();
     if (!isAutoNow()) return;
     const at = cur;
+    let beatWaitTries = 0;
     const tick = () => {
       autoT = null;
       if (!open || cur !== at || cardWait) return;
@@ -688,7 +717,12 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
         return;
       }
       if (mode === 'cinema') {
-        const activeVid = C.bg.querySelector('video.cin-vid.is-cut.is-live:not(.is-prev)');
+        const activeVid = C.bg.querySelector('video.cin-vid.is-cut:not(.is-prev)');
+        if (lastKind === 'beat' && hasCutVideo(curCutId) && (!activeVid || !activeVid.duration) && beatWaitTries < 8) {
+          beatWaitTries++;
+          autoT = setTimeout(tick, 300);
+          return;
+        }
         if (activeVid && !activeVid.paused && !activeVid.ended && activeVid.duration) {
           const remMs = Math.max(0, (activeVid.duration - activeVid.currentTime) * 1000);
           if (remMs > 40 && remMs < 17000) {
@@ -806,11 +840,45 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     lastTapAt = performance.now();
     lastLen = [...String(L.t || '') + String(L.sub || '')].length;
     lastKind = L.k;
+    if (L.amb) ambient(L.amb);
+    if (L.sfx) sfx(L.sfx);
+    const vOpts = { pov: povName(), ai: aiName(), mode };
+    if (L.k === 'beat') {
+      stopVoice();
+      lastBeatDur = L.dur || 4500;
+      if (mode === 'cinema') {
+        C.root.classList.add('is-beat');
+        let nextCutId = null;
+        for (let j = qi; j < Q.length; j++) {
+          if (Q[j] && !['note', 'shot'].includes(Q[j].k)) {
+            nextCutId = Q[j].k === 'beat' ? Q[j].cut : lineVoiceId(Q[j], vOpts);
+            break;
+          }
+        }
+        if (L.art && !hasCutVideo(L.cut) && !hasCutPoster(L.cut)) setBackdrop(L.art);
+        playCinemaCut(L.cut, nextCutId, { audio: true });
+        C.log.querySelectorAll('.ln:not(.ln-date)').forEach(n => n.remove());
+        if (L.chyron) {
+          const chEl = mk('p', 'ln beat-chyron');
+          const parts = String(L.chyron).split('｜');
+          if (parts.length >= 2) {
+            chEl.append(document.createTextNode(parts[0]), mk('small', '', parts.slice(1).join('　')));
+          } else {
+            chEl.textContent = L.chyron;
+          }
+          C.log.append(chEl);
+          scrollLog();
+        }
+      }
+      done();
+      return;
+    }
+    C.root.classList.remove('is-beat');
+    duckMusicForBeat(false);
     const rawWho = whoOf(L);
     const rawText = L.k === 'news' ? `${L.t}　${L.sub || ''}` : L.t;
     const logEntry = maybeTamperBacklog(rawWho, rawText, chapter(), getState());
     pushLine(rawWho, logEntry.text, logEntry.tampered ? { tampered: true } : null);
-    const vOpts = { pov: povName(), ai: aiName(), mode };
     const vidId = lineVoiceId(L, vOpts);
     const voiced = playLineVoice(L, vOpts);
     let cutActive = false;
@@ -818,7 +886,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
       let nextVidId = null;
       for (let j = qi; j < Q.length; j++) {
         if (Q[j] && !['note', 'shot'].includes(Q[j].k)) {
-          nextVidId = lineVoiceId(Q[j], vOpts);
+          nextVidId = Q[j].k === 'beat' ? Q[j].cut : lineVoiceId(Q[j], vOpts);
           break;
         }
       }

@@ -282,6 +282,10 @@ body.is-scanning .toasts { top: max(128px, calc(var(--hud-h, 0px) + 42px)); }
 .cin-vid.is-cut.is-prev, .cin-bg img.cin-still.is-cut.is-prev { z-index: 1; }
 .cin-vid.is-cut.is-poster-ready { opacity: 1; }
 .cin-vid.is-cut.is-chain, .cin-bg video.cin-amb.is-chain { transition: none; }
+.cinema.is-beat .cin-bg::after { background: linear-gradient(180deg, rgba(5, 8, 15, 0.24) 0%, rgba(5, 8, 15, 0) 20%, rgba(5, 8, 15, 0) 72%, rgba(5, 8, 15, 0.44) 100%); }
+.cinema.is-beat .ln-date { display: none; }
+.beat-chyron { margin: 0 0 18px; align-self: flex-start; padding: 7px 14px; border-left: 2px solid var(--pov); background: rgba(5, 8, 15, 0.56); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-radius: 0 8px 8px 0; font-family: var(--f-mono); font-size: 11.5px; letter-spacing: 0.16em; color: rgba(240, 236, 227, 0.92); text-shadow: 0 1px 10px rgba(0, 0, 0, 0.95); animation: fadeUp 0.7s var(--ease) both; }
+.beat-chyron small { display: block; margin-top: 2px; font-family: var(--f-display); font-size: 14px; letter-spacing: 0.1em; color: #fff; }
 .cin-vid.is-live, .cin-bg img.cin-still.is-live { opacity: 1; }
 .cin-vid.is-fading { opacity: 0; }
 @keyframes stillBreathe { from { transform: scale(1); } to { transform: scale(1.035); } }

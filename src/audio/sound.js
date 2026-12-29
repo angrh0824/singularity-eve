@@ -20,6 +20,7 @@ let amb = null;             // { name, gain, stops: [], timers: [] }
 let mus = null;             // いま鳴っている音楽 { name, stop }
 let curVoice = null;        // いま鳴っているボイス <audio>
 let voiceSpeaking = false;
+let beatDuck = false;       // 環境音つき無言シネマカット再生中のBGM軽ダッキング
 let voiceEndWaiters = [];   // 自動送りがボイス完了を待つためのコールバック
 let manifestSet = null;     // Set<string> | null（./audio/voice/manifest.json のID一覧）
 let manifestLoading = null;
@@ -36,8 +37,13 @@ export const isVoiceSpeaking = () => voiceSpeaking;
 
 function updateMusicGain(tau = 0.3) {
   if (!musicBus || !ctx) return;
-  const target = !musicEnabled ? 0 : (voiceSpeaking ? MUSIC_DUCK : MUSIC);
+  const target = !musicEnabled ? 0 : (voiceSpeaking ? MUSIC_DUCK : (beatDuck ? 0.14 : MUSIC));
   musicBus.gain.setTargetAtTime(target, ctx.currentTime, tau);
+}
+
+export function duckMusicForBeat(on) {
+  beatDuck = !!on;
+  updateMusicGain(0.25);
 }
 
 function flushVoiceWaiters() {
@@ -52,7 +58,7 @@ export function onVoiceIdle(fn) {
   voiceEndWaiters.push(fn);
 }
 
-const VOICE_VER = 'v93';
+const VOICE_VER = 'v100';
 
 // ./audio/voice/manifest.json を一度だけ読み込む（存在しない音声に対する404ノイズをゼロにする）
 export function loadVoiceManifest() {
@@ -125,7 +131,7 @@ export function playVoice(id) {
 
 // セリフオブジェクトに対応するボイスIDを返す（手動 L.voice 優先、次に音声ハッシュ）
 export function lineVoiceId(L, { pov = '', ai = '', mode = '' } = {}) {
-  if (!L) return null;
+  if (!L || L.k === 'beat') return null;
   if (L.voice) return L.voice;
   const isAi = L.k === 'ai';
   if (voiceModeState === 'ai' && !isAi) return null;
@@ -291,6 +297,66 @@ const SFX = {
   clunk: () => { burst({ dur: 0.16, vol: 0.22, type: 'lowpass', freq: 520 }); tone({ type: 'square', freq: 95, to: 42, dur: 0.28, vol: 0.14 }); tone({ type: 'sine', freq: 660, to: 990, dur: 0.32, vol: 0.06, delay: 0.16 }); },
   // 極秘実績トロフィー解除のチャイム
   trophy: () => { for (const [f, d] of [[587, 0], [880, 0.09], [1174, 0.18]]) tone({ type: 'sine', freq: f, dur: 0.55, vol: 0.06, delay: d }); },
+  // v10.0 ドラマ用フォーリー＆情景効果音（ナレーションなしで空気と行動を伝える）
+  rainDrop: () => {
+    for (let i = 0; i < 3; i++) tone({ type: 'sine', freq: 1450 + Math.random() * 550, to: 620, dur: 0.075, vol: 0.04, delay: i * 0.34 + Math.random() * 0.12 });
+    burst({ dur: 0.45, vol: 0.055, type: 'bandpass', freq: 1800, q: 0.6 });
+  },
+  lever: () => {
+    burst({ dur: 0.12, vol: 0.14, type: 'bandpass', freq: 640, q: 1.4 });
+    tone({ type: 'sawtooth', freq: 112, to: 58, dur: 0.24, vol: 0.09, delay: 0.04 });
+    burst({ dur: 0.07, vol: 0.12, type: 'highpass', freq: 1400, delay: 0.19 });
+  },
+  clickStop: () => {
+    burst({ dur: 0.03, vol: 0.13, type: 'highpass', freq: 2400 });
+    tone({ type: 'triangle', freq: 340, to: 68, dur: 1.35, vol: 0.065, attack: 0.02, delay: 0.12 });
+    burst({ dur: 0.9, vol: 0.075, type: 'lowpass', freq: 520, delay: 0.15 });
+  },
+  fanHum: () => {
+    burst({ dur: 0.75, vol: 0.08, type: 'bandpass', freq: 420, q: 1.1 });
+    tone({ type: 'sine', freq: 118, to: 122, dur: 0.9, vol: 0.04, attack: 0.08 });
+    burst({ dur: 0.06, vol: 0.055, type: 'highpass', freq: 3200, delay: 0.35 });
+  },
+  keyboard: () => {
+    for (let i = 0; i < 6; i++) burst({ dur: 0.022, vol: 0.05, type: 'highpass', freq: 2300, delay: i * (0.065 + Math.random() * 0.04) });
+  },
+  camera: () => {
+    for (let i = 0; i < 3; i++) {
+      burst({ dur: 0.035, vol: 0.11, type: 'highpass', freq: 2100, delay: i * 0.22 });
+      tone({ freq: 1150, to: 540, dur: 0.045, vol: 0.04, delay: i * 0.22 + 0.02 });
+    }
+  },
+  phoneBuzz: () => {
+    for (const d of [0, 0.38]) {
+      tone({ type: 'sawtooth', freq: 92, to: 84, dur: 0.22, vol: 0.06, delay: d });
+      burst({ dur: 0.22, vol: 0.05, type: 'lowpass', freq: 320, delay: d });
+    }
+  },
+  siren: () => {
+    tone({ type: 'sawtooth', freq: 540, to: 780, dur: 0.55, vol: 0.05, attack: 0.08 });
+    tone({ type: 'sawtooth', freq: 780, to: 520, dur: 0.55, vol: 0.045, attack: 0.04, delay: 0.58 });
+  },
+  heartbeat: () => {
+    tone({ type: 'sine', freq: 72, to: 38, dur: 0.22, vol: 0.16, attack: 0.01 });
+    tone({ type: 'sine', freq: 66, to: 34, dur: 0.26, vol: 0.13, attack: 0.01, delay: 0.28 });
+  },
+  crowd: () => {
+    burst({ dur: 1.1, vol: 0.1, type: 'bandpass', freq: 680, q: 0.9 });
+    burst({ dur: 0.9, vol: 0.06, type: 'bandpass', freq: 1150, q: 1.2, delay: 0.2 });
+  },
+  paper: () => {
+    burst({ dur: 0.18, vol: 0.08, type: 'bandpass', freq: 1700, q: 0.8 });
+    burst({ dur: 0.14, vol: 0.06, type: 'highpass', freq: 2400, delay: 0.12 });
+  },
+  wind: () => {
+    burst({ dur: 1.2, vol: 0.11, type: 'bandpass', freq: 520, q: 1.3 });
+    tone({ type: 'sine', freq: 260, to: 185, dur: 1.1, vol: 0.025, attack: 0.2, delay: 0.1 });
+  },
+  birds: () => {
+    for (const [f1, f2, d] of [[2400, 3100, 0.1], [2950, 2300, 0.24], [2600, 3350, 0.62]]) {
+      tone({ type: 'sine', freq: f1, to: f2, dur: 0.09, vol: 0.028, attack: 0.01, delay: d });
+    }
+  },
 };
 
 export function sfx(name) {
@@ -372,6 +438,27 @@ const AMB = {
   whroof: (g, t) => [loopNoise(g, { type: 'bandpass', freq: 500, q: 0.5, vol: 0.18, rate: 0.4 }), loopNoise(g, { freq: 150, vol: 0.1 })],
   hall: (g, t) => [loopNoise(g, { type: 'bandpass', freq: 650, q: 1.1, vol: 0.22, rate: 0.9 }), loopNoise(g, { freq: 200, vol: 0.12 }), hum(g, 50, 0.02)],
   bj: (g, t) => [loopNoise(g, { freq: 200, vol: 0.15 }), loopNoise(g, { type: 'bandpass', freq: 420, q: 0.7, vol: 0.05, rate: 0.5 }), hum(g, 50, 0.025)],
+  // v10.0 映画シネマ用・情景環境音レイヤー
+  rainVault: (g, t) => {
+    every(t, 1400, 3600, () => tone({ freq: 1700 + Math.random() * 450, to: 760, dur: 0.08, vol: 0.045, bus: ambBus }));
+    return [loopNoise(g, { type: 'bandpass', freq: 1200, q: 0.5, vol: 0.14 }), loopNoise(g, { freq: 130, vol: 0.2 }), hum(g, 55, 0.035)];
+  },
+  labFan: (g, t) => {
+    every(t, 2800, 6200, () => burst({ dur: 0.04, vol: 0.028, type: 'highpass', freq: 2900, bus: ambBus }));
+    return [loopNoise(g, { type: 'bandpass', freq: 380, q: 1.0, vol: 0.16, rate: 0.85 }), loopNoise(g, { type: 'highpass', freq: 1400, vol: 0.05 }), hum(g, 60, 0.022)];
+  },
+  dawn: (g, t) => {
+    every(t, 4200, 8800, () => tone({ freq: 2500 + Math.random() * 600, to: 3100, dur: 0.08, vol: 0.018, bus: ambBus }));
+    return [loopNoise(g, { type: 'bandpass', freq: 620, q: 0.6, vol: 0.08, rate: 0.45 }), hum(g, 50, 0.01)];
+  },
+  snowBj: (g, t) => [loopNoise(g, { type: 'bandpass', freq: 520, q: 1.1, vol: 0.17, rate: 0.42 }), loopNoise(g, { freq: 180, vol: 0.14 }), hum(g, 50, 0.024)],
+  genevaLake: (g, t) => [loopNoise(g, { type: 'bandpass', freq: 580, q: 0.7, vol: 0.14, rate: 0.5 }), loopNoise(g, { freq: 210, vol: 0.1 }), hum(g, 50, 0.012)],
+  warRoom: (g, t) => {
+    every(t, 2600, 5400, () => tone({ freq: 1320, dur: 0.07, vol: 0.022, bus: ambBus }));
+    return [loopNoise(g, { freq: 180, vol: 0.18 }), hum(g, 48, 0.04), hum(g, 96.4, 0.015)];
+  },
+  dcHall: (g, t) => [loopNoise(g, { freq: 440, vol: 0.3, rate: 1.3 }), hum(g, 60, 0.045), hum(g, 120.4, 0.02)],
+  stars: (g, t) => [loopNoise(g, { type: 'bandpass', freq: 920, q: 0.8, vol: 0.06, rate: 0.3 }), hum(g, 110, 0.012), hum(g, 165, 0.008)],
 };
 
 export function ambient(name) {

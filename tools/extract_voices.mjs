@@ -64,6 +64,7 @@ function resolveSceneArt(chId, sceneId, S) {
 
 const OUT_PATH = process.argv[2] || 'tools/voice_script.json';
 const items = new Map(); // id -> { id, speaker, text, kind, emo, ch, manualVoice, faceKey, sceneKey }
+const beats = new Set();
 
 function addLine(speakerRaw, textRaw, { kind = 's', emo = null, ch = '', pov = '', manualVoice = null, sceneKey = null } = {}) {
   const text = normalizeVoiceText(textRaw);
@@ -141,6 +142,7 @@ function harvestScene(ch, S, id) {
   const isCinema = sc.mode === 'cinema';
   const sceneKey = isCinema ? resolveSceneArt(ch.id, id, S) : null;
   for (const L of lines) {
+    if (L.k === 'beat') { if (L.cut) beats.add(L.cut); continue; }
     if (L.k === 's') addLine(L.s, L.t, { kind: 's', emo: L.emo, ch: ch.id, pov, sceneKey });
     else if (L.k === 'ai') addLine(ai, L.t, { kind: 'ai', emo: L.glitch ? 'glitch' : null, ch: ch.id, pov, manualVoice: L.voice || null, sceneKey });
     else if (L.k === 'you') addLine(pov, L.t, { kind: 'you', ch: ch.id, pov, sceneKey });
@@ -296,7 +298,7 @@ const estMin = Math.round(totalChars / 330);
 const estMB48 = Math.round(estMin * 60 * 6 / 1024);
 const estMB64 = Math.round(estMin * 60 * 8 / 1024);
 
-console.log(`Extracted ${list.length} unique voiced lines (static: ${staticCount}, dynamic added: ${list.length - staticCount}, explicit manual clips: ${manualCount})`);
+console.log(`Extracted ${list.length} unique voiced lines (static: ${staticCount}, dynamic added: ${list.length - staticCount}, explicit manual clips: ${manualCount}) | Unique visual BEAT cuts: ${beats.size}`);
 console.log(`Total chars: ${totalChars.toLocaleString()} (~${estMin} min speech | ~${estMB48} MB @48kbps / ~${estMB64} MB @64kbps)`);
 console.log(`Unique speakers: ${Object.keys(bySpeaker).length}`);
 console.log('Top 25 speakers:');

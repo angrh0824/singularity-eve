@@ -94,6 +94,11 @@ for (const id of ORDER) {
         try { lines = (sc.lines ? sc.lines(S) : []).filter(Boolean); } catch (e) { warn(`SCENE ERROR ${id}:${scId}: ${e.message}`); continue; }
         for (const L of lines) {
           if (!L.k) warn(`BAD LINE KIND ${id}:${scId}`);
+          if (L.k === 'beat') {
+            if (!L.cut || !String(L.cut).trim()) warn(`BEAT MISSING CUT ID ${id}:${scId}`);
+            continue;
+          }
+          if (L.k === 'n' || L.k === 'era') warn(`PROSE NARRATION LEFT (${L.k}) in ${id}:${scId}: ${String(L.t || '').slice(0, 40)}`);
           const t = String(L.t || '');
           if (/undefined|NaN|\[object Object\]/.test(t)) warn(`BAD TOKEN in ${id}:${scId}: ${t}`);
           if (t.includes('ヴォス')) warn(`LEGACY NAME ヴォス in ${id}:${scId}: ${t}`);
@@ -868,9 +873,7 @@ for (const sd of spikeDefs) {
     }
     const vs = JSON.parse(fs.readFileSync('tools/voice_script.json', 'utf8'));
     const vLines = Array.isArray(vs) ? vs : (vs.lines || []);
-    const narrCount = vLines.filter(l => l.speaker === 'ナレーター').length;
-    if (vLines.length < 700) warn(`REGRESSION v8.0: voice_script.json lines=${vLines.length} (<700)`);
-    if (narrCount < 200) warn(`REGRESSION v8.0: voice_script.json ナレーター lines=${narrCount} (<200)`);
+    if (vLines.length < 400) warn(`REGRESSION v10.0: voice_script.json lines=${vLines.length} (<400)`);
     if (!fs.existsSync('tools/colab_ultra_video.ipynb')) warn('REGRESSION v8.0: missing tools/colab_ultra_video.ipynb');
     if (!fs.existsSync('art-src/VOICE_TO_VIDEO_PIPELINE.md')) warn('REGRESSION v9.0: missing art-src/VOICE_TO_VIDEO_PIPELINE.md');
 

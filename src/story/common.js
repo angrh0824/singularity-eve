@@ -29,6 +29,8 @@ export const NOTE = t => ({ k: 'note', t });           // 分かったこと・�
 export const ERA = (d, t) => ({ k: 'era', d, t });     // プロローグの年表
 export const TH = t => ({ k: 'th', t });               // 主人公の心の声（声には出さない）
 export const SHOT = art => ({ k: 'shot', art });       // シネマ場面のカメラカット切替（動画・背景を途中切替）
+export const BEAT = (cut, opts = {}) => ({ k: 'beat', cut, ...opts }); // 無言の情景・環境音シネマカット（地の文ゼロ・映像と環境音と日時テロップのみ）
+export const FX = (line, opts) => ({ ...line, ...opts }); // セリフ行へ効果音(sfx)・環境音(amb)・カメラ(cam)等を添付
 export const CAM = (line, cam) => ({ ...line, cam }); // 3D監督カメラの対象を個別指定
 // 安全性チームの責任者のせりふ。オカフォーが離脱した道ではノアが話す
 export const LT = (S, t) => (S.okaforGone ? T('ノア', t.replace(/レオ/g, 'レオさん').replace(/私/g, '僕')) : T('オカフォー', t));
