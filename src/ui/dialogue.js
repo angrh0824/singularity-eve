@@ -239,7 +239,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     if (im.complete && im.naturalWidth > 0) show();
     return true;
   }
-  function loadCutSegment(segId, baseId, nextVidId, { audio = false } = {}) {
+  function loadCutSegment(segId, baseId, nextVidId, { audio = false, manualPlay = false } = {}) {
     if (!segId || !hasCutVideo(segId)) return false;
     if (curCutId === segId) return true;
     curCutId = segId;
@@ -354,15 +354,17 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     else if (hasPoster) setTimeout(() => { if (curCutId === segId && vid.isConnected) cleanupPrev(); }, 600);
     // preloaded要素にはload()を呼ばない（デコード済み先頭フレームを破棄してしまうため）
     if (!adopted) { try { vid.load(); } catch (e) {} }
-    vid.play().catch(() => {
-      if (wantAudio) {
-        vid.defaultMuted = true;
-        vid.muted = true;
-        vid.setAttribute('muted', '');
-        duckMusicForBeat(false);
-        vid.play().catch(() => {});
-      }
-    });
+    if (!manualPlay) {
+      vid.play().catch(() => {
+        if (wantAudio) {
+          vid.defaultMuted = true;
+          vid.muted = true;
+          vid.setAttribute('muted', '');
+          duckMusicForBeat(false);
+          vid.play().catch(() => {});
+        }
+      });
+    }
     if (amb) {
       try { amb.load(); } catch (e) {}
       amb.play().catch(() => {});
@@ -427,7 +429,177 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
     C.root.hidden = m !== 'cinema';
   }
 
+  let movieActive = null;   // ワンカット統合映画シーンの再生状態
+  function stopMovie() {
+    if (!movieActive) return;
+    const m = movieActive;
+    movieActive = null;
+    if (m.raf) cancelAnimationFrame(m.raf);
+    if (m.chyronEl && m.chyronEl.isConnected) m.chyronEl.remove();
+    if (m.unmuteBtn && m.unmuteBtn.isConnected) m.unmuteBtn.remove();
+    C.root.classList.remove('is-movie');
+    duckMusicForBeat(false);
+  }
+  function startMovie(mv, sc) {
+    stopMovie();
+    stopAuto();
+    stopVoice();
+    ambient(null);   // 映画トラック自身のリアル環境音を鳴らすため合成WebAudio環境音は消す
+    C.root.classList.remove('is-beat');
+    C.root.classList.add('is-movie');
+    C.log.innerHTML = '';
+    C.choices.innerHTML = '';
+    if (mv.nextId) preloadCutMedia(mv.nextId);
+    playCinemaCut(mv.id, mv.nextId || null, { audio: true, manualPlay: true });
+    const vid = C.bg.querySelector('video.cin-vid.is-cut:not(.is-prev)');
+    if (!vid) { C.root.classList.remove('is-movie'); advance(); return; }
+
+    // 音声自動再生がモバイル制限で弾かれた場合のワンタップ解除ボタン
+    let unmuteBtn = null;
+    let autoplayMuted = false;
+    const tryUnmute = () => {
+      if (!autoplayMuted || !movieActive || movieActive.vid !== vid) return;
+      autoplayMuted = false;
+      vid.defaultMuted = false;
+      vid.muted = !soundOn();
+      vid.removeAttribute('muted');
+      vid.volume = 0.94;
+      if (soundOn()) duckMusicForBeat(true);
+      vid.play().catch(() => {});
+      if (unmuteBtn && unmuteBtn.isConnected) unmuteBtn.remove();
+      unmuteBtn = null;
+    };
+    const showUnmute = () => {
+      if (unmuteBtn || !movieActive || movieActive.vid !== vid) return;
+      autoplayMuted = true;
+      unmuteBtn = mk('button', 'movie-unmute', 'タップで音声オン');
+      unmuteBtn.type = 'button';
+      unmuteBtn.addEventListener('click', e => { e.stopPropagation(); tryUnmute(); });
+      C.root.append(unmuteBtn);
+      if (movieActive) movieActive.unmuteBtn = unmuteBtn;
+    };
+    if (soundOn()) {
+      vid.defaultMuted = false;
+      vid.muted = false;
+      vid.removeAttribute('muted');
+      vid.volume = 0.94;
+      duckMusicForBeat(true);
+      vid.play().catch(() => {
+        vid.muted = true;
+        vid.setAttribute('muted', '');
+        duckMusicForBeat(false);
+        showUnmute();
+        vid.play().catch(() => {});
+      });
+    } else {
+      vid.defaultMuted = true;
+      vid.muted = true;
+      vid.setAttribute('muted', '');
+      vid.play().catch(() => {});
+    }
+
+    // 上部の映画チロン（数秒だけ静かに表示して消える）
+    let chyronEl = null;
+    if (mv.chyron) {
+      chyronEl = mk('p', 'movie-chyron');
+      const parts = String(mv.chyron).split('｜');
+      if (parts.length >= 2) chyronEl.append(document.createTextNode(parts[0]), mk('small', '', parts.slice(1).join('　')));
+      else chyronEl.textContent = mv.chyron;
+      C.root.append(chyronEl);
+    }
+
+    const cues = Array.isArray(mv.cues) ? mv.cues : [];
+    const logged = new Set();
+    let activeIdx = -1;
+    let finished = false;
+    const at = cur;
+
+    const finishMovie = (skipped = false) => {
+      if (finished) return;
+      finished = true;
+      cues.forEach((c, idx) => {
+        if (!logged.has(idx) && c.t) { logged.add(idx); pushLine(c.s || '', c.t); }
+      });
+      if (skipped) { try { vid.pause(); } catch (e) {} }
+      stopMovie();
+      if (!open || cur !== at) return;
+      qi = Q.length;
+      lastKind = 'sys';
+      lastLen = skipped ? 0 : 4;
+      const hasChoices = !!(typeof sc.choices === 'function' ? sc.choices(getState()) : sc.choices);
+      if (skipped && !hasChoices && !sc.custom) {
+        const target = typeof sc.next === 'function' ? sc.next(getState()) : sc.next;
+        if (target) { go(target); return; }
+      }
+      showChoices();
+    };
+
+    const skipBtn = mk('button', 'movie-skip', 'スキップ ▸');
+    skipBtn.type = 'button';
+    skipBtn.addEventListener('click', e => { e.stopPropagation(); finishMovie(true); });
+    C.choices.append(skipBtn);
+
+    const state = { vid, chyronEl, unmuteBtn, raf: 0, finish: finishMovie, unmute: tryUnmute };
+    movieActive = state;
+
+    vid.addEventListener('ended', () => finishMovie(false), { once: true });
+    vid.addEventListener('error', () => finishMovie(false), { once: true });
+
+    const renderCue = idx => {
+      C.log.innerHTML = '';
+      if (idx < 0 || idx >= cues.length) return;
+      const c = cues[idx];
+      if (!logged.has(idx) && c.t) { logged.add(idx); pushLine(c.s || '', c.t); }
+      const pov = povLook();
+      const isYou = c.s === 'あなた';
+      const f = c.s ? (isYou ? faceOf(null, pov, pov, c.emo) : faceOf(c.s, pov, null, c.emo)) : null;
+      const el = mk('div', 'ln ln-s movie-sub' + (isYou ? ' you' : ''));
+      const body = mk('div', 'cin-sbody');
+      const who = mk('span', 'who');
+      who.innerHTML = `<b>${esc(isYou ? povName() : (c.s || ''))}</b>${f && f.role && !isYou ? `<i class="rl">${esc(f.role)}</i>` : ''}`;
+      const txt = mk('p', 'txt');
+      txt.textContent = c.t || '';
+      decorateTerms(txt);
+      body.append(who, txt);
+      el.append(body);
+      C.log.append(el);
+      scrollLog();
+    };
+
+    const chyronStart = mv.chyronStart ?? 0.35;
+    const chyronEnd = mv.chyronEnd ?? 4.8;
+    const loop = () => {
+      if (movieActive !== state || finished) return;
+      const holdPause = paused() || document.hidden || termPop.isOpen();
+      if (holdPause && !vid.paused && !vid.ended) {
+        try { vid.pause(); } catch (e) {}
+      } else if (!holdPause && vid.paused && !vid.ended) {
+        vid.play().catch(() => {});
+      }
+      if (!autoplayMuted) {
+        const wantMute = !soundOn();
+        if (vid.muted !== wantMute) {
+          vid.muted = wantMute;
+          duckMusicForBeat(!wantMute);
+        }
+      }
+      const t = vid.currentTime || 0;
+      if (chyronEl) chyronEl.classList.toggle('is-on', t >= chyronStart && t < chyronEnd);
+      let hit = -1;
+      for (let i = cues.length - 1; i >= 0; i--) {
+        if (t >= cues[i].start && t < cues[i].end) { hit = i; break; }
+      }
+      if (hit !== activeIdx) {
+        activeIdx = hit;
+        renderCue(hit);
+      }
+      state.raf = requestAnimationFrame(loop);
+    };
+    state.raf = requestAnimationFrame(loop);
+  }
+
   function close() {
+    stopMovie();
     stopTimer();
     stopAuto();
     stopVoice();
@@ -514,6 +686,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
   }
 
   function go(id) {
+    stopMovie();
     stopAuto();
     termPop.hide();
     const S = getState();
@@ -568,8 +741,10 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
       const dl = typeof sc.dateline === 'function' ? sc.dateline(S) : sc.dateline;
       const sceneArt = artFor(id, S);
       const art = sceneArt || ((typeof dl === 'string' && dl.startsWith('PROLOGUE')) || id === 'outro' ? chapterArt(ch.id, S) : null);
+      const mv = typeof sc.movie === 'function' ? sc.movie(S) : sc.movie;
+      const useMovie = !!(mv && mv.id && hasCutVideo(mv.id));
       const firstLine = Q.find(x => x && !['note', 'shot'].includes(x.k));
-      const firstVidId = firstLine ? (firstLine.k === 'beat' ? firstLine.cut : lineVoiceId(firstLine, { pov: povName(), ai: aiName(), mode: 'cinema' })) : null;
+      const firstVidId = useMovie ? mv.id : (firstLine ? (firstLine.k === 'beat' ? firstLine.cut : lineVoiceId(firstLine, { pov: povName(), ai: aiName(), mode: 'cinema' })) : null);
       setBackdrop(art || null, { skipVideo: !!(firstVidId && (hasCutVideo(firstVidId) || hasCutPoster(firstVidId))) });
       if (sceneArt && DEV && artKnown(sceneArt) === false) C.log.append(artPlaceholder(sceneArt));
       const dateline = typeof sc.dateline === 'function' ? sc.dateline(S) : sc.dateline;
@@ -583,6 +758,11 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
       const prologue = typeof dateline === 'string' && dateline.startsWith('PROLOGUE');
       const jump = prevMode === 'cinema' && dateline && lastDateline && !lastDateline.startsWith('PROLOGUE') && dateline !== lastDateline;
       if (dateline) lastDateline = dateline;
+      if (useMovie) {
+        S.echo = null;
+        startMovie(mv, sc);
+        return;
+      }
       if (!REDUCE && !firstOfChapter && !prologue && (prevMode !== 'cinema' || jump)) {
         S.echo = null;
         showCard(dtext, () => advance());
@@ -604,6 +784,7 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
   let cardWait = false;   // 章の扉を出しているあいだは、会話を進めない
   let sceneHid = false;   // noHud の場面で上の帯を隠しているか
   function advance() {
+    if (movieActive) { if (movieActive.unmute) movieActive.unmute(); return; }
     stopAuto();
     if (!open || cardWait) return;
     if (cardThen) { endCard(); return; }

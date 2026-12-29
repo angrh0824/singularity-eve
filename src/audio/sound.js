@@ -58,7 +58,7 @@ export function onVoiceIdle(fn) {
   voiceEndWaiters.push(fn);
 }
 
-const VOICE_VER = 'v100';
+const VOICE_VER = 'v110';
 
 // ./audio/voice/manifest.json を一度だけ読み込む（存在しない音声に対する404ノイズをゼロにする）
 export function loadVoiceManifest() {
