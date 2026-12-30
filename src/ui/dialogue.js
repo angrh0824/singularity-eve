@@ -527,9 +527,13 @@ export function createDialogue({ hud, onHub, onEnd, onStageFocus, paused, playCa
       lastKind = 'sys';
       lastLen = skipped ? 0 : 4;
       const hasChoices = !!(typeof sc.choices === 'function' ? sc.choices(getState()) : sc.choices);
-      if (skipped && !hasChoices && !sc.custom) {
+      if ((skipped || mv.autoNext) && !hasChoices && !sc.custom) {
         const target = typeof sc.next === 'function' ? sc.next(getState()) : sc.next;
-        if (target) { go(target); return; }
+        if (target) {
+          if (mv.autoNext) music(null);
+          go(target);
+          return;
+        }
       }
       showChoices();
     };

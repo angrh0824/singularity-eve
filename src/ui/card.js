@@ -25,7 +25,7 @@ export function povOf(ch) {
   return { name: POV_FULL[ch.pov] || ch.pov, key: POV_KEY[ch.pov] || 'voss' };
 }
 
-export const ASSET_VER = 'v120';
+export const ASSET_VER = 'v121';
 
 // ./art/manifest.json のキャッシュ（{ webp: Set, mp4: Set, talk: Set, cuts: Set, cutWebp: Set }）
 let artManifest = null;
