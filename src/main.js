@@ -146,7 +146,30 @@ window.addEventListener('keydown', e => {
   if (dialogue.isOpen() && dialogue.key(e)) e.preventDefault();
 });
 
-// 開発中、または ?debug のときは、ブラウザのコンソールから状態を見られる
+// 開発中、または ?debug のときは、ブラウザのコンソールおよびURLクエリから特定の章・フロア・実寸スマホiframeプレビューを検証可能
 if (import.meta.env.DEV || QS.has('debug')) {
   window.__singularityEve = { get state() { return getState(); }, controller, dialogue, game, deduction, phone };
+  if (QS.has('mobileframe')) {
+    const tCh = encodeURIComponent(QS.get('targetCh') || 'ch1');
+    document.body.innerHTML = `<div style="position:fixed;inset:0;background:#03060c;display:flex;align-items:center;justify-content:center;"><iframe src="./?debug=1&ch=${tCh}&skip=1&hub=1" style="width:390px;height:760px;border:1px solid rgba(130,205,255,0.28);border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,0.85);"></iframe></div>`;
+  } else {
+    const qCh = QS.get('ch');
+    if (qCh) {
+      setTimeout(async () => {
+        const scrTitle = document.getElementById('scr-title');
+        if (scrTitle) scrTitle.hidden = true;
+        await controller.newGame(qCh, { skip: QS.has('skip') });
+        const qFloor = QS.get('floor');
+        if (qFloor && getState()) {
+          dialogue.abort();
+          const S = getState();
+          S.travel = { to: qFloor, arrive: QS.get('arrive') || 'door' };
+          controller.backToMap();
+        } else if (QS.has('hub')) {
+          dialogue.abort();
+          controller.backToMap();
+        }
+      }, 180);
+    }
+  }
 }

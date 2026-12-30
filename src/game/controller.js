@@ -153,6 +153,7 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
       return main && !S.visited[main.key] && S.clock + main.cost <= ch.deadline ? main.cost : 0;
     },
     floors: () => chapter().floors,
+    chapterId: () => (chapter() && chapter().id) || '',
     labelOf: id => {
       const ch = chapter();
       const raw = (ch && ch.labels && ch.labels[id]) || '';
