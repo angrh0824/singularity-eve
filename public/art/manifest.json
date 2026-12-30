@@ -625,13 +625,21 @@
     "ch1_outro_lab",
     "ch1_outro_open",
     "ch1_outro_vc",
-    "ch1_pro"
+    "ch1_pro",
+    "ch2_outro_arxiv",
+    "ch2_outro_charter",
+    "ch2_outro_prop",
+    "ch2_pro"
   ],
   "cutWebp": [
     "ch1_cold",
     "ch1_outro_lab",
     "ch1_outro_open",
     "ch1_outro_vc",
-    "ch1_pro"
+    "ch1_pro",
+    "ch2_outro_arxiv",
+    "ch2_outro_charter",
+    "ch2_outro_prop",
+    "ch2_pro"
   ]
 }
