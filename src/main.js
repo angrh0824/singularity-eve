@@ -169,6 +169,8 @@ if (import.meta.env.DEV || QS.has('debug')) {
           dialogue.abort();
           controller.backToMap();
         }
+        const qFocus = QS.get('focus');
+        if (qFocus) setTimeout(() => controller.stageFocus(qFocus), 850);
       }, 180);
     }
   }

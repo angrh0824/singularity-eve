@@ -512,6 +512,58 @@ export function skinRoughTex() {
   }, { repeat: [8, 8], srgb: false });
 }
 
+// 屋外広場の並木をリアルな紅葉枝葉クラスターで描画するアルファ抜きテクスチャ
+export function autumnFoliageTex(variant = 0) {
+  return makeCanvasTex(`autumn_foliage_v14_${variant}`, 256, 256, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    const r = rng(7319 + variant * 409);
+    // 細枝のシルエット
+    ctx.strokeStyle = '#2d1e15';
+    ctx.lineCap = 'round';
+    for (let b = 0; b < 7; b++) {
+      ctx.lineWidth = 2.6 - b * 0.22;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5 + (r() - 0.5) * 26, h * 0.88);
+      ctx.quadraticCurveTo(w * (0.25 + r() * 0.5), h * (0.45 + r() * 0.2), w * (0.12 + r() * 0.76), h * (0.10 + r() * 0.42));
+      ctx.stroke();
+    }
+    const palettes = [
+      ['#8c3119', '#b84b21', '#d97228', '#e69b35', '#6e2514'],
+      ['#782b18', '#a8431f', '#cc6b24', '#de8d2f', '#593318'],
+      ['#234a31', '#2f6340', '#467d52', '#1b3b26', '#637a3a'],
+    ];
+    const pal = palettes[variant % palettes.length];
+    // 170枚の立体的な重なり葉を描画（奥は暗く、手前は陽光を浴びて明るく）
+    for (let i = 0; i < 175; i++) {
+      const ang = r() * Math.PI * 2;
+      const rad = Math.pow(r(), 0.62) * (w * 0.43);
+      const lx = w * 0.5 + Math.cos(ang) * rad;
+      const ly = h * 0.48 + Math.sin(ang) * rad * 0.90;
+      const lw = 11 + r() * 14;
+      const lh = 7 + r() * 9;
+      const rot = r() * Math.PI * 2;
+      ctx.save();
+      ctx.translate(lx, ly);
+      ctx.rotate(rot);
+      ctx.fillStyle = pal[(i + Math.floor(r() * pal.length)) % pal.length];
+      ctx.beginPath();
+      ctx.moveTo(-lw * 0.5, 0);
+      ctx.quadraticCurveTo(0, -lh * 0.75, lw * 0.55, 0);
+      ctx.quadraticCurveTo(0, lh * 0.75, -lw * 0.5, 0);
+      ctx.fill();
+      if (i > 95) {
+        ctx.strokeStyle = 'rgba(255, 224, 165, 0.24)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(-lw * 0.35, 0);
+        ctx.lineTo(lw * 0.38, 0);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  });
+}
+
 // 家具天板・会議テーブル・カウンター用の滑らかなウォルナット木目＋法線マップ
 export function woodMaterial(hex = '#7a5942') {
   const seed = hex.charCodeAt(1) * 997 + hex.charCodeAt(3) * 37;

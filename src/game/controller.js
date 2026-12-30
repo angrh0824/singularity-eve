@@ -163,13 +163,14 @@ export function createController({ dialogue, hud, screens, promptEl, bannerEl, t
     playerLook: () => { const ch = chapter(); return (ch.lookFor ? ch.lookFor(getState()) : ch.look) || 'voss'; },
     weather: () => chapter().weather || 'rain',
 
-    // マップが操作できる間だけ、スマホの操作ボタン・視覚スキャン・決断ボタンを出す
+    // マップが操作できる間だけデトロイト式の全画面ミニマルモードを有効化（視覚スキャン常設ボタンは廃止）
     mapActive(active) {
       mapActiveFlag = !!active;
+      document.body.classList.toggle('is-map-active', !!active);
       touch.show(active);
       syncDecideBtn(active);
       if (scanBtn) {
-        scanBtn.hidden = !active;
+        scanBtn.hidden = true;
         if (!active) {
           scanBtn.classList.remove('is-on');
           scanBtn.setAttribute('aria-pressed', 'false');

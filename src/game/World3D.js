@@ -14,6 +14,7 @@ import { COLS, ROWS, SOLID } from './maps.js';
 import {
   ROOM_THEMES, createStudioEnv, floorMaterial, ceilingMaterial, wallMaterial, dadoMaterial, woodMaterial,
   serverFrontTex, alexnetScreenTex, monitorScreenTex, whiteboardTex, emblemTex, cardboardTex, softGlowTex,
+  clothNormalTex, skinRoughTex, autumnFoliageTex,
 } from './materials3d.js';
 import { createAvatar3D, updateAvatar3D, setAvatarCamFade, disposeAvatar3D, preloadCoreAvatars } from './avatars3d.js';
 import { sfx } from '../audio/sound.js';
@@ -267,15 +268,13 @@ export function createWorld3D({ container, controller }) {
   arLayer.className = 'w3d-ar-layer';
   el.append(arLayer);
 
-  // デトロイト式・右下ミニマル360°フリー視点スワイプトラック（立ち止まったままでも指1本で部屋中を見渡せる）
+  // デトロイト式・右下極小カメラ回転アイコン（文字ピルを完全廃止し、映画画面を一切邪魔せず指1本で360°見渡せる）
   const camCtl = document.createElement('div');
   camCtl.className = 'cam-ctl';
   camCtl.hidden = true;
   camCtl.innerHTML = `
-    <div class="cam-track" id="cam-track" role="slider" aria-label="カメラ視点回転" tabindex="-1">
-      <span class="cam-chev l">◀</span>
-      <span class="cam-lbl">視点スワイプ</span>
-      <span class="cam-chev r">▶</span>
+    <div class="cam-track" id="cam-track" role="slider" aria-label="カメラ視点回転" title="左右ドラッグで視点回転・ダブルタップで正面リセット" tabindex="-1">
+      <svg class="cam-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c0-3.8 4-7 9-7s9 3.2 9 7-4 7-9 7c-2.6 0-5-.9-6.6-2.3"/><path d="M3 15v-3.5h3.5"/></svg>
     </div>
   `;
   el.append(camCtl);
@@ -812,10 +811,15 @@ export function createWorld3D({ container, controller }) {
     let seed = 1337;
     const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
 
-    const towerMatDark = new THREE.MeshStandardMaterial({ color: isDay ? 0x607898 : 0x0e172a, roughness: 0.55, metalness: 0.32 });
-    const towerMatWarm = new THREE.MeshStandardMaterial({ color: isDay ? 0x8c7d6e : 0x161b28, roughness: 0.68, metalness: 0.18 });
-    const winGold = new THREE.MeshBasicMaterial({ color: isDay ? 0xf2f7ff : 0xffbe66 });
-    const winCyan = new THREE.MeshBasicMaterial({ color: isDay ? 0xfff3dc : th.accent });
+    const towerMatDark = new THREE.MeshStandardMaterial({ color: isDay ? 0x5c728e : 0x0e172a, roughness: 0.55, metalness: 0.32 });
+    const towerMatWarm = new THREE.MeshStandardMaterial({ color: isDay ? 0x8a7d6f : 0x161b28, roughness: 0.68, metalness: 0.18 });
+    // 昼間はネオン発光バーにせずリアルな反射建築ガラス窓にし、夜間のみ窓明かりをBloom発光させる！
+    const winGold = isDay
+      ? new THREE.MeshStandardMaterial({ color: 0x2c4259, roughness: 0.14, metalness: 0.82 })
+      : new THREE.MeshBasicMaterial({ color: 0xffbe66 });
+    const winCyan = isDay
+      ? new THREE.MeshStandardMaterial({ color: 0x354f6b, roughness: 0.16, metalness: 0.78 })
+      : new THREE.MeshBasicMaterial({ color: th.accent });
 
     // 周囲を取り囲む都市ビル群（窓明かりがBloomで柔らかく滲む）
     const count = th.sky === 'lake' ? 20 : 52;
@@ -846,17 +850,19 @@ export function createWorld3D({ container, controller }) {
       }
     }
 
-    // 屋外マップまたは窓のある地下室（2012トロント等）には街路樹と街灯を配置し、窓の外に奥行きのあるキャンパス夜景を作る
+    // 屋外マップまたは窓のある地下室（2012トロント等）にはリアルな枝葉クラスター街路樹と街灯を配置
     if ((th.outdoor && (style === 'plaza' || style === 'lake')) || style === 'wh12') {
-      const trunkMat = new THREE.MeshStandardMaterial({ color: isDay ? 0x3b2c22 : 0x161210, roughness: 0.92 });
-      const treeCols = style === 'wh12'
-        ? [0x111c2b, 0x162233, 0x1b2636, 0x142029]
-        : (isDay ? [0xc96b2c, 0xd98a36, 0x9e472a, 0x3b6e4c] : [0x6e3a1a, 0x7d4b22, 0x542818, 0x1e3d2b]);
-      const autumnMats = treeCols.map(c =>
-        new THREE.MeshStandardMaterial({ color: c, roughness: 0.78, metalness: 0.04 })
-      );
+      const trunkMat = new THREE.MeshStandardMaterial({ color: isDay ? 0x3d2e24 : 0x181310, roughness: 0.92 });
+      const foliageMats = [0, 1, 2].map(v => new THREE.MeshStandardMaterial({
+        map: autumnFoliageTex(v),
+        alphaTest: 0.30,
+        side: THREE.DoubleSide,
+        roughness: 0.78,
+        metalness: 0.02,
+        color: style === 'wh12' ? 0x28384d : (isDay ? 0xffffff : 0x7b8899),
+      }));
       const lampPostMat = new THREE.MeshStandardMaterial({ color: 0x1e2633, roughness: 0.35, metalness: 0.75 });
-      const lampBulbMat = new THREE.MeshBasicMaterial({ color: 0xffe6b8 });
+      const lampBulbMat = new THREE.MeshBasicMaterial({ color: isDay ? 0xdbe6f2 : 0xffe6b8 });
 
       const treeSpots = style === 'wh12'
         ? [[8.5, -1.6], [13.5, -1.8], [18.5, -1.6], [23.5, -1.9]]
@@ -864,22 +870,44 @@ export function createWorld3D({ container, controller }) {
             [-2.2, 2.5], [COLS + 2.2, 2.5], [-2.2, 8.5], [COLS + 2.2, 8.5], [-2.2, 14.2], [COLS + 2.2, 14.2],
             [4.5, -2.0], [10.5, -2.2], [19.5, -2.2], [25.5, -2.0],
           ];
-      const canopyGeo = sharedGeo('tree_canopy_v5', () => new THREE.DodecahedronGeometry(1.15, 1));
-      const trunkGeo = sharedGeo('tree_trunk_v5', () => new THREE.CylinderGeometry(0.14, 0.22, 2.6, 8));
+      const boughGeo = sharedGeo('tree_bough_v14', () => new THREE.PlaneGeometry(1.55, 1.45));
+      const trunkGeo = sharedGeo('tree_trunk_v14', () => new THREE.CylinderGeometry(0.11, 0.21, 2.45, 9));
+      const branchGeo = sharedGeo('tree_branch_v14', () => new THREE.CylinderGeometry(0.04, 0.085, 1.35, 7));
 
       treeSpots.forEach(([tx, tz], idx) => {
         const tg = new THREE.Group();
         tg.position.set(tx, 0, tz);
         const tr = new THREE.Mesh(trunkGeo, trunkMat);
-        tr.position.y = 1.3;
+        tr.position.y = 1.22;
+        tr.castShadow = true;
         tg.add(tr);
-        const m = autumnMats[idx % (style === 'plaza' ? 3 : 4)];
-        for (const [ox, oy, oz, sc] of [[0, 2.9, 0, 1.25], [-0.7, 2.5, 0.4, 0.92], [0.75, 2.55, -0.35, 0.95], [0.1, 3.55, 0.2, 0.88]]) {
-          const lf = new THREE.Mesh(canopyGeo, m);
-          lf.position.set(ox, oy, oz);
-          lf.scale.set(sc, sc * 0.84, sc);
-          tg.add(lf);
+
+        for (const [bx, by, bz, rx, rz] of [
+          [-0.36, 2.35, 0.16, 0.24, 0.52],
+          [0.38, 2.40, -0.18, -0.22, -0.50],
+          [0.06, 2.55, 0.34, 0.46, -0.12],
+        ]) {
+          const br = new THREE.Mesh(branchGeo, trunkMat);
+          br.position.set(bx, by, bz);
+          br.rotation.set(rx, idx * 0.7, rz);
+          tg.add(br);
         }
+
+        const fm = foliageMats[idx % (style === 'plaza' ? 2 : 3)];
+        const clusters = [
+          [0, 3.05, 0, 1.25], [-0.72, 2.65, 0.36, 1.02], [0.74, 2.68, -0.34, 1.05],
+          [-0.45, 2.85, -0.55, 0.96], [0.48, 2.82, 0.52, 0.98], [0.08, 3.65, 0.14, 1.04],
+        ];
+        clusters.forEach(([ox, oy, oz, sc], ci) => {
+          for (let p = 0; p < 3; p++) {
+            const lf = new THREE.Mesh(boughGeo, fm);
+            lf.position.set(ox, oy, oz);
+            lf.rotation.set((p - 1) * 0.38, (ci * 1.15) + (p * Math.PI) / 3 + idx * 0.5, (ci % 2 ? 0.18 : -0.18));
+            lf.scale.setScalar(sc);
+            lf.castShadow = true;
+            tg.add(lf);
+          }
+        });
         skyGrp.add(tg);
       });
 
@@ -892,6 +920,105 @@ export function createWorld3D({ container, controller }) {
         const head = new THREE.Mesh(headGeo, lampBulbMat);
         head.position.set(lx, 3.85, lz);
         skyGrp.add(pole, head);
+      }
+
+      if (style === 'plaza') {
+        // デトロイト本家級の重厚な都市広場ファサード（石灰岩ピラスター建築・レンガ棟・サッシ付きガラス窓・曲線ガラス情報シェルター・舞い落ちた紅葉落葉）
+        const stoneMat = new THREE.MeshStandardMaterial({ color: isDay ? 0xc4bdb0 : 0x3b3d46, roughness: 0.76, metalness: 0.05 });
+        const stoneTrimMat = new THREE.MeshStandardMaterial({ color: isDay ? 0xa8a092 : 0x2e3038, roughness: 0.72, metalness: 0.08 });
+        const brickBldMat = new THREE.MeshStandardMaterial({ color: isDay ? 0x824234 : 0x38201d, roughness: 0.80, metalness: 0.04 });
+        const storefrontGlass = new THREE.MeshStandardMaterial({ color: isDay ? 0x253b52 : 0x0d1a2b, roughness: 0.10, metalness: 0.88 });
+        const mullionMat = new THREE.MeshStandardMaterial({ color: 0x222936, roughness: 0.42, metalness: 0.65 });
+        const awningMat = new THREE.MeshStandardMaterial({ color: 0x1e2b3d, roughness: 0.55, metalness: 0.35 });
+
+        for (const [fx, fz, fw, fh, matB] of [
+          [7.5, -4.8, 11.5, 13.5, stoneMat],
+          [21.5, -5.0, 12.0, 12.0, brickBldMat],
+          [-4.8, 8.5, 4.2, 14.0, stoneMat],
+          [COLS + 4.8, 8.5, 4.2, 13.0, stoneMat],
+        ]) {
+          const bld = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, 3.4), matB);
+          bld.position.set(fx, fh / 2 - 0.2, fz);
+          skyGrp.add(bld);
+          const cornice = new THREE.Mesh(new THREE.BoxGeometry(fw + 0.34, 0.34, 3.74), stoneTrimMat);
+          cornice.position.set(fx, 4.1, fz);
+          const topCornice = new THREE.Mesh(new THREE.BoxGeometry(fw + 0.42, 0.42, 3.82), stoneTrimMat);
+          topCornice.position.set(fx, 8.8, fz);
+          skyGrp.add(cornice, topCornice);
+          if (Math.abs(fz) > 4.0 && fw > 8) {
+            for (let bx = -fw * 0.36; bx <= fw * 0.36; bx += 2.6) {
+              const pil = new THREE.Mesh(new THREE.BoxGeometry(0.32, fh, 0.24), stoneTrimMat);
+              pil.position.set(fx + bx - 1.25, fh / 2 - 0.2, fz + 1.72);
+              const frameLo = new THREE.Mesh(new THREE.BoxGeometry(1.94, 2.84, 0.08), mullionMat);
+              frameLo.position.set(fx + bx, 1.85, fz + 1.71);
+              const bay = new THREE.Mesh(new THREE.PlaneGeometry(1.78, 2.68), storefrontGlass);
+              bay.position.set(fx + bx, 1.85, fz + 1.76);
+              const frameHi = new THREE.Mesh(new THREE.BoxGeometry(1.74, 2.28, 0.08), mullionMat);
+              frameHi.position.set(fx + bx, 6.2, fz + 1.71);
+              const upBay = new THREE.Mesh(new THREE.PlaneGeometry(1.58, 2.12), storefrontGlass);
+              upBay.position.set(fx + bx, 6.2, fz + 1.76);
+              const mulH = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.06, 0.10), stoneTrimMat);
+              mulH.position.set(fx + bx, 6.2, fz + 1.74);
+              const mulV = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.16, 0.10), stoneTrimMat);
+              mulV.position.set(fx + bx, 6.2, fz + 1.74);
+              const awn = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.14, 0.86), awningMat);
+              awn.position.set(fx + bx, 3.32, fz + 2.05);
+              skyGrp.add(pil, frameLo, bay, frameHi, upBay, mulH, mulV, awn);
+            }
+          }
+        }
+
+        // 曲線アルミフレーム＆透過ブルーガラスの近未来トランジット／AI広報パビリオン（広場北歩道沿い）
+        const pavGrp = new THREE.Group();
+        pavGrp.position.set(COLS * 0.5, 0, -1.35);
+        const archMat = new THREE.MeshStandardMaterial({ color: 0xe6ebf2, roughness: 0.24, metalness: 0.72 });
+        const pavBlueGlass = new THREE.MeshStandardMaterial({
+          color: 0x2979d8,
+          emissive: 0x0f3b7a,
+          emissiveIntensity: isDay ? 0.38 : 0.75,
+          roughness: 0.08,
+          metalness: 0.35,
+          transparent: true,
+          opacity: 0.78,
+        });
+        const pavRoof = new THREE.Mesh(roundedSlabGeo(4.4, 0.14, 1.55, 0.12, 0.04), archMat);
+        pavRoof.position.set(0, 2.52, 0);
+        const pavBase = new THREE.Mesh(roundedSlabGeo(4.4, 0.06, 1.55, 0.08, 0.02), new THREE.MeshStandardMaterial({ color: 0x274d8a, roughness: 0.42, metalness: 0.25 }));
+        pavBase.position.set(0, 0.03, 0);
+        const pavSideL = new THREE.Mesh(roundedSlabGeo(0.14, 2.52, 1.55, 0.06, 0.02), archMat);
+        pavSideL.position.set(-2.14, 1.27, 0);
+        const pavSideR = new THREE.Mesh(roundedSlabGeo(0.14, 2.52, 1.55, 0.06, 0.02), archMat);
+        pavSideR.position.set(2.14, 1.27, 0);
+        const pavBack = new THREE.Mesh(new THREE.BoxGeometry(4.16, 2.38, 0.06), pavBlueGlass);
+        pavBack.position.set(0, 1.27, -0.68);
+        const pavStripe = new THREE.Mesh(new THREE.PlaneGeometry(4.12, 0.11), new THREE.MeshBasicMaterial({ color: 0x5cd2ff }));
+        pavStripe.position.set(0, 1.15, -0.64);
+        pavGrp.add(pavRoof, pavBase, pavSideL, pavSideR, pavBack, pavStripe);
+        skyGrp.add(pavGrp);
+
+        // 石畳の縁や並木下に舞い落ちた紅葉の落ち葉（InstancedMesh 1ドローコールで140枚描画）
+        const leafFallGeo = sharedGeo('autumn_leaf_q', () => new THREE.PlaneGeometry(0.11, 0.075));
+        const leafFallMat = new THREE.MeshStandardMaterial({ color: 0xd4782a, roughness: 0.78, side: THREE.DoubleSide });
+        const leafInst = new THREE.InstancedMesh(leafFallGeo, leafFallMat, 140);
+        const dm = new THREE.Object3D();
+        const lc = new THREE.Color();
+        const leafPalette = [0xd97d2b, 0xc45624, 0xe3a13b, 0x9e3f1f];
+        for (let i = 0; i < 140; i++) {
+          const edgeBand = i % 3 === 0;
+          const lx = 1.4 + rand() * (COLS - 2.8);
+          const lz = edgeBand ? (1.2 + rand() * 2.4) : (1.2 + rand() * (ROWS - 3.2));
+          dm.position.set(lx, 0.014 + (i % 5) * 0.0008, lz);
+          dm.rotation.set(-Math.PI / 2, 0, rand() * Math.PI * 2);
+          const sc = 0.75 + rand() * 0.75;
+          dm.scale.set(sc, sc, 1);
+          dm.updateMatrix();
+          leafInst.setMatrixAt(i, dm.matrix);
+          lc.setHex(leafPalette[i % leafPalette.length]);
+          leafInst.setColorAt(i, lc);
+        }
+        leafInst.instanceMatrix.needsUpdate = true;
+        if (leafInst.instanceColor) leafInst.instanceColor.needsUpdate = true;
+        floorGroup.add(leafInst);
       }
     }
 
@@ -1216,12 +1343,13 @@ export function createWorld3D({ container, controller }) {
       objHitGroup.add(box);
       if (controller.cost({ kind: 'object', id: o.id, obj: o })) {
         const dia = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.11, 0),
-          new THREE.MeshBasicMaterial({ color: 0xf3ae4e, transparent: true, opacity: 0.88 }),
+          new THREE.OctahedronGeometry(0.09, 0),
+          new THREE.MeshBasicMaterial({ color: 0xf3ae4e, transparent: true, opacity: 0.82 }),
         );
-        dia.position.set(o.x + ow / 2, 1.72, o.y + oh / 2);
+        dia.position.set(o.x + ow / 2, 1.62, o.y + oh / 2);
+        dia.visible = false;
         floorGroup.add(dia);
-        animatedProps.push({ kind: 'beacon', mesh: dia, baseY: 1.72, phase: o.x * 1.3 + o.y });
+        animatedProps.push({ kind: 'beacon', mesh: dia, baseY: 1.62, phase: o.x * 1.3 + o.y });
       }
     }
 
@@ -1239,7 +1367,9 @@ export function createWorld3D({ container, controller }) {
     const elevDoorMat = new THREE.MeshStandardMaterial({ color: 0xb89a64, roughness: 0.24, metalness: 0.80 });
     const woodMat = woodMaterial(f.style === 'bj' || f.style === 'ww' ? '#7b4d35' : '#6c4d3b');
     const deskTopMat = woodMaterial('#926f52');
-    const darkLeatherMat = new THREE.MeshStandardMaterial({ color: 0x212834, roughness: 0.58, metalness: 0.08 });
+    const clothNrmProp = clothNormalTex();
+    const leatherRghProp = skinRoughTex();
+    const darkLeatherMat = new THREE.MeshStandardMaterial({ color: 0x212834, roughness: 0.54, roughnessMap: leatherRghProp, metalness: 0.08 });
     const srvMat = new THREE.MeshStandardMaterial({ map: serverFrontTex(), emissive: 0x3895cc, emissiveMap: serverFrontTex(), emissiveIntensity: 1.25, roughness: 0.30, metalness: 0.48 });
     const monAccentHex = f.style === 'md' || f.style === 'hall' ? '#63f09c' : f.style === 'tn' ? '#ff6b5e' : '#5ce1ff';
     const monMats = isBasement2012
@@ -1247,21 +1377,21 @@ export function createWorld3D({ container, controller }) {
       : [0, 1, 2, 3].map(v => new THREE.MeshBasicMaterial({ map: monitorScreenTex(monAccentHex, v) }));
     const wbMat = new THREE.MeshStandardMaterial({ map: whiteboardTex(), roughness: 0.20, metalness: 0.04 });
     const embMat = new THREE.MeshStandardMaterial({ map: emblemTex(f.style), roughness: 0.26, metalness: 0.38 });
-    const sofaMat = new THREE.MeshStandardMaterial({ color: 0x3f5575, roughness: 0.76, metalness: 0.04 });
-    const sofaCushionMat = new THREE.MeshStandardMaterial({ color: 0x50698e, roughness: 0.78, metalness: 0.03 });
-    const pillowWarmMat = new THREE.MeshStandardMaterial({ color: 0xb85e47, roughness: 0.85, metalness: 0.02 });
-    const pillowTealMat = new THREE.MeshStandardMaterial({ color: 0x3b7c87, roughness: 0.85, metalness: 0.02 });
+    const sofaMat = new THREE.MeshStandardMaterial({ color: 0x3f5575, roughness: 0.76, metalness: 0.04, normalMap: clothNrmProp, normalScale: new THREE.Vector2(0.32, 0.32) });
+    const sofaCushionMat = new THREE.MeshStandardMaterial({ color: 0x50698e, roughness: 0.78, metalness: 0.03, normalMap: clothNrmProp, normalScale: new THREE.Vector2(0.35, 0.35) });
+    const pillowWarmMat = new THREE.MeshStandardMaterial({ color: 0xb85e47, roughness: 0.85, metalness: 0.02, normalMap: clothNrmProp, normalScale: new THREE.Vector2(0.36, 0.36) });
+    const pillowTealMat = new THREE.MeshStandardMaterial({ color: 0x3b7c87, roughness: 0.85, metalness: 0.02, normalMap: clothNrmProp, normalScale: new THREE.Vector2(0.36, 0.36) });
     const plantMat = new THREE.MeshStandardMaterial({ color: 0x2f7d4b, roughness: 0.52, metalness: 0.05, side: THREE.DoubleSide });
     const plantLightMat = new THREE.MeshStandardMaterial({ color: 0x4aa365, roughness: 0.48, metalness: 0.05, side: THREE.DoubleSide });
     const potMat = new THREE.MeshStandardMaterial({ color: 0xe3e7ee, roughness: 0.28, metalness: 0.08 });
     const soilMat = new THREE.MeshStandardMaterial({ color: 0x36261a, roughness: 0.96 });
-    const rugMat = new THREE.MeshStandardMaterial({ color: f.style === 'bj' || f.style === 'gv' ? 0x823645 : 0x374f78, roughness: 0.88, metalness: 0.02 });
+    const rugMat = new THREE.MeshStandardMaterial({ color: f.style === 'bj' || f.style === 'gv' ? 0x823645 : 0x374f78, roughness: 0.88, metalness: 0.02, normalMap: clothNrmProp, normalScale: new THREE.Vector2(0.42, 0.42) });
     const cableMat = new THREE.MeshBasicMaterial({ color: th.accent, transparent: true, opacity: 0.78 });
     const boxMat = new THREE.MeshStandardMaterial({ map: cardboardTex(), roughness: 0.84, metalness: 0.02 });
     const labGlassMat = new THREE.MeshStandardMaterial({ color: 0x9cecff, transparent: true, opacity: 0.64, roughness: 0.08, metalness: 0.2, emissive: 0x2a7da6, emissiveIntensity: 0.6 });
     const labGreenMat = new THREE.MeshStandardMaterial({ color: 0x6ef0ad, transparent: true, opacity: 0.74, roughness: 0.1, emissive: 0x1d8a55, emissiveIntensity: 0.7 });
     const labAmberMat = new THREE.MeshStandardMaterial({ color: 0xffc66e, transparent: true, opacity: 0.74, roughness: 0.1, emissive: 0x995812, emissiveIntensity: 0.65 });
-    const whiteTopMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.22, metalness: 0.14 });
+    const whiteTopMat = new THREE.MeshStandardMaterial({ color: 0xb2bcc9, roughness: 0.34, metalness: 0.10 });
     const keybMat = new THREE.MeshStandardMaterial({ color: 0x1b2230, roughness: 0.42, metalness: 0.32 });
     const mugMat = new THREE.MeshStandardMaterial({ color: 0xf4f0e8, roughness: 0.22, metalness: 0.05 });
     const coffeeMat = new THREE.MeshStandardMaterial({ color: 0x26150b, roughness: 0.12, metalness: 0.1 });
@@ -2448,15 +2578,10 @@ export function createWorld3D({ container, controller }) {
       const cost = controller.cost({ kind: 'npc', id: n.id, npc: n });
       const nm = (controller.labelOf && controller.labelOf(n.id)) || n.label || '';
       if (!nm && !tr && !cost) continue;
-      const faceHtml = PAINTED_LOOKS.has(n.look)
-        ? `<img class="w3d-av" src="./art/face-${n.look}.webp" alt="">`
-        : '';
-      const badge = tr === 'ready' ? '<span class="w3d-pill is-gold">★ 照合</span>'
-        : tr === 'trace' ? '<span class="w3d-pill is-cyan">◈ 痕跡</span>'
-        : cost ? `<span class="w3d-pill is-amber">${cost}分</span>` : '';
+      const sub = cost ? `<small>${cost}m</small>` : '';
       const cand = { kind: 'npc', id: n.id, npc: n };
       const elTag = makeArEl(
-        `<i class="w3d-node" aria-hidden="true"></i>${faceHtml}<span class="w3d-tag-txt"><b>${esc(nm)}</b>${badge}</span>`,
+        `<i class="w3d-reticle" aria-hidden="true"></i><span class="w3d-line" aria-hidden="true"></span><span class="w3d-tag-txt"><b>${esc(nm)}</b>${sub}</span>`,
         'is-npc' + (tr ? ` is-${tr}` : ''),
         () => {
           if (inInteractRange(cand)) finishGoalArrival(cand);
@@ -2466,7 +2591,7 @@ export function createWorld3D({ container, controller }) {
           }
         },
       );
-      arTags.push({ key: `npc:${n.id}`, kind: 'npc', ref: n, el: elTag, tr, cost, offsetY: 1.88, alwaysNear: true, nearDist: 8.5 });
+      arTags.push({ key: `npc:${n.id}`, kind: 'npc', ref: n, el: elTag, tr, cost, offsetY: 1.42 });
     }
 
     const objGroups = new Map();
@@ -2486,12 +2611,10 @@ export function createWorld3D({ container, controller }) {
       if (!nm && !tr && !cost) continue;
       const cx = sumX / count;
       const cz = sumZ / count;
-      const pill = tr === 'ready' ? '<span class="w3d-pill is-gold">★ 照合</span>'
-        : tr === 'trace' ? '<span class="w3d-pill is-cyan">◈ 痕跡</span>'
-        : cost ? `<span class="w3d-pill is-amber">${cost}分</span>` : '';
+      const sub = cost ? `<small>${cost}m</small>` : '';
       const cand = { kind: 'object', id: o.id, obj: o };
       const elTag = makeArEl(
-        `<i class="w3d-node" aria-hidden="true"></i><span class="w3d-tag-txt"><b>${esc(nm)}</b>${pill}</span>`,
+        `<i class="w3d-reticle" aria-hidden="true"></i><span class="w3d-line" aria-hidden="true"></span><span class="w3d-tag-txt"><b>${esc(nm)}</b>${sub}</span>`,
         'is-obj' + (tr ? ` is-${tr}` : ''),
         () => {
           if (inInteractRange(cand)) finishGoalArrival(cand);
@@ -2501,7 +2624,7 @@ export function createWorld3D({ container, controller }) {
           }
         },
       );
-      arTags.push({ key: `object:${o.id}`, kind: 'obj', x: cx, z: cz, el: elTag, offsetY: 1.28, alwaysNear: true, nearDist: cost || tr ? 8.5 : 5.8 });
+      arTags.push({ key: `object:${o.id}`, kind: 'obj', x: cx, z: cz, el: elTag, offsetY: 1.08 });
     }
 
     clearScanVisuals();
@@ -3488,9 +3611,12 @@ export function createWorld3D({ container, controller }) {
           p.core.rotation.y = tSec * 1.1;
           p.holo.position.y = 1.48 + Math.sin(tSec * 2.1) * 0.06;
           if (p.pl) p.pl.intensity = (day ? 1.6 : 3.2) + Math.sin(tSec * 2.8) * 0.5;
-        } else if (p.kind === 'beacon' && !REDUCE) {
-          p.mesh.rotation.y = tSec * 2.0 + p.phase;
-          p.mesh.position.y = p.baseY + Math.sin(tSec * 2.8 + p.phase) * 0.08;
+        } else if (p.kind === 'beacon') {
+          p.mesh.visible = scanOn;
+          if (scanOn && !REDUCE) {
+            p.mesh.rotation.y = tSec * 2.0 + p.phase;
+            p.mesh.position.y = p.baseY + Math.sin(tSec * 2.8 + p.phase) * 0.08;
+          }
         } else if (p.kind === 'fan12' && !REDUCE) {
           p.fanHead.rotation.y = -Math.PI / 2 + Math.sin(tSec * 1.6 + p.phase) * 0.38;
           p.blades.rotation.z = tSec * 26.0;
@@ -3551,31 +3677,31 @@ export function createWorld3D({ container, controller }) {
       arLayer.style.opacity = showMapUi ? '1' : '0';
       camCtl.hidden = !showMapUi;
       if (showMapUi) {
-        const hudBottom = hudEl && !hudEl.hidden ? hudEl.getBoundingClientRect().bottom : 0;
-        const safeTop = hudBottom + (scanOn ? 58 : 30);
-        const safeBottom = vh - (portraitView ? 96 : 78);
+        const safeTop = 28;
+        const safeBottom = vh - (portraitView ? 88 : 72);
         for (const tag of arTags) {
           const wx = tag.kind === 'npc' ? tag.ref.pos.x : tag.x;
           const wz = tag.kind === 'npc' ? tag.ref.pos.z : tag.z;
-          const dist = Math.hypot(wx - playerPos.x, wz - playerPos.z);
+          const distToPlayer = Math.hypot(wx - playerPos.x, wz - playerPos.z);
           const isActiveTarget = tag.key === curTargetKey;
-          const vis = scanOn || isActiveTarget || (tag.alwaysNear && dist < (tag.nearDist || 7.2));
+          // デトロイト本家同様：遠方の頭上ネームバーは一切出さず、対象から3.2m以内に歩み寄った時だけミニマルな白い円◯と細字が浮かぶ！
+          const isNearApproach = distToPlayer <= (tag.kind === 'npc' ? 3.3 : 2.5) && !hasWallBetween(playerPos.x, playerPos.z, wx, wz);
+          const vis = scanOn || isActiveTarget || isNearApproach;
           if (!vis) { tag.el.hidden = true; continue; }
           projVec.set(wx, tag.offsetY, wz).project(camera);
-          // 3人称カメラ背後のオブジェクトは画面上へ反転投影されないよう厳密に除外（projVec.z > 1 || z < -1）
           if (projVec.z > 0.996 || projVec.z < -1) { tag.el.hidden = true; continue; }
           const rawX = (projVec.x * 0.5 + 0.5) * vw;
           const rawY = (-projVec.y * 0.5 + 0.5) * vh;
-          if (rawX < -32 || rawX > vw + 32 || rawY < safeTop - 48 || rawY > safeBottom + 40) {
+          if (rawX < -32 || rawX > vw + 32 || rawY < safeTop - 32 || rawY > safeBottom + 32) {
             tag.el.hidden = true;
             continue;
           }
           tag.el.hidden = false;
           tag.el.classList.toggle('is-active', isActiveTarget);
-          const hw = Math.min((tag.el.offsetWidth || 96) * 0.5, vw * 0.44);
-          const sxp = THREE.MathUtils.clamp(rawX, hw + 8, vw - hw - 8);
+          const hw = Math.min((tag.el.offsetWidth || 84) * 0.5, vw * 0.44);
+          const sxp = THREE.MathUtils.clamp(rawX, hw + 10, vw - hw - 10);
           const syp = THREE.MathUtils.clamp(rawY, safeTop, safeBottom);
-          tag.el.style.transform = `translate3d(${sxp.toFixed(1)}px, ${syp.toFixed(1)}px, 0) translate(-50%, -100%)`;
+          tag.el.style.transform = `translate3d(${sxp.toFixed(1)}px, ${syp.toFixed(1)}px, 0) translate(-12px, -50%)`;
         }
       }
     }

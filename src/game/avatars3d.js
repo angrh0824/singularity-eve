@@ -1,78 +1,82 @@
-// リアル7頭身リグ付き3D人物アバターシステム（v13.0 — 布地織り目PBR法線・時代別衣装・頭部視線追従IK対応）。
-// 全39名のキャラクターを時代（2012年大学院地下室〜2035年ジュネーブ）に合わせた衣装モデルへ動的マッピングし、
-// 近距離の肩越し3人称カメラでも布地の織り目・髪の艶・肌の陰影・自然な首の視線追従（Head/Neck IK）が活きる品質で描画する。
+// リアル人体PBR＆モーションキャプチャ3D人物アバターシステム（v14.0 — 主要キャスト専用造形・MPFB2人体テクスチャ・Mixamo実測モーキャプ・頭部視線追従IK）。
+// 従来の無テクスチャ低ポリ人形を全面廃止し、主要人物一人ひとりの年齢・骨格・人種・髪型・時代別衣装を作り込んだ計13体の専用PBRモデルを描画する。
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { LOOKS } from './textures.js';
-import { shadowDiscTex, clothNormalTex, hairNormalTex, skinRoughTex } from './materials3d.js';
+import { shadowDiscTex } from './materials3d.js';
 
 const POV_COLORS = { voss: 0xf3ae4e, okafor: 0x56d0ff, kane: 0x9cb4ff, chen: 0xf06256 };
 
-// キャラクターごとの基本3Dアーキタイプ
+// キャラクターごとの専用3Dモデル＆身長・衣装ティント定義
 const ARCHETYPES = {
-  voss:       { model: 'suit-m',     shirt: '#eef1f6' },
-  kane:       { model: 'suit-f',     shirt: '#f0f3f8' },
-  chen:       { model: 'suit-f',     shirt: '#c83d38' },
-  okafor:     { model: 'suit-f',     labCoat: false, shirt: '#45b4df' },
-  zhoulan:    { model: 'suit-f',     labCoat: true,  shirt: '#45b4df' },
-  mdsafety:   { model: 'suit-f',     labCoat: true,  shirt: '#6fdc8c' },
-  noah:       { model: 'casual-m',   shirt: null },
-  wanghao:    { model: 'casual-m',   shirt: null },
-  res1:       { model: 'casual-f' },
-  res2:       { model: 'casual-m' },
-  cnres1:     { model: 'casual-f' },
-  cnres2:     { model: 'casual-m' },
-  ramirez:    { model: 'casual-m',   boots: '#1b202a' },
-  guard:      { model: 'casual-m',   boots: '#1b202a' },
-  gongan:     { model: 'casual-m',   boots: '#1b202a' },
-  officer:    { model: 'suit-m',     shirt: '#dfe6f2' },
-  sysadmin:   { model: 'tactical-f' },
-  analyst:    { model: 'tactical-f' },
-  gideon:     { model: 'suit-m',     shirt: '#eceef2' },
-  mercer:     { model: 'suit-m',     shirt: '#eceef2' },
-  liming:     { model: 'suit-m',     shirt: '#eef1f6' },
-  lowe:       { model: 'suit-m',     shirt: '#e8ecf4' },
-  aide:       { model: 'suit-m',     shirt: '#eef1f6' },
-  cos:        { model: 'suit-m',     shirt: '#eef1f6' },
-  mercado:    { model: 'suit-m',     shirt: '#dfe8dc' },
-  nkosi:      { model: 'suit-m',     shirt: '#eef1f6' },
-  lobbyist:   { model: 'suit-m',     shirt: '#f0ece4' },
-  secdef:     { model: 'suit-m',     shirt: '#e8ecf4' },
-  president:  { model: 'suit-m',     shirt: '#f4f6fa' },
-  elder:      { model: 'suit-m',     shirt: '#e5e7ec' },
-  diplomat:   { model: 'suit-m',     shirt: '#eef1f6' },
-  cndiplomat: { model: 'suit-m',     shirt: '#eef1f6' },
-  whitfield:  { model: 'suit-f',     shirt: '#eef1f6' },
-  commerce:   { model: 'suit-f',     shirt: '#eef1f6' },
-  acct:       { model: 'suit-f',     shirt: '#eef1f6' },
-  cnrep:      { model: 'casual-f' },
-  price:      { model: 'formal-f' },
-  daughter:   { model: 'formal-f' },
-  protester:  { model: 'casual-f' },
+  // 主要キャスト（一人ひとり専用に造形・テクスチャリングされた固有モデル）
+  voss:       { model: 'leo-suit',   height: 1.78, bespoke: true },
+  okafor:     { model: 'mara',       height: 1.69, bespoke: true },
+  chen:       { model: 'chen',       height: 1.68, bespoke: true },
+  gideon:     { model: 'gideon',     height: 1.84, bespoke: true },
+  kane:       { model: 'kane',       height: 1.72, bespoke: true },
+  liming:     { model: 'liming',     height: 1.76, bespoke: true },
+  cndiplomat: { model: 'liming',     height: 1.75, bespoke: true },
+  zhoulan:    { model: 'asian-lab',  height: 1.66, bespoke: true },
+  mdsafety:   { model: 'asian-lab',  height: 1.67, bespoke: true },
+
+  // 研究員・エンジニア・警備・市民（リアル人体肌・瞳・髪テクスチャは一切変えず、TintTop/TintPantsの衣服のみ自然な色調を与える）
+  noah:       { model: 'casual-m',   height: 1.76 },
+  wanghao:    { model: 'casual-m',   height: 1.75 },
+  res2:       { model: 'casual-m',   height: 1.77 },
+  cnres2:     { model: 'casual-m',   height: 1.75 },
+  ramirez:    { model: 'casual-m',   height: 1.80, top: '#1e2736', pants: '#151a24' },
+  guard:      { model: 'casual-m',   height: 1.81, top: '#1b2230', pants: '#131720' },
+  gongan:     { model: 'casual-m',   height: 1.79, top: '#172030', pants: '#121722' },
+
+  res1:       { model: 'casual-f',   height: 1.66 },
+  cnres1:     { model: 'casual-f',   height: 1.65 },
+  sysadmin:   { model: 'casual-f',   height: 1.68, top: '#243042', pants: '#171d28' },
+  analyst:    { model: 'casual-f',   height: 1.67, top: '#273447', pants: '#181e29' },
+  cnrep:      { model: 'casual-f',   height: 1.66 },
+  price:      { model: 'casual-f',   height: 1.68, top: '#5e2f3a', pants: '#1d202b' },
+  daughter:   { model: 'casual-f',   height: 1.63, top: '#4a5d7a', pants: '#1f2633' },
+  protester:  { model: 'casual-f',   height: 1.67, top: '#52443a', pants: '#1e2430' },
+
+  // 政府高官・役員・外交官（リアルスーツ人体モデル）
+  mercer:     { model: 'suit-m',     height: 1.79 },
+  lowe:       { model: 'suit-m',     height: 1.77 },
+  aide:       { model: 'suit-m',     height: 1.76 },
+  cos:        { model: 'suit-m',     height: 1.78 },
+  mercado:    { model: 'suit-m',     height: 1.75 },
+  nkosi:      { model: 'suit-m',     height: 1.80 },
+  lobbyist:   { model: 'suit-m',     height: 1.78 },
+  secdef:     { model: 'suit-m',     height: 1.81 },
+  president:  { model: 'suit-m',     height: 1.80 },
+  elder:      { model: 'suit-m',     height: 1.74 },
+  diplomat:   { model: 'suit-m',     height: 1.78 },
+  officer:    { model: 'suit-m',     height: 1.80, top: '#202c3d' },
+
+  whitfield:  { model: 'suit-f',     height: 1.70 },
+  commerce:   { model: 'suit-f',     height: 1.69 },
+  acct:       { model: 'suit-f',     height: 1.68 },
 };
 
-// 時代・章に応じた衣装オーバーライド（全員が長袖ジャケット／コートのリアルシルエットを維持し、2012年はノーネクタイ私服ジャケット仕様にする）
+// 時代・章に応じた専用モデル切り替え（2012〜2018年大学院・初期ラボ時代のレオは私服フィールドジャケット仕様、安全性ラボ章のマーラは白衣仕様）
 function resolveArchetype(look, chId = '') {
-  const base = ARCHETYPES[look] || { model: 'suit-m' };
-  if (chId === 'ch1' || chId === 'ch2') {
-    if (look === 'voss')   return { ...base, model: 'suit-m', hideTie: true, shirt: '#1a2230', eraTop: '#232c3d', eraPants: '#1b2638' };
-    if (look === 'gideon') return { ...base, model: 'suit-m', hideTie: chId === 'ch1', shirt: '#232024', eraTop: '#2d2827', eraPants: '#1c2029' };
-    if (look === 'okafor') return { ...base, model: 'suit-f', labCoat: false, shirt: '#2e6f91', eraTop: '#1f2a3a', eraPants: '#171d28' };
-    if (look === 'chen')   return { ...base, model: 'suit-f', shirt: '#8f2929', eraTop: '#252936', eraPants: '#191e2a' };
+  const base = ARCHETYPES[look] || { model: 'suit-m', height: 1.77 };
+  if (look === 'voss' && ['ch1', 'ch2', 'ch3'].includes(chId)) {
+    return { ...base, model: 'leo-casual', bespoke: true };
   }
   if (look === 'okafor' && ['ch5', 'ch8', 'ch9', 'ch13'].includes(chId)) {
-    return { ...base, labCoat: true };
+    return { ...base, model: 'mara-lab', bespoke: true };
   }
   return base;
 }
 
 const loader = new GLTFLoader();
 const modelCache = new Map();
+const MODEL_VER = 'v140';
 
 function loadModelAsset(modelKey) {
   if (!modelCache.has(modelKey)) {
-    const p = loader.loadAsync(`./models/${modelKey}.glb`).then(gltf => {
+    const p = loader.loadAsync(`./models/${modelKey}.glb?v=${MODEL_VER}`).then(gltf => {
       gltf.scene.traverse(o => {
         if (o.isMesh && o.geometry) {
           o.geometry.userData = o.geometry.userData || {};
@@ -94,44 +98,27 @@ function loadModelAsset(modelKey) {
 }
 
 export function preloadCoreAvatars() {
-  loadModelAsset('suit-m');
-  loadModelAsset('suit-f');
-  loadModelAsset('casual-m');
-  loadModelAsset('casual-f');
+  loadModelAsset('leo-casual');
+  loadModelAsset('mara');
+  loadModelAsset('chen');
+  loadModelAsset('gideon');
 }
 
-function setFabricMat(mat, hex, roughness = 0.62, metalness = 0.05, normalMap = null, nScale = 0.36) {
-  if (!mat || !hex) return;
-  mat.color.set(hex);
-  if ('roughness' in mat) mat.roughness = roughness;
-  if ('metalness' in mat) mat.metalness = metalness;
-  if ('flatShading' in mat) mat.flatShading = false;
-  if ('envMapIntensity' in mat) mat.envMapIntensity = 0.92;
-  if (normalMap && 'normalMap' in mat) {
-    mat.normalMap = normalMap;
-    mat.normalScale = new THREE.Vector2(nScale, nScale);
-  }
-  mat.needsUpdate = true;
-}
-
-function darkenHex(hex, factor = 0.72) {
-  const c = new THREE.Color(hex);
-  c.multiplyScalar(factor);
+function softClothTint(hex) {
+  const c = new THREE.Color(hex || '#38465e');
+  // ニュートラルグレー(#cfd5e0)の織り目テクスチャに乗算した際、黒潰れせず布の陰影が豊かに出るよう明度を適正化
+  const hsl = { h: 0, s: 0, l: 0 };
+  c.getHSL(hsl);
+  hsl.l = THREE.MathUtils.clamp(hsl.l * 1.35 + 0.08, 0.18, 0.82);
+  hsl.s = THREE.MathUtils.clamp(hsl.s * 0.92, 0.0, 0.72);
+  c.setHSL(hsl.h, hsl.s, hsl.l);
   return c;
 }
 
-function applyLookPalette(root, modelKey, look, arch, outMaterials) {
+function configureRealisticMaterials(root, look, arch, outMaterials) {
   const pal = LOOKS[look] || LOOKS.voss;
-  const topHex = arch.eraTop || (arch.labCoat ? '#dde4ef' : pal.t);
-  const pantsHex = arch.eraPants || pal.b || '#1f2533';
-  const shoeHex = arch.boots || '#171b24';
-  const skinHex = pal.s || '#e2b896';
-  const hairHex = pal.h || '#2a1d14';
-  const accentHex = pal.a || '#f1a646';
-
-  const clothNrm = clothNormalTex();
-  const hairNrm = hairNormalTex();
-  const skinRgh = skinRoughTex();
+  const topHex = arch.top || pal.t || '#324158';
+  const pantsHex = arch.pants || pal.b || '#1f2634';
 
   root.traverse(obj => {
     if (!obj.isMesh) return;
@@ -139,103 +126,64 @@ function applyLookPalette(root, modelKey, look, arch, outMaterials) {
     obj.receiveShadow = true;
     obj.frustumCulled = false;
 
-    const pName = (obj.parent && obj.parent.name) || obj.name || '';
-    const isHead = /Head/i.test(pName);
-    const isBody = /Body/i.test(pName);
-    const isLegs = /Legs/i.test(pName);
-    const isFeet = /Feet/i.test(pName);
-
     const origMats = Array.isArray(obj.material) ? obj.material : [obj.material];
     const cloned = origMats.map(orig => {
       if (!orig) return orig;
       const m = orig.clone();
       const mn = m.name || '';
 
-      if (mn === 'Skin') {
-        setFabricMat(m, skinHex, 0.48, 0.02, null, 0);
-        m.roughnessMap = skinRgh;
-        m.emissive.set(skinHex);
-        m.emissiveIntensity = 0.04;
-        m.envMapIntensity = 0.95;
-      } else if (mn === 'Skin_Darker') {
-        m.color.copy(darkenHex(skinHex, 0.85));
-        m.roughness = 0.52;
-        m.roughnessMap = skinRgh;
+      if ('flatShading' in m) m.flatShading = false;
+
+      if (mn === 'TintTop' && !arch.bespoke) {
+        m.color.copy(softClothTint(topHex));
+        m.roughness = 0.74;
         m.metalness = 0.02;
-        m.flatShading = false;
-      } else if (mn === 'Eye') {
-        setFabricMat(m, '#241e1a', 0.08, 0.22);
-        m.envMapIntensity = 1.65;
-      } else if (mn === 'Eyebrows') {
-        m.color.copy(darkenHex(hairHex, 0.82));
-        m.roughness = 0.68;
-        m.flatShading = false;
-      } else if (mn === 'Hair' || mn === 'Hair_Blond') {
-        setFabricMat(m, hairHex, 0.44, 0.18, hairNrm, 0.42);
-        m.envMapIntensity = 1.15;
-      } else if (mn === 'Hair_Brown') {
-        if (modelKey === 'tactical-f') {
-          setFabricMat(m, hairHex, 0.44, 0.18, hairNrm, 0.42);
-          m.envMapIntensity = 1.15;
-        } else {
-          m.color.copy(darkenHex(hairHex, 0.82));
-          m.roughness = 0.68;
-          m.flatShading = false;
-        }
-      } else if (mn === 'Brown') {
-        setFabricMat(m, isHead ? '#241e1a' : shoeHex, isHead ? 0.10 : 0.32, isHead ? 0.20 : 0.18, isHead ? null : clothNrm, 0.2);
-      } else if (modelKey === 'suit-m') {
-        if (mn === 'Suit') setFabricMat(m, isLegs ? pantsHex : topHex, 0.56, 0.08, clothNrm, 0.42);
-        else if (mn === 'Tie') {
-          if (arch.hideTie) {
-            setFabricMat(m, arch.shirt || '#1a2230', 0.66, 0.03, clothNrm, 0.28);
-            m.emissive.setHex(0x000000);
-            m.emissiveIntensity = 0;
-          } else {
-            setFabricMat(m, accentHex, 0.42, 0.14, clothNrm, 0.22);
-            m.emissive.set(accentHex);
-            m.emissiveIntensity = 0.06;
-          }
-        } else if (mn === 'White') setFabricMat(m, arch.shirt || '#eef1f6', 0.64, 0.03, clothNrm, 0.26);
-        else if (mn === 'Black') setFabricMat(m, shoeHex, 0.30, 0.24);
-      } else if (modelKey === 'suit-f') {
-        if (mn === 'Black') {
-          if (isBody) setFabricMat(m, topHex, 0.56, 0.08, clothNrm, 0.38);
-          else if (isLegs) setFabricMat(m, pantsHex, 0.62, 0.06, clothNrm, 0.36);
-          else if (isFeet) setFabricMat(m, shoeHex, 0.30, 0.26);
-          else setFabricMat(m, topHex, 0.56, 0.08, clothNrm, 0.36);
-        } else if (mn === 'White') {
-          const sh = arch.shirt || '#f0f3f8';
-          setFabricMat(m, sh, 0.56, 0.05, clothNrm, 0.24);
-          if (look === 'chen') {
-            m.emissive.set(sh);
-            m.emissiveIntensity = 0.10;
-          }
-        }
-      } else if (modelKey === 'casual-m') {
-        if (mn === 'LightBrown') setFabricMat(m, topHex, 0.66, 0.04, clothNrm, 0.44);
-        else if (mn === 'LightBlue') setFabricMat(m, pantsHex, 0.72, 0.04, clothNrm, 0.42);
-        else if (mn === 'Red_Dark') setFabricMat(m, shoeHex, 0.38, 0.18);
-        else if (mn === 'White') setFabricMat(m, '#bcc4d2', 0.64, 0.05, clothNrm, 0.25);
-      } else if (modelKey === 'casual-f') {
-        if (mn === 'White') setFabricMat(m, topHex, 0.62, 0.05, clothNrm, 0.42);
-        else if (mn === 'Orange') setFabricMat(m, pantsHex, 0.68, 0.04, clothNrm, 0.40);
-        else if (mn === 'Grey') setFabricMat(m, shoeHex, 0.36, 0.20);
-      } else if (modelKey === 'formal-f') {
-        if (mn === 'Red') {
-          if (isHead) setFabricMat(m, hairHex, 0.46, 0.16, hairNrm, 0.42);
-          else setFabricMat(m, shoeHex, 0.32, 0.24);
-        } else if (mn === 'LimeGreen') {
-          setFabricMat(m, topHex, 0.56, 0.06, clothNrm, 0.36);
-        } else if (mn === 'Gold') {
-          setFabricMat(m, accentHex, 0.34, 0.38);
-        }
-      } else if (modelKey === 'tactical-f') {
-        if (mn === 'Black') setFabricMat(m, isFeet ? shoeHex : topHex, 0.54, 0.12, isFeet ? null : clothNrm, 0.36);
-        else if (mn === 'Swat') setFabricMat(m, isBody ? accentHex : pantsHex, 0.58, 0.12, clothNrm, 0.38);
-        else if (mn === 'Grey') setFabricMat(m, '#353d4c', 0.46, 0.24);
+        m.envMapIntensity = 0.88;
+      } else if (mn === 'TintPants' && !arch.bespoke) {
+        m.color.copy(softClothTint(pantsHex));
+        m.roughness = 0.76;
+        m.metalness = 0.02;
+        m.envMapIntensity = 0.85;
+      } else if (/Real_skin/i.test(mn)) {
+        // リアル人体肌テクスチャの色・毛穴・陰影を100%そのまま保持（ベタ塗り上書き厳禁！）
+        m.color.setHex(0xffffff);
+        m.roughness = 0.48;
+        m.metalness = 0.01;
+        m.envMapIntensity = 0.92;
+      } else if (/Real_eyes/i.test(mn)) {
+        m.color.setHex(0xffffff);
+        m.roughness = 0.06;
+        m.metalness = 0.08;
+        m.envMapIntensity = 1.85;
+      } else if (/Real_brows|Real_lashes/i.test(mn)) {
+        m.color.setHex(0xffffff);
+        m.roughness = 0.65;
+        m.metalness = 0.0;
+        m.side = THREE.DoubleSide;
+        if (m.alphaTest > 0) m.alphaTest = 0.20;
+      } else if (/Real_hair/i.test(mn)) {
+        m.color.setHex(0xffffff);
+        m.roughness = 0.48;
+        m.metalness = 0.05;
+        m.envMapIntensity = 1.05;
+        if (m.alphaTest > 0) m.side = THREE.DoubleSide;
+      } else if (/Real_shoes/i.test(mn)) {
+        m.color.setHex(0xffffff);
+        m.roughness = 0.34;
+        m.metalness = 0.08;
+        m.envMapIntensity = 0.95;
+      } else {
+        m.color.setHex(/labcoat/i.test(mn) ? 0xb4becb : 0xffffff);
+        m.roughness = /labcoat/i.test(mn) ? 0.72 : 0.74;
+        m.metalness = 0.02;
+        m.envMapIntensity = /labcoat/i.test(mn) ? 0.76 : 0.88;
       }
 
+      m.userData = {
+        origTransparent: !!m.transparent,
+        origAlphaTest: m.alphaTest || 0,
+      };
+      m.needsUpdate = true;
       outMaterials.push(m);
       return m;
     });
@@ -260,14 +208,13 @@ export function createAvatar3D(look, isPlayer = false, opts = {}) {
   const arch = resolveArchetype(look, opts.chId || '');
   const g = new THREE.Group();
 
-  // 足元のリアル接地コンタクトシャドウ（ボードゲーム的な矢印コーンを撤廃し映画的な接地感へ統一）
+  // 足元のリアル接地コンタクトシャドウ
   const shMat = new THREE.MeshBasicMaterial({ map: shadowDiscTex(), transparent: true, opacity: 0.74, depthWrite: false });
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 1.04), shMat);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 1.02), shMat);
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.012;
   g.add(shadow);
 
-  // 視覚スキャン（マインドパレス）起動中のみ淡く浮かぶダイジェティック足元リング
   let halo = null;
   if (isPlayer) {
     const col = POV_COLORS[look] || 0xf3ae4e;
@@ -289,13 +236,6 @@ export function createAvatar3D(look, isPlayer = false, opts = {}) {
     hitCyl.name = 'npc_hitbox';
     g.add(hitCyl);
   }
-
-  const loaderStub = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.16, 0.20, 1.62, 12),
-    new THREE.MeshBasicMaterial({ color: POV_COLORS[look] || 0x5ce1ff, transparent: true, opacity: 0.14, wireframe: true }),
-  );
-  loaderStub.position.y = 0.82;
-  g.add(loaderStub);
 
   const state = {
     look,
@@ -323,24 +263,30 @@ export function createAvatar3D(look, isPlayer = false, opts = {}) {
     if (!asset || state.disposed) return;
 
     const clone = SkeletonUtils.clone(asset.scene);
-    const targetH = arch.model.endsWith('-f') ? 1.70 : 1.78;
+    const targetH = arch.height || 1.76;
     const box = new THREE.Box3().setFromObject(clone);
     const rawH = Math.max(0.5, box.max.y - box.min.y);
     const sc = targetH / rawH;
     clone.scale.setScalar(sc);
     clone.position.y = -box.min.y * sc;
 
-    applyLookPalette(clone, arch.model, look, arch, state.materials);
+    configureRealisticMaterials(clone, look, arch, state.materials);
 
-    // 首・頭のボーンを検出（歩行中や接近時に近くの調査対象・主人公へ自然に視線を向けるIK用）
+    // Mixamoボーン階層（mixamorig:Head / mixamorig:Neck / mixamorigHead）から首・頭ボーンを確実に捕捉
     clone.traverse(b => {
       if (!b.isBone) return;
-      if (!state.headBone && /^Head$/i.test(b.name)) state.headBone = b;
-      else if (!state.neckBone && /^Neck$/i.test(b.name)) state.neckBone = b;
+      const bn = b.name || '';
+      if (!state.headBone && /(^|:|_)Head$/i.test(bn)) state.headBone = b;
+      else if (!state.neckBone && /(^|:|_)Neck$/i.test(bn)) state.neckBone = b;
     });
     if (!state.headBone) {
       clone.traverse(b => {
         if (b.isBone && /head/i.test(b.name) && !/end|top/i.test(b.name) && !state.headBone) state.headBone = b;
+      });
+    }
+    if (!state.neckBone) {
+      clone.traverse(b => {
+        if (b.isBone && /neck/i.test(b.name) && !state.neckBone) state.neckBone = b;
       });
     }
     if (state.headBone) state.headRestQuat = state.headBone.quaternion.clone();
@@ -363,9 +309,6 @@ export function createAvatar3D(look, isPlayer = false, opts = {}) {
       actions.idle.play();
     }
 
-    g.remove(loaderStub);
-    loaderStub.geometry.dispose();
-    loaderStub.material.dispose();
     g.add(clone);
 
     state.modelRoot = clone;
@@ -378,7 +321,7 @@ export function createAvatar3D(look, isPlayer = false, opts = {}) {
   return g;
 }
 
-// 壁際でカメラが背中に極端に近づいた際、後頭部が画面を塞がないよう滑らかに透過する
+// 壁際でカメラが背中に極端に近づいた際、後頭部が画面を塞がないよう滑らかに透過（通常時は眉毛等のalphaTestを厳密維持）
 export function setAvatarCamFade(avatarGroup, alpha, scanOn = false) {
   const s = avatarGroup && avatarGroup.userData;
   if (!s) return;
@@ -389,13 +332,16 @@ export function setAvatarCamFade(avatarGroup, alpha, scanOn = false) {
   const clamped = THREE.MathUtils.clamp(alpha, 0.16, 1.0);
   if (Math.abs(clamped - s.camFade) < 0.012) return;
   s.camFade = clamped;
-  const needTrans = clamped < 0.985;
+  const fading = clamped < 0.985;
   for (const m of s.materials) {
-    if (m.transparent !== needTrans) {
-      m.transparent = needTrans;
+    const origT = m.userData?.origTransparent || false;
+    const wantT = fading ? true : origT;
+    if (m.transparent !== wantT) {
+      m.transparent = wantT;
+      m.depthWrite = true;
       m.needsUpdate = true;
     }
-    m.opacity = clamped;
+    m.opacity = fading ? clamped : 1.0;
   }
   if (s.shadow) s.shadow.material.opacity = 0.74 * clamped;
 }
@@ -411,7 +357,6 @@ const _parentQuat = new THREE.Quaternion();
 const _localAxis = new THREE.Vector3();
 const _deltaQuat = new THREE.Quaternion();
 
-// ワールド鉛直軸(0,1,0)まわりの回転をボーンのローカル座標系へ厳密変換して適用（Blenderボーンロール依存バグを完全根絶！）
 function rotateBoneWorldYaw(bone, yawRad) {
   if (!bone || !bone.parent || Math.abs(yawRad) < 0.002) return;
   bone.parent.getWorldQuaternion(_parentQuat);
@@ -420,7 +365,7 @@ function rotateBoneWorldYaw(bone, yawRad) {
   bone.quaternion.premultiply(_deltaQuat);
 }
 
-// 連続移動速度に応じた Idle ↔ Walk ↔ Run クロスフェード＋ワールド座標基準の自然な頭部視線追従IK
+// 連続移動速度に応じた Idle ↔ Walk ↔ Run モーキャプクロスフェード＋ワールド座標基準の自然な頭部視線追従IK
 export function updateAvatar3D(avatarGroup, speed, dt, tSec, lookTargetWorld = null) {
   const s = avatarGroup && avatarGroup.userData;
   if (!s) return;
@@ -441,7 +386,7 @@ export function updateAvatar3D(avatarGroup, speed, dt, tSec, lookTargetWorld = n
     next.setEffectiveWeight(1);
     if (prev && prev !== next) {
       next.play();
-      prev.crossFadeTo(next, want === 'idle' ? 0.22 : 0.16, false);
+      prev.crossFadeTo(next, want === 'idle' ? 0.24 : 0.18, false);
     } else {
       next.play();
     }
@@ -449,14 +394,13 @@ export function updateAvatar3D(avatarGroup, speed, dt, tSec, lookTargetWorld = n
   }
 
   if (s.activeState === 'walk' && s.actions.walk) {
-    s.actions.walk.timeScale = THREE.MathUtils.clamp(speed / 2.25, 0.55, 1.85);
+    s.actions.walk.timeScale = THREE.MathUtils.clamp(speed / 2.15, 0.58, 1.75);
   } else if (s.activeState === 'run' && s.actions.run) {
-    s.actions.run.timeScale = THREE.MathUtils.clamp(speed / 4.6, 0.85, 1.4);
+    s.actions.run.timeScale = THREE.MathUtils.clamp(speed / 4.5, 0.85, 1.38);
   } else if (s.actions.idle) {
     s.actions.idle.timeScale = 1.0;
   }
 
-  // IdleクリップがHead/Neckにキーフレームを持たない場合でも前フレームの首回転が蓄積しないよう初期クォータニオンへ戻す
   if (s.neckBone && s.neckRestQuat) s.neckBone.quaternion.copy(s.neckRestQuat);
   if (s.headBone && s.headRestQuat) s.headBone.quaternion.copy(s.headRestQuat);
 
@@ -471,7 +415,7 @@ export function updateAvatar3D(avatarGroup, speed, dt, tSec, lookTargetWorld = n
       const worldAng = Math.atan2(dx, dz);
       const relYaw = wrapAng(worldAng - avatarGroup.rotation.y);
       if (Math.abs(relYaw) < 1.25) {
-        goalYaw = THREE.MathUtils.clamp(relYaw, -0.58, 0.58);
+        goalYaw = THREE.MathUtils.clamp(relYaw, -0.52, 0.52);
       }
     }
   }

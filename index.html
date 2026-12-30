@@ -23,7 +23,10 @@
   <div id="game"></div>
 
   <div id="ui">
-    <!-- 画面上部の帯 -->
+    <!-- デトロイト式・極小メニュー開閉アイコン（通常探索時は全画面3Dシネマに徹し、タップ時のみ戦術メニューを展開） -->
+    <button type="button" class="hud-menu-btn" id="btn-hud-menu" hidden aria-expanded="false" aria-label="メニューを開く" title="メニュー・時計・端末 (M)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><i class="hud-menu-dot" id="hud-menu-dot" hidden></i></button>
+
+    <!-- 画面上部の帯（メニュー展開時のみ表示） -->
     <header id="hud" hidden>
       <div class="hud-row">
         <div class="hud-title" id="hud-title"><b>SINGULARITY <span>EVE</span></b></div>
@@ -133,7 +136,7 @@
           <p class="t-host-txt" id="t-host-txt"></p>
         </div>
         <nav class="t-menu" id="t-menu" aria-label="メニュー"></nav>
-        <p class="t-foot">論文・技術概念は実在史に基づき、人物・企業・AIは架空のものです。 · 3D BUILD v13.0</p>
+        <p class="t-foot">論文・技術概念は実在史に基づき、人物・企業・AIは架空のものです。 · 3D BUILD v14.0</p>
       </div>
     </section>
 

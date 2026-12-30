@@ -29,9 +29,41 @@ export function createHud() {
   const el = {
     root: $('#hud'), place: $('#hud-place'), time: $('#hud-time'), left: $('#hud-left'),
     fill: $('#nf'), plan: $('#np'), band: $('#nt'), marks: $('#night-marks'), toasts: $('#toasts'), goalM: $('#hud-goal-m'),
+    menuBtn: $('#btn-hud-menu'), menuDot: $('#hud-menu-dot'),
   };
   const measure = trackHeight(el.root);
   let goalEl = null;
+  let drawerOpen = false;
+
+  function setDrawer(on) {
+    drawerOpen = !!on && !el.root.hidden;
+    document.body.classList.toggle('is-hud-open', drawerOpen);
+    if (el.menuBtn) el.menuBtn.setAttribute('aria-expanded', String(drawerOpen));
+  }
+  if (el.menuBtn) {
+    el.menuBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      setDrawer(!drawerOpen);
+    });
+  }
+  // ツールバー内のボタンを押したらドロワーを自動で畳んで邪魔しない
+  document.querySelectorAll('#hud .hud-btn').forEach(b => {
+    if (b.id !== 'btn-sound') b.addEventListener('click', () => setDrawer(false));
+  });
+  document.getElementById('game')?.addEventListener('pointerdown', () => {
+    if (drawerOpen) setDrawer(false);
+  });
+  window.addEventListener('keydown', e => {
+    if (el.root.hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (e.key === 'm' || e.key === 'M') {
+      e.preventDefault();
+      setDrawer(!drawerOpen);
+    } else if (e.key === 'Escape' && drawerOpen) {
+      setDrawer(false);
+    }
+  });
 
   // 章の「目的」（章の設定の goal。状態で変わる章は関数）。パソコンでは章の題の下に、スマホでは時間の帯の下に出す
   function setGoal(S) {
@@ -164,6 +196,10 @@ export function createHud() {
       phBadge.hidden = !phoneUnread;
       phBadge.parentElement && phBadge.parentElement.classList.toggle('is-unread', !!phoneUnread);
     }
+    if (el.menuDot) {
+      const hasAny = (dedBadge && !dedBadge.hidden) || (phBadge && !phBadge.hidden);
+      el.menuDot.hidden = !hasAny;
+    }
   }
   window.addEventListener('traces-change', () => syncBadges());
   syncBadges();
@@ -181,8 +217,9 @@ export function createHud() {
     eye,
     syncBadges,
     eyeShow: (on, label) => { eyeEl.hidden = !on; eyeEl.querySelector('.eye-lab').textContent = label || 'ヴェスパーの目'; eye(0, false, false); },
-    show: () => { el.root.hidden = false; measure(); },
-    hide: () => { el.root.hidden = true; measure(); },
+    show: () => { el.root.hidden = false; if (el.menuBtn) el.menuBtn.hidden = false; setDrawer(false); measure(); },
+    hide: () => { el.root.hidden = true; if (el.menuBtn) el.menuBtn.hidden = true; setDrawer(false); measure(); },
+    closeDrawer: () => setDrawer(false),
     setPlace: t => { el.place.textContent = t; },
     configure,
     update,
