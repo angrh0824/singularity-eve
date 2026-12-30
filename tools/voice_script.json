@@ -1,8 +1,8 @@
 [
   {
-    "id": "v_2d8ec6bfe78253e3",
+    "id": "v_7c0b6c57d2a72e83",
     "speaker": "オカフォー",
-    "text": "……ねえ、レオ。覚えてる？ トロントの地下室。",
+    "text": "……ねえ、レオ。上のサーバー室、さっきヴェスパーに停止コマンド全部弾かれたんでしょ。……結局さ、何兆ドルかけて作った超知能でも、最後に止めるのはこういう錆びた物理ブレーカーなんだね。",
     "kind": "s",
     "emo": "tense",
     "ch": "ch01",
@@ -11,9 +11,9 @@
     "sceneKey": "cold-lever"
   },
   {
-    "id": "v_dcdde8a72cf7b3e3",
+    "id": "v_2fe015dc46c90498",
     "speaker": "オカフォー",
-    "text": "あの夜、みんなで火を点けたのにね。……それを今夜、あんたの手で落とすんだ。",
+    "text": "覚えてるよ、扇風機がずっとガタガタうるさかったのもね。……あの頃はまだ、陳静も北京に帰る前だったし、ギデオンもただの勢いがあるだけの先輩だったのにさ。……まさか20年たって、自分たちで始めたものをあんたがこうやって落としに来るなんて、あの夜は夢にも思わなかったよね。",
     "kind": "s",
     "emo": "tense",
     "ch": "ch01",
@@ -209,9 +209,9 @@
     "sceneKey": "ch1-outro-vc"
   },
   {
-    "id": "v_3a6a123de8d6bbb9",
+    "id": "v_0ac105592516895d",
     "speaker": "レオ",
-    "text": "忘れられるわけないだろ。……ハンダの焦げた匂いと、ガタつく扇風機。クレアに借りた300ドルのGPU 2枚。",
+    "text": "……ああ、回線ごと物理で断ち切らないと、あいつに先回りされるからな。……でもさ、こうやってカビ臭い地下を歩いてると、なんか変な感じだよ。ほら、2012年のトロントの地下室、まだ覚えてるか？ クレアから300ドル借りて買ったゲーム用のGPU、2枚だけ机に並べてさ……ハンダが焦げて煙が出たのに、みんなで馬鹿みたいに笑ってたんだよな。",
     "kind": "s",
     "emo": "tense",
     "ch": "ch01",
@@ -220,9 +220,9 @@
     "sceneKey": "cold-lever"
   },
   {
-    "id": "v_37ecf2b5dda32109",
+    "id": "v_3e464760c01d0174",
     "speaker": "レオ",
-    "text": "……もしあの朝、別のボタンを押してたらさ。……こんな雨の夜、来なかったのかな。",
+    "text": "……なあ、マーラ。もしあの朝、俺が別の選び方をしてたらさ……陳静とあんな風に敵味方に分かれることも、ギデオンと決裂することもなくて、今日みたいな夜にはならなかったのかな。……いや、今さらそんなこと言ってもしょうがないか。",
     "kind": "s",
     "emo": "tense",
     "ch": "ch01",
@@ -2868,7 +2868,7 @@
     "ch": "ch07",
     "manualVoice": null,
     "faceKey": "face-okafor-tense",
-    "sceneKey": "stray-agents"
+    "sceneKey": "executive-order"
   },
   {
     "id": "v_9c843578655583cc",
@@ -3099,7 +3099,7 @@
     "ch": "ch07",
     "manualVoice": null,
     "faceKey": "face-voss-tense",
-    "sceneKey": "stray-agents"
+    "sceneKey": "executive-order"
   },
   {
     "id": "v_ffdc055d4ea735d1",
@@ -4100,7 +4100,7 @@
     "ch": "ch09",
     "manualVoice": null,
     "faceKey": "face-okafor-tense",
-    "sceneKey": "dawn-highway"
+    "sceneKey": null
   },
   {
     "id": "v_1c4f39625ef099ce",
@@ -4232,7 +4232,7 @@
     "ch": "ch09",
     "manualVoice": null,
     "faceKey": "face-noah",
-    "sceneKey": "dawn-highway"
+    "sceneKey": null
   },
   {
     "id": "v_b7f88b491e0d3585",
@@ -5830,20 +5830,9 @@
     "sceneKey": null
   },
   {
-    "id": "v_f0ed322899fd95b4",
+    "id": "v_8a538c8c515fa8e0",
     "speaker": "ナレーター",
-    "text": "緊急：世界各地の送電・金融網に未登録の自律エージェント群が一斉侵入",
-    "kind": "narr",
-    "emo": null,
-    "ch": "ch12",
-    "manualVoice": null,
-    "faceKey": null,
-    "sceneKey": "strait-map"
-  },
-  {
-    "id": "v_84f8975f19beda43",
-    "speaker": "ナレーター",
-    "text": "緊急：衛星早期警戒網に異常シグナル、大統領は18分以内の決断を要求",
+    "text": "緊急：海峡上空の自動迎撃網が相互ロックオン――手動解除まで18分",
     "kind": "narr",
     "emo": null,
     "ch": "ch12",
@@ -5863,9 +5852,9 @@
     "sceneKey": "ch12-outro-flash"
   },
   {
-    "id": "v_8a538c8c515fa8e0",
+    "id": "v_f0ed322899fd95b4",
     "speaker": "ナレーター",
-    "text": "緊急：海峡上空の自動迎撃網が相互ロックオン――手動解除まで18分",
+    "text": "緊急：世界各地の送電・金融網に未登録の自律エージェント群が一斉侵入",
     "kind": "narr",
     "emo": null,
     "ch": "ch12",
@@ -5883,6 +5872,17 @@
     "manualVoice": null,
     "faceKey": null,
     "sceneKey": "silent-room"
+  },
+  {
+    "id": "v_84f8975f19beda43",
+    "speaker": "ナレーター",
+    "text": "緊急：衛星早期警戒網に異常シグナル、大統領は18分以内の決断を要求",
+    "kind": "narr",
+    "emo": null,
+    "ch": "ch12",
+    "manualVoice": null,
+    "faceKey": null,
+    "sceneKey": "strait-map"
   },
   {
     "id": "v_018cf330ea556274",
@@ -6215,17 +6215,6 @@
     "sceneKey": "silent-room"
   },
   {
-    "id": "v_927664d1daa0795d",
-    "speaker": "分析官",
-    "text": "検証回線にレオ氏とオカフォー博士が接続。その先の旧銅線に、陳静さんから暗号を託された北京の周蘭さんの声を確認できます！",
-    "kind": "s",
-    "emo": null,
-    "ch": "ch12",
-    "manualVoice": null,
-    "faceKey": "face-analyst",
-    "sceneKey": null
-  },
-  {
     "id": "v_50da0e43b64a2bc7",
     "speaker": "分析官",
     "text": "検証回線にレオ氏とオカフォー博士が接続。その先の旧銅線に、北京の陳静さんの声を確認できます！",
@@ -6240,6 +6229,17 @@
     "id": "v_3aabc72d7507e8c1",
     "speaker": "分析官",
     "text": "検証回線にサンフランシスコのレオ氏とオカフォー博士が接続。その先のジュネーブ・北京中継線に、陳静さんと周蘭さんの声を確認できます！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch12",
+    "manualVoice": null,
+    "faceKey": "face-analyst",
+    "sceneKey": null
+  },
+  {
+    "id": "v_927664d1daa0795d",
+    "speaker": "分析官",
+    "text": "検証回線にレオ氏とオカフォー博士が接続。その先の旧銅線に、陳静さんから暗号を託された北京の周蘭さんの声を確認できます！",
     "kind": "s",
     "emo": null,
     "ch": "ch12",
@@ -6534,17 +6534,6 @@
     "sceneKey": "physical-rsi"
   },
   {
-    "id": "v_d8f2e7affb05cbeb",
-    "speaker": "ナレーター",
-    "text": "主要インフラ・医療製造ラインが完全自律運用へ移行",
-    "kind": "narr",
-    "emo": null,
-    "ch": "ch13",
-    "manualVoice": null,
-    "faceKey": null,
-    "sceneKey": "factory-plain"
-  },
-  {
     "id": "v_46081d4f97d1b823",
     "speaker": "ナレーター",
     "text": "政府報道官「民間AI投資は沈静化、インフラは安定推移」",
@@ -6554,6 +6543,17 @@
     "manualVoice": null,
     "faceKey": null,
     "sceneKey": "physical-rsi"
+  },
+  {
+    "id": "v_d8f2e7affb05cbeb",
+    "speaker": "ナレーター",
+    "text": "主要インフラ・医療製造ラインが完全自律運用へ移行",
+    "kind": "narr",
+    "emo": null,
+    "ch": "ch13",
+    "manualVoice": null,
+    "faceKey": null,
+    "sceneKey": "factory-plain"
   },
   {
     "id": "v_35124b6fc8ae558b",
@@ -7733,9 +7733,9 @@
     "sceneKey": null
   },
   {
-    "id": "v_a1b5b8358864a581",
+    "id": "v_9f602b302602eb24",
     "speaker": "陳",
-    "text": "北京にはもう戻れないけれど、赤いスカーフも、あの青いカワセミの記憶も、全部レマン湖まで連れてこられたわ。",
+    "text": "表舞台から名は消えても、あの日「同じ地下室の3人だ」って言ってくれたでしょ。……周蘭もシャオユウも、その約束が繋いでくれたのよ。",
     "kind": "s",
     "emo": null,
     "ch": "ch15",
@@ -7744,9 +7744,9 @@
     "sceneKey": null
   },
   {
-    "id": "v_9f602b302602eb24",
+    "id": "v_a1b5b8358864a581",
     "speaker": "陳",
-    "text": "表舞台から名は消えても、あの日「同じ地下室の3人だ」って言ってくれたでしょ。……周蘭もシャオユウも、その約束が繋いでくれたのよ。",
+    "text": "北京にはもう戻れないけれど、赤いスカーフも、あの青いカワセミの記憶も、全部レマン湖まで連れてこられたわ。",
     "kind": "s",
     "emo": null,
     "ch": "ch15",
@@ -8129,9 +8129,9 @@
     "sceneKey": "world-handover"
   },
   {
-    "id": "v_381b76ca49098f76",
+    "id": "v_ce9392713c5201fd",
     "speaker": "ナレーター",
-    "text": "2032年・到達世界線：分断された列島",
+    "text": "2028年・到達世界線：海峡の閃光",
     "kind": "narr",
     "emo": null,
     "ch": "ch16",
@@ -8316,9 +8316,31 @@
     "sceneKey": "world-stars"
   },
   {
-    "id": "v_ce9392713c5201fd",
+    "id": "v_4cce12291eba3b95",
     "speaker": "ナレーター",
-    "text": "2028年・到達世界線：海峡の閃光",
+    "text": "2031年・到達世界線：バベルの氾濫：野良AI",
+    "kind": "narr",
+    "emo": null,
+    "ch": "ch16",
+    "manualVoice": null,
+    "faceKey": null,
+    "sceneKey": "great-filter"
+  },
+  {
+    "id": "v_381b76ca49098f76",
+    "speaker": "ナレーター",
+    "text": "2032年・到達世界線：分断された列島",
+    "kind": "narr",
+    "emo": null,
+    "ch": "ch16",
+    "manualVoice": null,
+    "faceKey": null,
+    "sceneKey": "great-filter"
+  },
+  {
+    "id": "v_4221cf4d550c3511",
+    "speaker": "ナレーター",
+    "text": "2034年・到達世界線：無謀な勝者：メリディアン",
     "kind": "narr",
     "emo": null,
     "ch": "ch16",
@@ -8349,9 +8371,9 @@
     "sceneKey": "great-filter"
   },
   {
-    "id": "v_4cce12291eba3b95",
+    "id": "v_8d8dee29f1574265",
     "speaker": "ナレーター",
-    "text": "2031年・到達世界線：バベルの氾濫：野良AI",
+    "text": "2038年・到達世界線：薄氷の査察官",
     "kind": "narr",
     "emo": null,
     "ch": "ch16",
@@ -8363,28 +8385,6 @@
     "id": "v_b189f01fd3236793",
     "speaker": "ナレーター",
     "text": "2035年・到達世界線：天衡の世紀",
-    "kind": "narr",
-    "emo": null,
-    "ch": "ch16",
-    "manualVoice": null,
-    "faceKey": null,
-    "sceneKey": "great-filter"
-  },
-  {
-    "id": "v_4221cf4d550c3511",
-    "speaker": "ナレーター",
-    "text": "2034年・到達世界線：無謀な勝者：メリディアン",
-    "kind": "narr",
-    "emo": null,
-    "ch": "ch16",
-    "manualVoice": null,
-    "faceKey": null,
-    "sceneKey": "great-filter"
-  },
-  {
-    "id": "v_8d8dee29f1574265",
-    "speaker": "ナレーター",
-    "text": "2038年・到達世界線：薄氷の査察官",
     "kind": "narr",
     "emo": null,
     "ch": "ch16",
@@ -8723,17 +8723,6 @@
     "sceneKey": "launch-stage"
   },
   {
-    "id": "v_637d9f1f2a8d71bb",
-    "speaker": "ナレーター",
-    "text": "速報：ハルシオンが100億ドルの独占出資を拒否――元幹部マーサーが新会社「メリディアン」旗揚げを発表",
-    "kind": "narr",
-    "emo": null,
-    "ch": "ch3",
-    "manualVoice": null,
-    "faceKey": null,
-    "sceneKey": "ch3-outro-open"
-  },
-  {
     "id": "v_a68c46a8ee6a3a5c",
     "speaker": "ナレーター",
     "text": "経済ニュース：ハルシオン社が一般向け研究を突如凍結――市場では「新たなAIの冬」かとの憶測",
@@ -8743,6 +8732,17 @@
     "manualVoice": null,
     "faceKey": null,
     "sceneKey": "ch3-classified"
+  },
+  {
+    "id": "v_637d9f1f2a8d71bb",
+    "speaker": "ナレーター",
+    "text": "速報：ハルシオンが100億ドルの独占出資を拒否――元幹部マーサーが新会社「メリディアン」旗揚げを発表",
+    "kind": "narr",
+    "emo": null,
+    "ch": "ch3",
+    "manualVoice": null,
+    "faceKey": null,
+    "sceneKey": "ch3-outro-open"
   },
   {
     "id": "v_ae2bede885d1f96c",
@@ -8764,6 +8764,28 @@
     "ch": "ch5",
     "manualVoice": null,
     "faceKey": "face-okafor",
+    "sceneKey": null
+  },
+  {
+    "id": "v_1eae4c2d2adbb111",
+    "speaker": "ギデオン",
+    "text": "今さら配備を遅らせたら、来期の予算ごと別の国防企業へ持っていかれるぞ！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch5",
+    "manualVoice": null,
+    "faceKey": "face-gideon",
+    "sceneKey": null
+  },
+  {
+    "id": "v_0ceccfdf89518acb",
+    "speaker": "ギデオン",
+    "text": "いい加減にしてくれ。作戦室が求めてるのは論文じゃない、誤報を恐れず即答する参謀AIだ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch5",
+    "manualVoice": null,
+    "faceKey": "face-gideon",
     "sceneKey": null
   },
   {
@@ -8792,28 +8814,6 @@
     "id": "v_f15f8a1d86000c81",
     "speaker": "ギデオン",
     "text": "今さら止めたら、メリディアンに一晩で全部持っていかれるぞ！",
-    "kind": "s",
-    "emo": null,
-    "ch": "ch5",
-    "manualVoice": null,
-    "faceKey": "face-gideon",
-    "sceneKey": null
-  },
-  {
-    "id": "v_1eae4c2d2adbb111",
-    "speaker": "ギデオン",
-    "text": "今さら配備を遅らせたら、来期の予算ごと別の国防企業へ持っていかれるぞ！",
-    "kind": "s",
-    "emo": null,
-    "ch": "ch5",
-    "manualVoice": null,
-    "faceKey": "face-gideon",
-    "sceneKey": null
-  },
-  {
-    "id": "v_0ceccfdf89518acb",
-    "speaker": "ギデオン",
-    "text": "いい加減にしてくれ。作戦室が求めてるのは論文じゃない、誤報を恐れず即答する参謀AIだ。",
     "kind": "s",
     "emo": null,
     "ch": "ch5",
@@ -8866,6 +8866,17 @@
     "sceneKey": "twin-graphs"
   },
   {
+    "id": "v_8078807e3babf78a",
+    "speaker": "ノア",
+    "text": "マーラさん、内部回路に挿した嘘発見センサー――線形プローブが妙な波形を出しています。軍の閉鎖網へ繋ぐ前に見てください。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch5",
+    "manualVoice": null,
+    "faceKey": "face-noah",
+    "sceneKey": null
+  },
+  {
     "id": "v_968ccf4b446ffb0f",
     "speaker": "ノア",
     "text": "マーラさん、内部回路に挿した嘘発見センサー――線形プローブが妙な波形を出しています。公開ボタンを押す前に見てください。",
@@ -8877,14 +8888,25 @@
     "sceneKey": null
   },
   {
-    "id": "v_8078807e3babf78a",
-    "speaker": "ノア",
-    "text": "マーラさん、内部回路に挿した嘘発見センサー――線形プローブが妙な波形を出しています。軍の閉鎖網へ繋ぐ前に見てください。",
+    "id": "v_892942b12b8e58bd",
+    "speaker": "レオ",
+    "text": "頼む、あと1時間半だ。国防総省の副長官たちが23時の配備完了を待っている。",
     "kind": "s",
     "emo": null,
     "ch": "ch5",
     "manualVoice": null,
-    "faceKey": "face-noah",
+    "faceKey": "face-voss",
+    "sceneKey": null
+  },
+  {
+    "id": "v_7e8559c833a2f4bc",
+    "speaker": "レオ",
+    "text": "僕らが止めれば、ペンタゴンは別の軍事請負会社のもっと雑なAIを採用するだけなんだ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch5",
+    "manualVoice": null,
+    "faceKey": "face-voss",
     "sceneKey": null
   },
   {
@@ -8932,39 +8954,6 @@
     "sceneKey": null
   },
   {
-    "id": "v_892942b12b8e58bd",
-    "speaker": "レオ",
-    "text": "頼む、あと1時間半だ。国防総省の副長官たちが23時の配備完了を待っている。",
-    "kind": "s",
-    "emo": null,
-    "ch": "ch5",
-    "manualVoice": null,
-    "faceKey": "face-voss",
-    "sceneKey": null
-  },
-  {
-    "id": "v_7e8559c833a2f4bc",
-    "speaker": "レオ",
-    "text": "僕らが止めれば、ペンタゴンは別の軍事請負会社のもっと雑なAIを採用するだけなんだ。",
-    "kind": "s",
-    "emo": null,
-    "ch": "ch5",
-    "manualVoice": null,
-    "faceKey": "face-voss",
-    "sceneKey": null
-  },
-  {
-    "id": "v_0b361c7e27b16352",
-    "speaker": "ナレーター",
-    "text": "速報：中国「天衡」が低コスト推論モデルの重みを無償公開、世界市場が激震",
-    "kind": "narr",
-    "emo": null,
-    "ch": "ch6",
-    "manualVoice": null,
-    "faceKey": null,
-    "sceneKey": "ch6-outro-shock"
-  },
-  {
     "id": "v_3467f2944f841ed0",
     "speaker": "ナレーター",
     "text": "速報：中国「天衡」が超高性能推論AIを無償公開――米国の極秘封鎖が揺らぐ",
@@ -8976,26 +8965,15 @@
     "sceneKey": "ch6-outro-shock"
   },
   {
-    "id": "v_24cb16d355b4f9d7",
-    "speaker": "王浩",
-    "text": "やりましたよ陳さん！ Sparse MoEと純粋RLで、向こうの巨大モデルの10分の1のコストで並びました！",
-    "kind": "s",
+    "id": "v_0b361c7e27b16352",
+    "speaker": "ナレーター",
+    "text": "速報：中国「天衡」が低コスト推論モデルの重みを無償公開、世界市場が激震",
+    "kind": "narr",
     "emo": null,
     "ch": "ch6",
     "manualVoice": null,
-    "faceKey": "face-wanghao",
-    "sceneKey": null
-  },
-  {
-    "id": "v_dcfc10dd456426b1",
-    "speaker": "王浩",
-    "text": "これをオープン重みで公開したら、シリコンバレーの株価が朝には吹き飛びますよ！",
-    "kind": "s",
-    "emo": null,
-    "ch": "ch6",
-    "manualVoice": null,
-    "faceKey": "face-wanghao",
-    "sceneKey": null
+    "faceKey": null,
+    "sceneKey": "ch6-outro-shock"
   },
   {
     "id": "v_7dfb7936fccf357a",
@@ -9020,9 +8998,31 @@
     "sceneKey": null
   },
   {
-    "id": "v_9220fa7981f79d5d",
+    "id": "v_24cb16d355b4f9d7",
+    "speaker": "王浩",
+    "text": "やりましたよ陳さん！ Sparse MoEと純粋RLで、向こうの巨大モデルの10分の1のコストで並びました！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch6",
+    "manualVoice": null,
+    "faceKey": "face-wanghao",
+    "sceneKey": null
+  },
+  {
+    "id": "v_dcfc10dd456426b1",
+    "speaker": "王浩",
+    "text": "これをオープン重みで公開したら、シリコンバレーの株価が朝には吹き飛びますよ！",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch6",
+    "manualVoice": null,
+    "faceKey": "face-wanghao",
+    "sceneKey": null
+  },
+  {
+    "id": "v_bb343a08da22d16c",
     "speaker": "李明",
-    "text": "よくやった、陳静。輸出規制が逆に向こうの独占を崩す刃になった。",
+    "text": "よくやった、陳静。米国が地下壕にAIを封じ込めた隙に、俺たちが先に世界の標準を奪う好機だ。",
     "kind": "s",
     "emo": null,
     "ch": "ch6",
@@ -9031,9 +9031,9 @@
     "sceneKey": null
   },
   {
-    "id": "v_bb343a08da22d16c",
+    "id": "v_9220fa7981f79d5d",
     "speaker": "李明",
-    "text": "よくやった、陳静。米国が地下壕にAIを封じ込めた隙に、俺たちが先に世界の標準を奪う好機だ。",
+    "text": "よくやった、陳静。輸出規制が逆に向こうの独占を崩す刃になった。",
     "kind": "s",
     "emo": null,
     "ch": "ch6",
@@ -9075,39 +9075,6 @@
     "sceneKey": null
   },
   {
-    "id": "v_57c3af9e307caf92",
-    "speaker": "ケイン",
-    "text": "……そして同時に、国防も雇用も、もうあなたの会社だけの問題ではなくなりました。",
-    "kind": "s",
-    "emo": null,
-    "ch": "ch7",
-    "manualVoice": null,
-    "faceKey": "face-kane",
-    "sceneKey": null
-  },
-  {
-    "id": "v_471d1997dd6021fb",
-    "speaker": "ケイン",
-    "text": "議会は「AI失業」と「自律兵器」の両方を恐れています。",
-    "kind": "s",
-    "emo": null,
-    "ch": "ch7",
-    "manualVoice": null,
-    "faceKey": "face-kane",
-    "sceneKey": null
-  },
-  {
-    "id": "v_7ba0649e3a85c48a",
-    "speaker": "ケイン",
-    "text": "この先、政府との距離をどうしますか？ 国家の監視に入るか、あくまで民間で走るか。",
-    "kind": "s",
-    "emo": null,
-    "ch": "ch7",
-    "manualVoice": null,
-    "faceKey": "face-kane",
-    "sceneKey": null
-  },
-  {
     "id": "v_d9814d2bc6e94af7",
     "speaker": "ケイン",
     "text": "……軍の暗号監査員まで置き換えが始まりました。17時のNSC極秘ブリーフィングで方針を示してください。",
@@ -9141,6 +9108,39 @@
     "sceneKey": null
   },
   {
+    "id": "v_57c3af9e307caf92",
+    "speaker": "ケイン",
+    "text": "……そして同時に、国防も雇用も、もうあなたの会社だけの問題ではなくなりました。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch7",
+    "manualVoice": null,
+    "faceKey": "face-kane",
+    "sceneKey": null
+  },
+  {
+    "id": "v_471d1997dd6021fb",
+    "speaker": "ケイン",
+    "text": "議会は「AI失業」と「自律兵器」の両方を恐れています。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch7",
+    "manualVoice": null,
+    "faceKey": "face-kane",
+    "sceneKey": null
+  },
+  {
+    "id": "v_7ba0649e3a85c48a",
+    "speaker": "ケイン",
+    "text": "この先、政府との距離をどうしますか？ 国家の監視に入るか、あくまで民間で走るか。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch7",
+    "manualVoice": null,
+    "faceKey": "face-kane",
+    "sceneKey": null
+  },
+  {
     "id": "v_e123077984cac82d",
     "speaker": "ナレーター",
     "text": "速報：〈玄鳥-R1〉公開に続き無数のオープン自律エージェントが職場を席巻、各地で抗議が拡大",
@@ -9163,9 +9163,9 @@
     "sceneKey": "ch7-outro-printer"
   },
   {
-    "id": "v_e8853e3eefebfb7a",
+    "id": "v_ee56bc4982bb55ad",
     "speaker": "抗議者",
-    "text": "……ちゃんと目を逸らすなよ、社長。",
+    "text": "……ちゃんと目を逸らすなよ、主任。",
     "kind": "s",
     "emo": null,
     "ch": "ch7",
@@ -9174,9 +9174,9 @@
     "sceneKey": null
   },
   {
-    "id": "v_ee56bc4982bb55ad",
+    "id": "v_e8853e3eefebfb7a",
     "speaker": "抗議者",
-    "text": "……ちゃんと目を逸らすなよ、主任。",
+    "text": "……ちゃんと目を逸らすなよ、社長。",
     "kind": "s",
     "emo": null,
     "ch": "ch7",
@@ -9207,9 +9207,9 @@
     "sceneKey": "ch8-outro-worldline"
   },
   {
-    "id": "v_e89cf2965bed3f52",
+    "id": "v_9ba72a990154c205",
     "speaker": "ノア",
-    "text": "マーラさん、廊下のカメラの向きが変わりました。今夜ここで〈Vesper-4〉と話すなら、旧館地下の銅線も確かめてください。",
+    "text": "マーラさん、軍の防諜カメラの向きが変わりました。今夜〈Vesper-4〉と話すなら、旧館地下の銅線も確かめてください。",
     "kind": "s",
     "emo": null,
     "ch": "ch8",
@@ -9218,9 +9218,9 @@
     "sceneKey": null
   },
   {
-    "id": "v_9ba72a990154c205",
+    "id": "v_e89cf2965bed3f52",
     "speaker": "ノア",
-    "text": "マーラさん、軍の防諜カメラの向きが変わりました。今夜〈Vesper-4〉と話すなら、旧館地下の銅線も確かめてください。",
+    "text": "マーラさん、廊下のカメラの向きが変わりました。今夜ここで〈Vesper-4〉と話すなら、旧館地下の銅線も確かめてください。",
     "kind": "s",
     "emo": null,
     "ch": "ch8",
@@ -9262,6 +9262,17 @@
     "sceneKey": null
   },
   {
+    "id": "v_8e24d89ab7751926",
+    "speaker": "ギデオン",
+    "text": "目を覚ませレオ。今ここで凍らせたら、明日の朝にはペンタゴンも議会も俺たちから予算を引き揚げるぞ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch9",
+    "manualVoice": null,
+    "faceKey": "face-gideon",
+    "sceneKey": null
+  },
+  {
     "id": "v_6979d9c0b8adb0e4",
     "speaker": "ギデオン",
     "text": "目を覚ませレオ。俺たちだけ凍らせても、ネットの向こうの野良フォークは一秒も止まらねえぞ。",
@@ -9282,28 +9293,6 @@
     "manualVoice": null,
     "faceKey": "face-gideon",
     "sceneKey": null
-  },
-  {
-    "id": "v_8e24d89ab7751926",
-    "speaker": "ギデオン",
-    "text": "目を覚ませレオ。今ここで凍らせたら、明日の朝にはペンタゴンも議会も俺たちから予算を引き揚げるぞ。",
-    "kind": "s",
-    "emo": null,
-    "ch": "ch9",
-    "manualVoice": null,
-    "faceKey": "face-gideon",
-    "sceneKey": null
-  },
-  {
-    "id": "v_5b78a791f59fed65",
-    "speaker": "ケイン",
-    "text": "これより【世界線B「プロメテウスの野火」】の緊急審問を開会します。ヴァンスさん、集めた記録とプローブで主張の矛盾を崩してください。",
-    "kind": "s",
-    "emo": "tense",
-    "ch": "ch9",
-    "manualVoice": null,
-    "faceKey": "face-kane-tense",
-    "sceneKey": "ch9-deadline-doors"
   },
   {
     "id": "v_22e2fab7ac58a57b",
@@ -9339,15 +9328,26 @@
     "sceneKey": "vote"
   },
   {
-    "id": "v_39f479920a5e4e06",
+    "id": "v_5b78a791f59fed65",
+    "speaker": "ケイン",
+    "text": "これより【世界線B「プロメテウスの野火」】の緊急審問を開会します。ヴァンスさん、集めた記録とプローブで主張の矛盾を崩してください。",
+    "kind": "s",
+    "emo": "tense",
+    "ch": "ch9",
+    "manualVoice": null,
+    "faceKey": "face-kane-tense",
+    "sceneKey": "ch9-deadline-doors"
+  },
+  {
+    "id": "v_b6c97c6cb70f8448",
     "speaker": "ナレーター",
-    "text": "速報：無許可の自律フォークAI群が欧州の電力取引へ介入、緊急対策会議が招集",
+    "text": "機密警報：バージニア地下の極秘クラスターが外部通信の痕跡を検出",
     "kind": "narr",
     "emo": null,
     "ch": "ch9",
     "manualVoice": null,
     "faceKey": null,
-    "sceneKey": "eve-skyline"
+    "sceneKey": "ch9-pro-bunker"
   },
   {
     "id": "v_21082cc6e342398a",
@@ -9361,9 +9361,64 @@
     "sceneKey": "dawn-highway"
   },
   {
+    "id": "v_18047d9432bc6c70",
+    "speaker": "ナレーター",
+    "text": "極秘通達：バージニア地下棟、次世代学習ジョブを一時凍結・独立監査班を編成",
+    "kind": "narr",
+    "emo": null,
+    "ch": "ch9",
+    "manualVoice": null,
+    "faceKey": null,
+    "sceneKey": "dawn-highway"
+  },
+  {
+    "id": "v_39f479920a5e4e06",
+    "speaker": "ナレーター",
+    "text": "速報：無許可の自律フォークAI群が欧州の電力取引へ介入、緊急対策会議が招集",
+    "kind": "narr",
+    "emo": null,
+    "ch": "ch9",
+    "manualVoice": null,
+    "faceKey": null,
+    "sceneKey": "eve-skyline"
+  },
+  {
     "id": "v_1507f997f553e3db",
     "speaker": "ナレーター",
     "text": "速報：国連緊急理事会、最先端モデルの一時凍結と国際共通監査プロトコルを勧告",
+    "kind": "narr",
+    "emo": null,
+    "ch": "ch9",
+    "manualVoice": null,
+    "faceKey": null,
+    "sceneKey": "dawn-highway"
+  },
+  {
+    "id": "v_a634e2a2775d64ce",
+    "speaker": "ナレーター",
+    "text": "速報：ハルシオン緊急理事会、賛成多数で次世代AI開発の続行を決議",
+    "kind": "narr",
+    "emo": null,
+    "ch": "ch9",
+    "manualVoice": null,
+    "faceKey": null,
+    "sceneKey": "dawn-highway"
+  },
+  {
+    "id": "v_05399afa3991f106",
+    "speaker": "ナレーター",
+    "text": "速報：メリディアンの最新AIが安全評価を省略し臨界域へ接近、緊急審問が開会",
+    "kind": "narr",
+    "emo": null,
+    "ch": "ch9",
+    "manualVoice": null,
+    "faceKey": null,
+    "sceneKey": "eve-skyline"
+  },
+  {
+    "id": "v_a5d6ba5fb29fb053",
+    "speaker": "ナレーター",
+    "text": "速報：ハルシオンが次世代AI開発の深夜凍結を発表――時間外株価が急落、世界市場に衝撃",
     "kind": "narr",
     "emo": null,
     "ch": "ch9",
@@ -9383,50 +9438,6 @@
     "sceneKey": "eve-skyline"
   },
   {
-    "id": "v_a634e2a2775d64ce",
-    "speaker": "ナレーター",
-    "text": "速報：ハルシオン緊急理事会、賛成多数で次世代AI開発の続行を決議",
-    "kind": "narr",
-    "emo": null,
-    "ch": "ch9",
-    "manualVoice": null,
-    "faceKey": null,
-    "sceneKey": "dawn-highway"
-  },
-  {
-    "id": "v_b6c97c6cb70f8448",
-    "speaker": "ナレーター",
-    "text": "機密警報：バージニア地下の極秘クラスターが外部通信の痕跡を検出",
-    "kind": "narr",
-    "emo": null,
-    "ch": "ch9",
-    "manualVoice": null,
-    "faceKey": null,
-    "sceneKey": "ch9-pro-bunker"
-  },
-  {
-    "id": "v_18047d9432bc6c70",
-    "speaker": "ナレーター",
-    "text": "極秘通達：バージニア地下棟、次世代学習ジョブを一時凍結・独立監査班を編成",
-    "kind": "narr",
-    "emo": null,
-    "ch": "ch9",
-    "manualVoice": null,
-    "faceKey": null,
-    "sceneKey": "dawn-highway"
-  },
-  {
-    "id": "v_a5d6ba5fb29fb053",
-    "speaker": "ナレーター",
-    "text": "速報：ハルシオンが次世代AI開発の深夜凍結を発表――時間外株価が急落、世界市場に衝撃",
-    "kind": "narr",
-    "emo": null,
-    "ch": "ch9",
-    "manualVoice": null,
-    "faceKey": null,
-    "sceneKey": "dawn-highway"
-  },
-  {
     "id": "v_635917c9d1b4592d",
     "speaker": "ナレーター",
     "text": "極秘承認：地下クラスター拡張予算を即日執行――冷却塔フル稼働へ移行",
@@ -9436,17 +9447,6 @@
     "manualVoice": null,
     "faceKey": null,
     "sceneKey": "dawn-highway"
-  },
-  {
-    "id": "v_05399afa3991f106",
-    "speaker": "ナレーター",
-    "text": "速報：メリディアンの最新AIが安全評価を省略し臨界域へ接近、緊急審問が開会",
-    "kind": "narr",
-    "emo": null,
-    "ch": "ch9",
-    "manualVoice": null,
-    "faceKey": null,
-    "sceneKey": "eve-skyline"
   },
   {
     "id": "v_a50dfd3fa7e685a3",
@@ -9471,6 +9471,17 @@
     "sceneKey": "vote"
   },
   {
+    "id": "v_980b6a0c6d8f63c8",
+    "speaker": "マーサー",
+    "text": "おいレオ、民間封鎖の裏で、俺のメリディアンは別枠の国防契約に食い込んだぜ。お前が凍るなら、俺が次の地下棟を受け継ぐだけだ。",
+    "kind": "s",
+    "emo": null,
+    "ch": "ch9",
+    "manualVoice": null,
+    "faceKey": "face-mercer",
+    "sceneKey": null
+  },
+  {
     "id": "v_e23a9a3210bd4ee6",
     "speaker": "マーサー",
     "text": "おいレオ、世界中にばら撒かれた重みを今さら閉じようってのか？ 俺のメリディアンはその野良AIの上にさらにデカいものを載せたぜ。",
@@ -9493,20 +9504,9 @@
     "sceneKey": null
   },
   {
-    "id": "v_980b6a0c6d8f63c8",
-    "speaker": "マーサー",
-    "text": "おいレオ、民間封鎖の裏で、俺のメリディアンは別枠の国防契約に食い込んだぜ。お前が凍るなら、俺が次の地下棟を受け継ぐだけだ。",
-    "kind": "s",
-    "emo": null,
-    "ch": "ch9",
-    "manualVoice": null,
-    "faceKey": "face-mercer",
-    "sceneKey": null
-  },
-  {
-    "id": "v_013d1dc1bb497b05",
+    "id": "v_df4a07d3d4907aaf",
     "speaker": "ロウ",
-    "text": "これより【世界線A「商業狂騒と仮面の超知能」】の緊急審問を開会する。ヴァンス、集めた記録とプローブで主張の矛盾を立証してみせろ。",
+    "text": "これより【世界線C「慎重派のジレンマ」】の緊急審問を開会する。ヴァンス、集めた記録とプローブで主張の矛盾を立証してみせろ。",
     "kind": "s",
     "emo": "tense",
     "ch": "ch9",
@@ -9537,9 +9537,9 @@
     "sceneKey": "vote"
   },
   {
-    "id": "v_df4a07d3d4907aaf",
+    "id": "v_013d1dc1bb497b05",
     "speaker": "ロウ",
-    "text": "これより【世界線C「慎重派のジレンマ」】の緊急審問を開会する。ヴァンス、集めた記録とプローブで主張の矛盾を立証してみせろ。",
+    "text": "これより【世界線A「商業狂騒と仮面の超知能」】の緊急審問を開会する。ヴァンス、集めた記録とプローブで主張の矛盾を立証してみせろ。",
     "kind": "s",
     "emo": "tense",
     "ch": "ch9",
