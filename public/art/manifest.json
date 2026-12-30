@@ -629,7 +629,11 @@
     "ch2_outro_arxiv",
     "ch2_outro_charter",
     "ch2_outro_prop",
-    "ch2_pro"
+    "ch2_pro",
+    "ch3_outro_closed",
+    "ch3_outro_open",
+    "ch3_outro_state",
+    "ch3_pro"
   ],
   "cutWebp": [
     "ch1_cold",
@@ -640,6 +644,10 @@
     "ch2_outro_arxiv",
     "ch2_outro_charter",
     "ch2_outro_prop",
-    "ch2_pro"
+    "ch2_pro",
+    "ch3_outro_closed",
+    "ch3_outro_open",
+    "ch3_outro_state",
+    "ch3_pro"
   ]
 }
